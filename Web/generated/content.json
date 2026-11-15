@@ -78671,27 +78671,897 @@
         ],
         "title" : "Measured: the whole session against where it started",
         "verdict" : "neutral"
+      },
+      {
+        "chapter" : "Landed: a one-shot `parse` driver, level with the hand-written stream",
+        "codeBlocks" : [
+
+        ],
+        "level" : 2,
+        "line" : 6551,
+        "markdown" : "*Recorded 2026-11-14.*\n\n`parse(_:from:)` on `Sequence<UInt8>`, sequences of chunks and both async forms returns the model:\na `PartialsStream` fed the whole input and finished with the consuming `finish()`, so nothing is\nsnapshotted and the final partial is moved into the conversion. Strict, like `finish()`: a missing\nmember throws `incompleteValue`, and parsing `T.Partial.self` keeps the gaps. The synchronous forms\nare `@inlinable` for the reason `PartialsStream.init` is. New row: `Real <payload> - parse`.\n\nOn Twitter the `parse` row's measuring closure is the `bulk discarding` one instruction for\ninstruction (236 each, the same calls), except one `memcpy` of the moved partial emitted as\n`memmove` and the store beside it reordered, both outside the parse loop.",
+        "measurements" : [
+
+        ],
+        "path" : "landed-a-one-shot-parse-driver-level-with-the-hand-written-stream",
+        "slug" : "landed-a-one-shot-parse-driver-level-with-the-hand-written-stream",
+        "summary" : "parse(_:from:) on Sequence<UInt8>, sequences of chunks and both async forms returns the model: a PartialsStream fed the whole input and finished with the consuming finish(), so nothing is snapshotted and the final partial is moved into the conversion. Strict,…",
+        "tables" : [
+
+        ],
+        "title" : "Landed: a one-shot `parse` driver, level with the hand-written stream",
+        "verdict" : "landed"
+      },
+      {
+        "chapter" : "Landed: a one-shot `parse` driver, level with the hand-written stream",
+        "codeBlocks" : [
+
+        ],
+        "level" : 3,
+        "line" : 6565,
+        "markdown" : "*Recorded 2026-11-14.*\n\nx86 (i7-10710U), 3 passes, both rows in each pass, best-of-3 wall clock. Every row is within the\nbox's placement noise.\n\n| Payload | bulk discarding p50 (µs) | parse p50 (µs) | Δp50 | Δp0 |\n| --- | ---: | ---: | ---: | ---: |\n| Twitter | 435.7 | 434.2 | −0.4% | +0.1% |\n| Twitter escaped | 522.2 | 522.0 | −0.0% | +0.3% |\n| Twitter spaced | 398.6 | 397.8 | −0.2% | −0.6% |\n| Twitter full | 1156.1 | 1151.0 | −0.4% | −0.4% |\n| Canada | 5636.1 | 5492.7 | −2.5% | +0.0% |\n| CITM catalog | 2402.3 | 2414.6 | +0.5% | +0.4% |\n| GSoC 2018 | 3143.7 | 3113.0 | −1.0% | −0.3% |\n| GitHub events | 57.9 | 57.9 | −0.1% | +0.7% |\n| LLM message | 740.9 | 742.9 | +0.3% | +0.2% |\n| Mesh | 1681.4 | 1680.4 | −0.1% | −0.1% |\n| Qwen 3 search tool call | 4.5 | 4.5 | +0.6% | +1.0% |\n| Qwen 3 workspace edit tool call | 54.7 | 54.9 | +0.4% | +0.3% |\n| Qwen 3 structured response | 30.8 | 30.7 | −0.4% | −0.2% |",
+        "measurements" : [
+          {
+            "column" : "bulk discarding p50 (µs)",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter",
+            "value" : 435.7
+          },
+          {
+            "column" : "parse p50 (µs)",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter",
+            "value" : 434.2
+          },
+          {
+            "column" : "Δp50",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter",
+            "unit" : "%",
+            "value" : -0.4
+          },
+          {
+            "column" : "Δp0",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter",
+            "unit" : "%",
+            "value" : 0.1
+          },
+          {
+            "column" : "bulk discarding p50 (µs)",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped",
+            "value" : 522.2
+          },
+          {
+            "column" : "parse p50 (µs)",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped",
+            "value" : 522
+          },
+          {
+            "column" : "Δp50",
+            "isDelta" : true,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped",
+            "unit" : "%",
+            "value" : -0
+          },
+          {
+            "column" : "Δp0",
+            "isDelta" : true,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped",
+            "unit" : "%",
+            "value" : 0.3
+          },
+          {
+            "column" : "bulk discarding p50 (µs)",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter spaced",
+            "value" : 398.6
+          },
+          {
+            "column" : "parse p50 (µs)",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter spaced",
+            "value" : 397.8
+          },
+          {
+            "column" : "Δp50",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter spaced",
+            "unit" : "%",
+            "value" : -0.2
+          },
+          {
+            "column" : "Δp0",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter spaced",
+            "unit" : "%",
+            "value" : -0.6
+          },
+          {
+            "column" : "bulk discarding p50 (µs)",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter full",
+            "value" : 1156.1
+          },
+          {
+            "column" : "parse p50 (µs)",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter full",
+            "value" : 1151
+          },
+          {
+            "column" : "Δp50",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter full",
+            "unit" : "%",
+            "value" : -0.4
+          },
+          {
+            "column" : "Δp0",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter full",
+            "unit" : "%",
+            "value" : -0.4
+          },
+          {
+            "column" : "bulk discarding p50 (µs)",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada",
+            "value" : 5636.1
+          },
+          {
+            "column" : "parse p50 (µs)",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada",
+            "value" : 5492.7
+          },
+          {
+            "column" : "Δp50",
+            "isDelta" : true,
+            "payload" : "canada",
+            "rowLabel" : "Canada",
+            "unit" : "%",
+            "value" : -2.5
+          },
+          {
+            "column" : "Δp0",
+            "isDelta" : true,
+            "payload" : "canada",
+            "rowLabel" : "Canada",
+            "unit" : "%",
+            "value" : 0
+          },
+          {
+            "column" : "bulk discarding p50 (µs)",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog",
+            "value" : 2402.3
+          },
+          {
+            "column" : "parse p50 (µs)",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog",
+            "value" : 2414.6
+          },
+          {
+            "column" : "Δp50",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog",
+            "unit" : "%",
+            "value" : 0.5
+          },
+          {
+            "column" : "Δp0",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog",
+            "unit" : "%",
+            "value" : 0.4
+          },
+          {
+            "column" : "bulk discarding p50 (µs)",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018",
+            "value" : 3143.7
+          },
+          {
+            "column" : "parse p50 (µs)",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018",
+            "value" : 3113
+          },
+          {
+            "column" : "Δp50",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018",
+            "unit" : "%",
+            "value" : -1
+          },
+          {
+            "column" : "Δp0",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018",
+            "unit" : "%",
+            "value" : -0.3
+          },
+          {
+            "column" : "bulk discarding p50 (µs)",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events",
+            "value" : 57.9
+          },
+          {
+            "column" : "parse p50 (µs)",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events",
+            "value" : 57.9
+          },
+          {
+            "column" : "Δp50",
+            "isDelta" : true,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events",
+            "unit" : "%",
+            "value" : -0.1
+          },
+          {
+            "column" : "Δp0",
+            "isDelta" : true,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events",
+            "unit" : "%",
+            "value" : 0.7
+          },
+          {
+            "column" : "bulk discarding p50 (µs)",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message",
+            "value" : 740.9
+          },
+          {
+            "column" : "parse p50 (µs)",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message",
+            "value" : 742.9
+          },
+          {
+            "column" : "Δp50",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message",
+            "unit" : "%",
+            "value" : 0.3
+          },
+          {
+            "column" : "Δp0",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message",
+            "unit" : "%",
+            "value" : 0.2
+          },
+          {
+            "column" : "bulk discarding p50 (µs)",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh",
+            "value" : 1681.4
+          },
+          {
+            "column" : "parse p50 (µs)",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh",
+            "value" : 1680.4
+          },
+          {
+            "column" : "Δp50",
+            "isDelta" : true,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh",
+            "unit" : "%",
+            "value" : -0.1
+          },
+          {
+            "column" : "Δp0",
+            "isDelta" : true,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh",
+            "unit" : "%",
+            "value" : -0.1
+          },
+          {
+            "column" : "bulk discarding p50 (µs)",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 search tool call",
+            "value" : 4.5
+          },
+          {
+            "column" : "parse p50 (µs)",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 search tool call",
+            "value" : 4.5
+          },
+          {
+            "column" : "Δp50",
+            "isDelta" : true,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 search tool call",
+            "unit" : "%",
+            "value" : 0.6
+          },
+          {
+            "column" : "Δp0",
+            "isDelta" : true,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 search tool call",
+            "unit" : "%",
+            "value" : 1
+          },
+          {
+            "column" : "bulk discarding p50 (µs)",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit tool call",
+            "value" : 54.7
+          },
+          {
+            "column" : "parse p50 (µs)",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit tool call",
+            "value" : 54.9
+          },
+          {
+            "column" : "Δp50",
+            "isDelta" : true,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit tool call",
+            "unit" : "%",
+            "value" : 0.4
+          },
+          {
+            "column" : "Δp0",
+            "isDelta" : true,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit tool call",
+            "unit" : "%",
+            "value" : 0.3
+          },
+          {
+            "column" : "bulk discarding p50 (µs)",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 structured response",
+            "value" : 30.8
+          },
+          {
+            "column" : "parse p50 (µs)",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 structured response",
+            "value" : 30.7
+          },
+          {
+            "column" : "Δp50",
+            "isDelta" : true,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 structured response",
+            "unit" : "%",
+            "value" : -0.4
+          },
+          {
+            "column" : "Δp0",
+            "isDelta" : true,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 structured response",
+            "unit" : "%",
+            "value" : -0.2
+          }
+        ],
+        "parentPath" : "landed-a-one-shot-parse-driver-level-with-the-hand-written-stream",
+        "path" : "landed-a-one-shot-parse-driver-level-with-the-hand-written-stream/measured",
+        "slug" : "measured",
+        "summary" : "x86 (i7-10710U), 3 passes, both rows in each pass, best-of-3 wall clock. Every row is within the box's placement noise.",
+        "tables" : [
+          {
+            "headers" : [
+              "Payload",
+              "bulk discarding p50 (µs)",
+              "parse p50 (µs)",
+              "Δp50",
+              "Δp0"
+            ],
+            "labelColumn" : 0,
+            "rows" : [
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "435.7",
+                  "value" : 435.7
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "434.2",
+                  "value" : 434.2
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.4%",
+                  "unit" : "%",
+                  "value" : -0.4
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.1%",
+                  "unit" : "%",
+                  "value" : 0.1
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter escaped"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "522.2",
+                  "value" : 522.2
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "522.0",
+                  "value" : 522
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.0%",
+                  "unit" : "%",
+                  "value" : -0
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.3%",
+                  "unit" : "%",
+                  "value" : 0.3
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter spaced"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "398.6",
+                  "value" : 398.6
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "397.8",
+                  "value" : 397.8
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.2%",
+                  "unit" : "%",
+                  "value" : -0.2
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.6%",
+                  "unit" : "%",
+                  "value" : -0.6
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter full"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1156.1",
+                  "value" : 1156.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1151.0",
+                  "value" : 1151
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.4%",
+                  "unit" : "%",
+                  "value" : -0.4
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.4%",
+                  "unit" : "%",
+                  "value" : -0.4
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Canada"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "5636.1",
+                  "value" : 5636.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "5492.7",
+                  "value" : 5492.7
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−2.5%",
+                  "unit" : "%",
+                  "value" : -2.5
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.0%",
+                  "unit" : "%",
+                  "value" : 0
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "CITM catalog"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2402.3",
+                  "value" : 2402.3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2414.6",
+                  "value" : 2414.6
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.5%",
+                  "unit" : "%",
+                  "value" : 0.5
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.4%",
+                  "unit" : "%",
+                  "value" : 0.4
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GSoC 2018"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3143.7",
+                  "value" : 3143.7
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3113.0",
+                  "value" : 3113
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.0%",
+                  "unit" : "%",
+                  "value" : -1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.3%",
+                  "unit" : "%",
+                  "value" : -0.3
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GitHub events"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "57.9",
+                  "value" : 57.9
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "57.9",
+                  "value" : 57.9
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.1%",
+                  "unit" : "%",
+                  "value" : -0.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.7%",
+                  "unit" : "%",
+                  "value" : 0.7
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "LLM message"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "740.9",
+                  "value" : 740.9
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "742.9",
+                  "value" : 742.9
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.3%",
+                  "unit" : "%",
+                  "value" : 0.3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.2%",
+                  "unit" : "%",
+                  "value" : 0.2
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Mesh"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1681.4",
+                  "value" : 1681.4
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1680.4",
+                  "value" : 1680.4
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.1%",
+                  "unit" : "%",
+                  "value" : -0.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.1%",
+                  "unit" : "%",
+                  "value" : -0.1
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Qwen 3 search tool call"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "4.5",
+                  "value" : 4.5
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "4.5",
+                  "value" : 4.5
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.6%",
+                  "unit" : "%",
+                  "value" : 0.6
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+1.0%",
+                  "unit" : "%",
+                  "value" : 1
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Qwen 3 workspace edit tool call"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "54.7",
+                  "value" : 54.7
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "54.9",
+                  "value" : 54.9
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.4%",
+                  "unit" : "%",
+                  "value" : 0.4
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.3%",
+                  "unit" : "%",
+                  "value" : 0.3
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Qwen 3 structured response"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "30.8",
+                  "value" : 30.8
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "30.7",
+                  "value" : 30.7
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.4%",
+                  "unit" : "%",
+                  "value" : -0.4
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.2%",
+                  "unit" : "%",
+                  "value" : -0.2
+                }
+              ]
+            ]
+          }
+        ],
+        "title" : "Measured",
+        "verdict" : "neutral"
       }
     ],
     "title" : "Progression"
   },
-  "generatedAt" : "2026-11-11T07:05:23Z",
+  "generatedAt" : "2026-11-15T05:58:58Z",
   "sources" : {
 
   },
   "stats" : {
     "codeBlockCount" : 1,
     "datedSections" : 430,
-    "declCount" : 2207,
-    "fileCount" : 73,
+    "declCount" : 2215,
+    "fileCount" : 74,
     "firstRecorded" : "2026-08-11T21:38:05-07:00",
     "lastRecorded" : "2026-11-10T03:51:51-08:00",
-    "sectionCount" : 430,
-    "tableCount" : 226,
+    "sectionCount" : 432,
+    "tableCount" : 227,
     "verdictCounts" : {
-      "landed" : 47,
+      "landed" : 48,
       "mixed" : 5,
-      "neutral" : 321,
+      "neutral" : 322,
       "rejected" : 57
     }
   }

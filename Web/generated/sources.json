@@ -1,5 +1,5 @@
 {
-  "generatedAt" : "2026-11-10T11:52:02Z",
+  "generatedAt" : "2026-11-15T05:58:58Z",
   "sources" : {
     "AsyncFieldObservation.swift:AsyncFieldObservationSequence" : [
       {
@@ -10155,6 +10155,137 @@
         "qualifiedName" : "ProjectedPartialIterator.transform",
         "startLine" : 112,
         "symbol" : "transform"
+      }
+    ],
+    "Sequence+Parse.swift:AsyncSequence" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "extension AsyncSequence where Element == UInt8 {\n  …\n}",
+        "endLine" : 107,
+        "file" : "Sources/StreamParsingCore/Sequence+Parse.swift",
+        "kind" : "extension",
+        "members" : [
+          "parse"
+        ],
+        "qualifiedName" : "AsyncSequence",
+        "startLine" : 76,
+        "symbol" : "AsyncSequence"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "extension AsyncSequence where Element: Sequence<UInt8> {\n  …\n}",
+        "endLine" : 140,
+        "file" : "Sources/StreamParsingCore/Sequence+Parse.swift",
+        "kind" : "extension",
+        "members" : [
+          "parse"
+        ],
+        "qualifiedName" : "AsyncSequence",
+        "startLine" : 109,
+        "symbol" : "AsyncSequence"
+      }
+    ],
+    "Sequence+Parse.swift:Sequence" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "extension Sequence where Element == UInt8 {\n  …\n}",
+        "comment" : "The drivers for a caller who wants the finished value and none of the states before it. Each is\na `PartialsStream` fed the whole input and finished with the consuming `finish()`, so nothing is\nsnapshotted along the way and the final partial is moved, not copied, into the conversion.\n\nThe synchronous forms must stay `@inlinable` for the reason `PartialsStream.init` must: the\nschema has to be built in the client with `Value` concrete. The contiguous form then reaches the\nparser as one bulk `withContiguousStorageIfAvailable` call, the same path as a hand-written\n`next(bytes)` + `finish()`.",
+        "endLine" : 44,
+        "file" : "Sources/StreamParsingCore/Sequence+Parse.swift",
+        "kind" : "extension",
+        "members" : [
+          "parse"
+        ],
+        "qualifiedName" : "Sequence",
+        "startLine" : 12,
+        "symbol" : "Sequence"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "extension Sequence where Element: Sequence<UInt8> {\n  …\n}",
+        "endLine" : 72,
+        "file" : "Sources/StreamParsingCore/Sequence+Parse.swift",
+        "kind" : "extension",
+        "members" : [
+          "parse"
+        ],
+        "qualifiedName" : "Sequence",
+        "startLine" : 46,
+        "symbol" : "Sequence"
+      }
+    ],
+    "Sequence+Parse.swift:parse" : [
+      {
+        "attributes" : [
+          "@inlinable"
+        ],
+        "code" : "@inlinable\n  public func parse<Value: StreamParseable>(\n    _ type: Value.Type = Value.self,\n    from format: JSONStreamFormat\n  ) throws -> Value {\n    var stream = PartialsStream<Value>(from: format)\n    try stream.next(self)\n    return try stream.finish()\n  }",
+        "comment" : "Parses a complete document into a value.\n\n```swift\nlet profile = try data.parse(Profile.self, from: .json())\n```\n\nThe conversion is strict: a document that leaves a member out throws\n``StreamParsingError/incompleteValue``. A partial type is itself parseable and always\nconverts, so parse into the partial to keep the gaps, and fill them with\n``StreamParseable/init(orInitial:)``:\n\n```swift\nlet partial = try data.parse(Profile.Partial.self, from: .json())\nlet profile = Profile(orInitial: partial)\n```\n\n- Parameters:\n  - type: The type to parse. Inferred from the result when omitted.\n  - format: The format describing the parser that consumes the bytes.\n- Returns: The parsed value.\n- Throws: The parser's error when the bytes are not one complete document, and\n  ``StreamParsingError/incompleteValue`` when the document does not describe a whole value.",
+        "endLine" : 43,
+        "file" : "Sources/StreamParsingCore/Sequence+Parse.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "Sequence.parse",
+        "startLine" : 35,
+        "symbol" : "parse"
+      },
+      {
+        "attributes" : [
+          "@inlinable"
+        ],
+        "code" : "@inlinable\n  public func parse<Value: StreamParseable>(\n    _ type: Value.Type = Value.self,\n    from format: JSONStreamFormat\n  ) throws -> Value {\n    var stream = PartialsStream<Value>(from: format)\n    for chunk in self {\n      try stream.next(chunk)\n    }\n    return try stream.finish()\n  }",
+        "comment" : "Parses a complete document, delivered in chunks, into a value.\n\n```swift\nlet profile = try chunks.parse(Profile.self, from: .json())\n```\n\nA chunk may end anywhere, including inside a token or a multibyte scalar.\n\n- Parameters:\n  - type: The type to parse. Inferred from the result when omitted.\n  - format: The format describing the parser that consumes the chunks.\n- Returns: The parsed value.\n- Throws: The parser's error when the chunks are not one complete document, and\n  ``StreamParsingError/incompleteValue`` when the document does not describe a whole value.",
+        "endLine" : 71,
+        "file" : "Sources/StreamParsingCore/Sequence+Parse.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "Sequence.parse",
+        "startLine" : 61,
+        "symbol" : "parse"
+      },
+      {
+        "attributes" : [
+          "@inlinable"
+        ],
+        "code" : "@inlinable\n    public func parse<Value: StreamParseable>(\n      _ type: Value.Type = Value.self,\n      from format: JSONStreamFormat,\n      isolation: isolated (any Actor)? = #isolation\n    ) async throws -> Value {\n      var stream = PartialsStream<Value>(from: format)\n      for try await byte in self {\n        try stream.next(byte)\n      }\n      return try stream.finish()\n    }",
+        "comment" : "Parses a complete document from an async sequence of bytes into a value.\n\n```swift\nlet profile = try await bytes.parse(Profile.self, from: .json())\n```\n\nThe bytes are parsed as they arrive, so malformed input throws without waiting for the\nsequence to end.\n\n- Parameters:\n  - type: The type to parse. Inferred from the result when omitted.\n  - format: The format describing the parser that consumes the bytes.\n  - isolation: The actor the sequence is iterated on. Defaults to the caller's, so a\n    sequence that is not `Sendable` can be parsed.\n- Returns: The parsed value.\n- Throws: The sequence's error, the parser's error when the bytes are not one complete\n  document, and ``StreamParsingError/incompleteValue`` when the document does not describe\n  a whole value.",
+        "endLine" : 106,
+        "file" : "Sources/StreamParsingCore/Sequence+Parse.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "AsyncSequence.parse",
+        "startLine" : 95,
+        "symbol" : "parse"
+      },
+      {
+        "attributes" : [
+          "@inlinable"
+        ],
+        "code" : "@inlinable\n    public func parse<Value: StreamParseable>(\n      _ type: Value.Type = Value.self,\n      from format: JSONStreamFormat,\n      isolation: isolated (any Actor)? = #isolation\n    ) async throws -> Value {\n      var stream = PartialsStream<Value>(from: format)\n      for try await chunk in self {\n        try stream.next(chunk)\n      }\n      return try stream.finish()\n    }",
+        "comment" : "Parses a complete document from an async sequence of byte chunks into a value.\n\n```swift\nlet profile = try await chunks.parse(Profile.self, from: .json())\n```\n\nA chunk may end anywhere, including inside a token or a multibyte scalar. Each chunk is\nparsed as it arrives, so malformed input throws without waiting for the sequence to end.\n\n- Parameters:\n  - type: The type to parse. Inferred from the result when omitted.\n  - format: The format describing the parser that consumes the chunks.\n  - isolation: The actor the sequence is iterated on. Defaults to the caller's, so a\n    sequence that is not `Sendable` can be parsed.\n- Returns: The parsed value.\n- Throws: The sequence's error, the parser's error when the chunks are not one complete\n  document, and ``StreamParsingError/incompleteValue`` when the document does not describe\n  a whole value.",
+        "endLine" : 139,
+        "file" : "Sources/StreamParsingCore/Sequence+Parse.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "AsyncSequence.parse",
+        "startLine" : 128,
+        "symbol" : "parse"
       }
     ],
     "Sequence+Partials.swift:Sequence" : [

@@ -6547,3 +6547,40 @@ Best of the three rounds, bulk p0, MB/s, start → end:
 | Twitter escaped | 1347 → 1908 | 1872 → 2365 |
 | Twitter full | | 841 → 1013 |
 | Twitter spaced | 1946 → 2042 | 2222 → 2449 |
+
+## Landed: a one-shot `parse` driver, level with the hand-written stream
+
+*Recorded 2026-11-14.*
+
+`parse(_:from:)` on `Sequence<UInt8>`, sequences of chunks and both async forms returns the model:
+a `PartialsStream` fed the whole input and finished with the consuming `finish()`, so nothing is
+snapshotted and the final partial is moved into the conversion. Strict, like `finish()`: a missing
+member throws `incompleteValue`, and parsing `T.Partial.self` keeps the gaps. The synchronous forms
+are `@inlinable` for the reason `PartialsStream.init` is. New row: `Real <payload> - parse`.
+
+On Twitter the `parse` row's measuring closure is the `bulk discarding` one instruction for
+instruction (236 each, the same calls), except one `memcpy` of the moved partial emitted as
+`memmove` and the store beside it reordered, both outside the parse loop.
+
+### Measured
+
+*Recorded 2026-11-14.*
+
+x86 (i7-10710U), 3 passes, both rows in each pass, best-of-3 wall clock. Every row is within the
+box's placement noise.
+
+| Payload | bulk discarding p50 (µs) | parse p50 (µs) | Δp50 | Δp0 |
+| --- | ---: | ---: | ---: | ---: |
+| Twitter | 435.7 | 434.2 | −0.4% | +0.1% |
+| Twitter escaped | 522.2 | 522.0 | −0.0% | +0.3% |
+| Twitter spaced | 398.6 | 397.8 | −0.2% | −0.6% |
+| Twitter full | 1156.1 | 1151.0 | −0.4% | −0.4% |
+| Canada | 5636.1 | 5492.7 | −2.5% | +0.0% |
+| CITM catalog | 2402.3 | 2414.6 | +0.5% | +0.4% |
+| GSoC 2018 | 3143.7 | 3113.0 | −1.0% | −0.3% |
+| GitHub events | 57.9 | 57.9 | −0.1% | +0.7% |
+| LLM message | 740.9 | 742.9 | +0.3% | +0.2% |
+| Mesh | 1681.4 | 1680.4 | −0.1% | −0.1% |
+| Qwen 3 search tool call | 4.5 | 4.5 | +0.6% | +1.0% |
+| Qwen 3 workspace edit tool call | 54.7 | 54.9 | +0.4% | +0.3% |
+| Qwen 3 structured response | 30.8 | 30.7 | −0.4% | −0.2% |

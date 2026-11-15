@@ -58,6 +58,15 @@ private func addRealWorldConvenienceRows<Value: StreamParseable>(
     }
   }
 
+  // The one-shot driver over the same work as `bulk discarding`: `parse` is a stream fed the whole
+  // payload and finished with the consuming `finish()`, and every model here is a `Partial`, whose
+  // strict conversion is the identity. The two rows should read level; a gap is driver overhead.
+  Benchmark("Real \(name) - parse", configuration: payloadConfiguration) { benchmark in
+    measurePayloadThroughput(benchmark, payload: payload) {
+      blackHole(expectParses { try payload.parse(Value.self, from: .json()) })
+    }
+  }
+
   // The amortized variant: one stream, re-armed by `finishAndReset(to:)` between
   // documents. Deliberately NOT a row the library's headline numbers come from — the canonical
   // rows measure from-scratch parsing, allocations included. This one exists for the payloads

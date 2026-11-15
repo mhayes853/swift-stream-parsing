@@ -5422,7 +5422,9 @@
           "freezing-the-completed-prefix/measured-end-to-end",
           "design-decisions/optional-payload-access",
           "design-notes-relocated-from-source-comments/public-api/partialsstream-s-entry-points-must-stay-inlinable",
-          "design-notes-relocated-from-source-comments/public-api/address-first-view-once-the-swift-6-3-pdae-crash"
+          "design-notes-relocated-from-source-comments/public-api/address-first-view-once-the-swift-6-3-pdae-crash",
+          "landed-a-one-shot-parse-driver-level-with-the-hand-written-stream",
+          "landed-a-one-shot-parse-driver-level-with-the-hand-written-stream/measured"
         ],
         "source": [
           "StreamPointerView.swift:StreamPointerView",

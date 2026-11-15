@@ -111,6 +111,11 @@ collection works too: `PartialsStream<[Profile]>` stores a `StreamArray<Profile.
 The synchronous and asynchronous drivers are built on it:
 
 ```swift
+// Only the finished value. Throws `incompleteValue` if a member is missing;
+// parse `Profile.Partial.self` instead to keep the gaps.
+let profile = try bytes.parse(Profile.self, from: .json())
+let fromAsync = try await asyncChunks.parse(Profile.self, from: .json())
+
 // Every snapshot, retained.
 let partials = try bytes.partials(of: Profile.self, from: .json())
 
