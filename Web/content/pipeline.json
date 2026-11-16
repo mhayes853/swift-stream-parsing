@@ -4565,7 +4565,9 @@
           "landed-convertedpartial-s-schema-is-built-in-the-client",
           "landed-convertedpartial-s-schema-is-built-in-the-client/measured",
           "landed-a-uuid-string-decodes-eight-characters-per-word",
-          "landed-a-uuid-string-decodes-eight-characters-per-word/measured"
+          "landed-a-uuid-string-decodes-eight-characters-per-word/measured",
+          "landed-uuid-strings-decode-with-neon-and-avx2",
+          "landed-uuid-strings-decode-with-neon-and-avx2/measured"
         ],
         "source": [
           "StreamSchema.swift:StreamSchema",

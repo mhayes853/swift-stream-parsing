@@ -1805,7 +1805,7 @@
       "symbol" : "oracle"
     }
   },
-  "generatedAt" : "2026-11-16T12:24:35Z",
+  "generatedAt" : "2026-11-16T23:01:53Z",
   "guides" : {
     "macro-support" : {
       "path" : "Sources/StreamParsingMacroSupport/Documentation.docc/StreamParsingMacroSupport.md",
@@ -2119,14 +2119,14 @@
           ],
           "level" : 3,
           "line" : 217,
-          "markdown" : "With the `Foundation` trait, `URL` and `UUID` parse from their strings as `JSONDecoder` reads them. A `URL` member's partial holds its text as it streams and the `URL` once the string closes; a `UUID` is decoded digit by digit and rejects a misplaced character as it arrives.\n\n`Date` has no single JSON spelling, so a member names its own with a conversion strategy: `ISO8601Date` (RFC 3339, `\"2013-01-10T07:58:30.5Z\"`), `UnixSecondsDate` or `UnixMillisecondsDate`. A collection of them names its shape on the strategy:\n\n```swift\n@StreamParseable\nstruct Event {\n  @StreamParseableMember(key: \"created_at\", completedConversion: ISO8601Date.self)\n  var createdAt: Date = .distantPast\n\n  @StreamParseableMember(completedConversion: UnixMillisecondsDate.Optional.Array.self)\n  var checkpoints: [Date?] = []   // each element converts when it closes\n\n  var link: URL\n  var id: UUID\n}\n```\n\nAny other spelling is a `StreamCompletedValueConversion` of your own, and the same `.Array`, `.Dictionary` and `.Optional` apply to it.",
+          "markdown" : "With the `Foundation` trait, `URL` and `UUID` parse from their strings. A `URL` member's partial holds its text as it streams and the `URL` once the string closes, read with `URL(string:)` as `JSONDecoder` reads it. A `UUID` takes the RFC 9562 form (hex digits of either case, hyphens at 8-4-4-4-12), decoded with SIMD when the whole string arrives at once, and rejects a misplaced character as soon as it arrives.\n\n`Date` has no single JSON spelling, so a member names its own with a conversion strategy: `ISO8601Date` (RFC 3339, `\"2013-01-10T07:58:30.5Z\"`), `UnixSecondsDate` or `UnixMillisecondsDate`. A collection of them names its shape on the strategy:\n\n```swift\n@StreamParseable\nstruct Event {\n  @StreamParseableMember(key: \"created_at\", completedConversion: ISO8601Date.self)\n  var createdAt: Date = .distantPast\n\n  @StreamParseableMember(completedConversion: UnixMillisecondsDate.Optional.Array.self)\n  var checkpoints: [Date?] = []   // each element converts when it closes\n\n  var link: URL\n  var id: UUID\n}\n```\n\nAny other spelling is a `StreamCompletedValueConversion` of your own, and the same `.Array`, `.Dictionary` and `.Optional` apply to it.",
           "measurements" : [
 
           ],
           "parentPath" : "streaming-into-a-type",
           "path" : "streaming-into-a-type/dates-urls-and-uuids",
           "slug" : "dates-urls-and-uuids",
-          "summary" : "With the Foundation trait, URL and UUID parse from their strings as JSONDecoder reads them. A URL member's partial holds its text as it streams and the URL once the string closes; a UUID is decoded digit by digit and rejects a misplaced character as it…",
+          "summary" : "With the Foundation trait, URL and UUID parse from their strings. A URL member's partial holds its text as it streams and the URL once the string closes, read with URL(string:) as JSONDecoder reads it. A UUID takes the RFC 9562 form (hex digits of either…",
           "tables" : [
 
           ],
@@ -13033,6 +13033,24 @@
         "parameterized" : false,
         "suite" : "Tagged conversion tests",
         "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Support/UUIDDecoderTests.swift",
+        "key" : "UUIDDecoderTests.swift:Every Decoder Agrees On Random UUIDs In Both Cases",
+        "line" : 38,
+        "name" : "Every Decoder Agrees On Random UUIDs In Both Cases",
+        "parameterized" : false,
+        "suite" : "UUID Decoder Tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Support/UUIDDecoderTests.swift",
+        "key" : "UUIDDecoderTests.swift:Every Decoder Agrees On Every Byte At Every Position",
+        "line" : 56,
+        "name" : "Every Decoder Agrees On Every Byte At Every Position",
+        "parameterized" : false,
+        "suite" : "UUID Decoder Tests",
+        "target" : "StreamParsingTests"
       }
     ],
     "targets" : [
@@ -13058,11 +13076,11 @@
         "tests" : 80
       },
       {
-        "files" : 95,
+        "files" : 96,
         "name" : "StreamParsingTests",
         "parameterized" : 227,
         "path" : "Tests/StreamParsingTests",
-        "tests" : 956
+        "tests" : 958
       },
       {
         "files" : 2,

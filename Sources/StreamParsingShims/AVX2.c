@@ -542,6 +542,82 @@ stream_parsing_base64_decode_avx2(const void *source, ptrdiff_t groups, void *ou
   return group;
 }
 
+// MARK: - x86: UUID decoding
+//
+// `StreamUUIDPartial`'s whole-string decode, adapted from swift-uuidv7's `uuidv7_decode`. One
+// 32-byte load holds every digit but the last four, which replace the four hyphens once those are
+// checked: broadcast as a 32-bit word, the tail's byte `p % 4` lands on hyphen `p` (8, 13, 18, 23).
+// Validation is a nibble classification (Muła's): the high nibble picks a class and the offset that
+// turns the character into its value, the low nibble a mask of the classes it may belong to, and a
+// zero AND is a character outside `0-9A-Fa-f`. An in-lane shuffle orders each lane's digits, so
+// `maddubs` with (16, 1) packs pairs and one 16-byte shuffle restores byte order.
+
+static const uint8_t stream_parsing_uuid_hyphen_mask[32] = {
+  0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0, 0, 0, 0, 0xFF, 0, 0,
+  0, 0, 0xFF, 0, 0, 0, 0, 0xFF, 0, 0, 0, 0, 0, 0, 0, 0
+};
+
+// Indexed by the high nibble: '0'-'9' (0x3_) adds 0xD0, 'A'-'F' (0x4_) 0xC9, 'a'-'f' (0x6_) 0xA9.
+// Each is also its class bit set: 0x10 for digits, 0x80 for letters.
+static const uint8_t stream_parsing_uuid_high_classes[16] = {0, 0, 0, 0xD0, 0xC9, 0, 0xA9};
+
+// Indexed by the low nibble: 0 and 7-9 only digits, 1-6 digits or letters, 10-15 neither.
+static const uint8_t stream_parsing_uuid_low_classes[16] = {
+  0x10, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x10, 0x10, 0x10
+};
+
+// Lane 0 to digits 0-13 then 28-29 (string positions 8 and 13 hold them after the blend); lane 1
+// to digits 14-27 then 30-31.
+static const uint8_t stream_parsing_uuid_gather[32] = {
+  0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 8, 13,
+  0, 1, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 2, 7
+};
+
+// The packed bytes come out as 0-6, 14, 7-13, 15.
+static const uint8_t stream_parsing_uuid_reorder[16] = {
+  0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 7, 15
+};
+
+__attribute__((target("avx2"))) stream_parsing_uuid_words
+stream_parsing_uuid_decode_avx2(const void *source) {
+  const uint8_t *text = (const uint8_t *)source;
+  const __m256i hyphen_mask = _mm256_loadu_si256((const __m256i *)stream_parsing_uuid_hyphen_mask);
+  const __m256i hyphens = _mm256_and_si256(hyphen_mask, _mm256_set1_epi8('-'));
+
+  uint32_t tail;
+  memcpy(&tail, text + 32, 4);
+  __m256i digits = _mm256_loadu_si256((const __m256i *)text);
+  __m256i invalid = _mm256_andnot_si256(_mm256_cmpeq_epi8(digits, hyphens), hyphen_mask);
+  digits = _mm256_blendv_epi8(digits, _mm256_set1_epi32((int)tail), hyphen_mask);
+
+  const __m256i high_classes = _mm256_broadcastsi128_si256(
+      _mm_loadu_si128((const __m128i *)stream_parsing_uuid_high_classes));
+  const __m256i low_classes = _mm256_broadcastsi128_si256(
+      _mm_loadu_si128((const __m128i *)stream_parsing_uuid_low_classes));
+  const __m256i high_nibbles =
+      _mm256_and_si256(_mm256_srli_epi16(digits, 4), _mm256_set1_epi8(0x0F));
+  const __m256i offsets = _mm256_shuffle_epi8(high_classes, high_nibbles);
+  // A byte with bit 7 set reads class 0 from the low table as well: `pshufb` zeroes that lane.
+  const __m256i classes = _mm256_and_si256(offsets, _mm256_shuffle_epi8(low_classes, digits));
+  invalid = _mm256_or_si256(invalid, _mm256_cmpeq_epi8(classes, _mm256_setzero_si256()));
+
+  stream_parsing_uuid_words result = {0, 0, 0};
+  if (_mm256_movemask_epi8(invalid) != 0) return result;
+
+  const __m256i values = _mm256_shuffle_epi8(
+      _mm256_add_epi8(digits, offsets),
+      _mm256_loadu_si256((const __m256i *)stream_parsing_uuid_gather));
+  const __m256i pairs = _mm256_maddubs_epi16(values, _mm256_set1_epi16(0x0110));
+  const __m128i packed =
+      _mm_packus_epi16(_mm256_castsi256_si128(pairs), _mm256_extracti128_si256(pairs, 1));
+  const __m128i bytes =
+      _mm_shuffle_epi8(packed, _mm_loadu_si128((const __m128i *)stream_parsing_uuid_reorder));
+  result.first = (uint64_t)_mm_cvtsi128_si64(bytes);
+  result.second = (uint64_t)_mm_extract_epi64(bytes, 1);
+  result.valid = 1;
+  return result;
+}
+
 // MARK: - x86: feature detection
 //
 // `cpuid` by hand, not `__builtin_cpu_supports`: that builtin needs compiler-runtime symbols the

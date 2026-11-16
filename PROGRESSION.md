@@ -6830,3 +6830,33 @@ shifts were the cost, not the dispatch.
 A UUID now costs 28 ns over its string. The only function that differs from the previous build is
 `StreamUUIDPartial.streamAppend` (67 → 353 instructions, the decode inlined); the real-world rows,
 2 interleaved passes, read −1.5…+1.4% (Twitter −0.2%).
+
+## Landed: UUID strings decode with NEON and AVX2
+
+*Recorded 2026-11-16.*
+
+The whole-string path now calls a vector kernel adapted from swift-uuidv7's `uuidv7_decode`, with
+the SWAR words kept as the fallback for x86 without AVX2 and other architectures. arm64
+(`stream_parsing_uuid_decode_neon`, inline in the header): three `tbl`s gather each byte's high and
+low digit and the four hyphens, one four-register `tbl` over `c - '0'` converts and validates at
+once, `sli` packs. x86 (`stream_parsing_uuid_decode_avx2`, out of line in `AVX2.c` behind
+`streamHasAVX2`): one 32-byte load, the four hyphens checked and then replaced by the last four
+digits (the tail broadcast as a 32-bit word puts byte `p % 4` on hyphen `p`), Muła's nibble-class
+validation, an in-lane shuffle, `maddubs` (16, 1) and one 16-byte shuffle back to byte order; 39
+instructions, branch-free but for the invalid exit. Its 24-byte result returns through memory.
+
+A new test runs the vector kernel, the SWAR words and the per-character path on every byte value at
+every position and on random UUIDs, and requires all three to agree with the strict RFC 9562 form.
+`UUID(uuidString:)` is not the oracle: on Linux it is sscanf-like and accepts whitespace or a sign
+inside a group (194 of those 9,216 inputs), which none of the three do. The NEON kernel is checked
+the same way under `qemu-aarch64` (29,216 cases, a freestanding build); it was not timed on ARM.
+
+### Measured
+
+*Recorded 2026-11-16.*
+
+x86 (i7-10710U), `Foundation 2000 UUIDs - UUID`, best-of-3 p50: SWAR 154.6 µs → AVX2 130.6 µs,
+against 96.9 µs for the same strings into `StreamString`: 17 ns a UUID over its string (28 ns with
+SWAR, ~185 ns before either). Against the previous build only `StreamUUIDPartial.streamAppend`
+differs (and the new kernel); the real-world rows, 2 interleaved passes, read −1.3…+1.8% at p0
+(Twitter +0.1%).

@@ -83628,27 +83628,68 @@
         ],
         "title" : "Measured",
         "verdict" : "neutral"
+      },
+      {
+        "chapter" : "Landed: UUID strings decode with NEON and AVX2",
+        "codeBlocks" : [
+
+        ],
+        "level" : 2,
+        "line" : 6834,
+        "markdown" : "*Recorded 2026-11-16.*\n\nThe whole-string path now calls a vector kernel adapted from swift-uuidv7's `uuidv7_decode`, with\nthe SWAR words kept as the fallback for x86 without AVX2 and other architectures. arm64\n(`stream_parsing_uuid_decode_neon`, inline in the header): three `tbl`s gather each byte's high and\nlow digit and the four hyphens, one four-register `tbl` over `c - '0'` converts and validates at\nonce, `sli` packs. x86 (`stream_parsing_uuid_decode_avx2`, out of line in `AVX2.c` behind\n`streamHasAVX2`): one 32-byte load, the four hyphens checked and then replaced by the last four\ndigits (the tail broadcast as a 32-bit word puts byte `p % 4` on hyphen `p`), Muła's nibble-class\nvalidation, an in-lane shuffle, `maddubs` (16, 1) and one 16-byte shuffle back to byte order; 39\ninstructions, branch-free but for the invalid exit. Its 24-byte result returns through memory.\n\nA new test runs the vector kernel, the SWAR words and the per-character path on every byte value at\nevery position and on random UUIDs, and requires all three to agree with the strict RFC 9562 form.\n`UUID(uuidString:)` is not the oracle: on Linux it is sscanf-like and accepts whitespace or a sign\ninside a group (194 of those 9,216 inputs), which none of the three do. The NEON kernel is checked\nthe same way under `qemu-aarch64` (29,216 cases, a freestanding build); it was not timed on ARM.",
+        "measurements" : [
+
+        ],
+        "path" : "landed-uuid-strings-decode-with-neon-and-avx2",
+        "slug" : "landed-uuid-strings-decode-with-neon-and-avx2",
+        "summary" : "The whole-string path now calls a vector kernel adapted from swift-uuidv7's uuidv7_decode, with the SWAR words kept as the fallback for x86 without AVX2 and other architectures. arm64 (stream_parsing_uuid_decode_neon, inline in the header): three tbls gather…",
+        "tables" : [
+
+        ],
+        "title" : "Landed: UUID strings decode with NEON and AVX2",
+        "verdict" : "landed"
+      },
+      {
+        "chapter" : "Landed: UUID strings decode with NEON and AVX2",
+        "codeBlocks" : [
+
+        ],
+        "level" : 3,
+        "line" : 6854,
+        "markdown" : "*Recorded 2026-11-16.*\n\nx86 (i7-10710U), `Foundation 2000 UUIDs - UUID`, best-of-3 p50: SWAR 154.6 µs → AVX2 130.6 µs,\nagainst 96.9 µs for the same strings into `StreamString`: 17 ns a UUID over its string (28 ns with\nSWAR, ~185 ns before either). Against the previous build only `StreamUUIDPartial.streamAppend`\ndiffers (and the new kernel); the real-world rows, 2 interleaved passes, read −1.3…+1.8% at p0\n(Twitter +0.1%).",
+        "measurements" : [
+
+        ],
+        "parentPath" : "landed-uuid-strings-decode-with-neon-and-avx2",
+        "path" : "landed-uuid-strings-decode-with-neon-and-avx2/measured",
+        "slug" : "measured",
+        "summary" : "x86 (i7-10710U), Foundation 2000 UUIDs - UUID, best-of-3 p50: SWAR 154.6 µs → AVX2 130.6 µs, against 96.9 µs for the same strings into StreamString: 17 ns a UUID over its string (28 ns with SWAR, ~185 ns before either). Against the previous build only…",
+        "tables" : [
+
+        ],
+        "title" : "Measured",
+        "verdict" : "neutral"
       }
     ],
     "title" : "Progression"
   },
-  "generatedAt" : "2026-11-16T12:24:35Z",
+  "generatedAt" : "2026-11-16T23:01:53Z",
   "sources" : {
 
   },
   "stats" : {
     "codeBlockCount" : 1,
     "datedSections" : 442,
-    "declCount" : 2308,
+    "declCount" : 2312,
     "fileCount" : 77,
     "firstRecorded" : "2026-08-11T21:38:05-07:00",
     "lastRecorded" : "2026-11-16T04:24:33-08:00",
-    "sectionCount" : 442,
+    "sectionCount" : 444,
     "tableCount" : 234,
     "verdictCounts" : {
-      "landed" : 53,
+      "landed" : 54,
       "mixed" : 5,
-      "neutral" : 327,
+      "neutral" : 328,
       "rejected" : 57
     }
   }

@@ -98,6 +98,16 @@ typedef struct {
   uint32_t ladder_block;
 } stream_parsing_structural_classes;
 
+// A UUID string decoded by `stream_parsing_uuid_decode_neon` / `_avx2`: its sixteen bytes in
+// string order, as two words loaded from memory (so `first` holds bytes 0-7, little-endian on
+// both architectures), and whether all 36 characters were well formed. At 24 bytes it is returned
+// through memory by the out-of-line AVX2 kernel (one store and reload); the NEON one is inlined.
+typedef struct {
+  uint64_t first;
+  uint64_t second;
+  uint32_t valid;
+} stream_parsing_uuid_words;
+
 // The one SIMD operation Swift's SIMD API cannot express: a byte table lookup, `tbl` on arm64.
 // The `ext_vector_type` signature imports as `SIMD16<UInt8>`, and `static inline` folds the call
 // into the Swift caller. `#if arch(arm64)` selects this over the validator's portable path.
@@ -690,6 +700,52 @@ stream_parsing_unescape_result stream_parsing_unescape_blocks(
 // 1: its low nibble, 2: the current byte's high nibble), for the test that holds it to the
 // Swift tables.
 uint8_t stream_parsing_unescape_utf8_table(int table, int nibble);
+
+// MARK: - The UUID decoder (`StreamUUIDPartial`)
+//
+// A whole 36-character UUID string, `8-4-4-4-12` hex digits of either case, to its sixteen bytes;
+// adapted from swift-uuidv7's `uuidv7_decode`. Three `tbl`s gather each byte's high digit, its low
+// digit and the four hyphens; one four-register `tbl` over `c - '0'` both converts and validates
+// (`0x10 | value` for a hex digit, 0 for anything else, an index past 63 included); `sli` packs the
+// pairs. Reads exactly 36 bytes.
+STREAM_PARSING_SIMD_SHIM stream_parsing_uuid_words
+stream_parsing_uuid_decode_neon(const void *source) {
+  const uint8_t *text = (const uint8_t *)source;
+  const uint8x16_t high_positions = {0, 2, 4, 6, 9, 11, 14, 16, 19, 21, 24, 26, 28, 30, 32, 34};
+  const uint8x16_t low_positions = {1, 3, 5, 7, 10, 12, 15, 17, 20, 22, 25, 27, 29, 31, 33, 35};
+  const uint8x16_t hyphen_positions = {
+    8, 13, 18, 23, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
+  };
+  // Out-of-range `tbl` lanes read 0, so the twelve unused lanes compare equal to these zeros.
+  const uint8x16_t hyphens = {'-', '-', '-', '-', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+  const uint8x16x4_t values = {{
+    {0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0, 0, 0, 0, 0, 0},
+    {0, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    {0, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0, 0, 0, 0, 0, 0, 0, 0, 0}
+  }};
+
+  uint32_t tail;
+  __builtin_memcpy(&tail, text + 32, 4);
+  const uint8x16x3_t characters = {{
+    vld1q_u8(text), vld1q_u8(text + 16),
+    vreinterpretq_u8_u32(vsetq_lane_u32(tail, vdupq_n_u32(0), 0))
+  }};
+  const uint8x16x2_t first_32 = {{characters.val[0], characters.val[1]}};
+  const uint8x16_t valid = vceqq_u8(vqtbl2q_u8(first_32, hyphen_positions), hyphens);
+  const uint8x16_t zero = vdupq_n_u8('0');
+  const uint8x16_t high = vqtbl4q_u8(values, vsubq_u8(vqtbl3q_u8(characters, high_positions), zero));
+  const uint8x16_t low = vqtbl4q_u8(values, vsubq_u8(vqtbl3q_u8(characters, low_positions), zero));
+
+  // `sli` keeps the low digit's bottom four bits, dropping its 0x10 marker; the high digit's
+  // marker shifts out.
+  const uint64x2_t words = vreinterpretq_u64_u8(vsliq_n_u8(low, high, 4));
+  stream_parsing_uuid_words result;
+  result.first = vgetq_lane_u64(words, 0);
+  result.second = vgetq_lane_u64(words, 1);
+  result.valid = vminvq_u8(vandq_u8(valid, vandq_u8(high, low))) != 0;
+  return result;
+}
 #endif
 
 // MARK: - x86: the AVX2 tier
@@ -737,6 +793,10 @@ stream_parsing_structural_classes stream_parsing_classify_structural_block(
 // stores 32 bytes for its 24, so `output` needs room for 8 bytes past the last group's three.
 // Precondition: `stream_parsing_has_avx2()`.
 ptrdiff_t stream_parsing_base64_decode_avx2(const void *source, ptrdiff_t groups, void *output);
+
+// The UUID decoder's AVX2 twin of `stream_parsing_uuid_decode_neon`: a whole 36-character UUID
+// string to its sixteen bytes, reading exactly 36 bytes. Precondition: `stream_parsing_has_avx2()`.
+stream_parsing_uuid_words stream_parsing_uuid_decode_avx2(const void *source);
 
 #endif  // __x86_64__
 

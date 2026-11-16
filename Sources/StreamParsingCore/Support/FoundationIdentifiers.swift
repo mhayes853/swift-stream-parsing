@@ -1,5 +1,6 @@
 #if Foundation && canImport(Foundation)
   import Foundation
+  import StreamParsingShims
 
   // MARK: - URL
 
@@ -59,8 +60,9 @@
   /// The partial state of a `UUID` being read from its string, `E621E1F8-C36C-495A-93FC-0C247A3E6E5F`.
   ///
   /// Each hexadecimal digit is decoded as it arrives, so the value holds sixteen bytes and a count
-  /// and never allocates. Either case is accepted, as `UUID(uuidString:)` accepts it, and the
-  /// hyphens must sit where that writes them (8-4-4-4-12). A character out of place fails the
+  /// and never allocates. Hex digits of either case are accepted and the hyphens must sit where
+  /// `uuidString` writes them (8-4-4-4-12): the RFC 9562 form. That is stricter than
+  /// `UUID(uuidString:)` on Linux, which also takes whitespace or a sign inside a group. A character out of place fails the
   /// parse as soon as it arrives, and a string that closes short of 36 characters fails it at the
   /// closing quote, both with ``StreamSinkFailure/Reason/conversionFailed``.
   public struct StreamUUIDPartial: Hashable, Sendable {
@@ -97,12 +99,38 @@
       return UUID(uuid: bytes)
     }
 
-    // The whole string in one span, the common case, decoded eight characters per 64-bit word
-    // (SWAR) instead of one dependent shift per digit, which was ~90 ns a UUID. A 4-character group
-    // is decoded as a word whose upper half is '0's. Anything it rejects goes through `take(_:)`,
-    // which finds the exact character and records the rejection.
+    // The whole string in one span, the common case, decoded at once rather than one dependent
+    // shift per digit (~90 ns a UUID): a vector kernel where there is one (`StreamParsingShims.h`,
+    // `AVX2.c`, adapted from swift-uuidv7), eight characters per 64-bit word otherwise. Anything
+    // either rejects goes through `take(_:)`, which finds the exact character and records it.
     @inline(__always)
-    private mutating func takeWhole(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {
+    mutating func takeWhole(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {
+      let base = UnsafeRawPointer(bytes.baseAddress.unsafelyUnwrapped)
+      #if arch(arm64)
+        return self.takeDecoded(stream_parsing_uuid_decode_neon(base))
+      #elseif arch(x86_64)
+        // Out of line, as every AVX2 kernel is: a call and the feature check per UUID.
+        guard streamHasAVX2 else { return self.takeWords(bytes) }
+        return self.takeDecoded(stream_parsing_uuid_decode_avx2(base))
+      #else
+        return self.takeWords(bytes)
+      #endif
+    }
+
+    // The kernels return the bytes in string order, loaded as two little-endian words.
+    @inline(__always)
+    mutating func takeDecoded(_ words: stream_parsing_uuid_words) -> Bool {
+      guard words.valid != 0 else { return false }
+      self.high = UInt64(bigEndian: words.first)
+      self.low = UInt64(bigEndian: words.second)
+      self.length = 36
+      return true
+    }
+
+    // Eight characters per 64-bit word (SWAR); a 4-character group is decoded as a word whose
+    // upper half is '0's.
+    @inline(__always)
+    mutating func takeWords(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {
       let base = UnsafeRawPointer(bytes.baseAddress.unsafelyUnwrapped)
       guard bytes[8] == UInt8(ascii: "-"), bytes[13] == UInt8(ascii: "-"),
         bytes[18] == UInt8(ascii: "-"), bytes[23] == UInt8(ascii: "-")

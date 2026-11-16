@@ -216,7 +216,7 @@ It reads standard, padded base64, as `Data(base64Encoded:)` does, and rejects an
 
 ### Dates, URLs and UUIDs
 
-With the `Foundation` trait, `URL` and `UUID` parse from their strings as `JSONDecoder` reads them. A `URL` member's partial holds its text as it streams and the `URL` once the string closes; a `UUID` is decoded digit by digit and rejects a misplaced character as it arrives.
+With the `Foundation` trait, `URL` and `UUID` parse from their strings. A `URL` member's partial holds its text as it streams and the `URL` once the string closes, read with `URL(string:)` as `JSONDecoder` reads it. A `UUID` takes the RFC 9562 form (hex digits of either case, hyphens at 8-4-4-4-12), decoded with SIMD when the whole string arrives at once, and rejects a misplaced character as soon as it arrives.
 
 `Date` has no single JSON spelling, so a member names its own with a conversion strategy: `ISO8601Date` (RFC 3339, `"2013-01-10T07:58:30.5Z"`), `UnixSecondsDate` or `UnixMillisecondsDate`. A collection of them names its shape on the strategy:
 
