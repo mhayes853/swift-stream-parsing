@@ -6807,3 +6807,26 @@ GSoC 2018's p50 is bimodal per process (≈3.15 ms or ≈3.7–3.97 ms) while it
 after build drew the slow mode in all three passes. A control with unused pad functions of two
 sizes in both trees (six binaries, three passes each) drew the slow mode for the unpadded *before*
 build in two of three passes and for the after build in one, so the mode is not the change.
+
+## Landed: a UUID string decodes eight characters per word
+
+*Recorded 2026-11-16.*
+
+`StreamUUIDPartial` took one character per call to `take(_:)`, a position switch and one dependent
+shift per hex digit: ~185 ns a UUID over parsing the same string into a `StreamString`. When the
+whole 36 characters arrive in one span from an empty partial, they now decode as SWAR words: four
+hyphen compares, then each 8-character group (a 4-character group as a word whose upper half is
+`'0'`s) is validated with two biased adds per range and packed to 32 bits with three shift-or-mask
+steps. Anything it rejects goes through `take(_:)`, which finds and records the character. The fast
+path is not gated on the closing quote: the parser hands that over as its own empty call.
+
+### Measured
+
+*Recorded 2026-11-16.*
+
+x86 (i7-10710U), `Foundation 2000 UUIDs`, best-of-3 p50: `StreamString` 97.9 µs, `UUID` 446.5 →
+154.6 µs. The whole-span path with a per-digit loop reached only 360.2 µs: the 32 dependent
+shifts were the cost, not the dispatch.
+A UUID now costs 28 ns over its string. The only function that differs from the previous build is
+`StreamUUIDPartial.streamAppend` (67 → 353 instructions, the decode inlined); the real-world rows,
+2 interleaved passes, read −1.5…+1.4% (Twitter −0.2%).

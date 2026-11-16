@@ -1805,7 +1805,7 @@
       "symbol" : "oracle"
     }
   },
-  "generatedAt" : "2026-11-16T11:47:26Z",
+  "generatedAt" : "2026-11-16T12:23:34Z",
   "guides" : {
     "macro-support" : {
       "path" : "Sources/StreamParsingMacroSupport/Documentation.docc/StreamParsingMacroSupport.md",
@@ -12721,8 +12721,17 @@
       },
       {
         "file" : "Tests/StreamParsingTests/Support/FoundationDateURLUUIDTests.swift",
+        "key" : "FoundationDateURLUUIDTests.swift:Each Misplaced Character Fails On Both Paths",
+        "line" : 258,
+        "name" : "Each Misplaced Character Fails On Both Paths",
+        "parameterized" : false,
+        "suite" : "Foundation Date URL And UUID Tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Support/FoundationDateURLUUIDTests.swift",
         "key" : "FoundationDateURLUUIDTests.swift:A Missing UUID Falls Back To The Nil UUID",
-        "line" : 255,
+        "line" : 280,
         "name" : "A Missing UUID Falls Back To The Nil UUID",
         "parameterized" : false,
         "suite" : "Foundation Date URL And UUID Tests",
@@ -12731,7 +12740,7 @@
       {
         "file" : "Tests/StreamParsingTests/Support/FoundationDateURLUUIDTests.swift",
         "key" : "FoundationDateURLUUIDTests.swift:A UUID Partial Round Trips",
-        "line" : 262,
+        "line" : 287,
         "name" : "A UUID Partial Round Trips",
         "parameterized" : false,
         "suite" : "Foundation Date URL And UUID Tests",
@@ -13053,7 +13062,7 @@
         "name" : "StreamParsingTests",
         "parameterized" : 227,
         "path" : "Tests/StreamParsingTests",
-        "tests" : 955
+        "tests" : 956
       },
       {
         "files" : 2,

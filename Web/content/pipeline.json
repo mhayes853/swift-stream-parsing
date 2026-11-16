@@ -4563,7 +4563,9 @@
           "landed-foundation-dates-urls-and-uuids",
           "landed-foundation-dates-urls-and-uuids/measured",
           "landed-convertedpartial-s-schema-is-built-in-the-client",
-          "landed-convertedpartial-s-schema-is-built-in-the-client/measured"
+          "landed-convertedpartial-s-schema-is-built-in-the-client/measured",
+          "landed-a-uuid-string-decodes-eight-characters-per-word",
+          "landed-a-uuid-string-decodes-eight-characters-per-word/measured"
         ],
         "source": [
           "StreamSchema.swift:StreamSchema",

@@ -82540,6 +82540,15 @@
         "codeBlocks" : [
 
         ],
+        "history" : {
+          "recorded" : "2026-11-16T03:48:25-08:00",
+          "recordedCommit" : "f4ec039ca",
+          "recordedSubject" : "Specialise model conversions in the client",
+          "revised" : "2026-11-16T03:48:25-08:00",
+          "revisedCommit" : "f4ec039ca",
+          "revisedSubject" : "Specialise model conversions in the client",
+          "revisions" : 1
+        },
         "level" : 2,
         "line" : 6757,
         "markdown" : "*Recorded 2026-11-16.*\n\nConverting a finished partial into the model (`parse(_:from:)`, `finish()`) cost ~470 ns per\narray element, 16× the parse of the same 2,000 doubles. The macro-generated initialisers call\n`_streamValue` and its siblings, which were `@inline(__always)` but not `@inlinable`, so across the\nmodule boundary they were generic calls, and `Array`'s `init?(streamPartial:)` behind them ran\nunspecialised; inside it, `StreamArray`'s `startIndex` / `endIndex` (and all of `StreamDictionary`'s\n`Collection` members) were generic getters that fetched the array's metadata on every step. All of\nthese are `@inlinable` now, with the `Array`, `Dictionary`, `Optional`, `InlineArray` and `Tagged`\nconversions and the converted-member helpers. Making only the conversions inlinable changed\nnothing: the call into them was still generic.\n\nNew rows `Model 2000 …` parse one document to the partial and to the model; the gap is the\nconversion. The real-world rows never convert (their models are partials).",
@@ -82560,6 +82569,15 @@
         "codeBlocks" : [
 
         ],
+        "history" : {
+          "recorded" : "2026-11-16T03:48:25-08:00",
+          "recordedCommit" : "f4ec039ca",
+          "recordedSubject" : "Specialise model conversions in the client",
+          "revised" : "2026-11-16T03:48:25-08:00",
+          "revisedCommit" : "f4ec039ca",
+          "revisedSubject" : "Specialise model conversions in the client",
+          "revisions" : 1
+        },
         "level" : 3,
         "line" : 6774,
         "markdown" : "*Recorded 2026-11-16.*\n\nx86 (i7-10710U), best-of-3 p50.\n\n| Row | partial (µs) | model before (µs) | model after (µs) | conversion per element, after |\n| --- | ---: | ---: | ---: | ---: |\n| 2,000 `Double` | 60.1 | 992.8 | 92.4 | 16 ns |\n| 2,000 `String` | 77.2 | 1210.4 | 198.7 | 61 ns |\n| 2,000 `String: Int` | 252.3 | 1048.6 | 359.2 | 53 ns |\n| 2,000 structs (`x`, `y`, `label`) | 364.0 | 1955.8 | 481.0 | 59 ns |\n\nThe real-world code differs only where LLVM merged a cold callee in one build and not the other\n(an argument load). 3 interleaved passes, best-of-3, `bulk discarding`:\n\n| Payload | before p50 (µs) | after p50 (µs) | Δp50 | Δp0 |\n| --- | ---: | ---: | ---: | ---: |\n| Twitter | 434.9 | 432.4 | −0.6% | −1.0% |\n| Twitter escaped | 527.9 | 528.9 | +0.2% | +0.3% |\n| Twitter spaced | 400.1 | 393.7 | −1.6% | −1.5% |\n| Twitter full | 1168.4 | 1138.7 | −2.5% | −2.2% |\n| Canada | 5611.5 | 5615.6 | +0.1% | +0.0% |\n| CITM catalog | 2435.1 | 2416.6 | −0.8% | −0.8% |\n| GSoC 2018 | 3237.9 | 3747.8 | +15.7% | −3.4% |\n| GitHub events | 57.9 | 57.6 | −0.6% | −0.3% |\n| LLM message | 752.1 | 758.3 | +0.8% | −0.3% |\n| Mesh | 1685.5 | 1699.8 | +0.9% | +0.9% |\n| Qwen 3 search tool call | 4.3 | 4.5 | +5.9% | +4.7% |\n| Qwen 3 workspace edit tool call | 54.9 | 54.9 | +0.0% | −0.1% |\n| Qwen 3 structured response | 30.8 | 30.4 | −1.3% | −1.1% |\n\nGSoC 2018's p50 is bimodal per process (≈3.15 ms or ≈3.7–3.97 ms) while its p0 improved; the\nafter build drew the slow mode in all three passes. A control with unused pad functions of two\nsizes in both trees (six binaries, three passes each) drew the slow mode for the unpadded *before*\nbuild in two of three passes and for the after build in one, so the mode is not the change.",
@@ -83551,27 +83569,68 @@
         ],
         "title" : "Measured",
         "verdict" : "neutral"
+      },
+      {
+        "chapter" : "Landed: a UUID string decodes eight characters per word",
+        "codeBlocks" : [
+
+        ],
+        "level" : 2,
+        "line" : 6811,
+        "markdown" : "*Recorded 2026-11-16.*\n\n`StreamUUIDPartial` took one character per call to `take(_:)`, a position switch and one dependent\nshift per hex digit: ~185 ns a UUID over parsing the same string into a `StreamString`. When the\nwhole 36 characters arrive in one span from an empty partial, they now decode as SWAR words: four\nhyphen compares, then each 8-character group (a 4-character group as a word whose upper half is\n`'0'`s) is validated with two biased adds per range and packed to 32 bits with three shift-or-mask\nsteps. Anything it rejects goes through `take(_:)`, which finds and records the character. The fast\npath is not gated on the closing quote: the parser hands that over as its own empty call.",
+        "measurements" : [
+
+        ],
+        "path" : "landed-a-uuid-string-decodes-eight-characters-per-word",
+        "slug" : "landed-a-uuid-string-decodes-eight-characters-per-word",
+        "summary" : "StreamUUIDPartial took one character per call to take(_:), a position switch and one dependent shift per hex digit: ~185 ns a UUID over parsing the same string into a StreamString. When the whole 36 characters arrive in one span from an empty partial, they…",
+        "tables" : [
+
+        ],
+        "title" : "Landed: a UUID string decodes eight characters per word",
+        "verdict" : "landed"
+      },
+      {
+        "chapter" : "Landed: a UUID string decodes eight characters per word",
+        "codeBlocks" : [
+
+        ],
+        "level" : 3,
+        "line" : 6823,
+        "markdown" : "*Recorded 2026-11-16.*\n\nx86 (i7-10710U), `Foundation 2000 UUIDs`, best-of-3 p50: `StreamString` 97.9 µs, `UUID` 446.5 →\n154.6 µs. The whole-span path with a per-digit loop reached only 360.2 µs: the 32 dependent\nshifts were the cost, not the dispatch.\nA UUID now costs 28 ns over its string. The only function that differs from the previous build is\n`StreamUUIDPartial.streamAppend` (67 → 353 instructions, the decode inlined); the real-world rows,\n2 interleaved passes, read −1.5…+1.4% (Twitter −0.2%).",
+        "measurements" : [
+
+        ],
+        "parentPath" : "landed-a-uuid-string-decodes-eight-characters-per-word",
+        "path" : "landed-a-uuid-string-decodes-eight-characters-per-word/measured",
+        "slug" : "measured",
+        "summary" : "x86 (i7-10710U), Foundation 2000 UUIDs, best-of-3 p50: StreamString 97.9 µs, UUID 446.5 → 154.6 µs. The whole-span path with a per-digit loop reached only 360.2 µs: the 32 dependent shifts were the cost, not the dispatch. A UUID now costs 28 ns over its…",
+        "tables" : [
+
+        ],
+        "title" : "Measured",
+        "verdict" : "neutral"
       }
     ],
     "title" : "Progression"
   },
-  "generatedAt" : "2026-11-16T11:47:26Z",
+  "generatedAt" : "2026-11-16T12:23:34Z",
   "sources" : {
 
   },
   "stats" : {
     "codeBlockCount" : 1,
-    "datedSections" : 438,
-    "declCount" : 2307,
+    "datedSections" : 440,
+    "declCount" : 2308,
     "fileCount" : 77,
     "firstRecorded" : "2026-08-11T21:38:05-07:00",
-    "lastRecorded" : "2026-11-16T02:39:18-08:00",
-    "sectionCount" : 440,
+    "lastRecorded" : "2026-11-16T03:48:25-08:00",
+    "sectionCount" : 442,
     "tableCount" : 234,
     "verdictCounts" : {
-      "landed" : 52,
+      "landed" : 53,
       "mixed" : 5,
-      "neutral" : 326,
+      "neutral" : 327,
       "rejected" : 57
     }
   }

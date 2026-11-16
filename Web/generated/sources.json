@@ -1,5 +1,5 @@
 {
-  "generatedAt" : "2026-11-16T11:47:26Z",
+  "generatedAt" : "2026-11-16T12:23:34Z",
   "sources" : {
     "AsyncFieldObservation.swift:AsyncFieldObservationSequence" : [
       {
@@ -3204,14 +3204,14 @@
 
         ],
         "code" : "public typealias Partial = Self",
-        "endLine" : 153,
+        "endLine" : 212,
         "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
         "kind" : "typealias",
         "members" : [
 
         ],
         "qualifiedName" : "StreamUUIDPartial.Partial",
-        "startLine" : 153,
+        "startLine" : 212,
         "symbol" : "Partial"
       },
       {
@@ -3219,14 +3219,14 @@
 
         ],
         "code" : "public typealias Partial = StreamUUIDPartial",
-        "endLine" : 164,
+        "endLine" : 223,
         "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
         "kind" : "typealias",
         "members" : [
 
         ],
         "qualifiedName" : "UUID.Partial",
-        "startLine" : 164,
+        "startLine" : 223,
         "symbol" : "Partial"
       }
     ],
@@ -3274,7 +3274,7 @@
         ],
         "code" : "public struct StreamUUIDPartial: Hashable, Sendable {\n  …\n}",
         "comment" : "The partial state of a `UUID` being read from its string, `E621E1F8-C36C-495A-93FC-0C247A3E6E5F`.\n\nEach hexadecimal digit is decoded as it arrives, so the value holds sixteen bytes and a count\nand never allocates. Either case is accepted, as `UUID(uuidString:)` accepts it, and the\nhyphens must sit where that writes them (8-4-4-4-12). A character out of place fails the\nparse as soon as it arrives, and a string that closes short of 36 characters fails it at the\nclosing quote, both with ``StreamSinkFailure/Reason/conversionFailed``.",
-        "endLine" : 128,
+        "endLine" : 180,
         "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
         "kind" : "struct",
         "members" : [
@@ -3283,6 +3283,7 @@
           "length",
           "rejected",
           "uuid",
+          "takeWhole",
           "take"
         ],
         "qualifiedName" : "StreamUUIDPartial",
@@ -3294,7 +3295,7 @@
 
         ],
         "code" : "extension StreamUUIDPartial: StreamStringConvertible {\n  …\n}",
-        "endLine" : 148,
+        "endLine" : 207,
         "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
         "kind" : "extension",
         "members" : [
@@ -3302,7 +3303,7 @@
           "streamAppend"
         ],
         "qualifiedName" : "StreamUUIDPartial",
-        "startLine" : 130,
+        "startLine" : 182,
         "symbol" : "StreamUUIDPartial"
       },
       {
@@ -3310,14 +3311,14 @@
 
         ],
         "code" : "extension StreamUUIDPartial: StreamPartial {\n  …\n}",
-        "endLine" : 150,
+        "endLine" : 209,
         "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
         "kind" : "extension",
         "members" : [
 
         ],
         "qualifiedName" : "StreamUUIDPartial",
-        "startLine" : 150,
+        "startLine" : 209,
         "symbol" : "StreamUUIDPartial"
       },
       {
@@ -3325,14 +3326,14 @@
 
         ],
         "code" : "extension StreamUUIDPartial: StreamParseable {\n  …\n}",
-        "endLine" : 154,
+        "endLine" : 213,
         "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
         "kind" : "extension",
         "members" : [
 
         ],
         "qualifiedName" : "StreamUUIDPartial",
-        "startLine" : 152,
+        "startLine" : 211,
         "symbol" : "StreamUUIDPartial"
       }
     ],
@@ -3376,14 +3377,14 @@
         ],
         "code" : "extension UUID: StreamInitializable {\n  …\n}",
         "comment" : "The nil UUID, all zeros, is what a total conversion falls back to.",
-        "endLine" : 161,
+        "endLine" : 220,
         "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
         "kind" : "extension",
         "members" : [
           "streamInitialValue"
         ],
         "qualifiedName" : "UUID",
-        "startLine" : 157,
+        "startLine" : 216,
         "symbol" : "UUID"
       },
       {
@@ -3391,14 +3392,14 @@
 
         ],
         "code" : "extension UUID: StreamParseable {\n  …\n}",
-        "endLine" : 175,
+        "endLine" : 234,
         "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
         "kind" : "extension",
         "members" : [
           "streamPartialValue"
         ],
         "qualifiedName" : "UUID",
-        "startLine" : 163,
+        "startLine" : 222,
         "symbol" : "UUID"
       }
     ],
@@ -3541,14 +3542,14 @@
         ],
         "code" : "public init?(streamPartial: StreamUUIDPartial) {\n      guard let uuid = streamPartial.uuid else { return nil }\n      self = uuid\n    }",
         "comment" : "The UUID a partial holds once all 32 digits have arrived, or `nil` before.",
-        "endLine" : 174,
+        "endLine" : 233,
         "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "UUID.init",
-        "startLine" : 171,
+        "startLine" : 230,
         "symbol" : "init"
       }
     ],
@@ -3610,15 +3611,15 @@
         "attributes" : [
           "@discardableResult"
         ],
-        "code" : "@discardableResult\n    public mutating func streamAppend(utf8 bytes: Span<UInt8>, info: StringInfo) -> StreamApplyResult {\n      // A string reopened under a repeated key starts over.\n      if info.flags.contains(.begin) { self = Self() }\n      guard !self.rejected else { return .conversionFailed }\n      for index in bytes.indices where !self.take(bytes[index]) {\n        self.rejected = true\n        return .conversionFailed\n      }\n      if info.flags.contains(.end), self.length != 36 {\n        self.rejected = true\n        return .conversionFailed\n      }\n      return .applied\n    }",
-        "endLine" : 147,
+        "code" : "@discardableResult\n    public mutating func streamAppend(utf8 bytes: Span<UInt8>, info: StringInfo) -> StreamApplyResult {\n      // A string reopened under a repeated key starts over.\n      if info.flags.contains(.begin) { self = Self() }\n      guard !self.rejected else { return .conversionFailed }\n      // All 36 characters in one span. Not gated on `.end`: the parser hands the closing quote over\n      // as its own empty call, and a character after the 36th is still rejected by `take(_:)`.\n      if self.length == 0, bytes.count == 36,\n        bytes.withUnsafeBufferPointer({ self.takeWhole($0) })\n      {\n        return .applied\n      }\n      for index in bytes.indices where !self.take(bytes[index]) {\n        self.rejected = true\n        return .conversionFailed\n      }\n      if info.flags.contains(.end), self.length != 36 {\n        self.rejected = true\n        return .conversionFailed\n      }\n      return .applied\n    }",
+        "endLine" : 206,
         "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamUUIDPartial.streamAppend",
-        "startLine" : 133,
+        "startLine" : 185,
         "symbol" : "streamAppend"
       }
     ],
@@ -3643,14 +3644,14 @@
 
         ],
         "code" : "public static func streamInitialValue() -> Self { Self() }",
-        "endLine" : 131,
+        "endLine" : 183,
         "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamUUIDPartial.streamInitialValue",
-        "startLine" : 131,
+        "startLine" : 183,
         "symbol" : "streamInitialValue"
       },
       {
@@ -3658,14 +3659,14 @@
 
         ],
         "code" : "public static func streamInitialValue() -> UUID {\n      UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))\n    }",
-        "endLine" : 160,
+        "endLine" : 219,
         "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "UUID.streamInitialValue",
-        "startLine" : 158,
+        "startLine" : 217,
         "symbol" : "streamInitialValue"
       }
     ],
@@ -3690,14 +3691,14 @@
 
         ],
         "code" : "public var streamPartialValue: StreamUUIDPartial {\n      StreamUUIDPartial(self)\n    }",
-        "endLine" : 168,
+        "endLine" : 227,
         "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "UUID.streamPartialValue",
-        "startLine" : 166,
+        "startLine" : 225,
         "symbol" : "streamPartialValue"
       }
     ],
@@ -3708,15 +3709,33 @@
         ],
         "code" : "private mutating func take(_ byte: UInt8) -> Bool {\n      let position = self.length\n      guard position < 36 else { return false }\n      switch position {\n      case 8, 13, 18, 23:\n        guard byte == UInt8(ascii: \"-\") else { return false }\n      default:\n        let digit: UInt8\n        let decimal = byte &- UInt8(ascii: \"0\")\n        if decimal < 10 {\n          digit = decimal\n        } else {\n          // Folding to lowercase maps `A`-`F` onto `a`-`f`, and nothing else onto them.\n          let letter = (byte | 0x20) &- UInt8(ascii: \"a\")\n          guard letter < 6 else { return false }\n          digit = letter &+ 10\n        }\n        if position < 19 {\n          self.high = self.high &<< 4 | UInt64(digit)\n        } else {\n          self.low = self.low &<< 4 | UInt64(digit)\n        }\n      }\n      self.length = position &+ 1\n      return true\n    }",
         "comment" : "Takes one character, or answers false. Hyphens are at 8, 13, 18 and 23; the digits before\nposition 19 (the first sixteen) go to `high`.",
-        "endLine" : 127,
+        "endLine" : 179,
         "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamUUIDPartial.take",
-        "startLine" : 102,
+        "startLine" : 154,
         "symbol" : "take"
+      }
+    ],
+    "FoundationIdentifiers.swift:takeWhole" : [
+      {
+        "attributes" : [
+          "@inline(__always)"
+        ],
+        "code" : "@inline(__always)\n    private mutating func takeWhole(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {\n      let base = UnsafeRawPointer(bytes.baseAddress.unsafelyUnwrapped)\n      guard bytes[8] == UInt8(ascii: \"-\"), bytes[13] == UInt8(ascii: \"-\"),\n        bytes[18] == UInt8(ascii: \"-\"), bytes[23] == UInt8(ascii: \"-\")\n      else { return false }\n      // First character in the top byte, so it lands in the top nibble.\n      @inline(__always) func word8(_ offset: Int) -> UInt64 {\n        UInt64(bigEndian: base.loadUnaligned(fromByteOffset: offset, as: UInt64.self))\n      }\n      @inline(__always) func word4(_ offset: Int) -> UInt64 {\n        0x3030_3030_0000_0000\n          | UInt64(UInt32(bigEndian: base.loadUnaligned(fromByteOffset: offset, as: UInt32.self)))\n      }\n      let words = (\n        word8(0), word4(9), word4(14), word4(19), word8(24), word4(32)\n      )\n      var valid = true\n      @inline(__always) func decode(_ word: UInt64) -> UInt64 {\n        // Byte-wise constants, spelled out: `&` and `&*` share a precedence, so `word & 0x0F &* ones`\n        // would multiply the masked word.\n        let high: UInt64 = 0x8080_8080_8080_8080\n        let ones: UInt64 = 0x0101_0101_0101_0101\n        let nibbles: UInt64 = 0x0F0F_0F0F_0F0F_0F0F\n        // Every byte ASCII, so the biased sums below carry nothing into the next byte.\n        let ascii = word & high == 0\n        // b + 0x50 has bit 7 set from '0' up; b + 0x46 from ':' up. Both cases for the letters.\n        let digit = (word &+ 0x5050_5050_5050_5050) & ~(word &+ 0x4646_4646_4646_4646) & high\n        let folded = word | 0x2020_2020_2020_2020\n        let letter = (folded &+ 0x1F1F_1F1F_1F1F_1F1F) & ~(folded &+ 0x1919_1919_1919_1919) & high\n        valid = valid && ascii && (digit | letter) == high\n        // A letter's bit 6 is set and a digit's is not: `b & 0xF`, plus 9 for a letter.\n        var value = (word & nibbles) &+ ((word &>> 6) & ones) &* 9\n        value = (value | (value &>> 4)) & 0x00FF_00FF_00FF_00FF\n        value = (value | (value &>> 8)) & 0x0000_FFFF_0000_FFFF\n        return (value | (value &>> 16)) & 0xFFFF_FFFF\n      }\n      let high =\n        decode(words.0) &<< 32 | (decode(words.1) & 0xFFFF) &<< 16 | (decode(words.2) & 0xFFFF)\n      let low =\n        (decode(words.3) & 0xFFFF) &<< 48 | decode(words.4) &<< 16 | (decode(words.5) & 0xFFFF)\n      guard valid else { return false }\n      self.high = high\n      self.low = low\n      self.length = 36\n      return true\n    }",
+        "comment" : "The whole string in one span, the common case, decoded eight characters per 64-bit word\n(SWAR) instead of one dependent shift per digit, which was ~90 ns a UUID. A 4-character group\nis decoded as a word whose upper half is '0's. Anything it rejects goes through `take(_:)`,\nwhich finds the exact character and records the rejection.",
+        "endLine" : 150,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamUUIDPartial.takeWhole",
+        "startLine" : 104,
+        "symbol" : "takeWhole"
       }
     ],
     "FoundationIdentifiers.swift:uuid" : [

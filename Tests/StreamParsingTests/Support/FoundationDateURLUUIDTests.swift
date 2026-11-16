@@ -252,6 +252,31 @@
       }
     }
 
+    // Every position wrong in turn: a digit where a hyphen belongs, a hyphen or a non-hex letter
+    // where a digit does. Whole, the string takes the one-span decode; split in two, the per-character
+    // path. Both reject it, and both accept the untouched string in either case.
+    @Test
+    func `Each Misplaced Character Fails On Both Paths`() throws {
+      let valid = Array("e621E1F8-c36c-495A-93fc-0C247a3E6E5f".utf8)
+      for position in 0..<valid.count {
+        var bytes = valid
+        let isHyphen = [8, 13, 18, 23].contains(position)
+        for replacement in isHyphen ? ["0", "f"] : ["-", "g", "G", " "] {
+          bytes[position] = UInt8(ascii: Unicode.Scalar(replacement)!)
+          let document = [UInt8(ascii: "\"")] + bytes + [UInt8(ascii: "\"")]
+          #expect(throws: JSONParsingError.self) { _ = try document.parse(UUID.self, from: .json()) }
+          #expect(throws: JSONParsingError.self) {
+            _ = try [Array(document[..<10]), Array(document[10...])].parse(UUID.self, from: .json())
+          }
+        }
+      }
+      let document = [UInt8(ascii: "\"")] + valid + [UInt8(ascii: "\"")]
+      let whole = try document.parse(UUID.self, from: .json())
+      let split = try [Array(document[..<10]), Array(document[10...])].parse(UUID.self, from: .json())
+      expectNoDifference(whole, Self.uuid)
+      expectNoDifference(split, Self.uuid)
+    }
+
     @Test
     func `A Missing UUID Falls Back To The Nil UUID`() throws {
       let partial = try Array(#"{"link":"https://x.test"}"#.utf8)

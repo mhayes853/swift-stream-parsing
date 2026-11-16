@@ -97,6 +97,58 @@
       return UUID(uuid: bytes)
     }
 
+    // The whole string in one span, the common case, decoded eight characters per 64-bit word
+    // (SWAR) instead of one dependent shift per digit, which was ~90 ns a UUID. A 4-character group
+    // is decoded as a word whose upper half is '0's. Anything it rejects goes through `take(_:)`,
+    // which finds the exact character and records the rejection.
+    @inline(__always)
+    private mutating func takeWhole(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {
+      let base = UnsafeRawPointer(bytes.baseAddress.unsafelyUnwrapped)
+      guard bytes[8] == UInt8(ascii: "-"), bytes[13] == UInt8(ascii: "-"),
+        bytes[18] == UInt8(ascii: "-"), bytes[23] == UInt8(ascii: "-")
+      else { return false }
+      // First character in the top byte, so it lands in the top nibble.
+      @inline(__always) func word8(_ offset: Int) -> UInt64 {
+        UInt64(bigEndian: base.loadUnaligned(fromByteOffset: offset, as: UInt64.self))
+      }
+      @inline(__always) func word4(_ offset: Int) -> UInt64 {
+        0x3030_3030_0000_0000
+          | UInt64(UInt32(bigEndian: base.loadUnaligned(fromByteOffset: offset, as: UInt32.self)))
+      }
+      let words = (
+        word8(0), word4(9), word4(14), word4(19), word8(24), word4(32)
+      )
+      var valid = true
+      @inline(__always) func decode(_ word: UInt64) -> UInt64 {
+        // Byte-wise constants, spelled out: `&` and `&*` share a precedence, so `word & 0x0F &* ones`
+        // would multiply the masked word.
+        let high: UInt64 = 0x8080_8080_8080_8080
+        let ones: UInt64 = 0x0101_0101_0101_0101
+        let nibbles: UInt64 = 0x0F0F_0F0F_0F0F_0F0F
+        // Every byte ASCII, so the biased sums below carry nothing into the next byte.
+        let ascii = word & high == 0
+        // b + 0x50 has bit 7 set from '0' up; b + 0x46 from ':' up. Both cases for the letters.
+        let digit = (word &+ 0x5050_5050_5050_5050) & ~(word &+ 0x4646_4646_4646_4646) & high
+        let folded = word | 0x2020_2020_2020_2020
+        let letter = (folded &+ 0x1F1F_1F1F_1F1F_1F1F) & ~(folded &+ 0x1919_1919_1919_1919) & high
+        valid = valid && ascii && (digit | letter) == high
+        // A letter's bit 6 is set and a digit's is not: `b & 0xF`, plus 9 for a letter.
+        var value = (word & nibbles) &+ ((word &>> 6) & ones) &* 9
+        value = (value | (value &>> 4)) & 0x00FF_00FF_00FF_00FF
+        value = (value | (value &>> 8)) & 0x0000_FFFF_0000_FFFF
+        return (value | (value &>> 16)) & 0xFFFF_FFFF
+      }
+      let high =
+        decode(words.0) &<< 32 | (decode(words.1) & 0xFFFF) &<< 16 | (decode(words.2) & 0xFFFF)
+      let low =
+        (decode(words.3) & 0xFFFF) &<< 48 | decode(words.4) &<< 16 | (decode(words.5) & 0xFFFF)
+      guard valid else { return false }
+      self.high = high
+      self.low = low
+      self.length = 36
+      return true
+    }
+
     // Takes one character, or answers false. Hyphens are at 8, 13, 18 and 23; the digits before
     // position 19 (the first sixteen) go to `high`.
     private mutating func take(_ byte: UInt8) -> Bool {
@@ -135,6 +187,13 @@
       // A string reopened under a repeated key starts over.
       if info.flags.contains(.begin) { self = Self() }
       guard !self.rejected else { return .conversionFailed }
+      // All 36 characters in one span. Not gated on `.end`: the parser hands the closing quote over
+      // as its own empty call, and a character after the 36th is still rejected by `take(_:)`.
+      if self.length == 0, bytes.count == 36,
+        bytes.withUnsafeBufferPointer({ self.takeWhole($0) })
+      {
+        return .applied
+      }
       for index in bytes.indices where !self.take(bytes[index]) {
         self.rejected = true
         return .conversionFailed
