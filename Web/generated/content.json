@@ -83575,6 +83575,15 @@
         "codeBlocks" : [
 
         ],
+        "history" : {
+          "recorded" : "2026-11-16T04:24:33-08:00",
+          "recordedCommit" : "74c1351cd",
+          "recordedSubject" : "Decode a whole UUID string eight characters per word",
+          "revised" : "2026-11-16T04:24:33-08:00",
+          "revisedCommit" : "74c1351cd",
+          "revisedSubject" : "Decode a whole UUID string eight characters per word",
+          "revisions" : 1
+        },
         "level" : 2,
         "line" : 6811,
         "markdown" : "*Recorded 2026-11-16.*\n\n`StreamUUIDPartial` took one character per call to `take(_:)`, a position switch and one dependent\nshift per hex digit: ~185 ns a UUID over parsing the same string into a `StreamString`. When the\nwhole 36 characters arrive in one span from an empty partial, they now decode as SWAR words: four\nhyphen compares, then each 8-character group (a 4-character group as a word whose upper half is\n`'0'`s) is validated with two biased adds per range and packed to 32 bits with three shift-or-mask\nsteps. Anything it rejects goes through `take(_:)`, which finds and records the character. The fast\npath is not gated on the closing quote: the parser hands that over as its own empty call.",
@@ -83595,6 +83604,15 @@
         "codeBlocks" : [
 
         ],
+        "history" : {
+          "recorded" : "2026-11-16T04:24:33-08:00",
+          "recordedCommit" : "74c1351cd",
+          "recordedSubject" : "Decode a whole UUID string eight characters per word",
+          "revised" : "2026-11-16T04:24:33-08:00",
+          "revisedCommit" : "74c1351cd",
+          "revisedSubject" : "Decode a whole UUID string eight characters per word",
+          "revisions" : 1
+        },
         "level" : 3,
         "line" : 6823,
         "markdown" : "*Recorded 2026-11-16.*\n\nx86 (i7-10710U), `Foundation 2000 UUIDs`, best-of-3 p50: `StreamString` 97.9 µs, `UUID` 446.5 →\n154.6 µs. The whole-span path with a per-digit loop reached only 360.2 µs: the 32 dependent\nshifts were the cost, not the dispatch.\nA UUID now costs 28 ns over its string. The only function that differs from the previous build is\n`StreamUUIDPartial.streamAppend` (67 → 353 instructions, the decode inlined); the real-world rows,\n2 interleaved passes, read −1.5…+1.4% (Twitter −0.2%).",
@@ -83614,17 +83632,17 @@
     ],
     "title" : "Progression"
   },
-  "generatedAt" : "2026-11-16T12:23:34Z",
+  "generatedAt" : "2026-11-16T12:24:35Z",
   "sources" : {
 
   },
   "stats" : {
     "codeBlockCount" : 1,
-    "datedSections" : 440,
+    "datedSections" : 442,
     "declCount" : 2308,
     "fileCount" : 77,
     "firstRecorded" : "2026-08-11T21:38:05-07:00",
-    "lastRecorded" : "2026-11-16T03:48:25-08:00",
+    "lastRecorded" : "2026-11-16T04:24:33-08:00",
     "sectionCount" : 442,
     "tableCount" : 234,
     "verdictCounts" : {
