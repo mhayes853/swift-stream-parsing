@@ -178,19 +178,19 @@ public enum PartialStringStorage: Hashable, Sendable {
 ///
 /// ```swift
 /// @StreamParseable struct Event {
-///   @StreamParseableMember(completedConversion: UnixSeconds.self)
+///   @StreamParseableMember(completedConversion: UnixSecondsDate.self)
 ///   var createdAt: Date = Date(timeIntervalSince1970: 0)
 ///
-///   @StreamParseableMember(key: "updated_at", completedConversion: UnixSeconds.self)
+///   @StreamParseableMember(key: "updated_at", completedConversion: UnixSecondsDate.self)
 ///   var updatedAt: Date? = nil
 ///
-///   @StreamParseableMember(completedConversion: UnixSeconds.Optional.Array.self)
+///   @StreamParseableMember(completedConversion: UnixSecondsDate.Optional.Array.self)
 ///   var checkpoints: [Date?] = []
 /// }
 /// ```
 /// A collection is named on the element's strategy (`.Array`, `.Dictionary`, `.Optional`, which
 /// chain): the macro does not look inside the member's type, so `[Date]` with a plain
-/// `UnixSeconds` is a type error rather than an element-wise conversion.
+/// `UnixSecondsDate` is a type error rather than an element-wise conversion.
 ///
 /// The strategy's `Value` must match the member's unwrapped type. The generated partial
 /// stores `ConvertedPartial<Conversion>` and exposes incremental `source` and cached `value`.

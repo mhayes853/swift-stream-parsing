@@ -259,6 +259,25 @@ public func _streamFieldRoute<T: StreamContainerPartial>(
   )
 }
 
+// A converted partial is a container to the type system, since its source may be one, but a scalar
+// source is applied through the partial's own schema, which only that schema's shape tells apart:
+// the container route above would reject the string a `URL` member receives. This is the
+// classification a `completedConversion:` member gets from `_streamDelegatedFieldRoute`, for a type
+// whose `Partial` *is* a `ConvertedPartial` and which the macro routes by these overloads.
+@inlinable
+public func _streamFieldRoute<Strategy>(
+  _ value: inout ConvertedPartial<Strategy>?, schema: StreamSchema?
+) -> _StreamFieldRoute {
+  StreamParsingCore._streamDelegatedFieldRoute(&value)
+}
+
+@inlinable
+public func _streamFieldRoute<Strategy>(
+  _ value: inout ConvertedPartial<Strategy>, schema: StreamSchema?
+) -> _StreamFieldRoute {
+  StreamParsingCore._streamDelegatedFieldRoute(&value)
+}
+
 // A type none of the protocols describe stays on the closures.
 @_disfavoredOverload
 @inlinable

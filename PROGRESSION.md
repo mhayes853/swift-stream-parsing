@@ -6633,3 +6633,73 @@ x86 (i7-10710U), 3 interleaved passes per build, best-of-3 wall clock, `bulk dis
 | Qwen 3 search tool call | 4.4 | 4.3 | −2.4% | −1.9% |
 | Qwen 3 workspace edit tool call | 55.1 | 55.2 | +0.1% | +0.0% |
 | Qwen 3 structured response | 30.9 | 30.9 | +0.0% | +0.3% |
+
+## Landed: Foundation dates, URLs and UUIDs
+
+*Recorded 2026-11-16.*
+
+`Date` has no conformance: the corpus alone writes it three ways (ISO 8601 in github_events, Unix
+milliseconds in citm_catalog, `Sun Aug 31 00:29:15 +0000 2014` in twitter). A member names its
+spelling with a strategy instead, `ISO8601Date`, `UnixSecondsDate` or `UnixMillisecondsDate`, and
+a collection of them with `.Array` / `.Dictionary` / `.Optional`. `ISO8601Date` is a hand-written
+RFC 3339 reader over the source's inline bytes (fixed positions to the seconds, any number of
+fractional digits kept to the nanosecond, `Z` or `±HH:MM`), proleptic Gregorian as RFC 3339
+specifies; Foundation's `ISO8601FormatStyle` is Julian before 1582-10-15. A rejected timestamp
+carries the byte offset of the first field that does not fit.
+
+`URL` conforms with `Partial = ConvertedPartial<StreamURLConversion>` (text while streaming,
+`URL(string:)` at the closing quote). `UUID` conforms with `StreamUUIDPartial`, sixteen bytes
+decoded one hex digit at a time; a misplaced character fails the parse as it arrives, a short
+string at its closing quote. The total conversions fall back to `about:blank` and the nil UUID.
+
+A plain `URL` member exposed a routing gap: the macro routes a member by its partial's type, and
+`ConvertedPartial` is a `StreamContainerPartial`, so its scalar string was rejected as a type
+mismatch. Two `_streamFieldRoute` overloads on `ConvertedPartial` now classify it by its schema's
+shape, as a `completedConversion:` member already was.
+
+The Benchmarks package named only the `LifetimeView` trait, which drops the defaults, so nothing
+under the `Foundation` trait was in the benchmark binary. It now names `Foundation` as well.
+
+### Measured
+
+*Recorded 2026-11-16.*
+
+x86 (i7-10710U). Both builds with `Foundation` on. Of the 32,593 symbols the two binaries share,
+the 35 whose bodies differ are schema construction, merged-function renames, registration
+closures and address annotations; every function the real-world rows run is the same code, so the
+deltas below are placement (`Qwen 3 search tool call` is a 4 µs document, the size the box swings
+10–18% on identical code). 3 interleaved passes, best-of-3, `bulk discarding`.
+
+| Payload | before p50 (µs) | after p50 (µs) | Δp50 | Δp0 |
+| --- | ---: | ---: | ---: | ---: |
+| Twitter | 436.0 | 441.6 | +1.3% | +0.6% |
+| Twitter escaped | 528.9 | 520.2 | −1.6% | −1.9% |
+| Twitter spaced | 396.8 | 400.6 | +1.0% | +0.7% |
+| Twitter full | 1169.4 | 1151.0 | −1.6% | −1.2% |
+| Canada | 5611.5 | 5492.7 | −2.1% | −2.2% |
+| CITM catalog | 2498.6 | 2416.6 | −3.3% | −1.3% |
+| GSoC 2018 | 3168.3 | 3141.6 | −0.8% | +0.2% |
+| GitHub events | 57.7 | 58.8 | +1.9% | +1.6% |
+| LLM message | 750.6 | 735.7 | −2.0% | −1.8% |
+| Mesh | 1686.5 | 1679.4 | −0.4% | −0.2% |
+| Qwen 3 search tool call | 4.3 | 4.8 | +10.7% | +9.3% |
+| Qwen 3 workspace edit tool call | 55.0 | 55.1 | +0.1% | +1.0% |
+| Qwen 3 structured response | 30.8 | 30.9 | +0.2% | +0.5% |
+
+New rows, `Foundation 2000 …`: 2,000 values in one array member, parsed to the partial (every
+conversion has run by then), beside the same document into the source type. Best-of-3 p50.
+
+| Values | source type (µs) | converted (µs) | per value |
+| --- | ---: | ---: | ---: |
+| ISO 8601 timestamps | 90.6 (`StreamString`) | 3102.7 (`ISO8601Date.Array`) | +1.51 µs |
+| … then `ISO8601FormatStyle` per string | | 3262.5 | +1.59 µs |
+| Unix milliseconds | 51.3 (`Double`) | 2099.2 (`UnixMillisecondsDate.Array`) | +1.02 µs |
+| URLs | 159.5 (`StreamString`) | 2506.8 (`[URL]`) | +1.17 µs |
+| UUIDs | 99.2 (`StreamString`) | 463.9 (`[UUID]`) | +0.18 µs |
+
+`UnixMillisecondsDate` is one division, so its microsecond is the collection path, not the
+conversion: half the profile is `swift_getGenericMetadata`, under `ConvertedPartial.complete()`
+and `StreamArrayConversion.convertToValue`, which run as unspecialised generic code because
+`ConvertedPartial.streamSchema` is built in the core module rather than the client's.
+`Real GitHub events Foundation - parse` (30 timestamps and ~120 URLs converted) is 207.1 µs
+against 58.4 µs for `Real GitHub events Strings - parse`.

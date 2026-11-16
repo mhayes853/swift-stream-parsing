@@ -4559,7 +4559,9 @@
           "landed-a-frameless-partialsink-key-string-opens-constructed-in-place-mid-size-template-copies-through-one-witness-call",
           "landed-a-frameless-partialsink-key-string-opens-constructed-in-place-mid-size-template-copies-through-one-witness-call/rejected-an-unspecialised-initialize-to-helper",
           "landed-collection-conversions-strategies-that-lift-a-strategy-element-wise",
-          "landed-collection-conversions-strategies-that-lift-a-strategy-element-wise/measured"
+          "landed-collection-conversions-strategies-that-lift-a-strategy-element-wise/measured",
+          "landed-foundation-dates-urls-and-uuids",
+          "landed-foundation-dates-urls-and-uuids/measured"
         ],
         "source": [
           "StreamSchema.swift:StreamSchema",
@@ -4568,7 +4570,8 @@
           "StreamSchemaCache.swift:StreamSchemaCache",
           "StreamCopyInitialize.swift:_streamCopyInitializeSome",
           "StreamCopyInitialize.swift:_streamCopyOut",
-          "StreamCollectionConversions.swift:StreamArrayConversion"
+          "StreamCollectionConversions.swift:StreamArrayConversion",
+          "FoundationDates.swift:ISO8601Date"
         ],
         "asm": []
       },

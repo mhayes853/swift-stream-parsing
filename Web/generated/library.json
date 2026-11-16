@@ -1805,7 +1805,7 @@
       "symbol" : "oracle"
     }
   },
-  "generatedAt" : "2026-11-16T06:47:25Z",
+  "generatedAt" : "2026-11-16T09:44:44Z",
   "guides" : {
     "macro-support" : {
       "path" : "Sources/StreamParsingMacroSupport/Documentation.docc/StreamParsingMacroSupport.md",
@@ -2113,6 +2113,30 @@
           "chapter" : "Streaming into a type",
           "codeBlocks" : [
             {
+              "code" : "@StreamParseable\nstruct Event {\n  @StreamParseableMember(key: \"created_at\", completedConversion: ISO8601Date.self)\n  var createdAt: Date = .distantPast\n\n  @StreamParseableMember(completedConversion: UnixMillisecondsDate.Optional.Array.self)\n  var checkpoints: [Date?] = []   // each element converts when it closes\n\n  var link: URL\n  var id: UUID\n}",
+              "language" : "swift"
+            }
+          ],
+          "level" : 3,
+          "line" : 217,
+          "markdown" : "With the `Foundation` trait, `URL` and `UUID` parse from their strings as `JSONDecoder` reads them. A `URL` member's partial holds its text as it streams and the `URL` once the string closes; a `UUID` is decoded digit by digit and rejects a misplaced character as it arrives.\n\n`Date` has no single JSON spelling, so a member names its own with a conversion strategy: `ISO8601Date` (RFC 3339, `\"2013-01-10T07:58:30.5Z\"`), `UnixSecondsDate` or `UnixMillisecondsDate`. A collection of them names its shape on the strategy:\n\n```swift\n@StreamParseable\nstruct Event {\n  @StreamParseableMember(key: \"created_at\", completedConversion: ISO8601Date.self)\n  var createdAt: Date = .distantPast\n\n  @StreamParseableMember(completedConversion: UnixMillisecondsDate.Optional.Array.self)\n  var checkpoints: [Date?] = []   // each element converts when it closes\n\n  var link: URL\n  var id: UUID\n}\n```\n\nAny other spelling is a `StreamCompletedValueConversion` of your own, and the same `.Array`, `.Dictionary` and `.Optional` apply to it.",
+          "measurements" : [
+
+          ],
+          "parentPath" : "streaming-into-a-type",
+          "path" : "streaming-into-a-type/dates-urls-and-uuids",
+          "slug" : "dates-urls-and-uuids",
+          "summary" : "With the Foundation trait, URL and UUID parse from their strings as JSONDecoder reads them. A URL member's partial holds its text as it streams and the URL once the string closes; a UUID is decoded digit by digit and rejects a misplaced character as it…",
+          "tables" : [
+
+          ],
+          "title" : "Dates, URLs and UUIDs",
+          "verdict" : "neutral"
+        },
+        {
+          "chapter" : "Streaming into a type",
+          "codeBlocks" : [
+            {
               "code" : "@StreamParseable\nenum Stage: String {\n  @StreamParseableDefault\n  case unknown\n  case live\n  case livestream\n}",
               "language" : "swift"
             },
@@ -2126,7 +2150,7 @@
             }
           ],
           "level" : 3,
-          "line" : 217,
+          "line" : 239,
           "markdown" : "`@StreamParseable` also applies to enums, in whichever of three forms matches how the enum is\nspelled. Each one parses what `Codable` produces for the same declaration, so there is no second\nwire format to learn:\n\n| spelling | JSON | `Partial` |\n| --- | --- | --- |\n| `enum Stage: String` | `\"live\"` | `StreamString` |\n| `enum Stage: Int` | `5` | `Int` |\n| `enum Stage` (no raw type) | `{\"live\":{}}` | a generated struct |\n\n```swift\n@StreamParseable\nenum Stage: String {\n  @StreamParseableDefault\n  case unknown\n  case live\n  case livestream\n}\n```\n\n`@StreamParseableDefault` names the case a *total* conversion falls back to when the stream\nproduced nothing the enum can represent. The strict conversion still declines — the two exist to\nsay different things:\n\n```swift\nStage(streamPartial: partial) // nil for a value no case declares\nStage(orInitial: partial)     // .unknown for the same value\n```\n\nAn enum must name a fallback, either this way or by conforming to `StreamInitializable`, because\n`init(orInitial:)` has to be able to produce one.\n\nCases can accept extra spellings without changing what the enum emits:\n\n```swift\n@StreamParseable\nenum Stage: String {\n  @StreamParseableDefault\n  case unknown\n\n  // Parses any of the three; still emits \"live\".\n  @StreamParseableMember(keyNames: [\"LIVE\", \"running\"])\n  case live\n}\n```",
           "measurements" : [
 
@@ -2208,7 +2232,7 @@
 
           ],
           "level" : 4,
-          "line" : 265,
+          "line" : 287,
           "markdown" : "A string value arrives in pieces and carries no \"this is finished\" signal, so reading a partial\nmid-value has to assume something. The rule is **the shortest case the bytes so far are still a\nprefix of**:\n\n| bytes so far | resolves to |\n| --- | --- |\n| `\"\"` | `nil` — a prefix of everything, so it says nothing |\n| `\"liv\"` | `.live` |\n| `\"live\"` | `.live` |\n| `\"lives\"` | `.livestream` |\n| `\"livid\"` | `nil` |\n\nThe consequence worth planning for: a case can be **superseded**, not merely filled in. Above,\n`.live` becomes `.livestream` as more bytes land. This only affects `String`-raw enums — a number\nand an object key both arrive whole, so those two resolve or they do not.",
           "measurements" : [
 
@@ -2308,7 +2332,7 @@
             }
           ],
           "level" : 4,
-          "line" : 283,
+          "line" : 305,
           "markdown" : "A raw-less enum's cases can carry associated values, still matching `Codable`'s own wire format\nfor the same declaration:\n\n```swift\n@StreamParseable\nenum Block: Codable {\n  @StreamParseableDefault\n  case unknown\n  case text(TextBlock)                 // {\"text\":{\"_0\":{...}}}\n  case image(url: String, width: Int)  // {\"image\":{\"url\":\"...\",\"width\":...}}\n}\n```\n\nEach associated value keys its field the same way `Codable`'s synthesis does: a written label\n(`url`, `width`), or a positional `_0`, `_1`, ... for an unlabeled one — counted over every\nparameter in that case, labeled ones included. Every associated value's type has to itself be\n`StreamParseable` (`String`/`Int`/etc. already are).\n\n`init?(streamPartial:)` and `init(orInitial:)` work exactly as they do for a no-payload enum —\ndeclining unless exactly one case's key arrived, and requiring that case's payload to be\ncomplete. A payload-bearing `@StreamParseableDefault` case fills its associated values from their\nown initial values, recursively, the same way a struct's members do.\n\n`Partial.View` additionally gets a `resolved` property: a borrowed, mid-stream read of whichever\ncase's key has arrived so far, without materializing an owned snapshot of it.\n\n```swift\nstream.withView { partial in\n  switch partial.resolved {\n  case .unresolved: break\n  case .ambiguous: break\n  case .unknown: break\n  case .text(let view):\n    if let body = view._0 {\n      print(body.body?.value)  // TextBlock's own `body: String` field\n    }\n  case .image(let view):\n    print(view.url?.value, view.width?.value)\n  }\n}\n```\n\nYou can also parse partials from an AsyncSequence of bytes or byte chunks.\n\n```swift\nstruct AsyncJSONBytesSequence: AsyncSequence {\n  typealias Element = UInt8\n  \n  // ...\n}\n\nlet partials = AsyncJSONBytesSequence(...)\n  .partials(of: Profile.self, from: .json())\nfor try await profilePartial in partials {\n  print(profilePartial)\n}\n```",
           "measurements" : [
 
@@ -2329,7 +2353,7 @@
 
           ],
           "level" : 2,
-          "line" : 343,
+          "line" : 365,
           "markdown" : "The [LLMExtraction](Examples/LLMExtraction) example parses a local LLM's structured output token by token, logging the typed partial after every chunk.",
           "measurements" : [
 
@@ -2352,7 +2376,7 @@
             }
           ],
           "level" : 2,
-          "line" : 347,
+          "line" : 369,
           "markdown" : "JSON is the only format, and the JSON parser accepts only strict JSON. Pass the format to each\ndriver with `from:`.\n\n```swift\nlet partials: [Profile.Partial] = try json.utf8\n  .partials(of: Profile.self, from: .json())\n```\n\n`.json(bufferCapacity:)` sets the capacity of the buffer the parser keeps for the tokens it has to\nreassemble: a key or a number split across two chunks, and a key written with escapes. The default\nis 4096 bytes, and a token that does not fit fails with `JSONParsingError.Reason.bufferExhausted`.\nString values stream through in pieces, so the buffer does not limit their length.",
           "measurements" : [
 
@@ -2379,7 +2403,7 @@
             }
           ],
           "level" : 2,
-          "line" : 362,
+          "line" : 384,
           "markdown" : "While the core library itself has 0 dependencies, you can enable the following package traits to integrate with additional dependencies:\n- `SwiftCollections` interops the library with types from Swift Collections.\n- `Foundation` interops the library with types from Foundation (enabled by default).\n- `Tagged` interops the library with `Tagged`.\n- `CoreGraphics` interops the library with CoreGraphics types (enabled by default).\n- `LifetimeView` enables compiler-checked nonescapable views (disabled by default).\n\nWithout `LifetimeView`, macro-generated `Partial.View` and the core collection views are escapable,\npointer-backed `@unsafe` types. This keeps macro consumers on standard Swift settings, but the\ncaller must keep the originating stream alive and must not retain or use a view across parser\nmutation. Unsafe APIs are acknowledged explicitly:\n\n```swift\nlet title = unsafe stream.withView { view in\n  unsafe view.title?.value\n}\n```\n\nEnable `LifetimeView` to keep the same `View` name and API while making it `~Escapable` and tying\nits projections to the stream with compiler-checked lifetimes. Package traits do not enable\ncompiler experiments in a consuming target, so that target must also enable `Lifetimes`:\n\n```swift\ndependencies: [\n  .package(\n    url: \"https://github.com/mhayes853/swift-stream-parsing\",\n    from: \"0.5.0\",\n    traits: [\"LifetimeView\"]\n  )\n],\ntargets: [\n  .target(\n    name: \"MyTarget\",\n    dependencies: [.product(name: \"StreamParsing\", package: \"swift-stream-parsing\")],\n    swiftSettings: [.enableExperimentalFeature(\"Lifetimes\")]\n  )\n]\n```",
           "measurements" : [
 
@@ -2399,7 +2423,7 @@
 
           ],
           "level" : 2,
-          "line" : 403,
+          "line" : 425,
           "markdown" : "`StreamParsingMacroSupport` is a SwiftSyntax library for other macro implementations. It\ngenerates partial storage, views, optimized object schemas, enums in each `@StreamParseable`\nrepresentation, conversions between the whole type and its partial, and UTF-8 matching syntax. Its\ncomponent APIs let a macro compose those pieces with its own declarations, and the\n`LifetimeView` trait selects the default view generation mode.\n\nAdd the `StreamParsingMacroSupport` product to your macro target. Generated client code uses\n`StreamParsing`. See the [macro support guide](Sources/StreamParsingMacroSupport/Documentation.docc/StreamParsingMacroSupport.md)\nand the [downstream macro example](SmokeTests/MacroSupport/Sources/SupportMacros/SupportMacros.swift).",
           "measurements" : [
 
@@ -2419,7 +2443,7 @@
 
           ],
           "level" : 2,
-          "line" : 415,
+          "line" : 437,
           "markdown" : "The documentation for releases and main are available here.\n* [StreamParsing (main)](https://swiftpackageindex.com/mhayes853/swift-stream-parsing/main/documentation/streamparsing/)\n* [StreamParsing (0.x.x)](https://swiftpackageindex.com/mhayes853/swift-stream-parsing/~/documentation/streamparsing/)\n* [StreamParsingCore (main)](https://swiftpackageindex.com/mhayes853/swift-stream-parsing/main/documentation/streamparsingcore/)\n* [StreamParsingCore (0.x.x)](https://swiftpackageindex.com/mhayes853/swift-stream-parsing/~/documentation/streamparsingcore/)",
           "measurements" : [
 
@@ -2442,7 +2466,7 @@
             }
           ],
           "level" : 2,
-          "line" : 423,
+          "line" : 445,
           "markdown" : "You can add Swift Stream Parsing to an Xcode project by adding it to your project as a package.\n\n> [https://github.com/mhayes853/swift-stream-parsing](https://github.com/mhayes853/swift-stream-parsing)\n\n> [!NOTE] \n> Xcode 26.4 is required for using traits directly in Xcode projects.\n\nIf you want to use Swift Stream Parsing in a [SwiftPM](https://swift.org/package-manager/) project, it’s as simple as adding it to your `Package.swift`:\n\n```swift\ndependencies: [\n  .package(\n    url: \"https://github.com/mhayes853/swift-stream-parsing\",\n    from: \"0.5.0\",\n    // You can omit the traits if you don't need any of them.\n    traits: [\"SwiftCollections\"]\n  ),\n]\n```",
           "measurements" : [
 
@@ -2462,7 +2486,7 @@
 
           ],
           "level" : 2,
-          "line" : 444,
+          "line" : 466,
           "markdown" : "This library is licensed under the MIT License. See [LICENSE](LICENSE) for details.",
           "measurements" : [
 
@@ -12552,6 +12576,168 @@
         "target" : "StreamParsingTests"
       },
       {
+        "file" : "Tests/StreamParsingTests/Support/FoundationDateURLUUIDTests.swift",
+        "key" : "FoundationDateURLUUIDTests.swift:Parses Every Member",
+        "line" : 46,
+        "name" : "Parses Every Member",
+        "parameterized" : false,
+        "suite" : "Foundation Date URL And UUID Tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Support/FoundationDateURLUUIDTests.swift",
+        "key" : "FoundationDateURLUUIDTests.swift:Every Split Parses The Same",
+        "line" : 52,
+        "name" : "Every Split Parses The Same",
+        "parameterized" : false,
+        "suite" : "Foundation Date URL And UUID Tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Support/FoundationDateURLUUIDTests.swift",
+        "key" : "FoundationDateURLUUIDTests.swift:A Model Round Trips Through Its Partial",
+        "line" : 62,
+        "name" : "A Model Round Trips Through Its Partial",
+        "parameterized" : false,
+        "suite" : "Foundation Date URL And UUID Tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Support/FoundationDateURLUUIDTests.swift",
+        "key" : "FoundationDateURLUUIDTests.swift:Whole Seconds Match Foundation",
+        "line" : 70,
+        "name" : "Whole Seconds Match Foundation",
+        "parameterized" : true,
+        "suite" : "Foundation Date URL And UUID Tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Support/FoundationDateURLUUIDTests.swift",
+        "key" : "FoundationDateURLUUIDTests.swift:Dates Before 1582 Are Proleptic Gregorian",
+        "line" : 91,
+        "name" : "Dates Before 1582 Are Proleptic Gregorian",
+        "parameterized" : false,
+        "suite" : "Foundation Date URL And UUID Tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Support/FoundationDateURLUUIDTests.swift",
+        "key" : "FoundationDateURLUUIDTests.swift:Fractional Seconds Are Kept To The Nanosecond",
+        "line" : 97,
+        "name" : "Fractional Seconds Are Kept To The Nanosecond",
+        "parameterized" : true,
+        "suite" : "Foundation Date URL And UUID Tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Support/FoundationDateURLUUIDTests.swift",
+        "key" : "FoundationDateURLUUIDTests.swift:Malformed Timestamps Name The Byte",
+        "line" : 111,
+        "name" : "Malformed Timestamps Name The Byte",
+        "parameterized" : true,
+        "suite" : "Foundation Date URL And UUID Tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Support/FoundationDateURLUUIDTests.swift",
+        "key" : "FoundationDateURLUUIDTests.swift:A Malformed Timestamp Fails The Parse",
+        "line" : 132,
+        "name" : "A Malformed Timestamp Fails The Parse",
+        "parameterized" : false,
+        "suite" : "Foundation Date URL And UUID Tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Support/FoundationDateURLUUIDTests.swift",
+        "key" : "FoundationDateURLUUIDTests.swift:Formatting Round Trips",
+        "line" : 144,
+        "name" : "Formatting Round Trips",
+        "parameterized" : true,
+        "suite" : "Foundation Date URL And UUID Tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Support/FoundationDateURLUUIDTests.swift",
+        "key" : "FoundationDateURLUUIDTests.swift:Formatting Writes UTC And Trims The Fraction",
+        "line" : 155,
+        "name" : "Formatting Writes UTC And Trims The Fraction",
+        "parameterized" : false,
+        "suite" : "Foundation Date URL And UUID Tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Support/FoundationDateURLUUIDTests.swift",
+        "key" : "FoundationDateURLUUIDTests.swift:Unix Strategies Read As JSONDecoder Does",
+        "line" : 173,
+        "name" : "Unix Strategies Read As JSONDecoder Does",
+        "parameterized" : false,
+        "suite" : "Foundation Date URL And UUID Tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Support/FoundationDateURLUUIDTests.swift",
+        "key" : "FoundationDateURLUUIDTests.swift:A URL Streams Its Text Then Converts At The Closing Quote",
+        "line" : 194,
+        "name" : "A URL Streams Its Text Then Converts At The Closing Quote",
+        "parameterized" : false,
+        "suite" : "Foundation Date URL And UUID Tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Support/FoundationDateURLUUIDTests.swift",
+        "key" : "FoundationDateURLUUIDTests.swift:A String URL Rejects Fails The Parse",
+        "line" : 204,
+        "name" : "A String URL Rejects Fails The Parse",
+        "parameterized" : false,
+        "suite" : "Foundation Date URL And UUID Tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Support/FoundationDateURLUUIDTests.swift",
+        "key" : "FoundationDateURLUUIDTests.swift:A Missing URL Falls Back To About Blank",
+        "line" : 212,
+        "name" : "A Missing URL Falls Back To About Blank",
+        "parameterized" : false,
+        "suite" : "Foundation Date URL And UUID Tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Support/FoundationDateURLUUIDTests.swift",
+        "key" : "FoundationDateURLUUIDTests.swift:A UUID Decodes As It Streams",
+        "line" : 221,
+        "name" : "A UUID Decodes As It Streams",
+        "parameterized" : false,
+        "suite" : "Foundation Date URL And UUID Tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Support/FoundationDateURLUUIDTests.swift",
+        "key" : "FoundationDateURLUUIDTests.swift:Malformed UUIDs Fail The Parse",
+        "line" : 236,
+        "name" : "Malformed UUIDs Fail The Parse",
+        "parameterized" : true,
+        "suite" : "Foundation Date URL And UUID Tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Support/FoundationDateURLUUIDTests.swift",
+        "key" : "FoundationDateURLUUIDTests.swift:A Missing UUID Falls Back To The Nil UUID",
+        "line" : 255,
+        "name" : "A Missing UUID Falls Back To The Nil UUID",
+        "parameterized" : false,
+        "suite" : "Foundation Date URL And UUID Tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Support/FoundationDateURLUUIDTests.swift",
+        "key" : "FoundationDateURLUUIDTests.swift:A UUID Partial Round Trips",
+        "line" : 262,
+        "name" : "A UUID Partial Round Trips",
+        "parameterized" : false,
+        "suite" : "Foundation Date URL And UUID Tests",
+        "target" : "StreamParsingTests"
+      },
+      {
         "file" : "Tests/StreamParsingTests/Support/InlineArrayTests.swift",
         "key" : "InlineArrayTests.swift:Scalar elements parse at fixed indices",
         "line" : 49,
@@ -12863,11 +13049,11 @@
         "tests" : 80
       },
       {
-        "files" : 94,
+        "files" : 95,
         "name" : "StreamParsingTests",
-        "parameterized" : 222,
+        "parameterized" : 227,
         "path" : "Tests/StreamParsingTests",
-        "tests" : 937
+        "tests" : 955
       },
       {
         "files" : 2,

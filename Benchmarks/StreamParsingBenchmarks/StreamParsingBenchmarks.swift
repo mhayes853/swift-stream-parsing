@@ -141,6 +141,8 @@ let benchmarks: @Sendable () -> Void = {
   }
   stringValueBenchmarks()
   base64Benchmarks()
+  foundationConversionBenchmarks()
+  gitHubFoundationBenchmarks()
   keyLookupBenchmarks()
   crossModuleBenchmarks()
   genericBenchmarks()

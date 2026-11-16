@@ -11,7 +11,7 @@ let package = Package(
   dependencies: [
     // Named explicitly: a path dependency's identity defaults to its directory name, which
     // breaks the build from a git worktree whose directory is not called swift-stream-parsing.
-    .package(name: "swift-stream-parsing", path: "..", traits: ["LifetimeView"]),
+    .package(name: "swift-stream-parsing", path: "..", traits: ["LifetimeView", "Foundation"]),
     .package(url: "https://github.com/ordo-one/benchmark", from: "1.36.0"),
     .package(url: "https://github.com/mattt/swift-yyjson.git", from: "0.6.0")
   ],

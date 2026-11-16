@@ -214,6 +214,28 @@ let png = Array(try stream.finish().contents.bytes)  // or `.data` with the Foun
 
 It reads standard, padded base64, as `Data(base64Encoded:)` does, and rejects anything else (whitespace included) as a `conversionFailed` failure. A string that ends inside a group of four characters, such as an unpadded one, does not finish into a value.
 
+### Dates, URLs and UUIDs
+
+With the `Foundation` trait, `URL` and `UUID` parse from their strings as `JSONDecoder` reads them. A `URL` member's partial holds its text as it streams and the `URL` once the string closes; a `UUID` is decoded digit by digit and rejects a misplaced character as it arrives.
+
+`Date` has no single JSON spelling, so a member names its own with a conversion strategy: `ISO8601Date` (RFC 3339, `"2013-01-10T07:58:30.5Z"`), `UnixSecondsDate` or `UnixMillisecondsDate`. A collection of them names its shape on the strategy:
+
+```swift
+@StreamParseable
+struct Event {
+  @StreamParseableMember(key: "created_at", completedConversion: ISO8601Date.self)
+  var createdAt: Date = .distantPast
+
+  @StreamParseableMember(completedConversion: UnixMillisecondsDate.Optional.Array.self)
+  var checkpoints: [Date?] = []   // each element converts when it closes
+
+  var link: URL
+  var id: UUID
+}
+```
+
+Any other spelling is a `StreamCompletedValueConversion` of your own, and the same `.Array`, `.Dictionary` and `.Optional` apply to it.
+
 ### Enums
 
 `@StreamParseable` also applies to enums, in whichever of three forms matches how the enum is

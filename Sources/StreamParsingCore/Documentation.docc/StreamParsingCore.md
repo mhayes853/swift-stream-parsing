@@ -235,7 +235,7 @@ root type and implements `convertToValue(_:)` and `convertFromValue(_:)`.
 ```swift
 @StreamParseable
 struct Event {
-  @StreamParseableMember(completedConversion: UnixSeconds.self)
+  @StreamParseableMember(completedConversion: UnixSecondsDate.self)
   var createdAt: Date = Date(timeIntervalSince1970: 0)
 }
 ```
@@ -255,13 +255,13 @@ chain in the order the member's type is built:
 ```swift
 @StreamParseable
 struct Event {
-  @StreamParseableMember(completedConversion: UnixSeconds.Array.self)
+  @StreamParseableMember(completedConversion: UnixSecondsDate.Array.self)
   var history: [Date] = []
 
-  @StreamParseableMember(completedConversion: UnixSeconds.Optional.Array.self)
+  @StreamParseableMember(completedConversion: UnixSecondsDate.Optional.Array.self)
   var checkpoints: [Date?] = []
 
-  @StreamParseableMember(completedConversion: UnixSeconds.Array.Dictionary.self)
+  @StreamParseableMember(completedConversion: UnixSecondsDate.Array.Dictionary.self)
   var sessions: [String: [Date]] = [:]
 }
 ```
@@ -271,7 +271,7 @@ finished so far are readable from the collection's `source` while it streams; th
 `value` is cached when it closes. An element that fails to convert fails the parse at that element.
 A converted member declared optional already takes `null` as `nil`, so `.Optional` is for elements.
 A document whose root is such a collection parses into the partial directly:
-`try bytes.parse(ConvertedPartial<UnixSeconds.Array>.self, from: .json()).value`.
+`try bytes.parse(ConvertedPartial<UnixSecondsDate.Array>.self, from: .json()).value`.
 
 ## Schemas and the schema cache
 

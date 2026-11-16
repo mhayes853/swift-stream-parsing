@@ -1,5 +1,5 @@
 {
-  "generatedAt" : "2026-11-16T06:47:25Z",
+  "generatedAt" : "2026-11-16T09:44:44Z",
   "sources" : {
     "AsyncFieldObservation.swift:AsyncFieldObservationSequence" : [
       {
@@ -2691,6 +2691,1050 @@
         "qualifiedName" : "PersonNameComponents.streamSchemaEntry",
         "startLine" : 92,
         "symbol" : "streamSchemaEntry"
+      }
+    ],
+    "FoundationDates.swift:ConversionError" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public struct ConversionError: Error, Hashable, Sendable {\n  …\n}",
+        "comment" : "Why a timestamp was rejected: the offset of the first byte that does not fit the format,\nor of the field whose value is out of range.",
+        "endLine" : 49,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "struct",
+        "members" : [
+          "byteOffset"
+        ],
+        "qualifiedName" : "ISO8601Date.ConversionError",
+        "startLine" : 42,
+        "symbol" : "ConversionError"
+      }
+    ],
+    "FoundationDates.swift:ISO8601Date" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public enum ISO8601Date: StreamCompletedValueConversion {\n    public typealias Source = StreamString\n    public typealias Value = Date\n\n    /// Why a timestamp was rejected: the offset of the first byte that does not fit the format,\n    /// or of the field whose value is out of range.\n    public struct ConversionError: Error, Hashable, Sendable {\n      /// The byte offset into the timestamp.\n      public var byteOffset: Int\n\n      public init(byteOffset: Int) {\n        self.byteOffset = byteOffset\n      }\n    }\n\n    public static func convertToValue(_ source: borrowing Source.View) throws(ConversionError)\n      -> Date\n    {\n      let text = source.value\n      // A timestamp is at most a few dozen bytes, so it is always in the inline buffer; a string\n      // long enough to have left it is read through a copy, and rejected by the walk all the same.\n      let parsed: StreamTimestamp?\n      let failure: Int\n      if text.usesInlineStorage {\n        (parsed, failure) = text.withInlineBuffer { streamParseRFC3339($0) }\n      } else {\n        var copy = String(text)\n        (parsed, failure) = copy.withUTF8 { streamParseRFC3339($0) }\n      }\n      guard let parsed else { throw ConversionError(byteOffset: failure) }\n      return parsed.date\n    }\n\n    public static func convertFromValue(_ value: Date) -> StreamString {\n      var bytes = [UInt8]()\n      streamFormatRFC3339(StreamTimestamp(value), into: &bytes)\n      var text = StreamString()\n      bytes.withUnsafeBufferPointer { text.append(utf8: $0) }\n      return text\n    }\n  }",
+        "comment" : "Reads a date written as an RFC 3339 timestamp, the profile of ISO 8601 that JSON APIs use.\n\n```swift\n@StreamParseable\nstruct Event {\n  // \"2013-01-10T07:58:30Z\"\n  @StreamParseableMember(key: \"created_at\", completedConversion: ISO8601Date.self)\n  var createdAt: Date = .distantPast\n}\n```\n\nAccepts `YYYY-MM-DDTHH:MM:SS`, then optional fractional seconds of any length, then `Z` or a\n`±HH:MM` offset. `T` and `Z` may be lowercase, as RFC 3339 allows. Fractional seconds are kept\nto the nanosecond, then rounded to what `Date` holds. Anything else -- a date without a time,\na missing offset, ISO 8601's basic, week or ordinal forms, a leap second -- fails the parse\nwith ``StreamSinkFailure/Reason/conversionFailed`` and leaves the reason in the partial's\n`conversionError`.\n\nDates count in the proleptic Gregorian calendar, as RFC 3339 specifies. Foundation's\n`ISO8601FormatStyle` uses the Julian calendar before 1582-10-15, so the two read earlier\ndates days apart.\n\n`convertFromValue(_:)` writes UTC with `Z`, with as many fractional digits as the value needs.\nIt covers the years 0000 through 9999, which is what four digits can spell.",
+        "endLine" : 76,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "enum",
+        "members" : [
+          "ConversionError",
+          "convertToValue",
+          "convertFromValue"
+        ],
+        "qualifiedName" : "ISO8601Date",
+        "startLine" : 36,
+        "symbol" : "ISO8601Date"
+      }
+    ],
+    "FoundationDates.swift:Source" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public typealias Source = StreamString",
+        "endLine" : 37,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "typealias",
+        "members" : [
+
+        ],
+        "qualifiedName" : "ISO8601Date.Source",
+        "startLine" : 37,
+        "symbol" : "Source"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public typealias Source = Double",
+        "endLine" : 82,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "typealias",
+        "members" : [
+
+        ],
+        "qualifiedName" : "UnixSecondsDate.Source",
+        "startLine" : 82,
+        "symbol" : "Source"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public typealias Source = Double",
+        "endLine" : 99,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "typealias",
+        "members" : [
+
+        ],
+        "qualifiedName" : "UnixMillisecondsDate.Source",
+        "startLine" : 99,
+        "symbol" : "Source"
+      }
+    ],
+    "FoundationDates.swift:StreamTimestamp" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "struct StreamTimestamp: Equatable {\n  …\n}",
+        "comment" : "A point in time as whole seconds since 1970 and a nanosecond remainder (0 ..< 1e9), so neither\nthe parse nor the format goes through `Double` until the `Date` is built.",
+        "endLine" : 144,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "struct",
+        "members" : [
+          "seconds",
+          "nanoseconds",
+          "date"
+        ],
+        "qualifiedName" : "StreamTimestamp",
+        "startLine" : 115,
+        "symbol" : "StreamTimestamp"
+      }
+    ],
+    "FoundationDates.swift:UnixMillisecondsDate" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public enum UnixMillisecondsDate: StreamCompletedValueConversion {\n    public typealias Source = Double\n    public typealias Value = Date\n\n    public static func convertToValue(_ source: borrowing Source.View) -> Date {\n      Date(timeIntervalSince1970: source.value / 1000)\n    }\n\n    public static func convertFromValue(_ value: Date) -> Double {\n      value.timeIntervalSince1970 * 1000\n    }\n  }",
+        "comment" : "Reads a date written as milliseconds since 1970: `1372701600000`.\n\nThe same reading as `JSONDecoder.DateDecodingStrategy.millisecondsSince1970`, including a\nfractional part.",
+        "endLine" : 109,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "enum",
+        "members" : [
+          "convertToValue",
+          "convertFromValue"
+        ],
+        "qualifiedName" : "UnixMillisecondsDate",
+        "startLine" : 98,
+        "symbol" : "UnixMillisecondsDate"
+      }
+    ],
+    "FoundationDates.swift:UnixSecondsDate" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public enum UnixSecondsDate: StreamCompletedValueConversion {\n    public typealias Source = Double\n    public typealias Value = Date\n\n    public static func convertToValue(_ source: borrowing Source.View) -> Date {\n      Date(timeIntervalSince1970: source.value)\n    }\n\n    public static func convertFromValue(_ value: Date) -> Double {\n      value.timeIntervalSince1970\n    }\n  }",
+        "comment" : "Reads a date written as seconds since 1970, fractional or not: `1357804710`, `1357804710.5`.\n\nThe same reading as `JSONDecoder.DateDecodingStrategy.secondsSince1970`.",
+        "endLine" : 92,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "enum",
+        "members" : [
+          "convertToValue",
+          "convertFromValue"
+        ],
+        "qualifiedName" : "UnixSecondsDate",
+        "startLine" : 81,
+        "symbol" : "UnixSecondsDate"
+      }
+    ],
+    "FoundationDates.swift:Value" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public typealias Value = Date",
+        "endLine" : 38,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "typealias",
+        "members" : [
+
+        ],
+        "qualifiedName" : "ISO8601Date.Value",
+        "startLine" : 38,
+        "symbol" : "Value"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public typealias Value = Date",
+        "endLine" : 83,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "typealias",
+        "members" : [
+
+        ],
+        "qualifiedName" : "UnixSecondsDate.Value",
+        "startLine" : 83,
+        "symbol" : "Value"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public typealias Value = Date",
+        "endLine" : 100,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "typealias",
+        "members" : [
+
+        ],
+        "qualifiedName" : "UnixMillisecondsDate.Value",
+        "startLine" : 100,
+        "symbol" : "Value"
+      }
+    ],
+    "FoundationDates.swift:byteOffset" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public var byteOffset: Int",
+        "comment" : "The byte offset into the timestamp.",
+        "endLine" : 44,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "var",
+        "members" : [
+
+        ],
+        "qualifiedName" : "ISO8601Date.ConversionError.byteOffset",
+        "startLine" : 44,
+        "symbol" : "byteOffset"
+      }
+    ],
+    "FoundationDates.swift:convertFromValue" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public static func convertFromValue(_ value: Date) -> StreamString {\n      var bytes = [UInt8]()\n      streamFormatRFC3339(StreamTimestamp(value), into: &bytes)\n      var text = StreamString()\n      bytes.withUnsafeBufferPointer { text.append(utf8: $0) }\n      return text\n    }",
+        "endLine" : 75,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "ISO8601Date.convertFromValue",
+        "startLine" : 69,
+        "symbol" : "convertFromValue"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public static func convertFromValue(_ value: Date) -> Double {\n      value.timeIntervalSince1970\n    }",
+        "endLine" : 91,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "UnixSecondsDate.convertFromValue",
+        "startLine" : 89,
+        "symbol" : "convertFromValue"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public static func convertFromValue(_ value: Date) -> Double {\n      value.timeIntervalSince1970 * 1000\n    }",
+        "endLine" : 108,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "UnixMillisecondsDate.convertFromValue",
+        "startLine" : 106,
+        "symbol" : "convertFromValue"
+      }
+    ],
+    "FoundationDates.swift:convertToValue" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public static func convertToValue(_ source: borrowing Source.View) throws(ConversionError)\n      -> Date\n    {\n      let text = source.value\n      // A timestamp is at most a few dozen bytes, so it is always in the inline buffer; a string\n      // long enough to have left it is read through a copy, and rejected by the walk all the same.\n      let parsed: StreamTimestamp?\n      let failure: Int\n      if text.usesInlineStorage {\n        (parsed, failure) = text.withInlineBuffer { streamParseRFC3339($0) }\n      } else {\n        var copy = String(text)\n        (parsed, failure) = copy.withUTF8 { streamParseRFC3339($0) }\n      }\n      guard let parsed else { throw ConversionError(byteOffset: failure) }\n      return parsed.date\n    }",
+        "endLine" : 67,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "ISO8601Date.convertToValue",
+        "startLine" : 51,
+        "symbol" : "convertToValue"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public static func convertToValue(_ source: borrowing Source.View) -> Date {\n      Date(timeIntervalSince1970: source.value)\n    }",
+        "endLine" : 87,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "UnixSecondsDate.convertToValue",
+        "startLine" : 85,
+        "symbol" : "convertToValue"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public static func convertToValue(_ source: borrowing Source.View) -> Date {\n      Date(timeIntervalSince1970: source.value / 1000)\n    }",
+        "endLine" : 104,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "UnixMillisecondsDate.convertToValue",
+        "startLine" : 102,
+        "symbol" : "convertToValue"
+      }
+    ],
+    "FoundationDates.swift:date" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "var date: Date {\n      Date(\n        timeIntervalSinceReferenceDate: Double(self.seconds &- 978_307_200)\n          + Double(self.nanoseconds) / 1_000_000_000\n      )\n    }",
+        "comment" : "The reference date is 2001-01-01, 978307200 seconds after 1970: subtracting in integers\nfirst keeps the fraction's digits that a `timeIntervalSince1970` sum would round away.",
+        "endLine" : 126,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "var",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamTimestamp.date",
+        "startLine" : 121,
+        "symbol" : "date"
+      }
+    ],
+    "FoundationDates.swift:init" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public init(byteOffset: Int) {\n        self.byteOffset = byteOffset\n      }",
+        "endLine" : 48,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "init",
+        "members" : [
+
+        ],
+        "qualifiedName" : "ISO8601Date.ConversionError.init",
+        "startLine" : 46,
+        "symbol" : "init"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "init(seconds: Int64, nanoseconds: Int32) {\n      self.seconds = seconds\n      self.nanoseconds = nanoseconds\n    }",
+        "endLine" : 131,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "init",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamTimestamp.init",
+        "startLine" : 128,
+        "symbol" : "init"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "init(_ date: Date) {\n      let interval = date.timeIntervalSinceReferenceDate\n      let whole = interval.rounded(.down)\n      var nanoseconds = ((interval - whole) * 1_000_000_000).rounded()\n      var seconds = Int64(whole) &+ 978_307_200\n      if nanoseconds >= 1_000_000_000 {\n        nanoseconds -= 1_000_000_000\n        seconds &+= 1\n      }\n      self.init(seconds: seconds, nanoseconds: Int32(nanoseconds))\n    }",
+        "endLine" : 143,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "init",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamTimestamp.init",
+        "startLine" : 133,
+        "symbol" : "init"
+      }
+    ],
+    "FoundationDates.swift:nanoseconds" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "var nanoseconds: Int32",
+        "endLine" : 117,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "var",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamTimestamp.nanoseconds",
+        "startLine" : 117,
+        "symbol" : "nanoseconds"
+      }
+    ],
+    "FoundationDates.swift:seconds" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "var seconds: Int64",
+        "endLine" : 116,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "var",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamTimestamp.seconds",
+        "startLine" : 116,
+        "symbol" : "seconds"
+      }
+    ],
+    "FoundationDates.swift:streamCivilFromDays" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "func streamCivilFromDays(_ days: Int) -> (year: Int, month: Int, day: Int) {\n    let z = days &+ 719_468\n    let era = (z >= 0 ? z : z &- 146_096) / 146_097\n    let dayOfEra = z &- era &* 146_097\n    let yearOfEra =\n      (dayOfEra &- dayOfEra / 1460 &+ dayOfEra / 36524 &- dayOfEra / 146_096) / 365\n    let dayOfYear = dayOfEra &- (365 &* yearOfEra &+ yearOfEra / 4 &- yearOfEra / 100)\n    let shiftedMonth = (5 &* dayOfYear &+ 2) / 153\n    let day = dayOfYear &- (153 &* shiftedMonth &+ 2) / 5 &+ 1\n    let month = shiftedMonth < 10 ? shiftedMonth &+ 3 : shiftedMonth &- 9\n    let year = yearOfEra &+ era &* 400 &+ (month <= 2 ? 1 : 0)\n    return (year, month, day)\n  }",
+        "endLine" : 170,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "streamCivilFromDays",
+        "startLine" : 158,
+        "symbol" : "streamCivilFromDays"
+      }
+    ],
+    "FoundationDates.swift:streamDaysFromCivil" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "func streamDaysFromCivil(year: Int, month: Int, day: Int) -> Int {\n    let y = month <= 2 ? year &- 1 : year\n    let era = (y >= 0 ? y : y &- 399) / 400\n    let yearOfEra = y &- era &* 400\n    let dayOfYear = (153 &* (month > 2 ? month &- 3 : month &+ 9) &+ 2) / 5 &+ day &- 1\n    let dayOfEra = yearOfEra &* 365 &+ yearOfEra / 4 &- yearOfEra / 100 &+ dayOfYear\n    return era &* 146_097 &+ dayOfEra &- 719_468\n  }",
+        "comment" : "Days from 1970-01-01 to a proleptic Gregorian date, and back: Howard Hinnant's\n`days_from_civil` / `civil_from_days`, which count in 400-year eras so every division is of a\nnon-negative number.",
+        "endLine" : 156,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "streamDaysFromCivil",
+        "startLine" : 149,
+        "symbol" : "streamDaysFromCivil"
+      }
+    ],
+    "FoundationDates.swift:streamFormatRFC3339" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "func streamFormatRFC3339(_ timestamp: StreamTimestamp, into bytes: inout [UInt8]) {\n    let seconds = Int(timestamp.seconds)\n    // Floor division, so a moment before 1970 lands on the day it falls in.\n    let days = seconds >= 0 ? seconds / 86_400 : (seconds &- 86_399) / 86_400\n    let secondOfDay = seconds &- days &* 86_400\n    let (year, month, day) = streamCivilFromDays(days)\n\n    // Zero-padded to `width`, or wider for a value that needs it (a year past 9999, which the\n    // parse then rejects: four digits is the format).\n    func write(_ value: Int, width: Int) {\n      var divisor = 1\n      for _ in 1..<width { divisor &*= 10 }\n      while value / divisor >= 10 { divisor &*= 10 }\n      var remaining = value\n      while divisor > 0 {\n        bytes.append(UInt8(ascii: \"0\") &+ UInt8(truncatingIfNeeded: remaining / divisor))\n        remaining %= divisor\n        divisor /= 10\n      }\n    }\n\n    bytes.reserveCapacity(30)\n    write(year, width: 4)\n    bytes.append(UInt8(ascii: \"-\"))\n    write(month, width: 2)\n    bytes.append(UInt8(ascii: \"-\"))\n    write(day, width: 2)\n    bytes.append(UInt8(ascii: \"T\"))\n    write(secondOfDay / 3600, width: 2)\n    bytes.append(UInt8(ascii: \":\"))\n    write(secondOfDay / 60 % 60, width: 2)\n    bytes.append(UInt8(ascii: \":\"))\n    write(secondOfDay % 60, width: 2)\n    if timestamp.nanoseconds != 0 {\n      var fraction = Int(timestamp.nanoseconds)\n      var width = 9\n      while fraction % 10 == 0 {\n        fraction /= 10\n        width &-= 1\n      }\n      bytes.append(UInt8(ascii: \".\"))\n      write(fraction, width: width)\n    }\n    bytes.append(UInt8(ascii: \"Z\"))\n  }",
+        "comment" : "Writes `YYYY-MM-DDTHH:MM:SS[.fraction]Z` in UTC, the fraction trimmed of trailing zeros.",
+        "endLine" : 316,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "streamFormatRFC3339",
+        "startLine" : 272,
+        "symbol" : "streamFormatRFC3339"
+      }
+    ],
+    "FoundationDates.swift:streamParseRFC3339" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "func streamParseRFC3339(_ bytes: UnsafeBufferPointer<UInt8>) -> (StreamTimestamp?, Int) {\n    let count = bytes.count\n\n    // The value of the ASCII digit at `offset`, or nil past the end or for any other byte.\n    @inline(__always) func digit(_ offset: Int) -> Int? {\n      guard offset < count else { return nil }\n      let value = bytes[offset] &- UInt8(ascii: \"0\")\n      return value < 10 ? Int(value) : nil\n    }\n    @inline(__always) func byte(_ offset: Int) -> UInt8 {\n      offset < count ? bytes[offset] : 0\n    }\n    // Reads `width` digits at `offset`, or names the first offset that is not one.\n    @inline(__always) func number(_ offset: Int, _ width: Int) -> (Int?, Int) {\n      var value = 0\n      for index in offset..<(offset &+ width) {\n        guard let next = digit(index) else { return (nil, index) }\n        value = value &* 10 &+ next\n      }\n      return (value, offset)\n    }\n\n    // YYYY-MM-DDTHH:MM:SS\n    let (yearValue, yearFailure) = number(0, 4)\n    guard let year = yearValue else { return (nil, yearFailure) }\n    guard byte(4) == UInt8(ascii: \"-\") else { return (nil, 4) }\n    let (monthValue, monthFailure) = number(5, 2)\n    guard let month = monthValue else { return (nil, monthFailure) }\n    guard byte(7) == UInt8(ascii: \"-\") else { return (nil, 7) }\n    let (dayValue, dayFailure) = number(8, 2)\n    guard let day = dayValue else { return (nil, dayFailure) }\n    guard byte(10) | 0x20 == UInt8(ascii: \"t\") else { return (nil, 10) }\n    let (hourValue, hourFailure) = number(11, 2)\n    guard let hour = hourValue else { return (nil, hourFailure) }\n    guard byte(13) == UInt8(ascii: \":\") else { return (nil, 13) }\n    let (minuteValue, minuteFailure) = number(14, 2)\n    guard let minute = minuteValue else { return (nil, minuteFailure) }\n    guard byte(16) == UInt8(ascii: \":\") else { return (nil, 16) }\n    let (secondValue, secondFailure) = number(17, 2)\n    guard let second = secondValue else { return (nil, secondFailure) }\n\n    guard (1...12).contains(month) else { return (nil, 5) }\n    let isLeap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)\n    let monthDays: Int\n    switch month {\n    case 2: monthDays = isLeap ? 29 : 28\n    case 4, 6, 9, 11: monthDays = 30\n    default: monthDays = 31\n    }\n    guard (1...monthDays).contains(day) else { return (nil, 8) }\n    guard hour < 24 else { return (nil, 11) }\n    guard minute < 60 else { return (nil, 14) }\n    // 60 is a leap second, which `Date` cannot hold, so it is rejected rather than rolled over.\n    guard second < 60 else { return (nil, 17) }\n\n    // Fraction: one digit or more, the first nine kept.\n    var cursor = 19\n    var nanoseconds = 0\n    if byte(cursor) == UInt8(ascii: \".\") {\n      cursor &+= 1\n      let start = cursor\n      var scale = 100_000_000\n      while let next = digit(cursor) {\n        nanoseconds &+= next &* scale\n        scale /= 10\n        cursor &+= 1\n      }\n      guard cursor > start else { return (nil, cursor) }\n    }\n\n    // Offset: `Z`, or a sign and HH:MM, and then the end.\n    var offsetSeconds = 0\n    let designator = byte(cursor)\n    if designator | 0x20 == UInt8(ascii: \"z\") {\n      cursor &+= 1\n    } else if designator == UInt8(ascii: \"+\") || designator == UInt8(ascii: \"-\") {\n      let (offsetHourValue, offsetHourFailure) = number(cursor &+ 1, 2)\n      guard let offsetHour = offsetHourValue else { return (nil, offsetHourFailure) }\n      guard byte(cursor &+ 3) == UInt8(ascii: \":\") else { return (nil, cursor &+ 3) }\n      let (offsetMinuteValue, offsetMinuteFailure) = number(cursor &+ 4, 2)\n      guard let offsetMinute = offsetMinuteValue else { return (nil, offsetMinuteFailure) }\n      guard offsetHour < 24 else { return (nil, cursor &+ 1) }\n      guard offsetMinute < 60 else { return (nil, cursor &+ 4) }\n      offsetSeconds = offsetHour &* 3600 &+ offsetMinute &* 60\n      if designator == UInt8(ascii: \"-\") { offsetSeconds = -offsetSeconds }\n      cursor &+= 6\n    } else {\n      return (nil, cursor)\n    }\n    guard cursor == count else { return (nil, cursor) }\n\n    let days = streamDaysFromCivil(year: year, month: month, day: day)\n    let seconds = days &* 86_400 &+ hour &* 3600 &+ minute &* 60 &+ second &- offsetSeconds\n    return (StreamTimestamp(seconds: Int64(seconds), nanoseconds: Int32(nanoseconds)), count)\n  }",
+        "comment" : "Parses one whole timestamp. Returns the timestamp, or `nil` and the offset of the first byte\nthat does not fit (or of the field out of range). Fixed positions up to the seconds, so the\nfirst nineteen bytes are read without a cursor.",
+        "endLine" : 269,
+        "file" : "Sources/StreamParsingCore/Support/FoundationDates.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "streamParseRFC3339",
+        "startLine" : 175,
+        "symbol" : "streamParseRFC3339"
+      }
+    ],
+    "FoundationIdentifiers.swift:ConversionError" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public struct ConversionError: Error, Hashable, Sendable {\n  …\n}",
+        "comment" : "The string is not one `URL(string:)` accepts.",
+        "endLine" : 23,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "struct",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamURLConversion.ConversionError",
+        "startLine" : 21,
+        "symbol" : "ConversionError"
+      }
+    ],
+    "FoundationIdentifiers.swift:Partial" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public typealias Partial = ConvertedPartial<StreamURLConversion>",
+        "endLine" : 44,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "typealias",
+        "members" : [
+
+        ],
+        "qualifiedName" : "URL.Partial",
+        "startLine" : 44,
+        "symbol" : "Partial"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public typealias Partial = Self",
+        "endLine" : 153,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "typealias",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamUUIDPartial.Partial",
+        "startLine" : 153,
+        "symbol" : "Partial"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public typealias Partial = StreamUUIDPartial",
+        "endLine" : 164,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "typealias",
+        "members" : [
+
+        ],
+        "qualifiedName" : "UUID.Partial",
+        "startLine" : 164,
+        "symbol" : "Partial"
+      }
+    ],
+    "FoundationIdentifiers.swift:Source" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public typealias Source = StreamString",
+        "endLine" : 17,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "typealias",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamURLConversion.Source",
+        "startLine" : 17,
+        "symbol" : "Source"
+      }
+    ],
+    "FoundationIdentifiers.swift:StreamURLConversion" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public enum StreamURLConversion: StreamCompletedValueConversion {\n    public typealias Source = StreamString\n    public typealias Value = URL\n\n    /// The string is not one `URL(string:)` accepts.\n    public struct ConversionError: Error, Hashable, Sendable {\n      public init() {}\n    }\n\n    public static func convertToValue(_ source: borrowing Source.View) throws(ConversionError)\n      -> URL\n    {\n      guard let url = URL(string: String(source.value)) else { throw ConversionError() }\n      return url\n    }\n\n    public static func convertFromValue(_ value: URL) -> StreamString {\n      StreamString(value.absoluteString)\n    }\n  }",
+        "comment" : "Reads a URL from its string, as `JSONDecoder` does: `URL(string:)` on the whole text, once\nthe closing quote arrives.\n\n`URL`'s partial is `ConvertedPartial<StreamURLConversion>`, so while the string streams in, its\ntext so far is readable from `source`, and `value` holds the URL once it is complete. A\nstring `URL(string:)` rejects fails the parse with\n``StreamSinkFailure/Reason/conversionFailed``.\n\nPublic so a stricter or looser reading can be written as its own strategy and named with\n`@StreamParseableMember(completedConversion:)` in its place.",
+        "endLine" : 35,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "enum",
+        "members" : [
+          "ConversionError",
+          "convertToValue",
+          "convertFromValue"
+        ],
+        "qualifiedName" : "StreamURLConversion",
+        "startLine" : 16,
+        "symbol" : "StreamURLConversion"
+      }
+    ],
+    "FoundationIdentifiers.swift:StreamUUIDPartial" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public struct StreamUUIDPartial: Hashable, Sendable {\n  …\n}",
+        "comment" : "The partial state of a `UUID` being read from its string, `E621E1F8-C36C-495A-93FC-0C247A3E6E5F`.\n\nEach hexadecimal digit is decoded as it arrives, so the value holds sixteen bytes and a count\nand never allocates. Either case is accepted, as `UUID(uuidString:)` accepts it, and the\nhyphens must sit where that writes them (8-4-4-4-12). A character out of place fails the\nparse as soon as it arrives, and a string that closes short of 36 characters fails it at the\nclosing quote, both with ``StreamSinkFailure/Reason/conversionFailed``.",
+        "endLine" : 128,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "struct",
+        "members" : [
+          "high",
+          "low",
+          "length",
+          "rejected",
+          "uuid",
+          "take"
+        ],
+        "qualifiedName" : "StreamUUIDPartial",
+        "startLine" : 66,
+        "symbol" : "StreamUUIDPartial"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "extension StreamUUIDPartial: StreamStringConvertible {\n  …\n}",
+        "endLine" : 148,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "extension",
+        "members" : [
+          "streamInitialValue",
+          "streamAppend"
+        ],
+        "qualifiedName" : "StreamUUIDPartial",
+        "startLine" : 130,
+        "symbol" : "StreamUUIDPartial"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "extension StreamUUIDPartial: StreamPartial {\n  …\n}",
+        "endLine" : 150,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "extension",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamUUIDPartial",
+        "startLine" : 150,
+        "symbol" : "StreamUUIDPartial"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "extension StreamUUIDPartial: StreamParseable {\n  …\n}",
+        "endLine" : 154,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "extension",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamUUIDPartial",
+        "startLine" : 152,
+        "symbol" : "StreamUUIDPartial"
+      }
+    ],
+    "FoundationIdentifiers.swift:URL" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "extension URL: StreamInitializable {\n  …\n}",
+        "comment" : "`about:blank` is the URL a total conversion falls back to: `URL` has no empty value, and this\nis the one RFC 6694 reserves for \"no content\".",
+        "endLine" : 41,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "extension",
+        "members" : [
+          "streamInitialValue"
+        ],
+        "qualifiedName" : "URL",
+        "startLine" : 39,
+        "symbol" : "URL"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "extension URL: StreamParseable {\n  …\n}",
+        "endLine" : 55,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "extension",
+        "members" : [
+          "streamPartialValue"
+        ],
+        "qualifiedName" : "URL",
+        "startLine" : 43,
+        "symbol" : "URL"
+      }
+    ],
+    "FoundationIdentifiers.swift:UUID" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "extension UUID: StreamInitializable {\n  …\n}",
+        "comment" : "The nil UUID, all zeros, is what a total conversion falls back to.",
+        "endLine" : 161,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "extension",
+        "members" : [
+          "streamInitialValue"
+        ],
+        "qualifiedName" : "UUID",
+        "startLine" : 157,
+        "symbol" : "UUID"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "extension UUID: StreamParseable {\n  …\n}",
+        "endLine" : 175,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "extension",
+        "members" : [
+          "streamPartialValue"
+        ],
+        "qualifiedName" : "UUID",
+        "startLine" : 163,
+        "symbol" : "UUID"
+      }
+    ],
+    "FoundationIdentifiers.swift:Value" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public typealias Value = URL",
+        "endLine" : 18,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "typealias",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamURLConversion.Value",
+        "startLine" : 18,
+        "symbol" : "Value"
+      }
+    ],
+    "FoundationIdentifiers.swift:convertFromValue" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public static func convertFromValue(_ value: URL) -> StreamString {\n      StreamString(value.absoluteString)\n    }",
+        "endLine" : 34,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamURLConversion.convertFromValue",
+        "startLine" : 32,
+        "symbol" : "convertFromValue"
+      }
+    ],
+    "FoundationIdentifiers.swift:convertToValue" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public static func convertToValue(_ source: borrowing Source.View) throws(ConversionError)\n      -> URL\n    {\n      guard let url = URL(string: String(source.value)) else { throw ConversionError() }\n      return url\n    }",
+        "endLine" : 30,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamURLConversion.convertToValue",
+        "startLine" : 25,
+        "symbol" : "convertToValue"
+      }
+    ],
+    "FoundationIdentifiers.swift:high" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "private var high: UInt64 = 0",
+        "comment" : "The digits so far, most significant first: `high` takes the first sixteen, `low` the rest.",
+        "endLine" : 68,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "var",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamUUIDPartial.high",
+        "startLine" : 68,
+        "symbol" : "high"
+      }
+    ],
+    "FoundationIdentifiers.swift:init" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public init() {}",
+        "endLine" : 22,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "init",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamURLConversion.ConversionError.init",
+        "startLine" : 22,
+        "symbol" : "init"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public init?(streamPartial: ConvertedPartial<StreamURLConversion>) {\n      guard let url = streamPartial.value else { return nil }\n      self = url\n    }",
+        "comment" : "The URL a partial holds once its string completed, or `nil` while it is streaming.",
+        "endLine" : 54,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "init",
+        "members" : [
+
+        ],
+        "qualifiedName" : "URL.init",
+        "startLine" : 51,
+        "symbol" : "init"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public init() {}",
+        "comment" : "Creates an empty partial.",
+        "endLine" : 77,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "init",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamUUIDPartial.init",
+        "startLine" : 77,
+        "symbol" : "init"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public init(_ uuid: UUID) {\n      var bytes = uuid.uuid\n      withUnsafeBytes(of: &bytes) { raw in\n        self.high = UInt64(bigEndian: raw.loadUnaligned(fromByteOffset: 0, as: UInt64.self))\n        self.low = UInt64(bigEndian: raw.loadUnaligned(fromByteOffset: 8, as: UInt64.self))\n      }\n      self.length = 36\n    }",
+        "comment" : "Creates a complete partial holding `uuid`.",
+        "endLine" : 87,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "init",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamUUIDPartial.init",
+        "startLine" : 80,
+        "symbol" : "init"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public init?(streamPartial: StreamUUIDPartial) {\n      guard let uuid = streamPartial.uuid else { return nil }\n      self = uuid\n    }",
+        "comment" : "The UUID a partial holds once all 32 digits have arrived, or `nil` before.",
+        "endLine" : 174,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "init",
+        "members" : [
+
+        ],
+        "qualifiedName" : "UUID.init",
+        "startLine" : 171,
+        "symbol" : "init"
+      }
+    ],
+    "FoundationIdentifiers.swift:length" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "private var length: UInt8 = 0",
+        "comment" : "Characters accepted, hyphens included (0 ... 36).",
+        "endLine" : 71,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "var",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamUUIDPartial.length",
+        "startLine" : 71,
+        "symbol" : "length"
+      }
+    ],
+    "FoundationIdentifiers.swift:low" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "private var low: UInt64 = 0",
+        "endLine" : 69,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "var",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamUUIDPartial.low",
+        "startLine" : 69,
+        "symbol" : "low"
+      }
+    ],
+    "FoundationIdentifiers.swift:rejected" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "private var rejected = false",
+        "comment" : "A character was rejected: the sink still hands over the rest of the string, since it reports\nthe failure at the closing quote, and every later append is refused unread.",
+        "endLine" : 74,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "var",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamUUIDPartial.rejected",
+        "startLine" : 74,
+        "symbol" : "rejected"
+      }
+    ],
+    "FoundationIdentifiers.swift:streamAppend" : [
+      {
+        "attributes" : [
+          "@discardableResult"
+        ],
+        "code" : "@discardableResult\n    public mutating func streamAppend(utf8 bytes: Span<UInt8>, info: StringInfo) -> StreamApplyResult {\n      // A string reopened under a repeated key starts over.\n      if info.flags.contains(.begin) { self = Self() }\n      guard !self.rejected else { return .conversionFailed }\n      for index in bytes.indices where !self.take(bytes[index]) {\n        self.rejected = true\n        return .conversionFailed\n      }\n      if info.flags.contains(.end), self.length != 36 {\n        self.rejected = true\n        return .conversionFailed\n      }\n      return .applied\n    }",
+        "endLine" : 147,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamUUIDPartial.streamAppend",
+        "startLine" : 133,
+        "symbol" : "streamAppend"
+      }
+    ],
+    "FoundationIdentifiers.swift:streamInitialValue" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public static func streamInitialValue() -> URL { URL(string: \"about:blank\")! }",
+        "endLine" : 40,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "URL.streamInitialValue",
+        "startLine" : 40,
+        "symbol" : "streamInitialValue"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public static func streamInitialValue() -> Self { Self() }",
+        "endLine" : 131,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamUUIDPartial.streamInitialValue",
+        "startLine" : 131,
+        "symbol" : "streamInitialValue"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public static func streamInitialValue() -> UUID {\n      UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))\n    }",
+        "endLine" : 160,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "UUID.streamInitialValue",
+        "startLine" : 158,
+        "symbol" : "streamInitialValue"
+      }
+    ],
+    "FoundationIdentifiers.swift:streamPartialValue" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public var streamPartialValue: ConvertedPartial<StreamURLConversion> {\n      ConvertedPartial(value: self)\n    }",
+        "endLine" : 48,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "var",
+        "members" : [
+
+        ],
+        "qualifiedName" : "URL.streamPartialValue",
+        "startLine" : 46,
+        "symbol" : "streamPartialValue"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public var streamPartialValue: StreamUUIDPartial {\n      StreamUUIDPartial(self)\n    }",
+        "endLine" : 168,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "var",
+        "members" : [
+
+        ],
+        "qualifiedName" : "UUID.streamPartialValue",
+        "startLine" : 166,
+        "symbol" : "streamPartialValue"
+      }
+    ],
+    "FoundationIdentifiers.swift:take" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "private mutating func take(_ byte: UInt8) -> Bool {\n      let position = self.length\n      guard position < 36 else { return false }\n      switch position {\n      case 8, 13, 18, 23:\n        guard byte == UInt8(ascii: \"-\") else { return false }\n      default:\n        let digit: UInt8\n        let decimal = byte &- UInt8(ascii: \"0\")\n        if decimal < 10 {\n          digit = decimal\n        } else {\n          // Folding to lowercase maps `A`-`F` onto `a`-`f`, and nothing else onto them.\n          let letter = (byte | 0x20) &- UInt8(ascii: \"a\")\n          guard letter < 6 else { return false }\n          digit = letter &+ 10\n        }\n        if position < 19 {\n          self.high = self.high &<< 4 | UInt64(digit)\n        } else {\n          self.low = self.low &<< 4 | UInt64(digit)\n        }\n      }\n      self.length = position &+ 1\n      return true\n    }",
+        "comment" : "Takes one character, or answers false. Hyphens are at 8, 13, 18 and 23; the digits before\nposition 19 (the first sixteen) go to `high`.",
+        "endLine" : 127,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamUUIDPartial.take",
+        "startLine" : 102,
+        "symbol" : "take"
+      }
+    ],
+    "FoundationIdentifiers.swift:uuid" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public var uuid: UUID? {\n      guard self.length == 36, !self.rejected else { return nil }\n      var bytes: uuid_t = (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)\n      withUnsafeMutableBytes(of: &bytes) { raw in\n        raw.storeBytes(of: self.high.bigEndian, toByteOffset: 0, as: UInt64.self)\n        raw.storeBytes(of: self.low.bigEndian, toByteOffset: 8, as: UInt64.self)\n      }\n      return UUID(uuid: bytes)\n    }",
+        "comment" : "The UUID, once all 32 digits have arrived; `nil` before.",
+        "endLine" : 98,
+        "file" : "Sources/StreamParsingCore/Support/FoundationIdentifiers.swift",
+        "kind" : "var",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamUUIDPartial.uuid",
+        "startLine" : 90,
+        "symbol" : "uuid"
       }
     ],
     "HalfFloatFallback.swift:streamCompareDecimalMagnitude" : [
@@ -32708,19 +33752,50 @@
       },
       {
         "attributes" : [
-          "@_disfavoredOverload",
           "@inlinable"
         ],
-        "code" : "@_disfavoredOverload\n@inlinable\npublic func _streamFieldRoute<T>(_ value: inout T?, schema: StreamSchema?) -> _StreamFieldRoute {\n  _StreamFieldRoute(.custom, optional: true)\n}",
-        "comment" : "A type none of the protocols describe stays on the closures.",
-        "endLine" : 267,
+        "code" : "@inlinable\npublic func _streamFieldRoute<Strategy>(\n  _ value: inout ConvertedPartial<Strategy>?, schema: StreamSchema?\n) -> _StreamFieldRoute {\n  StreamParsingCore._streamDelegatedFieldRoute(&value)\n}",
+        "comment" : "A converted partial is a container to the type system, since its source may be one, but a scalar\nsource is applied through the partial's own schema, which only that schema's shape tells apart:\nthe container route above would reject the string a `URL` member receives. This is the\nclassification a `completedConversion:` member gets from `_streamDelegatedFieldRoute`, for a type\nwhose `Partial` *is* a `ConvertedPartial` and which the macro routes by these overloads.",
+        "endLine" : 272,
         "file" : "Sources/StreamParsing/StreamSchemaBuilders.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "_streamFieldRoute",
-        "startLine" : 263,
+        "startLine" : 267,
+        "symbol" : "_streamFieldRoute"
+      },
+      {
+        "attributes" : [
+          "@inlinable"
+        ],
+        "code" : "@inlinable\npublic func _streamFieldRoute<Strategy>(\n  _ value: inout ConvertedPartial<Strategy>, schema: StreamSchema?\n) -> _StreamFieldRoute {\n  StreamParsingCore._streamDelegatedFieldRoute(&value)\n}",
+        "endLine" : 279,
+        "file" : "Sources/StreamParsing/StreamSchemaBuilders.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "_streamFieldRoute",
+        "startLine" : 274,
+        "symbol" : "_streamFieldRoute"
+      },
+      {
+        "attributes" : [
+          "@_disfavoredOverload",
+          "@inlinable"
+        ],
+        "code" : "@_disfavoredOverload\n@inlinable\npublic func _streamFieldRoute<T>(_ value: inout T?, schema: StreamSchema?) -> _StreamFieldRoute {\n  _StreamFieldRoute(.custom, optional: true)\n}",
+        "comment" : "A type none of the protocols describe stays on the closures.",
+        "endLine" : 286,
+        "file" : "Sources/StreamParsing/StreamSchemaBuilders.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "_streamFieldRoute",
+        "startLine" : 282,
         "symbol" : "_streamFieldRoute"
       },
       {
@@ -32729,14 +33804,14 @@
           "@inlinable"
         ],
         "code" : "@_disfavoredOverload\n@inlinable\npublic func _streamFieldRoute<T>(_ value: inout T, schema: StreamSchema?) -> _StreamFieldRoute {\n  _StreamFieldRoute(.custom, optional: false)\n}",
-        "endLine" : 273,
+        "endLine" : 292,
         "file" : "Sources/StreamParsing/StreamSchemaBuilders.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "_streamFieldRoute",
-        "startLine" : 269,
+        "startLine" : 288,
         "symbol" : "_streamFieldRoute"
       },
       {
@@ -32745,14 +33820,14 @@
         ],
         "code" : "@inlinable\npublic func _streamFieldRoute(\n  _ value: inout StreamString?, schema: StreamSchema?, initialCapacity: Int\n) -> _StreamFieldRoute {\n  _StreamFieldRoute(.streamString, optional: true, capacity: initialCapacity)\n}",
         "comment" : "Capacity-aware forms are container-specific: each container maps the hint onto its own storage.\nThe capacity travels on the entry, so the closure has no context.",
-        "endLine" : 285,
+        "endLine" : 304,
         "file" : "Sources/StreamParsing/StreamSchemaBuilders.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "_streamFieldRoute",
-        "startLine" : 280,
+        "startLine" : 299,
         "symbol" : "_streamFieldRoute"
       },
       {
@@ -32760,14 +33835,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\npublic func _streamFieldRoute(\n  _ value: inout StreamString, schema: StreamSchema?, initialCapacity: Int\n) -> _StreamFieldRoute {\n  _StreamFieldRoute(.streamString, optional: false, capacity: initialCapacity)\n}",
-        "endLine" : 292,
+        "endLine" : 311,
         "file" : "Sources/StreamParsing/StreamSchemaBuilders.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "_streamFieldRoute",
-        "startLine" : 287,
+        "startLine" : 306,
         "symbol" : "_streamFieldRoute"
       },
       {
@@ -32775,14 +33850,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\npublic func _streamFieldRoute<Element>(\n  _ value: inout StreamArray<Element>?, schema: StreamSchema?, initialCapacity: Int\n) -> _StreamFieldRoute {\n  _StreamFieldRoute(\n    .container, optional: true, capacity: initialCapacity, schema: schema,\n    prepare: { storage, capacity in\n      let pointer = storage.assumingMemoryBound(to: StreamArray<Element>?.self)\n      if pointer.pointee == nil {\n        pointer.pointee = StreamArray(initialCapacity: Int(capacity))\n      } else {\n        pointer.pointee!.reserveCapacity(Int(capacity))\n      }\n    }\n  )\n}",
-        "endLine" : 309,
+        "endLine" : 328,
         "file" : "Sources/StreamParsing/StreamSchemaBuilders.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "_streamFieldRoute",
-        "startLine" : 294,
+        "startLine" : 313,
         "symbol" : "_streamFieldRoute"
       },
       {
@@ -32790,14 +33865,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\npublic func _streamFieldRoute<Element>(\n  _ value: inout StreamArray<Element>, schema: StreamSchema?, initialCapacity: Int\n) -> _StreamFieldRoute {\n  _StreamFieldRoute(\n    .container, optional: false, capacity: initialCapacity, schema: schema,\n    prepare: { storage, capacity in\n      storage.assumingMemoryBound(to: StreamArray<Element>.self).pointee\n        .reserveCapacity(Int(capacity))\n    }\n  )\n}",
-        "endLine" : 322,
+        "endLine" : 341,
         "file" : "Sources/StreamParsing/StreamSchemaBuilders.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "_streamFieldRoute",
-        "startLine" : 311,
+        "startLine" : 330,
         "symbol" : "_streamFieldRoute"
       },
       {
@@ -32805,14 +33880,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\npublic func _streamFieldRoute<Value>(\n  _ value: inout StreamDictionary<Value>?, schema: StreamSchema?, initialCapacity: Int\n) -> _StreamFieldRoute {\n  _StreamFieldRoute(\n    .container, optional: true, capacity: initialCapacity, schema: schema,\n    prepare: { storage, capacity in\n      let pointer = storage.assumingMemoryBound(to: StreamDictionary<Value>?.self)\n      if pointer.pointee == nil {\n        pointer.pointee = StreamDictionary(initialCapacity: Int(capacity))\n      } else {\n        pointer.pointee!.reserveCapacity(Int(capacity))\n      }\n    }\n  )\n}",
-        "endLine" : 339,
+        "endLine" : 358,
         "file" : "Sources/StreamParsing/StreamSchemaBuilders.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "_streamFieldRoute",
-        "startLine" : 324,
+        "startLine" : 343,
         "symbol" : "_streamFieldRoute"
       },
       {
@@ -32820,14 +33895,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\npublic func _streamFieldRoute<Value>(\n  _ value: inout StreamDictionary<Value>, schema: StreamSchema?, initialCapacity: Int\n) -> _StreamFieldRoute {\n  _StreamFieldRoute(\n    .container, optional: false, capacity: initialCapacity, schema: schema,\n    prepare: { storage, capacity in\n      storage.assumingMemoryBound(to: StreamDictionary<Value>.self).pointee\n        .reserveCapacity(Int(capacity))\n    }\n  )\n}",
-        "endLine" : 352,
+        "endLine" : 371,
         "file" : "Sources/StreamParsing/StreamSchemaBuilders.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "_streamFieldRoute",
-        "startLine" : 341,
+        "startLine" : 360,
         "symbol" : "_streamFieldRoute"
       },
       {
@@ -32836,14 +33911,14 @@
         ],
         "code" : "@inlinable\npublic func _streamFieldRoute(\n  _ value: inout String?, schema: StreamSchema?, initialCapacity: Int\n) -> _StreamFieldRoute {\n  _StreamFieldRoute(.custom, optional: true)\n}",
         "comment" : "A `String` member has no table kind, so the hint rides on its apply closure instead (see\n`_streamApply(_:utf8:initialCapacity:)`); the route only has to stay `.custom`.",
-        "endLine" : 361,
+        "endLine" : 380,
         "file" : "Sources/StreamParsing/StreamSchemaBuilders.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "_streamFieldRoute",
-        "startLine" : 356,
+        "startLine" : 375,
         "symbol" : "_streamFieldRoute"
       },
       {
@@ -32851,14 +33926,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\npublic func _streamFieldRoute(\n  _ value: inout String, schema: StreamSchema?, initialCapacity: Int\n) -> _StreamFieldRoute {\n  _StreamFieldRoute(.custom, optional: false)\n}",
-        "endLine" : 368,
+        "endLine" : 387,
         "file" : "Sources/StreamParsing/StreamSchemaBuilders.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "_streamFieldRoute",
-        "startLine" : 363,
+        "startLine" : 382,
         "symbol" : "_streamFieldRoute"
       },
       {
@@ -32868,14 +33943,14 @@
         ],
         "code" : "@available(\n  *, unavailable,\n  message: \"@StreamParseableMember(initialCapacity:) is only supported on array, dictionary, and string properties.\"\n)\n@_disfavoredOverload\npublic func _streamFieldRoute<T>(\n  _ value: inout T?, schema: StreamSchema?, initialCapacity: Int\n) -> _StreamFieldRoute {\n  _StreamFieldRoute(.custom, optional: true)\n}",
         "comment" : "Overload resolution sees through aliases the macro cannot: an alias of a `StreamArray` or\n`StreamDictionary` partial selects a concrete overload above. These fallbacks keep an annotation\non a scalar or object from silently becoming a no-op.",
-        "endLine" : 382,
+        "endLine" : 401,
         "file" : "Sources/StreamParsing/StreamSchemaBuilders.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "_streamFieldRoute",
-        "startLine" : 373,
+        "startLine" : 392,
         "symbol" : "_streamFieldRoute"
       },
       {
@@ -32884,14 +33959,14 @@
           "@_disfavoredOverload"
         ],
         "code" : "@available(\n  *, unavailable,\n  message: \"@StreamParseableMember(initialCapacity:) is only supported on array, dictionary, and string properties.\"\n)\n@_disfavoredOverload\npublic func _streamFieldRoute<T>(\n  _ value: inout T, schema: StreamSchema?, initialCapacity: Int\n) -> _StreamFieldRoute {\n  _StreamFieldRoute(.custom, optional: false)\n}",
-        "endLine" : 393,
+        "endLine" : 412,
         "file" : "Sources/StreamParsing/StreamSchemaBuilders.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "_streamFieldRoute",
-        "startLine" : 384,
+        "startLine" : 403,
         "symbol" : "_streamFieldRoute"
       }
     ],
