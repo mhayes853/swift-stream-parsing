@@ -4561,7 +4561,9 @@
           "landed-collection-conversions-strategies-that-lift-a-strategy-element-wise",
           "landed-collection-conversions-strategies-that-lift-a-strategy-element-wise/measured",
           "landed-foundation-dates-urls-and-uuids",
-          "landed-foundation-dates-urls-and-uuids/measured"
+          "landed-foundation-dates-urls-and-uuids/measured",
+          "landed-convertedpartial-s-schema-is-built-in-the-client",
+          "landed-convertedpartial-s-schema-is-built-in-the-client/measured"
         ],
         "source": [
           "StreamSchema.swift:StreamSchema",

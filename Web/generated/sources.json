@@ -1,5 +1,5 @@
 {
-  "generatedAt" : "2026-11-16T09:44:44Z",
+  "generatedAt" : "2026-11-16T10:38:04Z",
   "sources" : {
     "AsyncFieldObservation.swift:AsyncFieldObservationSequence" : [
       {
@@ -16270,10 +16270,13 @@
         ],
         "code" : "public struct ConvertedPartial<Strategy: StreamCompletedValueConversion>:\n  StreamPartial, StreamContainerPartial, Sendable\n{\n  …\n}",
         "comment" : "Incremental source storage and a cached completed conversion.\n\nA converted partial is its own partial, so it can be streamed directly:\n`PartialsStream<ConvertedPartial<Strategy>>`.\n\n```swift\n// For a member annotated with completedConversion:\nlet received = partial.createdAt?.source\nlet converted = partial.createdAt?.value // nil until its source value completes\n```\nMissing/null remain outside this wrapper. A repeated key resets both source and result.",
-        "endLine" : 266,
+        "endLine" : 296,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "struct",
         "members" : [
+          "_source",
+          "_value",
+          "_conversionError",
           "source",
           "value",
           "conversionError",
@@ -16285,7 +16288,7 @@
           "streamSchema"
         ],
         "qualifiedName" : "ConvertedPartial",
-        "startLine" : 91,
+        "startLine" : 103,
         "symbol" : "ConvertedPartial"
       },
       {
@@ -16293,14 +16296,14 @@
 
         ],
         "code" : "extension ConvertedPartial: StreamParseable {\n  …\n}",
-        "endLine" : 270,
+        "endLine" : 300,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "extension",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial",
-        "startLine" : 268,
+        "startLine" : 298,
         "symbol" : "ConvertedPartial"
       }
     ],
@@ -16310,14 +16313,14 @@
 
         ],
         "code" : "public typealias Partial = Self",
-        "endLine" : 269,
+        "endLine" : 299,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "typealias",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.Partial",
-        "startLine" : 269,
+        "startLine" : 299,
         "symbol" : "Partial"
       }
     ],
@@ -16328,7 +16331,7 @@
         ],
         "code" : "public protocol StreamCompletedValueConversion: SendableMetatype {\n  associatedtype Source: StreamPartial & Sendable\n  associatedtype Value: Sendable\n\n  /// The concrete conversion failure type, inferred as `Never` for nonthrowing strategies.\n  associatedtype ConversionError: Error\n\n  /// Validates and converts a completed, non-null source value.\n  /// - Parameter source: A view of the parsed source. With `LifetimeView` it cannot escape this\n  ///   call; otherwise it is an unsafe pointer projection that must not be retained.\n  /// - Returns: The value cached in the partial and used when constructing the model.\n  /// - Throws: A strategy-defined error if the completed source is invalid. Parsing reports\n  ///   `StreamSinkFailure.Reason.conversionFailed`; the partial retains `conversionError`.\n#if !LifetimeView\n  @unsafe\n#endif\n  static func convertToValue(_ source: borrowing Source.View) throws(ConversionError) -> Value\n\n  /// Reconstructs a source representation without invoking `convertToValue`.\n  /// - Parameter value: A model value being converted into its partial representation.\n  /// - Returns: A valid, completed source that converts back to a semantically equivalent value.\n  ///   Its spelling need not match the original input. This operation must not fail.\n  static func convertFromValue(_ value: Value) -> Source\n}",
         "comment" : "Converts a completed source representation to a model value, and a model value back to\nits source representation. Unlike `StreamStringConvertible`, conversion is not incremental.\n\nUse `@StreamParseableMember(completedConversion: Strategy.self)` on a model member.\n`convertToValue` runs once per completed occurrence; later snapshots and document EOF\nreuse the cached result. `convertFromValue` is used by the model's `streamPartialValue`.",
-        "endLine" : 53,
+        "endLine" : 65,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "protocol",
         "members" : [
@@ -16336,7 +16339,7 @@
           "convertFromValue"
         ],
         "qualifiedName" : "StreamCompletedValueConversion",
-        "startLine" : 30,
+        "startLine" : 42,
         "symbol" : "StreamCompletedValueConversion"
       },
       {
@@ -16344,14 +16347,14 @@
 
         ],
         "code" : "extension StreamCompletedValueConversion {\n  …\n}",
-        "endLine" : 78,
+        "endLine" : 90,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "extension",
         "members" : [
           "value"
         ],
         "qualifiedName" : "StreamCompletedValueConversion",
-        "startLine" : 55,
+        "startLine" : 67,
         "symbol" : "StreamCompletedValueConversion"
       }
     ],
@@ -16361,7 +16364,7 @@
 
         ],
         "code" : "public struct View: ~Copyable, ~Escapable {\n  …\n}",
-        "endLine" : 144,
+        "endLine" : 166,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "struct",
         "members" : [
@@ -16371,7 +16374,7 @@
           "conversionError"
         ],
         "qualifiedName" : "ConvertedPartial.View",
-        "startLine" : 124,
+        "startLine" : 146,
         "symbol" : "View"
       },
       {
@@ -16379,7 +16382,7 @@
           "@unsafe"
         ],
         "code" : "@unsafe\n  public struct View: ~Copyable {\n  …\n}",
-        "endLine" : 163,
+        "endLine" : 185,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "struct",
         "members" : [
@@ -16389,7 +16392,7 @@
           "conversionError"
         ],
         "qualifiedName" : "ConvertedPartial.View",
-        "startLine" : 149,
+        "startLine" : 171,
         "symbol" : "View"
       }
     ],
@@ -16400,7 +16403,7 @@
         ],
         "code" : "@usableFromInline\nstruct _StreamCompletedValueHooks: Sendable {\n  …\n}",
         "comment" : "Completion records are used only by converted containers. Source frames retain their usual\nlayout and routes; the source schema is owned by these hooks and by the wrapper schema.",
-        "endLine" : 8,
+        "endLine" : 20,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "struct",
         "members" : [
@@ -16419,7 +16422,7 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline\nstruct _StreamPendingCompletedValue {\n  …\n}",
-        "endLine" : 22,
+        "endLine" : 34,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "struct",
         "members" : [
@@ -16428,8 +16431,60 @@
           "hooks"
         ],
         "qualifiedName" : "_StreamPendingCompletedValue",
-        "startLine" : 10,
+        "startLine" : 22,
         "symbol" : "_StreamPendingCompletedValue"
+      }
+    ],
+    "StreamCompletedValueConversion.swift:_conversionError" : [
+      {
+        "attributes" : [
+          "@usableFromInline"
+        ],
+        "code" : "@usableFromInline var _conversionError: Strategy.ConversionError?",
+        "endLine" : 110,
+        "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
+        "kind" : "var",
+        "members" : [
+
+        ],
+        "qualifiedName" : "ConvertedPartial._conversionError",
+        "startLine" : 110,
+        "symbol" : "_conversionError"
+      }
+    ],
+    "StreamCompletedValueConversion.swift:_source" : [
+      {
+        "attributes" : [
+          "@usableFromInline"
+        ],
+        "code" : "@usableFromInline var _source: Strategy.Source",
+        "comment" : "Stored under underscored names so the inlinable schema below can write them; a\n`public private(set)` property's setter is out of an inlinable body's reach.",
+        "endLine" : 108,
+        "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
+        "kind" : "var",
+        "members" : [
+
+        ],
+        "qualifiedName" : "ConvertedPartial._source",
+        "startLine" : 108,
+        "symbol" : "_source"
+      }
+    ],
+    "StreamCompletedValueConversion.swift:_value" : [
+      {
+        "attributes" : [
+          "@usableFromInline"
+        ],
+        "code" : "@usableFromInline var _value: Strategy.Value?",
+        "endLine" : 109,
+        "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
+        "kind" : "var",
+        "members" : [
+
+        ],
+        "qualifiedName" : "ConvertedPartial._value",
+        "startLine" : 109,
+        "symbol" : "_value"
       }
     ],
     "StreamCompletedValueConversion.swift:begin" : [
@@ -16452,35 +16507,35 @@
     "StreamCompletedValueConversion.swift:complete" : [
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "private mutating func complete() -> StreamApplyResult {\n    do {\n      self.value = try withUnsafeMutablePointer(to: &self.source) {\n        pointer throws(Strategy.ConversionError) in\n        try Strategy.convertToValue(Strategy.Source.streamView(UnsafeMutableRawPointer(pointer)))\n      }\n      return .applied\n    } catch {\n      self.conversionError = error\n      return .conversionFailed\n    }\n  }",
-        "endLine" : 196,
+        "code" : "@inlinable\n  mutating func complete() -> StreamApplyResult {\n    do {\n      self._value = try withUnsafeMutablePointer(to: &self._source) {\n        pointer throws(Strategy.ConversionError) in\n        try Strategy.convertToValue(Strategy.Source.streamView(UnsafeMutableRawPointer(pointer)))\n      }\n      return .applied\n    } catch {\n      self._conversionError = error\n      return .conversionFailed\n    }\n  }",
+        "endLine" : 225,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.complete",
-        "startLine" : 185,
+        "startLine" : 213,
         "symbol" : "complete"
       }
     ],
     "StreamCompletedValueConversion.swift:conversionError" : [
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "public private(set) var conversionError: Strategy.ConversionError?",
+        "code" : "@inlinable public var conversionError: Strategy.ConversionError? { self._conversionError }",
         "comment" : "The original conversion error, or `nil` before conversion and after success.",
-        "endLine" : 97,
+        "endLine" : 119,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.conversionError",
-        "startLine" : 97,
+        "startLine" : 119,
         "symbol" : "conversionError"
       },
       {
@@ -16488,14 +16543,14 @@
 
         ],
         "code" : "public var conversionError: Strategy.ConversionError? { self.storage.pointee.conversionError }",
-        "endLine" : 143,
+        "endLine" : 165,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.View.conversionError",
-        "startLine" : 143,
+        "startLine" : 165,
         "symbol" : "conversionError"
       },
       {
@@ -16503,14 +16558,14 @@
 
         ],
         "code" : "public var conversionError: Strategy.ConversionError? { self.storage.pointee.conversionError }",
-        "endLine" : 162,
+        "endLine" : 184,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.View.conversionError",
-        "startLine" : 162,
+        "startLine" : 184,
         "symbol" : "conversionError"
       }
     ],
@@ -16521,14 +16576,14 @@
         ],
         "code" : "static func convertFromValue(_ value: Value) -> Source",
         "comment" : "Reconstructs a source representation without invoking `convertToValue`.\n- Parameter value: A model value being converted into its partial representation.\n- Returns: A valid, completed source that converts back to a semantically equivalent value.\n  Its spelling need not match the original input. This operation must not fail.",
-        "endLine" : 52,
+        "endLine" : 64,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamCompletedValueConversion.convertFromValue",
-        "startLine" : 52,
+        "startLine" : 64,
         "symbol" : "convertFromValue"
       }
     ],
@@ -16539,14 +16594,14 @@
         ],
         "code" : "#if !LifetimeView\n  @unsafe\n#endif\n  static func convertToValue(_ source: borrowing Source.View) throws(ConversionError) -> Value",
         "comment" : "Validates and converts a completed, non-null source value.\n- Parameter source: A view of the parsed source. With `LifetimeView` it cannot escape this\n  call; otherwise it is an unsafe pointer projection that must not be retained.\n- Returns: The value cached in the partial and used when constructing the model.\n- Throws: A strategy-defined error if the completed source is invalid. Parsing reports\n  `StreamSinkFailure.Reason.conversionFailed`; the partial retains `conversionError`.",
-        "endLine" : 46,
+        "endLine" : 58,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamCompletedValueConversion.convertToValue",
-        "startLine" : 43,
+        "startLine" : 55,
         "symbol" : "convertToValue"
       }
     ],
@@ -16556,14 +16611,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline let depth: Int",
-        "endLine" : 12,
+        "endLine" : 24,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "_StreamPendingCompletedValue.depth",
-        "startLine" : 12,
+        "startLine" : 24,
         "symbol" : "depth"
       }
     ],
@@ -16590,78 +16645,94 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline let hooks: _StreamCompletedValueHooks",
-        "endLine" : 14,
+        "endLine" : 26,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "_StreamPendingCompletedValue.hooks",
-        "startLine" : 14,
+        "startLine" : 26,
         "symbol" : "hooks"
       }
     ],
     "StreamCompletedValueConversion.swift:init" : [
       {
         "attributes" : [
+          "@inlinable"
+        ],
+        "code" : "@inlinable\n  init(\n    source: StreamSchema,\n    begin: @escaping @Sendable (UnsafeMutableRawPointer) -> UnsafeMutableRawPointer,\n    finish: @escaping @Sendable (UnsafeMutableRawPointer) -> StreamApplyResult\n  ) {\n    self.source = source\n    self.begin = begin\n    self.finish = finish\n  }",
+        "comment" : "Inlinable for `ConvertedPartial.streamSchema`, which builds these in the client.",
+        "endLine" : 19,
+        "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
+        "kind" : "init",
+        "members" : [
+
+        ],
+        "qualifiedName" : "_StreamCompletedValueHooks.init",
+        "startLine" : 10,
+        "symbol" : "init"
+      },
+      {
+        "attributes" : [
           "@usableFromInline"
         ],
         "code" : "@usableFromInline\n  init(depth: Int, storage: UnsafeMutableRawPointer, hooks: _StreamCompletedValueHooks) {\n    self.depth = depth\n    self.storage = storage\n    self.hooks = hooks\n  }",
-        "endLine" : 21,
+        "endLine" : 33,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "_StreamPendingCompletedValue.init",
-        "startLine" : 16,
+        "startLine" : 28,
         "symbol" : "init"
       },
       {
         "attributes" : [
 
         ],
-        "code" : "public init() {\n    self.source = Strategy.Source.streamInitialValue()\n  }",
-        "endLine" : 101,
+        "code" : "public init() {\n    self._source = Strategy.Source.streamInitialValue()\n  }",
+        "endLine" : 123,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.init",
-        "startLine" : 99,
+        "startLine" : 121,
         "symbol" : "init"
       },
       {
         "attributes" : [
 
         ],
-        "code" : "public init(value: Strategy.Value) {\n    self.source = Strategy.convertFromValue(value)\n    self.value = value\n  }",
+        "code" : "public init(value: Strategy.Value) {\n    self._source = Strategy.convertFromValue(value)\n    self._value = value\n  }",
         "comment" : "Builds a completed partial from a model value, calling only `convertFromValue`.",
-        "endLine" : 107,
+        "endLine" : 129,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.init",
-        "startLine" : 104,
+        "startLine" : 126,
         "symbol" : "init"
       },
       {
         "attributes" : [
 
         ],
-        "code" : "public init(completedSource source: consuming Strategy.Source) {\n    self.source = source\n    _ = self.complete()\n  }",
+        "code" : "public init(completedSource source: consuming Strategy.Source) {\n    self._source = source\n    _ = self.complete()\n  }",
         "comment" : "A partial in the state parsing leaves once `source` is completed.\n\nAs with ``StreamCompletedValueConversion/value(fromCompletedSource:)``, this asserts that the\nsource's closing token was seen, not that every member is present. The conversion runs once:\non success `value` is cached; on failure `conversionError` is set and `source` is kept.\n\nUnlike ``init(value:)``, the source is kept as given, not rebuilt by `convertFromValue`.",
-        "endLine" : 119,
+        "endLine" : 141,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.init",
-        "startLine" : 116,
+        "startLine" : 138,
         "symbol" : "init"
       },
       {
@@ -16669,14 +16740,14 @@
           "@_lifetime(borrow storage)"
         ],
         "code" : "@_lifetime(borrow storage)\n    fileprivate init(_ storage: UnsafeMutableRawPointer) {\n      self.storage = storage.assumingMemoryBound(to: ConvertedPartial.self)\n    }",
-        "endLine" : 130,
+        "endLine" : 152,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.View.init",
-        "startLine" : 127,
+        "startLine" : 149,
         "symbol" : "init"
       },
       {
@@ -16684,31 +16755,31 @@
 
         ],
         "code" : "fileprivate init(_ storage: UnsafeMutableRawPointer) {\n      self.storage = storage.assumingMemoryBound(to: ConvertedPartial.self)\n    }",
-        "endLine" : 155,
+        "endLine" : 177,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.View.init",
-        "startLine" : 153,
+        "startLine" : 175,
         "symbol" : "init"
       }
     ],
     "StreamCompletedValueConversion.swift:resetSource" : [
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "private mutating func resetSource() {\n    self.source = Strategy.Source.streamInitialValue()\n    self.value = nil\n    self.conversionError = nil\n  }",
-        "endLine" : 183,
+        "code" : "@inlinable\n  mutating func resetSource() {\n    self._source = Strategy.Source.streamInitialValue()\n    self._value = nil\n    self._conversionError = nil\n  }",
+        "endLine" : 211,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.resetSource",
-        "startLine" : 179,
+        "startLine" : 206,
         "symbol" : "resetSource"
       }
     ],
@@ -16730,17 +16801,18 @@
       },
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "public private(set) var source: Strategy.Source",
-        "endLine" : 94,
+        "code" : "@inlinable public var source: Strategy.Source { self._source }",
+        "comment" : "The source as received so far.",
+        "endLine" : 113,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.source",
-        "startLine" : 94,
+        "startLine" : 113,
         "symbol" : "source"
       },
       {
@@ -16748,14 +16820,14 @@
 
         ],
         "code" : "public var source: Strategy.Source.View {\n      @_lifetime(borrow self)\n      get {\n        _overrideLifetime(\n          Strategy.Source.streamView(sourceAddress(self.storage)),\n          borrowing: self\n        )\n      }\n    }",
-        "endLine" : 140,
+        "endLine" : 162,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.View.source",
-        "startLine" : 132,
+        "startLine" : 154,
         "symbol" : "source"
       },
       {
@@ -16763,46 +16835,47 @@
 
         ],
         "code" : "public var source: Strategy.Source.View {\n      Strategy.Source.streamView(sourceAddress(self.storage))\n    }",
-        "endLine" : 159,
+        "endLine" : 181,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.View.source",
-        "startLine" : 157,
+        "startLine" : 179,
         "symbol" : "source"
       }
     ],
     "StreamCompletedValueConversion.swift:sourceAddress" : [
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "private static func sourceAddress(_ storage: UnsafeMutableRawPointer) -> UnsafeMutableRawPointer {\n    sourceAddress(storage.assumingMemoryBound(to: Self.self))\n  }",
-        "endLine" : 171,
+        "code" : "@inlinable\n  static func sourceAddress(_ storage: UnsafeMutableRawPointer) -> UnsafeMutableRawPointer {\n    sourceAddress(storage.assumingMemoryBound(to: Self.self))\n  }",
+        "comment" : "Everything the schema's closures call is inlinable, as `StreamArray.streamSchema` is, so the\nclosures are built in the client with `Strategy` concrete. Built in this module they ran as\nunspecialised generic code: `complete()` and a collection strategy's collecting loop fetched\ngeneric metadata per element, half the time of a `[Date]` (see PROGRESSION.md).",
+        "endLine" : 199,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.sourceAddress",
-        "startLine" : 169,
+        "startLine" : 196,
         "symbol" : "sourceAddress"
       },
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "private static func sourceAddress(_ storage: UnsafeMutablePointer<Self>)\n    -> UnsafeMutableRawPointer\n  {\n    withUnsafeMutablePointer(to: &storage.pointee.source) { UnsafeMutableRawPointer($0) }\n  }",
-        "endLine" : 177,
+        "code" : "@inlinable\n  static func sourceAddress(_ storage: UnsafeMutablePointer<Self>) -> UnsafeMutableRawPointer {\n    withUnsafeMutablePointer(to: &storage.pointee._source) { UnsafeMutableRawPointer($0) }\n  }",
+        "endLine" : 204,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.sourceAddress",
-        "startLine" : 173,
+        "startLine" : 201,
         "symbol" : "sourceAddress"
       }
     ],
@@ -16812,14 +16885,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline let storage: UnsafeMutableRawPointer",
-        "endLine" : 13,
+        "endLine" : 25,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "_StreamPendingCompletedValue.storage",
-        "startLine" : 13,
+        "startLine" : 25,
         "symbol" : "storage"
       },
       {
@@ -16827,14 +16900,14 @@
 
         ],
         "code" : "private let storage: UnsafeMutablePointer<ConvertedPartial>",
-        "endLine" : 125,
+        "endLine" : 147,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.View.storage",
-        "startLine" : 125,
+        "startLine" : 147,
         "symbol" : "storage"
       },
       {
@@ -16842,14 +16915,14 @@
 
         ],
         "code" : "private let storage: UnsafeMutablePointer<ConvertedPartial>",
-        "endLine" : 151,
+        "endLine" : 173,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.View.storage",
-        "startLine" : 151,
+        "startLine" : 173,
         "symbol" : "storage"
       }
     ],
@@ -16859,31 +16932,31 @@
 
         ],
         "code" : "public static func streamInitialValue() -> Self { Self() }",
-        "endLine" : 121,
+        "endLine" : 143,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.streamInitialValue",
-        "startLine" : 121,
+        "startLine" : 143,
         "symbol" : "streamInitialValue"
       }
     ],
     "StreamCompletedValueConversion.swift:streamSchema" : [
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "public static var streamSchema: StreamSchema {\n    StreamSchemaCache.shared.schema(for: Self.self) {\n      let source = Strategy.Source.streamSchema\n      return StreamSchema(\n        shape: source.shape,\n        // A string resets the source at its opening call and converts at its closing one, which\n        // for a whole string are the same call.\n        applyString: { storage, _, bytes, info in\n          guard source.shape == .scalar else { return .unsupported }\n          let p = storage.assumingMemoryBound(to: Self.self)\n          if info.flags.contains(.begin) { p.pointee.resetSource() }\n          let result = source.applyString(\n            Self.sourceAddress(storage),\n            StreamSchema.wholeValueField,\n            bytes,\n            info\n          )\n          return result == .applied && info.flags.contains(.end) ? p.pointee.complete() : result\n        },\n        applyNumber: { storage, _, bytes, info in\n          guard source.shape == .scalar else { return .unsupported }\n          let p = storage.assumingMemoryBound(to: Self.self)\n          p.pointee.resetSource()\n          let result = source.applyNumber(\n            Self.sourceAddress(storage),\n            StreamSchema.wholeValueField,\n            bytes,\n            info\n          )\n          return result == .applied ? p.pointee.complete() : result\n        },\n        applyBoolean: { storage, _, value in\n          guard source.shape == .scalar else { return .unsupported }\n          let p = storage.assumingMemoryBound(to: Self.self)\n          p.pointee.resetSource()\n          let result = source.applyBoolean(\n            Self.sourceAddress(storage),\n            StreamSchema.wholeValueField,\n            value\n          )\n          return result == .applied ? p.pointee.complete() : result\n        },\n        // A whole-value null is the source's to accept, so a strategy whose `Source` is optional\n        // (`StreamOptionalConversion`) converts it like any other token. A source with no null of\n        // its own answers `.unsupported`, which is what this schema answered before it forwarded.\n        // A converted *member* never gets here on a null: its optional slot is cleared first.\n        applyNull: { storage, field in\n          guard field == StreamSchema.wholeValueField else { return .unsupported }\n          let p = storage.assumingMemoryBound(to: Self.self)\n          p.pointee.resetSource()\n          let result = source.applyNull(Self.sourceAddress(storage), StreamSchema.wholeValueField)\n          return result == .applied ? p.pointee.complete() : result\n        },\n        completedValue: source.shape == .scalar\n          ? nil\n          : _StreamCompletedValueHooks(\n            source: source,\n            begin: { storage in\n              storage.assumingMemoryBound(to: Self.self).pointee.resetSource()\n              let address = Self.sourceAddress(storage)\n              source.prepareRoot(address)\n              return address\n            },\n            finish: { storage in storage.assumingMemoryBound(to: Self.self).pointee.complete() }\n          )\n      )\n    }\n  }",
-        "endLine" : 265,
+        "code" : "@inlinable\n  public static var streamSchema: StreamSchema {\n    StreamSchemaCache.shared.schema(for: Self.self) {\n      let source = Strategy.Source.streamSchema\n      return StreamSchema(\n        shape: source.shape,\n        // A string resets the source at its opening call and converts at its closing one, which\n        // for a whole string are the same call.\n        applyString: { storage, _, bytes, info in\n          guard source.shape == .scalar else { return .unsupported }\n          let p = storage.assumingMemoryBound(to: Self.self)\n          if info.flags.contains(.begin) { p.pointee.resetSource() }\n          let result = source.applyString(\n            Self.sourceAddress(storage),\n            StreamSchema.wholeValueField,\n            bytes,\n            info\n          )\n          return result == .applied && info.flags.contains(.end) ? p.pointee.complete() : result\n        },\n        applyNumber: { storage, _, bytes, info in\n          guard source.shape == .scalar else { return .unsupported }\n          let p = storage.assumingMemoryBound(to: Self.self)\n          p.pointee.resetSource()\n          let result = source.applyNumber(\n            Self.sourceAddress(storage),\n            StreamSchema.wholeValueField,\n            bytes,\n            info\n          )\n          return result == .applied ? p.pointee.complete() : result\n        },\n        applyBoolean: { storage, _, value in\n          guard source.shape == .scalar else { return .unsupported }\n          let p = storage.assumingMemoryBound(to: Self.self)\n          p.pointee.resetSource()\n          let result = source.applyBoolean(\n            Self.sourceAddress(storage),\n            StreamSchema.wholeValueField,\n            value\n          )\n          return result == .applied ? p.pointee.complete() : result\n        },\n        // A whole-value null is the source's to accept, so a strategy whose `Source` is optional\n        // (`StreamOptionalConversion`) converts it like any other token. A source with no null of\n        // its own answers `.unsupported`, which is what this schema answered before it forwarded.\n        // A converted *member* never gets here on a null: its optional slot is cleared first.\n        applyNull: { storage, field in\n          guard field == StreamSchema.wholeValueField else { return .unsupported }\n          let p = storage.assumingMemoryBound(to: Self.self)\n          p.pointee.resetSource()\n          let result = source.applyNull(Self.sourceAddress(storage), StreamSchema.wholeValueField)\n          return result == .applied ? p.pointee.complete() : result\n        },\n        completedValue: source.shape == .scalar\n          ? nil\n          : _StreamCompletedValueHooks(\n            source: source,\n            begin: { storage in\n              storage.assumingMemoryBound(to: Self.self).pointee.resetSource()\n              let address = Self.sourceAddress(storage)\n              source.prepareRoot(address)\n              return address\n            },\n            finish: { storage in storage.assumingMemoryBound(to: Self.self).pointee.complete() }\n          )\n      )\n    }\n  }",
+        "endLine" : 295,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.streamSchema",
-        "startLine" : 198,
+        "startLine" : 227,
         "symbol" : "streamSchema"
       }
     ],
@@ -16893,14 +16966,14 @@
           "@_lifetime(borrow storage)"
         ],
         "code" : "@_lifetime(borrow storage)\n  public static func streamView(_ storage: UnsafeMutableRawPointer) -> View { View(storage) }",
-        "endLine" : 147,
+        "endLine" : 169,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.streamView",
-        "startLine" : 146,
+        "startLine" : 168,
         "symbol" : "streamView"
       },
       {
@@ -16908,14 +16981,14 @@
           "@unsafe"
         ],
         "code" : "@unsafe\n  public static func streamView(_ storage: UnsafeMutableRawPointer) -> View { View(storage) }",
-        "endLine" : 166,
+        "endLine" : 188,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.streamView",
-        "startLine" : 165,
+        "startLine" : 187,
         "symbol" : "streamView"
       }
     ],
@@ -16926,29 +16999,30 @@
         ],
         "code" : "@inlinable\n  public static func value(\n    fromCompletedSource source: consuming Source\n  ) throws(ConversionError) -> Value {\n    var source = source\n    return try withUnsafeMutablePointer(to: &source) { pointer throws(ConversionError) in\n      try convertToValue(Source.streamView(UnsafeMutableRawPointer(pointer)))\n    }\n  }",
         "comment" : "Converts a source as though the parser had just completed it.\n\n`Source` is a partial type, so nothing in `source` records whether it finished. Calling this\nasserts that it did: that the value's closing token was seen. It does not assert that every\nmember is present; a completed object source can still be missing members, exactly as one\nthe parser completes on `{\"a\": 1}`.\n\nThe result is the value `ConvertedPartial` would cache for the same source. Use it to decode\na model member when no partial is needed.\n\n- Parameter source: A source, such as one rebuilt from a stored snapshot. A snapshot of an\n  unfinished source converts (or fails) as if it had finished.\n- Throws: The strategy's conversion error.",
-        "endLine" : 77,
+        "endLine" : 89,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamCompletedValueConversion.value",
-        "startLine" : 69,
+        "startLine" : 81,
         "symbol" : "value"
       },
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "public private(set) var value: Strategy.Value?",
-        "endLine" : 95,
+        "code" : "@inlinable public var value: Strategy.Value? { self._value }",
+        "comment" : "The converted value, cached once the source completed; `nil` before and after a failure.",
+        "endLine" : 116,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.value",
-        "startLine" : 95,
+        "startLine" : 116,
         "symbol" : "value"
       },
       {
@@ -16956,14 +17030,14 @@
 
         ],
         "code" : "public var value: Strategy.Value? { self.storage.pointee.value }",
-        "endLine" : 142,
+        "endLine" : 164,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.View.value",
-        "startLine" : 142,
+        "startLine" : 164,
         "symbol" : "value"
       },
       {
@@ -16971,14 +17045,14 @@
 
         ],
         "code" : "public var value: Strategy.Value? { self.storage.pointee.value }",
-        "endLine" : 161,
+        "endLine" : 183,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.View.value",
-        "startLine" : 161,
+        "startLine" : 183,
         "symbol" : "value"
       }
     ],

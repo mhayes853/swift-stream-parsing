@@ -6703,3 +6703,53 @@ and `StreamArrayConversion.convertToValue`, which run as unspecialised generic c
 `ConvertedPartial.streamSchema` is built in the core module rather than the client's.
 `Real GitHub events Foundation - parse` (30 timestamps and ~120 URLs converted) is 207.1 µs
 against 58.4 µs for `Real GitHub events Strings - parse`.
+
+## Landed: `ConvertedPartial`'s schema is built in the client
+
+*Recorded 2026-11-16.*
+
+`ConvertedPartial.streamSchema` was a plain computed property of the core module, so its closures,
+`complete()` with the strategy's `convertToValue`, and a collection strategy's collecting loop all
+ran as unspecialised generic code: per element, `swift_getGenericMetadata` was half the profile of
+a `[Date]`. The getter and everything its closures call are now `@inlinable`, as
+`StreamArray.streamSchema` already is, so the closures are built in the client with `Strategy`
+concrete. The stored properties moved under `@usableFromInline` underscored names behind public
+read-only accessors, since an inlinable body cannot reach a `private(set)` setter.
+
+### Measured
+
+*Recorded 2026-11-16.*
+
+x86 (i7-10710U), best-of-3 p50, parsed to the partial.
+
+| Row | before (µs) | after (µs) | Δ |
+| --- | ---: | ---: | ---: |
+| `Foundation 2000 Unix ms - UnixMillisecondsDate` | 2099.2 | 134.1 | −93.6% |
+| `Foundation 2000 ISO 8601 - ISO8601Date` | 3102.7 | 417.8 | −86.5% |
+| `Foundation 2000 URLs - URL` | 2506.8 | 1732.6 | −30.9% |
+| `Real GitHub events Foundation - parse` | 207.1 | 156.3 | −24.5% |
+| `Foundation 2000 ISO 8601 - ISO8601FormatStyle` (for scale) | 3262.5 | 3270.7 | +0.3% |
+
+Against their source types, a millisecond date now costs 42 ns over the `Double` (50.5 µs for
+2,000) and an ISO 8601 timestamp 166 ns over the `StreamString` (86.4 µs), 7.8× less than
+`ISO8601FormatStyle` on the same strings. A URL is still ~790 ns, most of it `URL(string:)`.
+
+The real-world models use no conversions; the only bodies that changed in the code they run are
+call sites whose callee LLVM merged in one build and not the other (one argument load more or
+less). 3 interleaved passes, best-of-3, `bulk discarding`:
+
+| Payload | before p50 (µs) | after p50 (µs) | Δp50 | Δp0 |
+| --- | ---: | ---: | ---: | ---: |
+| Twitter | 437.8 | 436.0 | −0.4% | −0.6% |
+| Twitter escaped | 528.4 | 530.9 | +0.5% | +0.5% |
+| Twitter spaced | 398.6 | 398.1 | −0.1% | −0.4% |
+| Twitter full | 1164.3 | 1145.9 | −1.6% | −1.5% |
+| Canada | 5627.9 | 5623.8 | −0.1% | −0.2% |
+| CITM catalog | 2447.4 | 2408.4 | −1.6% | −0.9% |
+| GSoC 2018 | 3158.0 | 3131.4 | −0.8% | −0.4% |
+| GitHub events | 58.0 | 57.8 | −0.4% | −0.3% |
+| LLM message | 752.1 | 748.0 | −0.5% | −0.7% |
+| Mesh | 1685.5 | 1713.2 | +1.6% | +1.7% |
+| Qwen 3 search tool call | 4.6 | 4.4 | −4.2% | −4.1% |
+| Qwen 3 workspace edit tool call | 54.9 | 55.0 | +0.2% | −0.5% |
+| Qwen 3 structured response | 30.3 | 31.0 | +2.4% | +2.2% |

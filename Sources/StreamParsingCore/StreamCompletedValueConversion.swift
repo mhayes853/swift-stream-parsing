@@ -5,6 +5,18 @@ struct _StreamCompletedValueHooks: Sendable {
   @usableFromInline let source: StreamSchema
   @usableFromInline let begin: @Sendable (UnsafeMutableRawPointer) -> UnsafeMutableRawPointer
   @usableFromInline let finish: @Sendable (UnsafeMutableRawPointer) -> StreamApplyResult
+
+  // Inlinable for `ConvertedPartial.streamSchema`, which builds these in the client.
+  @inlinable
+  init(
+    source: StreamSchema,
+    begin: @escaping @Sendable (UnsafeMutableRawPointer) -> UnsafeMutableRawPointer,
+    finish: @escaping @Sendable (UnsafeMutableRawPointer) -> StreamApplyResult
+  ) {
+    self.source = source
+    self.begin = begin
+    self.finish = finish
+  }
 }
 
 @usableFromInline
@@ -91,19 +103,29 @@ extension StreamCompletedValueConversion {
 public struct ConvertedPartial<Strategy: StreamCompletedValueConversion>:
   StreamPartial, StreamContainerPartial, Sendable
 {
-  public private(set) var source: Strategy.Source
-  public private(set) var value: Strategy.Value?
+  // Stored under underscored names so the inlinable schema below can write them; a
+  // `public private(set)` property's setter is out of an inlinable body's reach.
+  @usableFromInline var _source: Strategy.Source
+  @usableFromInline var _value: Strategy.Value?
+  @usableFromInline var _conversionError: Strategy.ConversionError?
+
+  /// The source as received so far.
+  @inlinable public var source: Strategy.Source { self._source }
+
+  /// The converted value, cached once the source completed; `nil` before and after a failure.
+  @inlinable public var value: Strategy.Value? { self._value }
+
   /// The original conversion error, or `nil` before conversion and after success.
-  public private(set) var conversionError: Strategy.ConversionError?
+  @inlinable public var conversionError: Strategy.ConversionError? { self._conversionError }
 
   public init() {
-    self.source = Strategy.Source.streamInitialValue()
+    self._source = Strategy.Source.streamInitialValue()
   }
 
   /// Builds a completed partial from a model value, calling only `convertFromValue`.
   public init(value: Strategy.Value) {
-    self.source = Strategy.convertFromValue(value)
-    self.value = value
+    self._source = Strategy.convertFromValue(value)
+    self._value = value
   }
 
   /// A partial in the state parsing leaves once `source` is completed.
@@ -114,7 +136,7 @@ public struct ConvertedPartial<Strategy: StreamCompletedValueConversion>:
   ///
   /// Unlike ``init(value:)``, the source is kept as given, not rebuilt by `convertFromValue`.
   public init(completedSource source: consuming Strategy.Source) {
-    self.source = source
+    self._source = source
     _ = self.complete()
   }
 
@@ -166,35 +188,43 @@ public struct ConvertedPartial<Strategy: StreamCompletedValueConversion>:
   public static func streamView(_ storage: UnsafeMutableRawPointer) -> View { View(storage) }
 #endif
 
-  private static func sourceAddress(_ storage: UnsafeMutableRawPointer) -> UnsafeMutableRawPointer {
+  // Everything the schema's closures call is inlinable, as `StreamArray.streamSchema` is, so the
+  // closures are built in the client with `Strategy` concrete. Built in this module they ran as
+  // unspecialised generic code: `complete()` and a collection strategy's collecting loop fetched
+  // generic metadata per element, half the time of a `[Date]` (see PROGRESSION.md).
+
+  @inlinable
+  static func sourceAddress(_ storage: UnsafeMutableRawPointer) -> UnsafeMutableRawPointer {
     sourceAddress(storage.assumingMemoryBound(to: Self.self))
   }
 
-  private static func sourceAddress(_ storage: UnsafeMutablePointer<Self>)
-    -> UnsafeMutableRawPointer
-  {
-    withUnsafeMutablePointer(to: &storage.pointee.source) { UnsafeMutableRawPointer($0) }
+  @inlinable
+  static func sourceAddress(_ storage: UnsafeMutablePointer<Self>) -> UnsafeMutableRawPointer {
+    withUnsafeMutablePointer(to: &storage.pointee._source) { UnsafeMutableRawPointer($0) }
   }
 
-  private mutating func resetSource() {
-    self.source = Strategy.Source.streamInitialValue()
-    self.value = nil
-    self.conversionError = nil
+  @inlinable
+  mutating func resetSource() {
+    self._source = Strategy.Source.streamInitialValue()
+    self._value = nil
+    self._conversionError = nil
   }
 
-  private mutating func complete() -> StreamApplyResult {
+  @inlinable
+  mutating func complete() -> StreamApplyResult {
     do {
-      self.value = try withUnsafeMutablePointer(to: &self.source) {
+      self._value = try withUnsafeMutablePointer(to: &self._source) {
         pointer throws(Strategy.ConversionError) in
         try Strategy.convertToValue(Strategy.Source.streamView(UnsafeMutableRawPointer(pointer)))
       }
       return .applied
     } catch {
-      self.conversionError = error
+      self._conversionError = error
       return .conversionFailed
     }
   }
 
+  @inlinable
   public static var streamSchema: StreamSchema {
     StreamSchemaCache.shared.schema(for: Self.self) {
       let source = Strategy.Source.streamSchema
