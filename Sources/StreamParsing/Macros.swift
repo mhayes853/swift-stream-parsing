@@ -183,8 +183,15 @@ public enum PartialStringStorage: Hashable, Sendable {
 ///
 ///   @StreamParseableMember(key: "updated_at", completedConversion: UnixSeconds.self)
 ///   var updatedAt: Date? = nil
+///
+///   @StreamParseableMember(completedConversion: UnixSeconds.Optional.Array.self)
+///   var checkpoints: [Date?] = []
 /// }
 /// ```
+/// A collection is named on the element's strategy (`.Array`, `.Dictionary`, `.Optional`, which
+/// chain): the macro does not look inside the member's type, so `[Date]` with a plain
+/// `UnixSeconds` is a type error rather than an element-wise conversion.
+///
 /// The strategy's `Value` must match the member's unwrapped type. The generated partial
 /// stores `ConvertedPartial<Conversion>` and exposes incremental `source` and cached `value`.
 /// Nonoptional members require an explicit default for `init(orInitial:)`. Null clears an

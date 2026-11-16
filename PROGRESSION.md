@@ -6584,3 +6584,52 @@ box's placement noise.
 | Qwen 3 search tool call | 4.5 | 4.5 | +0.6% | +1.0% |
 | Qwen 3 workspace edit tool call | 54.7 | 54.9 | +0.4% | +0.3% |
 | Qwen 3 structured response | 30.8 | 30.7 | −0.4% | −0.2% |
+
+## Landed: collection conversions, strategies that lift a strategy element-wise
+
+*Recorded 2026-11-15.*
+
+`@StreamParseableMember(completedConversion:)` converted only a member whose type was the
+strategy's `Value`: `Array`, `Dictionary` and `Optional` ask their element *type* how to parse, so
+a strategy attached to a member could not reach `[Date]`. `StreamArrayConversion`,
+`StreamDictionaryConversion` and `StreamOptionalConversion` are strategies themselves, spelled on
+the element's strategy through protocol-extension aliases that chain (`S.Optional.Array` is
+`[S.Value?]`). Their `Source` stores each element as a `ConvertedPartial<Element>`, whose schema
+converts it at its own closing token; the collection's conversion collects the cached values when
+it closes. No new protocol, and no macro change: the attribute names the shape, the macro does not
+read the member's type. One schema change: `ConvertedPartial` now hands a whole-value `null` to its
+source (`Optional` sources accept it, every other source answers `.unsupported` as before), which
+is what `.Optional` needs for a null element.
+
+The total conversion keeps the member's default until the collection closes; the elements finished
+so far are read from the partial's `source`. The aliases cost a name: inside a conforming type's own
+body a bare `Array`, `Dictionary` or `Optional` without generic arguments names the alias.
+
+### Measured
+
+*Recorded 2026-11-15.*
+
+The real-world models use no conversions. Of the 26,222 functions the two benchmark binaries share,
+5 differ: four `ConvertedPartial.streamSchema` closures (the null forward) and `Bundle.module`'s
+initialiser (the checkout path); every parser, sink and model function is instruction-identical
+(RIP-relative and branch targets masked). The deltas are therefore placement, within the box's
+recorded ±3–6% on identical code.
+
+x86 (i7-10710U), 3 interleaved passes per build, best-of-3 wall clock, `bulk discarding` rows
+(the `parse` rows read the same).
+
+| Payload | before p50 (µs) | after p50 (µs) | Δp50 | Δp0 |
+| --- | ---: | ---: | ---: | ---: |
+| Twitter | 436.7 | 434.2 | −0.6% | −0.3% |
+| Twitter escaped | 522.0 | 528.4 | +1.2% | +1.3% |
+| Twitter spaced | 398.8 | 393.2 | −1.4% | −0.7% |
+| Twitter full | 1152.0 | 1152.0 | +0.0% | −0.2% |
+| Canada | 5484.5 | 5644.3 | +2.9% | +3.0% |
+| CITM catalog | 2424.8 | 2433.0 | +0.3% | +1.0% |
+| GSoC 2018 | 3127.3 | 3153.9 | +0.9% | +0.8% |
+| GitHub events | 57.2 | 59.0 | +3.1% | +1.0% |
+| LLM message | 741.4 | 750.1 | +1.2% | +0.6% |
+| Mesh | 1681.4 | 1707.0 | +1.5% | +1.8% |
+| Qwen 3 search tool call | 4.4 | 4.3 | −2.4% | −1.9% |
+| Qwen 3 workspace edit tool call | 55.1 | 55.2 | +0.1% | +0.0% |
+| Qwen 3 structured response | 30.9 | 30.9 | +0.0% | +0.3% |

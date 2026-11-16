@@ -237,6 +237,17 @@ public struct ConvertedPartial<Strategy: StreamCompletedValueConversion>:
           )
           return result == .applied ? p.pointee.complete() : result
         },
+        // A whole-value null is the source's to accept, so a strategy whose `Source` is optional
+        // (`StreamOptionalConversion`) converts it like any other token. A source with no null of
+        // its own answers `.unsupported`, which is what this schema answered before it forwarded.
+        // A converted *member* never gets here on a null: its optional slot is cleared first.
+        applyNull: { storage, field in
+          guard field == StreamSchema.wholeValueField else { return .unsupported }
+          let p = storage.assumingMemoryBound(to: Self.self)
+          p.pointee.resetSource()
+          let result = source.applyNull(Self.sourceAddress(storage), StreamSchema.wholeValueField)
+          return result == .applied ? p.pointee.complete() : result
+        },
         completedValue: source.shape == .scalar
           ? nil
           : _StreamCompletedValueHooks(

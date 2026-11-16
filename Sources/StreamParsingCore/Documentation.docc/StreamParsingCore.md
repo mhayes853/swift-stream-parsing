@@ -247,6 +247,32 @@ conversion. Optional members preserve the existing missing/null behavior; `obser
 can distinguish those states. Model-to-partial conversion calls `convertFromValue`, without
 repeating `convertToValue`. Conversion errors use typed `throws` and remain concrete in the partial, including in Embedded Swift.
 
+A strategy converts one value, so a collection of them names its shape on the strategy:
+`Strategy.Array`, `Strategy.Dictionary` and `Strategy.Optional` are ``StreamArrayConversion``,
+``StreamDictionaryConversion`` and ``StreamOptionalConversion``, strategies themselves, so they
+chain in the order the member's type is built:
+
+```swift
+@StreamParseable
+struct Event {
+  @StreamParseableMember(completedConversion: UnixSeconds.Array.self)
+  var history: [Date] = []
+
+  @StreamParseableMember(completedConversion: UnixSeconds.Optional.Array.self)
+  var checkpoints: [Date?] = []
+
+  @StreamParseableMember(completedConversion: UnixSeconds.Array.Dictionary.self)
+  var sessions: [String: [Date]] = [:]
+}
+```
+
+Each element is stored as its own ``ConvertedPartial`` and converts when it closes, so the elements
+finished so far are readable from the collection's `source` while it streams; the collection's
+`value` is cached when it closes. An element that fails to convert fails the parse at that element.
+A converted member declared optional already takes `null` as `nil`, so `.Optional` is for elements.
+A document whose root is such a collection parses into the partial directly:
+`try bytes.parse(ConvertedPartial<UnixSeconds.Array>.self, from: .json()).value`.
+
 ## Schemas and the schema cache
 
 A ``StreamPartial`` describes how the parser writes into it with a ``StreamSchema``. A type

@@ -1,5 +1,5 @@
 {
-  "generatedAt" : "2026-11-15T06:21:05Z",
+  "generatedAt" : "2026-11-16T06:47:25Z",
   "sources" : {
     "AsyncFieldObservation.swift:AsyncFieldObservationSequence" : [
       {
@@ -14820,6 +14820,405 @@
         "symbol" : "slotCapacity"
       }
     ],
+    "StreamCollectionConversions.swift:Array" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public typealias Array = StreamArrayConversion<Self>",
+        "comment" : "This strategy applied to each element of an array: ``StreamArrayConversion``.",
+        "endLine" : 137,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "typealias",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamCompletedValueConversion.Array",
+        "startLine" : 137,
+        "symbol" : "Array"
+      }
+    ],
+    "StreamCollectionConversions.swift:ConversionError" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public typealias ConversionError = Element.ConversionError",
+        "endLine" : 33,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "typealias",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamArrayConversion.ConversionError",
+        "startLine" : 33,
+        "symbol" : "ConversionError"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public typealias ConversionError = Element.ConversionError",
+        "endLine" : 70,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "typealias",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamDictionaryConversion.ConversionError",
+        "startLine" : 70,
+        "symbol" : "ConversionError"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public typealias ConversionError = Wrapped.ConversionError",
+        "endLine" : 111,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "typealias",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamOptionalConversion.ConversionError",
+        "startLine" : 111,
+        "symbol" : "ConversionError"
+      }
+    ],
+    "StreamCollectionConversions.swift:ConvertedPartial" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "extension ConvertedPartial {\n  …\n}",
+        "endLine" : 158,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "extension",
+        "members" : [
+          "_streamCompletedValue"
+        ],
+        "qualifiedName" : "ConvertedPartial",
+        "startLine" : 148,
+        "symbol" : "ConvertedPartial"
+      }
+    ],
+    "StreamCollectionConversions.swift:Dictionary" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public typealias Dictionary = StreamDictionaryConversion<Self>",
+        "comment" : "This strategy applied to each value of an object: ``StreamDictionaryConversion``.",
+        "endLine" : 140,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "typealias",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamCompletedValueConversion.Dictionary",
+        "startLine" : 140,
+        "symbol" : "Dictionary"
+      }
+    ],
+    "StreamCollectionConversions.swift:Optional" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public typealias Optional = StreamOptionalConversion<Self>",
+        "comment" : "This strategy, or `nil` for a `null`: ``StreamOptionalConversion``.",
+        "endLine" : 143,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "typealias",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamCompletedValueConversion.Optional",
+        "startLine" : 143,
+        "symbol" : "Optional"
+      }
+    ],
+    "StreamCollectionConversions.swift:Source" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public typealias Source = StreamArray<ConvertedPartial<Element>>",
+        "endLine" : 31,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "typealias",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamArrayConversion.Source",
+        "startLine" : 31,
+        "symbol" : "Source"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public typealias Source = StreamDictionary<ConvertedPartial<Element>>",
+        "endLine" : 68,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "typealias",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamDictionaryConversion.Source",
+        "startLine" : 68,
+        "symbol" : "Source"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public typealias Source = ConvertedPartial<Wrapped>?",
+        "endLine" : 109,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "typealias",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamOptionalConversion.Source",
+        "startLine" : 109,
+        "symbol" : "Source"
+      }
+    ],
+    "StreamCollectionConversions.swift:StreamArrayConversion" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public enum StreamArrayConversion<Element: StreamCompletedValueConversion>:\n  StreamCompletedValueConversion\n{\n  public typealias Source = StreamArray<ConvertedPartial<Element>>\n  public typealias Value = [Element.Value]\n  public typealias ConversionError = Element.ConversionError\n\n  @inlinable\n  public static func convertToValue(\n    _ source: borrowing Source.View\n  ) throws(Element.ConversionError) -> [Element.Value] {\n    let elements = source.value\n    var values = [Element.Value]()\n    values.reserveCapacity(elements.count)\n    for element in elements {\n      values.append(try element._streamCompletedValue())\n    }\n    return values\n  }\n\n  @inlinable\n  public static func convertFromValue(_ value: [Element.Value]) -> Source {\n    StreamArray(value.lazy.map { ConvertedPartial<Element>(value: $0) })\n  }\n}",
+        "comment" : "Converts each element of a JSON array with `Element`, as an array of the converted values.\n\nUsually spelled through the alias on the element's strategy:\n\n```swift\n@StreamParseableMember(completedConversion: ISO8601Date.Array.self)\nvar history: [Date] = []\n```\n\nEach element converts when it closes, so while the array streams in, the completed elements'\nvalues are already readable from the partial's `source`; the array's own `value` is cached when\nthe array closes.",
+        "endLine" : 52,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "enum",
+        "members" : [
+          "convertToValue",
+          "convertFromValue"
+        ],
+        "qualifiedName" : "StreamArrayConversion",
+        "startLine" : 28,
+        "symbol" : "StreamArrayConversion"
+      }
+    ],
+    "StreamCollectionConversions.swift:StreamCompletedValueConversion" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "extension StreamCompletedValueConversion {\n  …\n}",
+        "comment" : "`ISO8601Date.Optional.Array` reads left to right as the member's type is built, `[Date?]`.\n\nThe cost of the names: inside a conforming type's own body, a bare `Array`, `Dictionary` or\n`Optional` with no generic arguments now names the alias (`Array(repeating:count:)` fails to\nconstruct `StreamArrayConversion`). Sugar (`[T]`, `T?`) and spelled arguments (`Array<T>`) still\nmean the standard library's, and `Swift.Array` always does.",
+        "endLine" : 144,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "extension",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamCompletedValueConversion",
+        "startLine" : 135,
+        "symbol" : "StreamCompletedValueConversion"
+      }
+    ],
+    "StreamCollectionConversions.swift:StreamDictionaryConversion" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public enum StreamDictionaryConversion<Element: StreamCompletedValueConversion>:\n  StreamCompletedValueConversion\n{\n  public typealias Source = StreamDictionary<ConvertedPartial<Element>>\n  public typealias Value = [String: Element.Value]\n  public typealias ConversionError = Element.ConversionError\n\n  @inlinable\n  public static func convertToValue(\n    _ source: borrowing Source.View\n  ) throws(Element.ConversionError) -> [String: Element.Value] {\n    let entries = source.value\n    var values = [String: Element.Value](minimumCapacity: entries.count)\n    for (key, element) in entries {\n      values[key] = try element._streamCompletedValue()\n    }\n    return values\n  }\n\n  @inlinable\n  public static func convertFromValue(_ value: [String: Element.Value]) -> Source {\n    // Sorted, as `Dictionary.streamPartialValue` is: the order is stable, not the document's.\n    var source = Source()\n    for key in value.keys.sorted() {\n      source.updateValue(ConvertedPartial<Element>(value: value[key]!), forKey: key)\n    }\n    return source\n  }\n}",
+        "comment" : "Converts each value of a JSON object with `Element`, as a dictionary of the converted values.\n\nUsually spelled through the alias on the value's strategy:\n\n```swift\n@StreamParseableMember(completedConversion: UnixSecondsDate.Dictionary.self)\nvar lastSeen: [String: Date] = [:]\n```\n\nEach value converts when it closes; the dictionary's own `value` is cached when the object\ncloses.",
+        "endLine" : 93,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "enum",
+        "members" : [
+          "convertToValue",
+          "convertFromValue"
+        ],
+        "qualifiedName" : "StreamDictionaryConversion",
+        "startLine" : 65,
+        "symbol" : "StreamDictionaryConversion"
+      }
+    ],
+    "StreamCollectionConversions.swift:StreamOptionalConversion" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public enum StreamOptionalConversion<Wrapped: StreamCompletedValueConversion>:\n  StreamCompletedValueConversion\n{\n  public typealias Source = ConvertedPartial<Wrapped>?\n  public typealias Value = Wrapped.Value?\n  public typealias ConversionError = Wrapped.ConversionError\n\n  @inlinable\n  public static func convertToValue(\n    _ source: borrowing Source.View\n  ) throws(Wrapped.ConversionError) -> Wrapped.Value? {\n    guard let wrapped = source.value else { return nil }\n    return try wrapped._streamCompletedValue()\n  }\n\n  @inlinable\n  public static func convertFromValue(_ value: Wrapped.Value?) -> Source {\n    value.map { ConvertedPartial<Wrapped>(value: $0) }\n  }\n}",
+        "comment" : "Converts a JSON value with `Wrapped`, or a `null` to `nil`.\n\nA converted member declared optional already takes a `null` as `nil`, so this is for a\nposition the macro does not see, an element:\n\n```swift\n@StreamParseableMember(completedConversion: ISO8601Date.Optional.Array.self)\nvar checkpoints: [Date?] = []\n```\n\nOn an optional member it would describe `Date??`, and the member's type rejects it.",
+        "endLine" : 125,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "enum",
+        "members" : [
+          "convertToValue",
+          "convertFromValue"
+        ],
+        "qualifiedName" : "StreamOptionalConversion",
+        "startLine" : 106,
+        "symbol" : "StreamOptionalConversion"
+      }
+    ],
+    "StreamCollectionConversions.swift:Value" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public typealias Value = [Element.Value]",
+        "endLine" : 32,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "typealias",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamArrayConversion.Value",
+        "startLine" : 32,
+        "symbol" : "Value"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public typealias Value = [String: Element.Value]",
+        "endLine" : 69,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "typealias",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamDictionaryConversion.Value",
+        "startLine" : 69,
+        "symbol" : "Value"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "public typealias Value = Wrapped.Value?",
+        "endLine" : 110,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "typealias",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamOptionalConversion.Value",
+        "startLine" : 110,
+        "symbol" : "Value"
+      }
+    ],
+    "StreamCollectionConversions.swift:_streamCompletedValue" : [
+      {
+        "attributes" : [
+          "@inlinable"
+        ],
+        "code" : "@inlinable\n  func _streamCompletedValue() throws(Strategy.ConversionError) -> Strategy.Value {\n    if let value = self.value { return value }\n    if let conversionError = self.conversionError { throw conversionError }\n    return try Strategy.value(fromCompletedSource: self.source)\n  }",
+        "comment" : "The cached value of an element the parser completed. One without a value was not completed by\nthe parser -- a source rebuilt by hand -- so it converts here, as `value(fromCompletedSource:)`\nwould; one whose conversion already failed rethrows that failure rather than repeating it.",
+        "endLine" : 157,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "ConvertedPartial._streamCompletedValue",
+        "startLine" : 152,
+        "symbol" : "_streamCompletedValue"
+      }
+    ],
+    "StreamCollectionConversions.swift:convertFromValue" : [
+      {
+        "attributes" : [
+          "@inlinable"
+        ],
+        "code" : "@inlinable\n  public static func convertFromValue(_ value: [Element.Value]) -> Source {\n    StreamArray(value.lazy.map { ConvertedPartial<Element>(value: $0) })\n  }",
+        "endLine" : 51,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamArrayConversion.convertFromValue",
+        "startLine" : 48,
+        "symbol" : "convertFromValue"
+      },
+      {
+        "attributes" : [
+          "@inlinable"
+        ],
+        "code" : "@inlinable\n  public static func convertFromValue(_ value: [String: Element.Value]) -> Source {\n    // Sorted, as `Dictionary.streamPartialValue` is: the order is stable, not the document's.\n    var source = Source()\n    for key in value.keys.sorted() {\n      source.updateValue(ConvertedPartial<Element>(value: value[key]!), forKey: key)\n    }\n    return source\n  }",
+        "endLine" : 92,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamDictionaryConversion.convertFromValue",
+        "startLine" : 84,
+        "symbol" : "convertFromValue"
+      },
+      {
+        "attributes" : [
+          "@inlinable"
+        ],
+        "code" : "@inlinable\n  public static func convertFromValue(_ value: Wrapped.Value?) -> Source {\n    value.map { ConvertedPartial<Wrapped>(value: $0) }\n  }",
+        "endLine" : 124,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamOptionalConversion.convertFromValue",
+        "startLine" : 121,
+        "symbol" : "convertFromValue"
+      }
+    ],
+    "StreamCollectionConversions.swift:convertToValue" : [
+      {
+        "attributes" : [
+          "@inlinable"
+        ],
+        "code" : "@inlinable\n  public static func convertToValue(\n    _ source: borrowing Source.View\n  ) throws(Element.ConversionError) -> [Element.Value] {\n    let elements = source.value\n    var values = [Element.Value]()\n    values.reserveCapacity(elements.count)\n    for element in elements {\n      values.append(try element._streamCompletedValue())\n    }\n    return values\n  }",
+        "endLine" : 46,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamArrayConversion.convertToValue",
+        "startLine" : 35,
+        "symbol" : "convertToValue"
+      },
+      {
+        "attributes" : [
+          "@inlinable"
+        ],
+        "code" : "@inlinable\n  public static func convertToValue(\n    _ source: borrowing Source.View\n  ) throws(Element.ConversionError) -> [String: Element.Value] {\n    let entries = source.value\n    var values = [String: Element.Value](minimumCapacity: entries.count)\n    for (key, element) in entries {\n      values[key] = try element._streamCompletedValue()\n    }\n    return values\n  }",
+        "endLine" : 82,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamDictionaryConversion.convertToValue",
+        "startLine" : 72,
+        "symbol" : "convertToValue"
+      },
+      {
+        "attributes" : [
+          "@inlinable"
+        ],
+        "code" : "@inlinable\n  public static func convertToValue(\n    _ source: borrowing Source.View\n  ) throws(Wrapped.ConversionError) -> Wrapped.Value? {\n    guard let wrapped = source.value else { return nil }\n    return try wrapped._streamCompletedValue()\n  }",
+        "endLine" : 119,
+        "file" : "Sources/StreamParsingCore/StreamCollectionConversions.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "StreamOptionalConversion.convertToValue",
+        "startLine" : 113,
+        "symbol" : "convertToValue"
+      }
+    ],
     "StreamCompletedValueConversion.swift:ConvertedPartial" : [
       {
         "attributes" : [
@@ -14827,7 +15226,7 @@
         ],
         "code" : "public struct ConvertedPartial<Strategy: StreamCompletedValueConversion>:\n  StreamPartial, StreamContainerPartial, Sendable\n{\n  …\n}",
         "comment" : "Incremental source storage and a cached completed conversion.\n\nA converted partial is its own partial, so it can be streamed directly:\n`PartialsStream<ConvertedPartial<Strategy>>`.\n\n```swift\n// For a member annotated with completedConversion:\nlet received = partial.createdAt?.source\nlet converted = partial.createdAt?.value // nil until its source value completes\n```\nMissing/null remain outside this wrapper. A repeated key resets both source and result.",
-        "endLine" : 255,
+        "endLine" : 266,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "struct",
         "members" : [
@@ -14850,14 +15249,14 @@
 
         ],
         "code" : "extension ConvertedPartial: StreamParseable {\n  …\n}",
-        "endLine" : 259,
+        "endLine" : 270,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "extension",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial",
-        "startLine" : 257,
+        "startLine" : 268,
         "symbol" : "ConvertedPartial"
       }
     ],
@@ -14867,14 +15266,14 @@
 
         ],
         "code" : "public typealias Partial = Self",
-        "endLine" : 258,
+        "endLine" : 269,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "typealias",
         "members" : [
 
         ],
         "qualifiedName" : "ConvertedPartial.Partial",
-        "startLine" : 258,
+        "startLine" : 269,
         "symbol" : "Partial"
       }
     ],
@@ -15432,8 +15831,8 @@
         "attributes" : [
 
         ],
-        "code" : "public static var streamSchema: StreamSchema {\n    StreamSchemaCache.shared.schema(for: Self.self) {\n      let source = Strategy.Source.streamSchema\n      return StreamSchema(\n        shape: source.shape,\n        // A string resets the source at its opening call and converts at its closing one, which\n        // for a whole string are the same call.\n        applyString: { storage, _, bytes, info in\n          guard source.shape == .scalar else { return .unsupported }\n          let p = storage.assumingMemoryBound(to: Self.self)\n          if info.flags.contains(.begin) { p.pointee.resetSource() }\n          let result = source.applyString(\n            Self.sourceAddress(storage),\n            StreamSchema.wholeValueField,\n            bytes,\n            info\n          )\n          return result == .applied && info.flags.contains(.end) ? p.pointee.complete() : result\n        },\n        applyNumber: { storage, _, bytes, info in\n          guard source.shape == .scalar else { return .unsupported }\n          let p = storage.assumingMemoryBound(to: Self.self)\n          p.pointee.resetSource()\n          let result = source.applyNumber(\n            Self.sourceAddress(storage),\n            StreamSchema.wholeValueField,\n            bytes,\n            info\n          )\n          return result == .applied ? p.pointee.complete() : result\n        },\n        applyBoolean: { storage, _, value in\n          guard source.shape == .scalar else { return .unsupported }\n          let p = storage.assumingMemoryBound(to: Self.self)\n          p.pointee.resetSource()\n          let result = source.applyBoolean(\n            Self.sourceAddress(storage),\n            StreamSchema.wholeValueField,\n            value\n          )\n          return result == .applied ? p.pointee.complete() : result\n        },\n        completedValue: source.shape == .scalar\n          ? nil\n          : _StreamCompletedValueHooks(\n            source: source,\n            begin: { storage in\n              storage.assumingMemoryBound(to: Self.self).pointee.resetSource()\n              let address = Self.sourceAddress(storage)\n              source.prepareRoot(address)\n              return address\n            },\n            finish: { storage in storage.assumingMemoryBound(to: Self.self).pointee.complete() }\n          )\n      )\n    }\n  }",
-        "endLine" : 254,
+        "code" : "public static var streamSchema: StreamSchema {\n    StreamSchemaCache.shared.schema(for: Self.self) {\n      let source = Strategy.Source.streamSchema\n      return StreamSchema(\n        shape: source.shape,\n        // A string resets the source at its opening call and converts at its closing one, which\n        // for a whole string are the same call.\n        applyString: { storage, _, bytes, info in\n          guard source.shape == .scalar else { return .unsupported }\n          let p = storage.assumingMemoryBound(to: Self.self)\n          if info.flags.contains(.begin) { p.pointee.resetSource() }\n          let result = source.applyString(\n            Self.sourceAddress(storage),\n            StreamSchema.wholeValueField,\n            bytes,\n            info\n          )\n          return result == .applied && info.flags.contains(.end) ? p.pointee.complete() : result\n        },\n        applyNumber: { storage, _, bytes, info in\n          guard source.shape == .scalar else { return .unsupported }\n          let p = storage.assumingMemoryBound(to: Self.self)\n          p.pointee.resetSource()\n          let result = source.applyNumber(\n            Self.sourceAddress(storage),\n            StreamSchema.wholeValueField,\n            bytes,\n            info\n          )\n          return result == .applied ? p.pointee.complete() : result\n        },\n        applyBoolean: { storage, _, value in\n          guard source.shape == .scalar else { return .unsupported }\n          let p = storage.assumingMemoryBound(to: Self.self)\n          p.pointee.resetSource()\n          let result = source.applyBoolean(\n            Self.sourceAddress(storage),\n            StreamSchema.wholeValueField,\n            value\n          )\n          return result == .applied ? p.pointee.complete() : result\n        },\n        // A whole-value null is the source's to accept, so a strategy whose `Source` is optional\n        // (`StreamOptionalConversion`) converts it like any other token. A source with no null of\n        // its own answers `.unsupported`, which is what this schema answered before it forwarded.\n        // A converted *member* never gets here on a null: its optional slot is cleared first.\n        applyNull: { storage, field in\n          guard field == StreamSchema.wholeValueField else { return .unsupported }\n          let p = storage.assumingMemoryBound(to: Self.self)\n          p.pointee.resetSource()\n          let result = source.applyNull(Self.sourceAddress(storage), StreamSchema.wholeValueField)\n          return result == .applied ? p.pointee.complete() : result\n        },\n        completedValue: source.shape == .scalar\n          ? nil\n          : _StreamCompletedValueHooks(\n            source: source,\n            begin: { storage in\n              storage.assumingMemoryBound(to: Self.self).pointee.resetSource()\n              let address = Self.sourceAddress(storage)\n              source.prepareRoot(address)\n              return address\n            },\n            finish: { storage in storage.assumingMemoryBound(to: Self.self).pointee.complete() }\n          )\n      )\n    }\n  }",
+        "endLine" : 265,
         "file" : "Sources/StreamParsingCore/StreamCompletedValueConversion.swift",
         "kind" : "var",
         "members" : [

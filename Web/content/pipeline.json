@@ -4557,7 +4557,9 @@
           "landed-container-members-open-with-one-copy-and-no-closure-retain/rejected-a-48-byte-copy-threshold",
           "landed-container-members-open-with-one-copy-and-no-closure-retain/measured-the-full-gate",
           "landed-a-frameless-partialsink-key-string-opens-constructed-in-place-mid-size-template-copies-through-one-witness-call",
-          "landed-a-frameless-partialsink-key-string-opens-constructed-in-place-mid-size-template-copies-through-one-witness-call/rejected-an-unspecialised-initialize-to-helper"
+          "landed-a-frameless-partialsink-key-string-opens-constructed-in-place-mid-size-template-copies-through-one-witness-call/rejected-an-unspecialised-initialize-to-helper",
+          "landed-collection-conversions-strategies-that-lift-a-strategy-element-wise",
+          "landed-collection-conversions-strategies-that-lift-a-strategy-element-wise/measured"
         ],
         "source": [
           "StreamSchema.swift:StreamSchema",
@@ -4565,7 +4567,8 @@
           "StreamEmptyObject.swift:StreamEmptyObject",
           "StreamSchemaCache.swift:StreamSchemaCache",
           "StreamCopyInitialize.swift:_streamCopyInitializeSome",
-          "StreamCopyInitialize.swift:_streamCopyOut"
+          "StreamCopyInitialize.swift:_streamCopyOut",
+          "StreamCollectionConversions.swift:StreamArrayConversion"
         ],
         "asm": []
       },
