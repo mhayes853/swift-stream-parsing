@@ -212,14 +212,20 @@ extension String: StreamParseable {
 
 // MARK: - Array
 
+// The generic conversions here (and on `InlineArray` and `Tagged`) are `@inlinable` so a client
+// specialises them for its element. Out of line they ran unspecialised: converting a finished
+// partial of 2,000 doubles into the model cost ~470 ns per element in generic metadata and witness
+// calls, 16x the parse (`Model 2000 …` rows, PROGRESSION.md).
 extension Array: StreamParseable where Element: StreamParseable {
   public typealias Partial = StreamArray<Element.Partial>
 
+  @inlinable
   public var streamPartialValue: StreamArray<Element.Partial> {
     StreamArray(self.lazy.map(\.streamPartialValue))
   }
 
   // An element that cannot be described fails the array: a shorter array reads like a right answer.
+  @inlinable
   public init?(streamPartial: StreamArray<Element.Partial>) {
     self.init()
     self.reserveCapacity(streamPartial.count)
@@ -230,6 +236,7 @@ extension Array: StreamParseable where Element: StreamParseable {
   }
 
   // Member-wise: the blanket fallback would answer `[]` if only the last element was short.
+  @inlinable
   @_disfavoredOverload
   public init(orInitial partial: StreamArray<Element.Partial>) {
     self.init()
@@ -247,6 +254,7 @@ extension Array: StreamParseable where Element: StreamParseable {
 extension Dictionary: StreamParseable where Key == String, Value: StreamParseable {
   public typealias Partial = StreamDictionary<Value.Partial>
 
+  @inlinable
   public var streamPartialValue: StreamDictionary<Value.Partial> {
     var partial = StreamDictionary<Value.Partial>()
     for key in self.keys.sorted() {
@@ -255,6 +263,7 @@ extension Dictionary: StreamParseable where Key == String, Value: StreamParseabl
     return partial
   }
 
+  @inlinable
   public init?(streamPartial: StreamDictionary<Value.Partial>) {
     self.init(minimumCapacity: streamPartial.count)
     for (key, value) in streamPartial {
@@ -264,6 +273,7 @@ extension Dictionary: StreamParseable where Key == String, Value: StreamParseabl
   }
 
   // Member-wise for the same reason as `Array`: the blanket fallback would answer `[:]`.
+  @inlinable
   @_disfavoredOverload
   public init(orInitial partial: StreamDictionary<Value.Partial>) {
     self.init(minimumCapacity: partial.count)
@@ -278,6 +288,7 @@ extension Dictionary: StreamParseable where Key == String, Value: StreamParseabl
 extension Optional: StreamParseable where Wrapped: StreamParseable {
   public typealias Partial = Wrapped.Partial?
 
+  @inlinable
   public var streamPartialValue: Wrapped.Partial? {
     switch self {
     case .none: nil
@@ -288,6 +299,7 @@ extension Optional: StreamParseable where Wrapped: StreamParseable {
   // Where absence and incompleteness differ: a member never produced is `nil`, which an optional
   // can represent; one left half formed is neither, so it fails. Nulling `user` because its `id`
   // never arrived would conflate a document that omitted the user with one truncated inside it.
+  @inlinable
   public init?(streamPartial: Wrapped.Partial?) {
     switch streamPartial {
     case .none:
@@ -298,6 +310,7 @@ extension Optional: StreamParseable where Wrapped: StreamParseable {
     }
   }
 
+  @inlinable
   @_disfavoredOverload
   public init(orInitial partial: Wrapped.Partial?) {
     self = partial.map { Wrapped(orInitial: $0) }

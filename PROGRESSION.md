@@ -6753,3 +6753,57 @@ less). 3 interleaved passes, best-of-3, `bulk discarding`:
 | Qwen 3 search tool call | 4.6 | 4.4 | −4.2% | −4.1% |
 | Qwen 3 workspace edit tool call | 54.9 | 55.0 | +0.2% | −0.5% |
 | Qwen 3 structured response | 30.3 | 31.0 | +2.4% | +2.2% |
+
+## Landed: model conversions specialise in the client
+
+*Recorded 2026-11-16.*
+
+Converting a finished partial into the model (`parse(_:from:)`, `finish()`) cost ~470 ns per
+array element, 16× the parse of the same 2,000 doubles. The macro-generated initialisers call
+`_streamValue` and its siblings, which were `@inline(__always)` but not `@inlinable`, so across the
+module boundary they were generic calls, and `Array`'s `init?(streamPartial:)` behind them ran
+unspecialised; inside it, `StreamArray`'s `startIndex` / `endIndex` (and all of `StreamDictionary`'s
+`Collection` members) were generic getters that fetched the array's metadata on every step. All of
+these are `@inlinable` now, with the `Array`, `Dictionary`, `Optional`, `InlineArray` and `Tagged`
+conversions and the converted-member helpers. Making only the conversions inlinable changed
+nothing: the call into them was still generic.
+
+New rows `Model 2000 …` parse one document to the partial and to the model; the gap is the
+conversion. The real-world rows never convert (their models are partials).
+
+### Measured
+
+*Recorded 2026-11-16.*
+
+x86 (i7-10710U), best-of-3 p50.
+
+| Row | partial (µs) | model before (µs) | model after (µs) | conversion per element, after |
+| --- | ---: | ---: | ---: | ---: |
+| 2,000 `Double` | 60.1 | 992.8 | 92.4 | 16 ns |
+| 2,000 `String` | 77.2 | 1210.4 | 198.7 | 61 ns |
+| 2,000 `String: Int` | 252.3 | 1048.6 | 359.2 | 53 ns |
+| 2,000 structs (`x`, `y`, `label`) | 364.0 | 1955.8 | 481.0 | 59 ns |
+
+The real-world code differs only where LLVM merged a cold callee in one build and not the other
+(an argument load). 3 interleaved passes, best-of-3, `bulk discarding`:
+
+| Payload | before p50 (µs) | after p50 (µs) | Δp50 | Δp0 |
+| --- | ---: | ---: | ---: | ---: |
+| Twitter | 434.9 | 432.4 | −0.6% | −1.0% |
+| Twitter escaped | 527.9 | 528.9 | +0.2% | +0.3% |
+| Twitter spaced | 400.1 | 393.7 | −1.6% | −1.5% |
+| Twitter full | 1168.4 | 1138.7 | −2.5% | −2.2% |
+| Canada | 5611.5 | 5615.6 | +0.1% | +0.0% |
+| CITM catalog | 2435.1 | 2416.6 | −0.8% | −0.8% |
+| GSoC 2018 | 3237.9 | 3747.8 | +15.7% | −3.4% |
+| GitHub events | 57.9 | 57.6 | −0.6% | −0.3% |
+| LLM message | 752.1 | 758.3 | +0.8% | −0.3% |
+| Mesh | 1685.5 | 1699.8 | +0.9% | +0.9% |
+| Qwen 3 search tool call | 4.3 | 4.5 | +5.9% | +4.7% |
+| Qwen 3 workspace edit tool call | 54.9 | 54.9 | +0.0% | −0.1% |
+| Qwen 3 structured response | 30.8 | 30.4 | −1.3% | −1.1% |
+
+GSoC 2018's p50 is bimodal per process (≈3.15 ms or ≈3.7–3.97 ms) while its p0 improved; the
+after build drew the slow mode in all three passes. A control with unused pad functions of two
+sizes in both trees (six binaries, three passes each) drew the slow mode for the unpadded *before*
+build in two of three passes and for the after build in one, so the mode is not the change.

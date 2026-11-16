@@ -6,7 +6,7 @@
 // A closure, not a `KeyPath`, for Embedded; an unwrapped member's argument promotes to `.some`.
 extension StreamParseable {
   /// Strict: an absent member fails the whole conversion.
-  @inline(__always)
+  @inlinable @inline(__always)
   public static func _streamValue<T: StreamParseable>(
     _ typeOf: (Self) -> T,
     _ partial: T.Partial?
@@ -19,7 +19,7 @@ extension StreamParseable {
   ///
   /// The fallback is on `T.Partial`, not `T`: every `Partial` is `StreamInitializable`, so any
   /// parseable member supplies its own default and this conversion is available on every type.
-  @inline(__always)
+  @inlinable @inline(__always)
   public static func _streamValueOrInitial<T: StreamParseable>(
     _ typeOf: (Self) -> T,
     _ partial: T.Partial?
@@ -30,14 +30,14 @@ extension StreamParseable {
   /// Strict, for a member the partial stores as the model spells it (`partialStrings: .string`):
   /// nothing to convert, so only absence fails. The macro maps a container's storage to the
   /// member's type before the call; binding `T` still makes a wrong storage spelling a compile error.
-  @inline(__always)
+  @inlinable @inline(__always)
   public static func _streamStoredValue<T>(_ typeOf: (Self) -> T, _ stored: T?) -> T? {
     stored
   }
 
   /// Total: an absent stored member falls back to `initial`, which the macro writes as the member
   /// type's empty value (`""`, `[]`, `[:]`, `nil`).
-  @inline(__always)
+  @inlinable @inline(__always)
   public static func _streamStoredValue<T>(
     _ typeOf: (Self) -> T,
     _ stored: T?,

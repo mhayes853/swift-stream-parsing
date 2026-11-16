@@ -83,14 +83,14 @@ public struct StreamDictionary<Value> {
     for key in dictionary.keys.sorted() { self.updateValue(dictionary[key]!, forKey: key) }
   }
 
-  @usableFromInline
+  @inlinable
   var pendingEntryKey: String? {
     guard self.pendingSlot >= 0 else { return nil }
     return self.entries[Int(self.pendingSlot)].key
   }
 
-  public var count: Int { self.entries.count }
-  public var isEmpty: Bool { self.count == 0 }
+  @inlinable public var count: Int { self.entries.count }
+  @inlinable public var isEmpty: Bool { self.count == 0 }
 
   public var keys: [String] { self.map(\.key) }
   public var values: [Value] { self.map(\.value) }
@@ -567,13 +567,16 @@ extension StreamDictionary {
 
 // MARK: - Collection
 
+// Inlinable so iterating specialises in the client: out of line, every step of a `for (key, value)`
+// over a `StreamDictionary<V>` fetched its generic metadata (see `StreamArray`'s Collection).
 extension StreamDictionary: Sequence, Collection {
   public typealias Element = (key: String, value: Value)
 
-  public var startIndex: Int { 0 }
-  public var endIndex: Int { self.count }
-  public func index(after position: Int) -> Int { position + 1 }
+  @inlinable public var startIndex: Int { 0 }
+  @inlinable public var endIndex: Int { self.count }
+  @inlinable public func index(after position: Int) -> Int { position + 1 }
 
+  @inlinable
   public subscript(position: Int) -> Element {
     if self.pendingSlot >= 0, position == Int(self.pendingSlot) {
       return (

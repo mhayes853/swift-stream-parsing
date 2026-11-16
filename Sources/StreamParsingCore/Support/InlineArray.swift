@@ -31,6 +31,7 @@ where Element: StreamPartial {
 extension InlineArray: StreamParseable where Element: StreamParseable {
   public typealias Partial = InlineArray<count, Element.Partial>
 
+  @inlinable
   public var streamPartialValue: Partial {
     InlineArray<count, Element.Partial> { index in
       self[index].streamPartialValue
@@ -39,6 +40,7 @@ extension InlineArray: StreamParseable where Element: StreamParseable {
 
   // The element initializer cannot decline, so the strict conversion is checked first, then built:
   // two passes over a small arity, once per finished value.
+  @inlinable
   public init?(streamPartial: Partial) {
     for index in 0..<count where Element(streamPartial: streamPartial[index]) == nil {
       return nil
@@ -48,6 +50,7 @@ extension InlineArray: StreamParseable where Element: StreamParseable {
     }
   }
 
+  @inlinable
   @_disfavoredOverload
   public init(orInitial partial: Partial) {
     self.init { index in

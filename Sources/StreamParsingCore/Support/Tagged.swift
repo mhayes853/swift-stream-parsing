@@ -56,16 +56,19 @@
   extension Tagged: StreamParseable where RawValue: StreamParseable {
     public typealias Partial = Tagged<Tag, RawValue.Partial>
 
+    @inlinable
     public var streamPartialValue: Tagged<Tag, RawValue.Partial> {
       Tagged<Tag, RawValue.Partial>(rawValue: self.rawValue.streamPartialValue)
     }
 
     // Structure preserving in both directions, so both conversions are the raw value's, rewrapped.
+    @inlinable
     public init?(streamPartial: Tagged<Tag, RawValue.Partial>) {
       guard let rawValue = RawValue(streamPartial: streamPartial.rawValue) else { return nil }
       self.init(rawValue: rawValue)
     }
 
+    @inlinable
     @_disfavoredOverload
     public init(orInitial partial: Tagged<Tag, RawValue.Partial>) {
       self.init(rawValue: RawValue(orInitial: partial.rawValue))

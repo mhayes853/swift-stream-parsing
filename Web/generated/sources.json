@@ -1,5 +1,5 @@
 {
-  "generatedAt" : "2026-11-16T10:38:04Z",
+  "generatedAt" : "2026-11-16T11:47:26Z",
   "sources" : {
     "AsyncFieldObservation.swift:AsyncFieldObservationSequence" : [
       {
@@ -1580,11 +1580,11 @@
     "CompletedValueConversion.swift:_streamConvertedValue" : [
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "public func _streamConvertedValue<C: StreamCompletedValueConversion>(\n  _ partial: ConvertedPartial<C>?\n) -> C.Value? { partial?.value }",
+        "code" : "@inlinable\npublic func _streamConvertedValue<C: StreamCompletedValueConversion>(\n  _ partial: ConvertedPartial<C>?\n) -> C.Value? { partial?.value }",
         "comment" : "Public only because macro expansions in client modules call these helpers. A converted member\nis routed and applied through `ConvertedPartial`'s own schema (`_streamDelegatedFieldRoute`).",
-        "endLine" : 7,
+        "endLine" : 8,
         "file" : "Sources/StreamParsing/CompletedValueConversion.swift",
         "kind" : "func",
         "members" : [
@@ -1598,17 +1598,17 @@
     "CompletedValueConversion.swift:_streamOptionalConvertedValue" : [
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "public func _streamOptionalConvertedValue<C: StreamCompletedValueConversion>(\n  _ partial: ConvertedPartial<C>?\n) -> C.Value?? {\n  guard let partial else { return .some(nil) }\n  guard let value = partial.value else { return nil }\n  return .some(.some(value))\n}",
-        "endLine" : 15,
+        "code" : "@inlinable\npublic func _streamOptionalConvertedValue<C: StreamCompletedValueConversion>(\n  _ partial: ConvertedPartial<C>?\n) -> C.Value?? {\n  guard let partial else { return .some(nil) }\n  guard let value = partial.value else { return nil }\n  return .some(.some(value))\n}",
+        "endLine" : 17,
         "file" : "Sources/StreamParsing/CompletedValueConversion.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "_streamOptionalConvertedValue",
-        "startLine" : 9,
+        "startLine" : 10,
         "symbol" : "_streamOptionalConvertedValue"
       }
     ],
@@ -3828,7 +3828,7 @@
           "@available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)"
         ],
         "code" : "@available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)\nextension InlineArray: StreamParseable where Element: StreamParseable {\n  …\n}",
-        "endLine" : 57,
+        "endLine" : 60,
         "file" : "Sources/StreamParsingCore/Support/InlineArray.swift",
         "kind" : "extension",
         "members" : [
@@ -3863,47 +3863,48 @@
           "@inlinable"
         ],
         "code" : "@available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)\n@inlinable\npublic func _streamInlineArraySchema<let count: Int, Element: StreamPartial>(\n  _ type: InlineArray<count, Element>.Type,\n  element: StreamSchema\n) -> StreamSchema {\n  precondition(count <= Int(Int32.max), \"InlineArray count exceeds the stream frame cursor\")\n  precondition(\n    MemoryLayout<Element>.stride <= Int(Int32.max)\n      && MemoryLayout<InlineArray<count, Element>>.size == count * MemoryLayout<Element>.stride,\n    \"InlineArray storage does not match the stride the parser addresses elements through\"\n  )\n  let stride = MemoryLayout<Element>.stride\n  // The sink addresses element `i` as `storage + i * elementStride`, bounds checked against\n  // `fixedElementCount`, and needs no `appendElement` -- except for an optional element. Its slot\n  // starts `nil`, and the element schema's fast writes (a struct's field table, a vector's lanes)\n  // go straight into the payload on the promise that `prepareRoot` materialised it, which the sink\n  // only does for the document root. So an optional element opens through a closure that\n  // prepares the slot: one indirect call per element, for this case alone, decided here once.\n  // `elementStride` zero is what sends the sink to the closure.\n  let optionalElement = Element.self is any _StreamOptionalMarker.Type\n  let appendElement: @Sendable (UnsafeMutableRawPointer, Int32) -> UnsafeMutableRawPointer?\n  if optionalElement {\n    appendElement = { storage, index in\n      let slot = storage + Int(index) &* stride\n      element.prepareRoot(slot)\n      return slot\n    }\n  } else {\n    appendElement = { _, _ in nil }\n  }\n  return StreamSchema(\n    shape: .array,\n    appendElement: appendElement,\n    elementSchema: element,\n    elementStride: optionalElement ? 0 : Int32(stride),\n    leafRoute: .inlineArray,\n    fixedElementCount: Int32(count)\n  )\n}",
-        "endLine" : 98,
+        "endLine" : 101,
         "file" : "Sources/StreamParsingCore/Support/InlineArray.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "_streamInlineArraySchema",
-        "startLine" : 59,
+        "startLine" : 62,
         "symbol" : "_streamInlineArraySchema"
       }
     ],
     "InlineArray.swift:init" : [
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "public init?(streamPartial: Partial) {\n    for index in 0..<count where Element(streamPartial: streamPartial[index]) == nil {\n      return nil\n    }\n    self.init { index in\n      Element(streamPartial: streamPartial[index]).unsafelyUnwrapped\n    }\n  }",
+        "code" : "@inlinable\n  public init?(streamPartial: Partial) {\n    for index in 0..<count where Element(streamPartial: streamPartial[index]) == nil {\n      return nil\n    }\n    self.init { index in\n      Element(streamPartial: streamPartial[index]).unsafelyUnwrapped\n    }\n  }",
         "comment" : "The element initializer cannot decline, so the strict conversion is checked first, then built:\ntwo passes over a small arity, once per finished value.",
-        "endLine" : 49,
+        "endLine" : 51,
         "file" : "Sources/StreamParsingCore/Support/InlineArray.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "InlineArray.init",
-        "startLine" : 42,
+        "startLine" : 43,
         "symbol" : "init"
       },
       {
         "attributes" : [
+          "@inlinable",
           "@_disfavoredOverload"
         ],
-        "code" : "@_disfavoredOverload\n  public init(orInitial partial: Partial) {\n    self.init { index in\n      Element(orInitial: partial[index])\n    }\n  }",
-        "endLine" : 56,
+        "code" : "@inlinable\n  @_disfavoredOverload\n  public init(orInitial partial: Partial) {\n    self.init { index in\n      Element(orInitial: partial[index])\n    }\n  }",
+        "endLine" : 59,
         "file" : "Sources/StreamParsingCore/Support/InlineArray.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "InlineArray.init",
-        "startLine" : 51,
+        "startLine" : 53,
         "symbol" : "init"
       }
     ],
@@ -3927,10 +3928,10 @@
     "InlineArray.swift:streamPartialValue" : [
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "public var streamPartialValue: Partial {\n    InlineArray<count, Element.Partial> { index in\n      self[index].streamPartialValue\n    }\n  }",
-        "endLine" : 38,
+        "code" : "@inlinable\n  public var streamPartialValue: Partial {\n    InlineArray<count, Element.Partial> { index in\n      self[index].streamPartialValue\n    }\n  }",
+        "endLine" : 39,
         "file" : "Sources/StreamParsingCore/Support/InlineArray.swift",
         "kind" : "var",
         "members" : [
@@ -11487,14 +11488,15 @@
 
         ],
         "code" : "extension Array: StreamParseable where Element: StreamParseable {\n  …\n}",
-        "endLine" : 241,
+        "comment" : "The generic conversions here (and on `InlineArray` and `Tagged`) are `@inlinable` so a client\nspecialises them for its element. Out of line they ran unspecialised: converting a finished\npartial of 2,000 doubles into the model cost ~470 ns per element in generic metadata and witness\ncalls, 16x the parse (`Model 2000 …` rows, PROGRESSION.md).",
+        "endLine" : 248,
         "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
         "kind" : "extension",
         "members" : [
           "streamPartialValue"
         ],
         "qualifiedName" : "Array",
-        "startLine" : 215,
+        "startLine" : 219,
         "symbol" : "Array"
       }
     ],
@@ -11537,14 +11539,14 @@
         ],
         "code" : "extension Dictionary: StreamParseable where Key == String, Value: StreamParseable {\n  …\n}",
         "comment" : "A dictionary's partial is a `StreamDictionary`, as the macro emits for a member: `Dictionary`\nrelocates values on insertion, leaving no address for a frame to write through.",
-        "endLine" : 274,
+        "endLine" : 284,
         "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
         "kind" : "extension",
         "members" : [
           "streamPartialValue"
         ],
         "qualifiedName" : "Dictionary",
-        "startLine" : 247,
+        "startLine" : 254,
         "symbol" : "Dictionary"
       }
     ],
@@ -11742,14 +11744,14 @@
 
         ],
         "code" : "extension Optional: StreamParseable where Wrapped: StreamParseable {\n  …\n}",
-        "endLine" : 305,
+        "endLine" : 318,
         "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
         "kind" : "extension",
         "members" : [
           "streamPartialValue"
         ],
         "qualifiedName" : "Optional",
-        "startLine" : 278,
+        "startLine" : 288,
         "symbol" : "Optional"
       },
       {
@@ -11758,7 +11760,7 @@
         ],
         "code" : "extension Optional: StreamPartial where Wrapped: StreamPartial {\n  …\n}",
         "comment" : "Materializes before delegating, so `Int?` accepts what `Int` accepts and a null still clears it.\nRelies on the offset-zero payload, as the frame entry helpers do.",
-        "endLine" : 394,
+        "endLine" : 407,
         "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
         "kind" : "extension",
         "members" : [
@@ -11766,7 +11768,7 @@
           "_streamOptionalRootSchemaBody"
         ],
         "qualifiedName" : "Optional",
-        "startLine" : 309,
+        "startLine" : 322,
         "symbol" : "Optional"
       },
       {
@@ -11775,7 +11777,7 @@
         ],
         "code" : "extension Optional where Wrapped: StreamPartial {\n  …\n}",
         "comment" : "The two positions an optional can occupy. A bare optional root has no owner, so `streamSchema`\nabove materialises per token. An optional array element's container opened the slot, so this is\nthe wrapped closures with only `applyNull` replaced: one schema call per token, the whole 2.4x,\nand a requirement rather than macro sugar so `Array<Int?>` and a `StreamArray<Int?>` root match.\nA dictionary value is the same kind of slot and takes these through the `streamDictionaryValue`\ndefaults.",
-        "endLine" : 418,
+        "endLine" : 431,
         "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
         "kind" : "extension",
         "members" : [
@@ -11783,7 +11785,7 @@
           "streamInitialArrayElement"
         ],
         "qualifiedName" : "Optional",
-        "startLine" : 402,
+        "startLine" : 415,
         "symbol" : "Optional"
       },
       {
@@ -11791,7 +11793,7 @@
 
         ],
         "code" : "extension Optional: StreamContainerPartial where Wrapped: StreamContainerPartial {\n  …\n}",
-        "endLine" : 433,
+        "endLine" : 446,
         "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
         "kind" : "extension",
         "members" : [
@@ -11799,7 +11801,7 @@
           "_streamObjectMemberPrepare"
         ],
         "qualifiedName" : "Optional",
-        "startLine" : 420,
+        "startLine" : 433,
         "symbol" : "Optional"
       }
     ],
@@ -11824,14 +11826,14 @@
 
         ],
         "code" : "public typealias Partial = StreamArray<Element.Partial>",
-        "endLine" : 216,
+        "endLine" : 220,
         "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
         "kind" : "typealias",
         "members" : [
 
         ],
         "qualifiedName" : "Array.Partial",
-        "startLine" : 216,
+        "startLine" : 220,
         "symbol" : "Partial"
       },
       {
@@ -11839,14 +11841,14 @@
 
         ],
         "code" : "public typealias Partial = StreamDictionary<Value.Partial>",
-        "endLine" : 248,
+        "endLine" : 255,
         "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
         "kind" : "typealias",
         "members" : [
 
         ],
         "qualifiedName" : "Dictionary.Partial",
-        "startLine" : 248,
+        "startLine" : 255,
         "symbol" : "Partial"
       },
       {
@@ -11854,14 +11856,14 @@
 
         ],
         "code" : "public typealias Partial = Wrapped.Partial?",
-        "endLine" : 279,
+        "endLine" : 289,
         "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
         "kind" : "typealias",
         "members" : [
 
         ],
         "qualifiedName" : "Optional.Partial",
-        "startLine" : 279,
+        "startLine" : 289,
         "symbol" : "Partial"
       }
     ],
@@ -12076,14 +12078,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  public static var _streamObjectMemberPrepare: StreamFieldPrepare? {\n    { storage, capacity in\n      _streamMaterializeOptional(storage, as: Wrapped.self)\n      Wrapped._streamObjectMemberPrepare?(storage, capacity)\n    }\n  }",
-        "endLine" : 432,
+        "endLine" : 445,
         "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "Optional._streamObjectMemberPrepare",
-        "startLine" : 426,
+        "startLine" : 439,
         "symbol" : "_streamObjectMemberPrepare"
       }
     ],
@@ -12126,14 +12128,14 @@
 
         ],
         "code" : "static func _streamOptionalRootSchemaBody() -> StreamSchema {\n    let wrapped = Wrapped.streamSchema\n    // Propagated, not always wrapped, so a destination that matches no keys still skips the call.\n    let delegated: @Sendable (Span<UInt8>) -> Int32 = { key in wrapped.matchField(key) }\n    let matchField: (@Sendable (Span<UInt8>) -> Int32)? = wrapped.ignoresKeys ? nil : delegated\n    let recognition: (@Sendable (UnsafeMutableRawPointer, StreamFieldID) -> Void)?\n    if let recognized = wrapped.onFieldRecognized {\n      recognition = { storage, field in\n        _streamMaterializeOptional(storage, as: Wrapped.self)\n        recognized(storage, field)\n      }\n    } else {\n      recognition = nil\n    }\n    return StreamSchema(\n      shape: wrapped.shape,\n      prepareRoot: { storage in\n        _streamMaterializeOptional(storage, as: Wrapped.self)\n        wrapped.prepareRoot(storage)\n      },\n      matchField: matchField,\n      onFieldRecognized: recognition,\n      applyString: { storage, field, bytes, info in\n        _streamMaterializeOptional(storage, as: Wrapped.self)\n        return wrapped.applyString(storage, field, bytes, info)\n      },\n      applyNumber: { storage, field, bytes, info in\n        _streamMaterializeOptional(storage, as: Wrapped.self)\n        return wrapped.applyNumber(storage, field, bytes, info)\n      },\n      applyBoolean: { storage, field, value in\n        _streamMaterializeOptional(storage, as: Wrapped.self)\n        return wrapped.applyBoolean(storage, field, value)\n      },\n      // A null clears the optional only when it *is* the destination; over an object it is a\n      // field's null. Clearing unconditionally made `[{\"name\":\"a\",\"count\":null}]` wipe the whole\n      // element of a `StreamArray<Person.Partial?>`, `name` included.\n      applyNull: { storage, field in\n        guard field != StreamSchema.wholeValueField else {\n          storage.assumingMemoryBound(to: Wrapped?.self).pointee = nil\n          return .applied\n        }\n        _streamMaterializeOptional(storage, as: Wrapped.self)\n        return wrapped.applyNull(storage, field)\n      },\n      enterField: { storage, field in\n        _streamMaterializeOptional(storage, as: Wrapped.self)\n        return wrapped.enterField(storage, field)\n      },\n      // The frames above are `wrapped`'s, so they name its children, and a reentering one names\n      // `wrapped` rather than this schema.\n      children: wrapped.children,\n      enterFieldOwner: wrapped.enterFieldOwner ?? wrapped,\n      appendElement: { storage, index in\n        _streamMaterializeOptional(storage, as: Wrapped.self)\n        return wrapped.appendElement(storage, index)\n      },\n      enterKey: { storage, key in\n        _streamMaterializeOptional(storage, as: Wrapped.self)\n        return wrapped.enterKey(storage, key)\n      },\n      elementSchema: wrapped.elementSchema,\n      elementStride: wrapped.elementStride,\n      elementKind: wrapped.elementKind,\n      elementOptional: wrapped.elementOptional,\n      // Fixed SIMD arrays keep their cursor in the sink frame and write through the offset-zero\n      // payload once `prepareRoot` materializes it.\n      leafRoute: wrapped.leafRoute.fixedSIMDLaneCount != 0 || wrapped.leafRoute == .inlineArray\n        ? wrapped.leafRoute\n        : .generic,\n      fixedElementCount: wrapped.fixedElementCount,\n      // No materialising closure in front of the table's store: `prepareRoot` materialises the\n      // optional root before any frame is pushed over it.\n      fields: wrapped.fields,\n      completedValue: wrapped.completedValue\n    )\n  }",
-        "endLine" : 393,
+        "endLine" : 406,
         "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "Optional._streamOptionalRootSchemaBody",
-        "startLine" : 317,
+        "startLine" : 330,
         "symbol" : "_streamOptionalRootSchemaBody"
       }
     ],
@@ -12186,57 +12188,42 @@
       },
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "public init?(streamPartial: StreamArray<Element.Partial>) {\n    self.init()\n    self.reserveCapacity(streamPartial.count)\n    for element in streamPartial {\n      guard let value = Element(streamPartial: element) else { return nil }\n      self.append(value)\n    }\n  }",
+        "code" : "@inlinable\n  public init?(streamPartial: StreamArray<Element.Partial>) {\n    self.init()\n    self.reserveCapacity(streamPartial.count)\n    for element in streamPartial {\n      guard let value = Element(streamPartial: element) else { return nil }\n      self.append(value)\n    }\n  }",
         "comment" : "An element that cannot be described fails the array: a shorter array reads like a right answer.",
-        "endLine" : 230,
+        "endLine" : 236,
         "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "Array.init",
-        "startLine" : 223,
+        "startLine" : 228,
         "symbol" : "init"
       },
       {
         "attributes" : [
+          "@inlinable",
           "@_disfavoredOverload"
         ],
-        "code" : "@_disfavoredOverload\n  public init(orInitial partial: StreamArray<Element.Partial>) {\n    self.init()\n    self.reserveCapacity(partial.count)\n    for element in partial {\n      self.append(Element(orInitial: element))\n    }\n  }",
+        "code" : "@inlinable\n  @_disfavoredOverload\n  public init(orInitial partial: StreamArray<Element.Partial>) {\n    self.init()\n    self.reserveCapacity(partial.count)\n    for element in partial {\n      self.append(Element(orInitial: element))\n    }\n  }",
         "comment" : "Member-wise: the blanket fallback would answer `[]` if only the last element was short.",
-        "endLine" : 240,
+        "endLine" : 247,
         "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "Array.init",
-        "startLine" : 233,
+        "startLine" : 239,
         "symbol" : "init"
       },
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "public init?(streamPartial: StreamDictionary<Value.Partial>) {\n    self.init(minimumCapacity: streamPartial.count)\n    for (key, value) in streamPartial {\n      guard let value = Value(streamPartial: value) else { return nil }\n      self[key] = value\n    }\n  }",
-        "endLine" : 264,
-        "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
-        "kind" : "init",
-        "members" : [
-
-        ],
-        "qualifiedName" : "Dictionary.init",
-        "startLine" : 258,
-        "symbol" : "init"
-      },
-      {
-        "attributes" : [
-          "@_disfavoredOverload"
-        ],
-        "code" : "@_disfavoredOverload\n  public init(orInitial partial: StreamDictionary<Value.Partial>) {\n    self.init(minimumCapacity: partial.count)\n    for (key, value) in partial {\n      self[key] = Value(orInitial: value)\n    }\n  }",
-        "comment" : "Member-wise for the same reason as `Array`: the blanket fallback would answer `[:]`.",
+        "code" : "@inlinable\n  public init?(streamPartial: StreamDictionary<Value.Partial>) {\n    self.init(minimumCapacity: streamPartial.count)\n    for (key, value) in streamPartial {\n      guard let value = Value(streamPartial: value) else { return nil }\n      self[key] = value\n    }\n  }",
         "endLine" : 273,
         "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
         "kind" : "init",
@@ -12244,38 +12231,56 @@
 
         ],
         "qualifiedName" : "Dictionary.init",
-        "startLine" : 267,
+        "startLine" : 266,
         "symbol" : "init"
       },
       {
         "attributes" : [
-
-        ],
-        "code" : "public init?(streamPartial: Wrapped.Partial?) {\n    switch streamPartial {\n    case .none:\n      self = .none\n    case .some(let partial):\n      guard let value = Wrapped(streamPartial: partial) else { return nil }\n      self = .some(value)\n    }\n  }",
-        "comment" : "Where absence and incompleteness differ: a member never produced is `nil`, which an optional\ncan represent; one left half formed is neither, so it fails. Nulling `user` because its `id`\nnever arrived would conflate a document that omitted the user with one truncated inside it.",
-        "endLine" : 299,
-        "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
-        "kind" : "init",
-        "members" : [
-
-        ],
-        "qualifiedName" : "Optional.init",
-        "startLine" : 291,
-        "symbol" : "init"
-      },
-      {
-        "attributes" : [
+          "@inlinable",
           "@_disfavoredOverload"
         ],
-        "code" : "@_disfavoredOverload\n  public init(orInitial partial: Wrapped.Partial?) {\n    self = partial.map { Wrapped(orInitial: $0) }\n  }",
-        "endLine" : 304,
+        "code" : "@inlinable\n  @_disfavoredOverload\n  public init(orInitial partial: StreamDictionary<Value.Partial>) {\n    self.init(minimumCapacity: partial.count)\n    for (key, value) in partial {\n      self[key] = Value(orInitial: value)\n    }\n  }",
+        "comment" : "Member-wise for the same reason as `Array`: the blanket fallback would answer `[:]`.",
+        "endLine" : 283,
+        "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
+        "kind" : "init",
+        "members" : [
+
+        ],
+        "qualifiedName" : "Dictionary.init",
+        "startLine" : 276,
+        "symbol" : "init"
+      },
+      {
+        "attributes" : [
+          "@inlinable"
+        ],
+        "code" : "@inlinable\n  public init?(streamPartial: Wrapped.Partial?) {\n    switch streamPartial {\n    case .none:\n      self = .none\n    case .some(let partial):\n      guard let value = Wrapped(streamPartial: partial) else { return nil }\n      self = .some(value)\n    }\n  }",
+        "comment" : "Where absence and incompleteness differ: a member never produced is `nil`, which an optional\ncan represent; one left half formed is neither, so it fails. Nulling `user` because its `id`\nnever arrived would conflate a document that omitted the user with one truncated inside it.",
+        "endLine" : 311,
         "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "Optional.init",
-        "startLine" : 301,
+        "startLine" : 302,
+        "symbol" : "init"
+      },
+      {
+        "attributes" : [
+          "@inlinable",
+          "@_disfavoredOverload"
+        ],
+        "code" : "@inlinable\n  @_disfavoredOverload\n  public init(orInitial partial: Wrapped.Partial?) {\n    self = partial.map { Wrapped(orInitial: $0) }\n  }",
+        "endLine" : 317,
+        "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
+        "kind" : "init",
+        "members" : [
+
+        ],
+        "qualifiedName" : "Optional.init",
+        "startLine" : 313,
         "symbol" : "init"
       }
     ],
@@ -12303,14 +12308,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  public static var streamArrayElementSchema: StreamSchema {\n    StreamSchemaCache.shared.schema(for: Self.self, usage: .arrayElement) {\n      _streamOptionalElementSchema(Wrapped.self, base: Wrapped.streamSchema)\n    }\n  }",
-        "endLine" : 408,
+        "endLine" : 421,
         "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "Optional.streamArrayElementSchema",
-        "startLine" : 403,
+        "startLine" : 416,
         "symbol" : "streamArrayElementSchema"
       }
     ],
@@ -12321,14 +12326,14 @@
         ],
         "code" : "@inlinable\n  public static func streamInitialArrayElement() -> Self {\n    .some(Wrapped.streamInitialArrayElement())\n  }",
         "comment" : "Materialised all the way down. For `T?` this is `.some(T.streamInitialValue())`, the same\nvalue as ever: only `Optional` overrides the requirement. For `T??` it is `.some(.some(...))`\nrather than `.some(nil)`, because the element schema writes through the inner optional's\npayload -- a struct's field table, a vector's lanes -- and a `nil` there has no payload.",
-        "endLine" : 417,
+        "endLine" : 430,
         "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "Optional.streamInitialArrayElement",
-        "startLine" : 414,
+        "startLine" : 427,
         "symbol" : "streamInitialArrayElement"
       }
     ],
@@ -12432,14 +12437,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  public static var streamObjectMemberSchema: StreamSchema {\n    Wrapped.streamObjectMemberSchema\n  }",
-        "endLine" : 424,
+        "endLine" : 437,
         "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "Optional.streamObjectMemberSchema",
-        "startLine" : 421,
+        "startLine" : 434,
         "symbol" : "streamObjectMemberSchema"
       }
     ],
@@ -12461,47 +12466,47 @@
       },
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "public var streamPartialValue: StreamArray<Element.Partial> {\n    StreamArray(self.lazy.map(\\.streamPartialValue))\n  }",
-        "endLine" : 220,
+        "code" : "@inlinable\n  public var streamPartialValue: StreamArray<Element.Partial> {\n    StreamArray(self.lazy.map(\\.streamPartialValue))\n  }",
+        "endLine" : 225,
         "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "Array.streamPartialValue",
-        "startLine" : 218,
+        "startLine" : 222,
         "symbol" : "streamPartialValue"
       },
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "public var streamPartialValue: StreamDictionary<Value.Partial> {\n    var partial = StreamDictionary<Value.Partial>()\n    for key in self.keys.sorted() {\n      partial.updateValue(self[key]!.streamPartialValue, forKey: key)\n    }\n    return partial\n  }",
-        "endLine" : 256,
+        "code" : "@inlinable\n  public var streamPartialValue: StreamDictionary<Value.Partial> {\n    var partial = StreamDictionary<Value.Partial>()\n    for key in self.keys.sorted() {\n      partial.updateValue(self[key]!.streamPartialValue, forKey: key)\n    }\n    return partial\n  }",
+        "endLine" : 264,
         "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "Dictionary.streamPartialValue",
-        "startLine" : 250,
+        "startLine" : 257,
         "symbol" : "streamPartialValue"
       },
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "public var streamPartialValue: Wrapped.Partial? {\n    switch self {\n    case .none: nil\n    case .some(let wrapped): wrapped.streamPartialValue\n    }\n  }",
-        "endLine" : 286,
+        "code" : "@inlinable\n  public var streamPartialValue: Wrapped.Partial? {\n    switch self {\n    case .none: nil\n    case .some(let wrapped): wrapped.streamPartialValue\n    }\n  }",
+        "endLine" : 297,
         "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "Optional.streamPartialValue",
-        "startLine" : 281,
+        "startLine" : 291,
         "symbol" : "streamPartialValue"
       }
     ],
@@ -12528,14 +12533,14 @@
         ],
         "code" : "public static var streamSchema: StreamSchema {\n    StreamSchemaCache.shared.schema(for: Self.self) { Self._streamOptionalRootSchemaBody() }\n  }",
         "comment" : "Resolved once and captured: `Wrapped.streamSchema` is computed, so reading it inside allocated\na `StreamSchema` per *token*. Cached per wrapped type too, or an `Optional` root rebuilt a\ndozen closure contexts per `PartialsStream.init`.",
-        "endLine" : 315,
+        "endLine" : 328,
         "file" : "Sources/StreamParsingCore/Support/StandardLibrary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "Optional.streamSchema",
-        "startLine" : 313,
+        "startLine" : 326,
         "symbol" : "streamSchema"
       }
     ],
@@ -12732,14 +12737,14 @@
 
         ],
         "code" : "public static func == (lhs: Self, rhs: Self) -> Bool {\n    lhs.elementsEqual(rhs)\n  }",
-        "endLine" : 414,
+        "endLine" : 418,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.==",
-        "startLine" : 412,
+        "startLine" : 416,
         "symbol" : "=="
       }
     ],
@@ -12749,14 +12754,14 @@
 
         ],
         "code" : "extension Array {\n  …\n}",
-        "endLine" : 472,
+        "endLine" : 476,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "extension",
         "members" : [
 
         ],
         "qualifiedName" : "Array",
-        "startLine" : 466,
+        "startLine" : 470,
         "symbol" : "Array"
       }
     ],
@@ -12766,14 +12771,14 @@
 
         ],
         "code" : "public typealias Index = Int",
-        "endLine" : 302,
+        "endLine" : 305,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "typealias",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.Index",
-        "startLine" : 302,
+        "startLine" : 305,
         "symbol" : "Index"
       }
     ],
@@ -12783,14 +12788,14 @@
 
         ],
         "code" : "public typealias Partial = Self",
-        "endLine" : 630,
+        "endLine" : 634,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "typealias",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.Partial",
-        "startLine" : 630,
+        "startLine" : 634,
         "symbol" : "Partial"
       }
     ],
@@ -12845,7 +12850,8 @@
 
         ],
         "code" : "extension StreamArray: RandomAccessCollection, MutableCollection {\n  …\n}",
-        "endLine" : 331,
+        "comment" : "`startIndex` and `endIndex` are inlinable with the subscript: a client's `for element in array`\nspecialised the subscript but called these generic getters per step, fetching\n`StreamArray<Element>`'s metadata each time (~470 ns per element converting a model's array).",
+        "endLine" : 335,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "extension",
         "members" : [
@@ -12853,7 +12859,7 @@
           "endIndex"
         ],
         "qualifiedName" : "StreamArray",
-        "startLine" : 301,
+        "startLine" : 304,
         "symbol" : "StreamArray"
       },
       {
@@ -12861,7 +12867,7 @@
 
         ],
         "code" : "extension StreamArray: RangeReplaceableCollection {\n  …\n}",
-        "endLine" : 400,
+        "endLine" : 404,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "extension",
         "members" : [
@@ -12870,7 +12876,7 @@
           "reserveCapacity"
         ],
         "qualifiedName" : "StreamArray",
-        "startLine" : 333,
+        "startLine" : 337,
         "symbol" : "StreamArray"
       },
       {
@@ -12878,14 +12884,14 @@
 
         ],
         "code" : "extension StreamArray: ExpressibleByArrayLiteral {\n  …\n}",
-        "endLine" : 408,
+        "endLine" : 412,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "extension",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray",
-        "startLine" : 404,
+        "startLine" : 408,
         "symbol" : "StreamArray"
       },
       {
@@ -12894,14 +12900,14 @@
         ],
         "code" : "extension StreamArray: Equatable where Element: Equatable {\n  …\n}",
         "comment" : "Element-wise: arrays with the same elements are equal wherever their block boundaries fall.",
-        "endLine" : 415,
+        "endLine" : 419,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "extension",
         "members" : [
           "=="
         ],
         "qualifiedName" : "StreamArray",
-        "startLine" : 411,
+        "startLine" : 415,
         "symbol" : "StreamArray"
       },
       {
@@ -12909,14 +12915,14 @@
 
         ],
         "code" : "extension StreamArray: Hashable where Element: Hashable {\n  …\n}",
-        "endLine" : 422,
+        "endLine" : 426,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "extension",
         "members" : [
           "hash"
         ],
         "qualifiedName" : "StreamArray",
-        "startLine" : 417,
+        "startLine" : 421,
         "symbol" : "StreamArray"
       },
       {
@@ -12925,14 +12931,14 @@
         ],
         "code" : "extension StreamArray: @unchecked Sendable where Element: Sendable {\n  …\n}",
         "comment" : "Asserted, not checked: every write into a shared block first makes that block unique,\nincluding writes to its initialized count. Independent values can therefore mutate safely.",
-        "endLine" : 426,
+        "endLine" : 430,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "extension",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray",
-        "startLine" : 426,
+        "startLine" : 430,
         "symbol" : "StreamArray"
       },
       {
@@ -12941,14 +12947,14 @@
         ],
         "code" : "extension StreamArray: CustomStringConvertible {\n  …\n}",
         "comment" : "Reflection, outside the Embedded subset. Elements print as `Array` prints them, debug form:\ninterpolated, `[\"a, b\", \"c\"]` read as three elements.",
-        "endLine" : 435,
+        "endLine" : 439,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "extension",
         "members" : [
           "description"
         ],
         "qualifiedName" : "StreamArray",
-        "startLine" : 431,
+        "startLine" : 435,
         "symbol" : "StreamArray"
       },
       {
@@ -12957,14 +12963,14 @@
         ],
         "code" : "extension StreamArray: CustomReflectable {\n  …\n}",
         "comment" : "Otherwise a reflecting printer dumps the blocks, the tail and the pending slot.",
-        "endLine" : 442,
+        "endLine" : 446,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "extension",
         "members" : [
           "customMirror"
         ],
         "qualifiedName" : "StreamArray",
-        "startLine" : 438,
+        "startLine" : 442,
         "symbol" : "StreamArray"
       },
       {
@@ -12973,14 +12979,14 @@
         ],
         "code" : "extension StreamArray: Encodable where Element: Encodable {\n  …\n}",
         "comment" : "An unkeyed container, encoding as the array it stands in for. Outside the Embedded subset.",
-        "endLine" : 450,
+        "endLine" : 454,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "extension",
         "members" : [
           "encode"
         ],
         "qualifiedName" : "StreamArray",
-        "startLine" : 445,
+        "startLine" : 449,
         "symbol" : "StreamArray"
       },
       {
@@ -12988,14 +12994,14 @@
 
         ],
         "code" : "extension StreamArray: Decodable where Element: Decodable {\n  …\n}",
-        "endLine" : 461,
+        "endLine" : 465,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "extension",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray",
-        "startLine" : 452,
+        "startLine" : 456,
         "symbol" : "StreamArray"
       },
       {
@@ -13003,14 +13009,14 @@
 
         ],
         "code" : "extension StreamArray: StreamInitializable {\n  …\n}",
-        "endLine" : 477,
+        "endLine" : 481,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "extension",
         "members" : [
           "streamInitialValue"
         ],
         "qualifiedName" : "StreamArray",
-        "startLine" : 474,
+        "startLine" : 478,
         "symbol" : "StreamArray"
       },
       {
@@ -13018,14 +13024,14 @@
 
         ],
         "code" : "extension StreamArray: StreamPartial, StreamContainerPartial\nwhere Element: StreamPartial {\n  …\n}",
-        "endLine" : 627,
+        "endLine" : 631,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "extension",
         "members" : [
           "streamSchema"
         ],
         "qualifiedName" : "StreamArray",
-        "startLine" : 479,
+        "startLine" : 483,
         "symbol" : "StreamArray"
       },
       {
@@ -13033,14 +13039,14 @@
 
         ],
         "code" : "extension StreamArray: StreamParseable where Element: StreamPartial {\n  …\n}",
-        "endLine" : 631,
+        "endLine" : 635,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "extension",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray",
-        "startLine" : 629,
+        "startLine" : 633,
         "symbol" : "StreamArray"
       },
       {
@@ -13049,7 +13055,7 @@
         ],
         "code" : "extension StreamArray {\n  …\n}",
         "comment" : "Internal, not public: each hands out an unchecked address into the array, valid only until the\nnext mutation, and only the sink and the schema builders here need one. `@inlinable` still\ncarries them into the client-module specialisations those builders produce.",
-        "endLine" : 704,
+        "endLine" : 708,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "extension",
         "members" : [
@@ -13058,7 +13064,7 @@
           "_openElement"
         ],
         "qualifiedName" : "StreamArray",
-        "startLine" : 638,
+        "startLine" : 642,
         "symbol" : "StreamArray"
       },
       {
@@ -13066,14 +13072,14 @@
 
         ],
         "code" : "extension StreamArray {\n  …\n}",
-        "endLine" : 719,
+        "endLine" : 723,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "extension",
         "members" : [
           "_appendClosed"
         ],
         "qualifiedName" : "StreamArray",
-        "startLine" : 708,
+        "startLine" : 712,
         "symbol" : "StreamArray"
       },
       {
@@ -13082,7 +13088,7 @@
         ],
         "code" : "extension StreamArray {\n  …\n}",
         "comment" : "A tail stays unique until something copies the array, and nothing can between two tokens of one\nparse call: the only caller code that runs inside the call is an `onFieldRecognized` hook, and\nthe sink never copies a destination (template copies are made *from* storage no append targets;\nclosed elements move). So the sink proves a tail unique once per call and remembers the block's\naddress in `known`; `PartialSink.commit()`, `reset()` and the return from a field hook forget\nit, which is where a caller can copy again.\nMeasured: the per-element `swift_isUniquelyReferenced_native` call, through a dyld stub, was ~9%\nof typed Mesh. PROGRESSION.md, \"Landed: ordinary copy-on-write on streaming collection tails\",\nnames this as a follow-up.",
-        "endLine" : 812,
+        "endLine" : 816,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "extension",
         "members" : [
@@ -13094,7 +13100,7 @@
           "openElement"
         ],
         "qualifiedName" : "StreamArray",
-        "startLine" : 732,
+        "startLine" : 736,
         "symbol" : "StreamArray"
       }
     ],
@@ -13104,7 +13110,7 @@
 
         ],
         "code" : "public struct View: ~Copyable, ~Escapable {\n  …\n}",
-        "endLine" : 559,
+        "endLine" : 563,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "struct",
         "members" : [
@@ -13116,7 +13122,7 @@
           "tail"
         ],
         "qualifiedName" : "StreamArray.View",
-        "startLine" : 498,
+        "startLine" : 502,
         "symbol" : "View"
       },
       {
@@ -13125,7 +13131,7 @@
         ],
         "code" : "@unsafe\n  public struct View: ~Copyable {\n  …\n}",
         "comment" : "An unsafe zero-copy window onto the array.\n\nThe view may escape, so every access requires the caller to ensure that its originating\nstream is still alive and that parsing has not invalidated the addressed storage.",
-        "endLine" : 620,
+        "endLine" : 624,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "struct",
         "members" : [
@@ -13137,7 +13143,7 @@
           "tail"
         ],
         "qualifiedName" : "StreamArray.View",
-        "startLine" : 570,
+        "startLine" : 574,
         "symbol" : "View"
       }
     ],
@@ -13149,14 +13155,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  public mutating func _appendClosed(_ element: Element) {\n    // `appendSealed` is `@inline(__always)` for this call site; see its note.\n    self.appendSealed(element)\n  }",
         "comment" : "Appends a whole value, for the whole-value routes: a number is delivered once and entire\n(`emitBufferedNumber` holds one straddling a chunk), so no snapshot can see it half-written,\nwhich is all `pending` buys. The `drainPending` inside keeps order after a hand-made append.\nMeasured: the `_openElement` round trip cost four stores and a load-compare where this is one.",
-        "endLine" : 718,
+        "endLine" : 722,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray._appendClosed",
-        "startLine" : 713,
+        "startLine" : 717,
         "symbol" : "_appendClosed"
       }
     ],
@@ -13169,14 +13175,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  @discardableResult\n  mutating func _openElement(_ initial: Element) -> UnsafeMutableRawPointer {\n    self.drainPending()\n    self.pending = initial\n    return withUnsafeMutablePointer(to: &self.pending) { UnsafeMutableRawPointer($0) }\n  }",
         "comment" : "Commits the open element and opens a new one holding `initial`, returning the address of\nits slot.\n\nFor the frame entry helpers. The pointer stays valid until the next call; the sink resolves\nan element's destination once per element.",
-        "endLine" : 651,
+        "endLine" : 655,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray._openElement",
-        "startLine" : 644,
+        "startLine" : 648,
         "symbol" : "_openElement"
       },
       {
@@ -13186,14 +13192,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  mutating func _openElement(\n    copying template: UnsafePointer<Element>\n  ) -> UnsafeMutableRawPointer {\n    guard self.pending != nil else {\n      // The first open, or the first after a public append: the tag must be written.\n      self.pending = template.pointee\n      return withUnsafeMutablePointer(to: &self.pending) { UnsafeMutableRawPointer($0) }\n    }\n    let slot = self.nextSlot()\n    let address = withUnsafeMutablePointer(to: &self.pending) {\n      box -> UnsafeMutableRawPointer in\n      let payload = UnsafeMutableRawPointer(box).assumingMemoryBound(to: Element.self)\n      slot.moveInitialize(from: payload, count: 1)\n      _streamCopyInitialize(payload, from: template)\n      return UnsafeMutableRawPointer(box)\n    }\n    self.advance()\n    return address\n  }",
         "comment" : "Moves the closed element into its slot and copy-initialises the template into the space it\nvacated: two whole-element copies (a by-value template would be a third). The optional's tag\nsays `.some` throughout, and nothing between the two statements can observe or throw. The\ntemplate must outlive every call: the schema's `_StreamTemplateStorage` owns it and frees it\nwith the schema, which outlives every parse that borrows it.",
-        "endLine" : 678,
+        "endLine" : 682,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray._openElement",
-        "startLine" : 658,
+        "startLine" : 662,
         "symbol" : "_openElement"
       },
       {
@@ -13203,14 +13209,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  mutating func _openElement(\n    constructing initial: @autoclosure () -> Element\n  ) -> UnsafeMutableRawPointer {\n    guard self.pending != nil else {\n      self.pending = initial()\n      return withUnsafeMutablePointer(to: &self.pending) { UnsafeMutableRawPointer($0) }\n    }\n    let slot = self.nextSlot()\n    let address = withUnsafeMutablePointer(to: &self.pending) {\n      box -> UnsafeMutableRawPointer in\n      let payload = UnsafeMutableRawPointer(box).assumingMemoryBound(to: Element.self)\n      slot.moveInitialize(from: payload, count: 1)\n      payload.initialize(to: initial())\n      return UnsafeMutableRawPointer(box)\n    }\n    self.advance()\n    return address\n  }",
         "comment" : "The same open, initialising the vacated space with `initial` rather than a copy of a\ntemplate: for an element whose copy costs more than its construction\n(`StreamPartial._streamOpensByConstruction`). `initial` is only evaluated once the\nclosed element has moved out.",
-        "endLine" : 703,
+        "endLine" : 707,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray._openElement",
-        "startLine" : 684,
+        "startLine" : 688,
         "symbol" : "_openElement"
       }
     ],
@@ -13238,14 +13244,14 @@
         ],
         "code" : "let address: UnsafeMutableRawPointer? =\n          index < 0 || index >= self.count ? nil : self.storage.pointee.elementAddress(index)",
         "comment" : "Address first, view once: a view per branch crashes PredictableDeadAllocationElimination\non Swift 6.3 (fixed in 6.4). See `StreamDictionary.View.subscript(_:)`.",
-        "endLine" : 554,
+        "endLine" : 558,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.View.address",
-        "startLine" : 553,
+        "startLine" : 557,
         "symbol" : "address"
       },
       {
@@ -13253,14 +13259,14 @@
 
         ],
         "code" : "let address: UnsafeMutableRawPointer? =\n        index < 0 || index >= self.count ? nil : self.storage.pointee.elementAddress(index)",
-        "endLine" : 616,
+        "endLine" : 620,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.View.address",
-        "startLine" : 615,
+        "startLine" : 619,
         "symbol" : "address"
       }
     ],
@@ -13289,14 +13295,14 @@
 
         ],
         "code" : "public mutating func append(_ newElement: Element) {\n    self.appendSealed(newElement)\n  }",
-        "endLine" : 378,
+        "endLine" : 382,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.append",
-        "startLine" : 376,
+        "startLine" : 380,
         "symbol" : "append"
       }
     ],
@@ -13308,14 +13314,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  mutating func appendClosed(_ element: Element, knownUniqueTail known: inout UInt) {\n    if self.pending != nil { self.movePending(to: self.nextSlot(knownUniqueTail: &known)) }\n    self.nextSlot(knownUniqueTail: &known).initialize(to: element)\n    self.advance()\n  }",
         "comment" : "`_appendClosed` for the sink's homogeneous number routes.",
-        "endLine" : 766,
+        "endLine" : 770,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.appendClosed",
-        "startLine" : 760,
+        "startLine" : 764,
         "symbol" : "appendClosed"
       }
     ],
@@ -13327,14 +13333,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  mutating func appendClosedIfReady(_ element: Element, knownUniqueTail known: UInt) -> Bool {\n    guard self.pending == nil, self.tailBits == known,\n      self.tailCount < self.tail.unsafelyUnwrapped.slotCapacity\n    else { return false }\n    // Debug builds ask the runtime anyway, as `nextSlot(knownUniqueTail:)` does.\n    assert(isKnownUniquelyReferenced(&self.tail), \"A remembered unique tail is shared\")\n    (self.tail.unsafelyUnwrapped.base + self.tailCount).initialize(to: element)\n    self.advance()\n    return true\n  }",
         "comment" : "`appendClosed` when nothing but the store is left to do: no open element to drain, and room in\nthe tail `known` already proved unique. Otherwise false with nothing written, and the caller\ntakes the full path. No call on any path, which is what lets `PartialSink.number` run frameless.",
-        "endLine" : 782,
+        "endLine" : 786,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.appendClosedIfReady",
-        "startLine" : 771,
+        "startLine" : 775,
         "symbol" : "appendClosedIfReady"
       }
     ],
@@ -13509,14 +13515,14 @@
         ],
         "code" : "@inlinable\n    public var count: Int { self.storage.pointee.count }",
         "comment" : "The number of elements, including the open one if there is one.",
-        "endLine" : 509,
+        "endLine" : 513,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.View.count",
-        "startLine" : 508,
+        "startLine" : 512,
         "symbol" : "count"
       },
       {
@@ -13525,14 +13531,14 @@
         ],
         "code" : "@inlinable\n    public var count: Int { self.storage.pointee.count }",
         "comment" : "The number of elements, including the open one if there is one.",
-        "endLine" : 581,
+        "endLine" : 585,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.View.count",
-        "startLine" : 580,
+        "startLine" : 584,
         "symbol" : "count"
       }
     ],
@@ -13559,14 +13565,14 @@
 
         ],
         "code" : "public var customMirror: Mirror {\n      Mirror(self, unlabeledChildren: Array(self), displayStyle: .collection)\n    }",
-        "endLine" : 441,
+        "endLine" : 445,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.customMirror",
-        "startLine" : 439,
+        "startLine" : 443,
         "symbol" : "customMirror"
       }
     ],
@@ -13610,14 +13616,14 @@
 
         ],
         "code" : "public var description: String {\n      \"[\" + self.map { String(reflecting: $0) }.joined(separator: \", \") + \"]\"\n    }",
-        "endLine" : 434,
+        "endLine" : 438,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.description",
-        "startLine" : 432,
+        "startLine" : 436,
         "symbol" : "description"
       }
     ],
@@ -13664,31 +13670,31 @@
 
         ],
         "code" : "public func encode(to encoder: any Encoder) throws {\n      var container = encoder.unkeyedContainer()\n      for element in self { try container.encode(element) }\n    }",
-        "endLine" : 449,
+        "endLine" : 453,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.encode",
-        "startLine" : 446,
+        "startLine" : 450,
         "symbol" : "encode"
       }
     ],
     "StreamArray.swift:endIndex" : [
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "public var endIndex: Int {\n    self.closedCount &+ (self.pending == nil ? 0 : 1)\n  }",
-        "endLine" : 308,
+        "code" : "@inlinable\n  public var endIndex: Int {\n    self.closedCount &+ (self.pending == nil ? 0 : 1)\n  }",
+        "endLine" : 312,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.endIndex",
-        "startLine" : 306,
+        "startLine" : 309,
         "symbol" : "endIndex"
       }
     ],
@@ -13716,14 +13722,14 @@
 
         ],
         "code" : "public func hash(into hasher: inout Hasher) {\n    hasher.combine(self.count)\n    for element in self { hasher.combine(element) }\n  }",
-        "endLine" : 421,
+        "endLine" : 425,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.hash",
-        "startLine" : 418,
+        "startLine" : 422,
         "symbol" : "hash"
       }
     ],
@@ -13779,14 +13785,14 @@
 
         ],
         "code" : "public init(arrayLiteral elements: Element...) {\n    self.init(elements)\n  }",
-        "endLine" : 407,
+        "endLine" : 411,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.init",
-        "startLine" : 405,
+        "startLine" : 409,
         "symbol" : "init"
       },
       {
@@ -13794,14 +13800,14 @@
 
         ],
         "code" : "public init(from decoder: any Decoder) throws {\n      self.init()\n      var container = try decoder.unkeyedContainer()\n      if let count = container.count { self.reserveCapacity(count) }\n      while !container.isAtEnd {\n        self.append(try container.decode(Element.self))\n      }\n    }",
-        "endLine" : 460,
+        "endLine" : 464,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.init",
-        "startLine" : 453,
+        "startLine" : 457,
         "symbol" : "init"
       },
       {
@@ -13809,14 +13815,14 @@
 
         ],
         "code" : "public init(_ streamArray: StreamArray<Element>) {\n    self.init()\n    self.reserveCapacity(streamArray.count)\n    for element in streamArray { self.append(element) }\n  }",
-        "endLine" : 471,
+        "endLine" : 475,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "Array.init",
-        "startLine" : 467,
+        "startLine" : 471,
         "symbol" : "init"
       },
       {
@@ -13825,14 +13831,14 @@
           "@usableFromInline"
         ],
         "code" : "@_lifetime(borrow storage)\n    @usableFromInline\n    init(_ storage: UnsafeMutableRawPointer) {\n      self.storage = storage.assumingMemoryBound(to: StreamArray<Element>.self)\n    }",
-        "endLine" : 505,
+        "endLine" : 509,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.View.init",
-        "startLine" : 501,
+        "startLine" : 505,
         "symbol" : "init"
       },
       {
@@ -13840,14 +13846,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline\n    init(_ storage: UnsafeMutableRawPointer) {\n      self.storage = storage.assumingMemoryBound(to: StreamArray<Element>.self)\n    }",
-        "endLine" : 577,
+        "endLine" : 581,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.View.init",
-        "startLine" : 574,
+        "startLine" : 578,
         "symbol" : "init"
       }
     ],
@@ -13931,14 +13937,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  mutating func nextSlot(knownUniqueTail known: inout UInt) -> UnsafeMutablePointer<Element> {\n    if self.tailBits == known, self.tailCount < self.tail.unsafelyUnwrapped.slotCapacity {\n      // Debug builds ask the runtime anyway, so every test that appends checks the claim.\n      assert(isKnownUniquelyReferenced(&self.tail), \"A remembered unique tail is shared\")\n      return self.tail.unsafelyUnwrapped.base + self.tailCount\n    }\n    let slot = self.nextSlot()\n    known = self.tailBits\n    return slot\n  }",
         "comment" : "`nextSlot` against a remembered unique tail. `known` is never zero (the sink's empty value is\n`PartialSink.noKnownUniqueTail`), so a hit implies a tail exists. A miss runs the ordinary\npath, and whatever tail that leaves -- checked, copied or freshly allocated -- is unique.",
-        "endLine" : 757,
+        "endLine" : 761,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.nextSlot",
-        "startLine" : 746,
+        "startLine" : 750,
         "symbol" : "nextSlot"
       }
     ],
@@ -13948,14 +13954,14 @@
 
         ],
         "code" : "let offset = position &- sealed",
-        "endLine" : 320,
+        "endLine" : 324,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.offset",
-        "startLine" : 320,
+        "startLine" : 324,
         "symbol" : "offset"
       }
     ],
@@ -13967,14 +13973,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  mutating func openElement(\n    _ initial: Element, knownUniqueTail known: inout UInt\n  ) -> UnsafeMutableRawPointer {\n    if self.pending != nil { self.movePending(to: self.nextSlot(knownUniqueTail: &known)) }\n    self.pending = initial\n    return withUnsafeMutablePointer(to: &self.pending) { UnsafeMutableRawPointer($0) }\n  }",
         "comment" : "`_openElement(_:)` for the sink's fixed-width element opens.",
-        "endLine" : 811,
+        "endLine" : 815,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.openElement",
-        "startLine" : 803,
+        "startLine" : 807,
         "symbol" : "openElement"
       }
     ],
@@ -13986,14 +13992,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  mutating func openElementIfReady(\n    _ initial: Element, knownUniqueTail known: UInt\n  ) -> UnsafeMutableRawPointer? {\n    if self.pending != nil {\n      guard self.tailBits == known, self.tailCount < self.tail.unsafelyUnwrapped.slotCapacity\n      else { return nil }\n      assert(isKnownUniquelyReferenced(&self.tail), \"A remembered unique tail is shared\")\n      self.movePending(to: self.tail.unsafelyUnwrapped.base + self.tailCount)\n    }\n    self.pending = initial\n    return withUnsafeMutablePointer(to: &self.pending) { UnsafeMutableRawPointer($0) }\n  }",
         "comment" : "`openElement(_:knownUniqueTail:)` when it needs no call: the first open, or the open element\ndraining into room in the tail `known` already proved unique. Otherwise nil with nothing\nwritten, and the caller takes the full open.",
-        "endLine" : 800,
+        "endLine" : 804,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.openElementIfReady",
-        "startLine" : 787,
+        "startLine" : 791,
         "symbol" : "openElementIfReady"
       }
     ],
@@ -14040,14 +14046,14 @@
         ],
         "code" : "public mutating func replaceSubrange(\n    _ subrange: Range<Int>,\n    with newElements: some Collection<Element>\n  ) {\n    var flat = ContiguousArray<Element>()\n    flat.reserveCapacity(self.count &- subrange.count &+ newElements.count)\n    for position in self.startIndex..<subrange.lowerBound { flat.append(self[position]) }\n    flat.append(contentsOf: newElements)\n    for position in subrange.upperBound..<self.endIndex { flat.append(self[position]) }\n\n    self.blocks.removeAll()\n    self.tail = nil\n    self.tailCount = 0\n    self.pending = nil\n    let blockCapacity = self.currentBlockCapacity\n    var start = 0\n    while start &+ blockCapacity <= flat.count {\n      let block = StreamBlock<Element>.make(capacity: blockCapacity)\n      flat.withUnsafeBufferPointer { buffer in\n        block.base.initialize(from: buffer.baseAddress! + start, count: blockCapacity)\n      }\n      block.count = blockCapacity\n      self.blocks.append(block)\n      start &+= blockCapacity\n    }\n    if start < flat.count {\n      let block = StreamBlock<Element>.make(capacity: blockCapacity)\n      flat.withUnsafeBufferPointer { buffer in\n        block.base.initialize(from: buffer.baseAddress! + start, count: flat.count &- start)\n      }\n      block.count = flat.count &- start\n      self.tail = block\n      self.tailCount = flat.count &- start\n    }\n  }",
         "comment" : "Rebuilt from a flat buffer: a splice cannot keep the fixed block length. Never parse-time.\nReplaces a range of elements.\n\nLinear in the array's count, because the array is rebuilt: `insert(_:at:)`, `remove(at:)`,\n`removeLast()` and every other splice cost as much as a copy. Appending with `append(_:)` does\nnot go through here and stays constant time.",
-        "endLine" : 374,
+        "endLine" : 378,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.replaceSubrange",
-        "startLine" : 340,
+        "startLine" : 344,
         "symbol" : "replaceSubrange"
       }
     ],
@@ -14057,14 +14063,14 @@
 
         ],
         "code" : "public mutating func reserveCapacity(_ minimumCapacity: Int) {\n    precondition(minimumCapacity >= 0, \"StreamArray capacity must not be negative\")\n    // Only ever raises: an empty array can still own a `tail` from a larger earlier hint, and\n    // dropping the schedule under it lets `moved(count:capacity:)` receive a count larger than its\n    // destination block -- a heap overflow.\n    if self.isEmpty {\n      let shift = Self.adaptiveBlockShift(for: minimumCapacity)\n      if 1 &<< Int(shift) >= (self.tail?.slotCapacity ?? 0) {\n        self.blockShiftBits = shift\n        self.blockCapacityBits = UInt16(1 &<< Int(shift))\n      }\n    }\n    let shift = Int(self.blockShiftBits)\n    let blockCapacity = Int(self.blockCapacityBits)\n    // Only complete blocks enter the spine; rounding up wastes a spine on a small hint.\n    self.blocks.reserveCapacity(minimumCapacity &>> shift)\n    if self.blocks.isEmpty && self.tail == nil && minimumCapacity > 0 {\n      self.tail = StreamBlock.make(capacity: Swift.min(minimumCapacity, blockCapacity))\n    }\n  }",
-        "endLine" : 399,
+        "endLine" : 403,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.reserveCapacity",
-        "startLine" : 380,
+        "startLine" : 384,
         "symbol" : "reserveCapacity"
       }
     ],
@@ -14074,14 +14080,14 @@
 
         ],
         "code" : "let sealed = self.sealedCount",
-        "endLine" : 315,
+        "endLine" : 319,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.sealed",
-        "startLine" : 315,
+        "startLine" : 319,
         "symbol" : "sealed"
       }
     ],
@@ -14092,14 +14098,14 @@
         ],
         "code" : "@_lifetime(borrow self)\n    public func sealedBlock(_ blockIndex: Int) -> Span<Element> {\n      let block = self.storage.pointee.blocks[blockIndex]\n      let buffer = UnsafeBufferPointer(start: block.base, count: block.count)\n      return _overrideLifetime(Span(_unsafeElements: buffer), borrowing: self)\n    }",
         "comment" : "A zero-copy window onto one full, sealed block of elements.",
-        "endLine" : 527,
+        "endLine" : 531,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.View.sealedBlock",
-        "startLine" : 522,
+        "startLine" : 526,
         "symbol" : "sealedBlock"
       },
       {
@@ -14108,14 +14114,14 @@
         ],
         "code" : "@_lifetime(borrow self)\n    public func sealedBlock(_ blockIndex: Int) -> Span<Element> {\n      let block = self.storage.pointee.blocks[blockIndex]\n      let buffer = UnsafeBufferPointer(start: block.base, count: block.count)\n      return _overrideLifetime(Span(_unsafeElements: buffer), borrowing: self)\n    }",
         "comment" : "A zero-copy window onto one full, sealed block of elements.",
-        "endLine" : 597,
+        "endLine" : 601,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.View.sealedBlock",
-        "startLine" : 592,
+        "startLine" : 596,
         "symbol" : "sealedBlock"
       }
     ],
@@ -14126,14 +14132,14 @@
         ],
         "code" : "@inlinable\n    public var sealedBlockCount: Int { self.storage.pointee.blocks.count }",
         "comment" : "The number of full, sealed blocks. Blocks within one array have a uniform size — see\n``sealedBlock(_:)``.",
-        "endLine" : 519,
+        "endLine" : 523,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.View.sealedBlockCount",
-        "startLine" : 518,
+        "startLine" : 522,
         "symbol" : "sealedBlockCount"
       },
       {
@@ -14142,14 +14148,14 @@
         ],
         "code" : "@inlinable\n    public var sealedBlockCount: Int { self.storage.pointee.blocks.count }",
         "comment" : "The number of full, sealed blocks.",
-        "endLine" : 589,
+        "endLine" : 593,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.View.sealedBlockCount",
-        "startLine" : 588,
+        "startLine" : 592,
         "symbol" : "sealedBlockCount"
       }
     ],
@@ -14177,31 +14183,31 @@
 
         ],
         "code" : "let shift = Int(self.blockShiftBits)",
-        "endLine" : 317,
+        "endLine" : 321,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.shift",
-        "startLine" : 317,
+        "startLine" : 321,
         "symbol" : "shift"
       }
     ],
     "StreamArray.swift:startIndex" : [
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "public var startIndex: Int { 0 }",
-        "endLine" : 304,
+        "code" : "@inlinable public var startIndex: Int { 0 }",
+        "endLine" : 307,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.startIndex",
-        "startLine" : 304,
+        "startLine" : 307,
         "symbol" : "startIndex"
       }
     ],
@@ -14211,14 +14217,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline let storage: UnsafeMutablePointer<StreamArray<Element>>",
-        "endLine" : 499,
+        "endLine" : 503,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.View.storage",
-        "startLine" : 499,
+        "startLine" : 503,
         "symbol" : "storage"
       },
       {
@@ -14226,14 +14232,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline let storage: UnsafeMutablePointer<StreamArray<Element>>",
-        "endLine" : 572,
+        "endLine" : 576,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.View.storage",
-        "startLine" : 572,
+        "startLine" : 576,
         "symbol" : "storage"
       }
     ],
@@ -14243,14 +14249,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  public static func streamInitialValue() -> Self { Self() }",
-        "endLine" : 476,
+        "endLine" : 480,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.streamInitialValue",
-        "startLine" : 475,
+        "startLine" : 479,
         "symbol" : "streamInitialValue"
       }
     ],
@@ -14261,14 +14267,14 @@
         ],
         "code" : "@inlinable\n  public static var streamSchema: StreamSchema {\n    StreamSchemaCache.shared.schema(for: Self.self) {\n      _streamArraySchema(Element.self, element: Element.streamArrayElementSchema)\n    }\n  }",
         "comment" : "`@inlinable` so a client rooting a parse here builds the schema, and the `appendElement`\nclosure in it, where `Element` is concrete. Measured: generic, ~2.9% of the parse in\n`swift_getGenericMetadata`. Cached because `PartialsStream.init` reads this computed property;\nthe closure still forms at the use site. See PROGRESSION.md.",
-        "endLine" : 490,
+        "endLine" : 494,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.streamSchema",
-        "startLine" : 485,
+        "startLine" : 489,
         "symbol" : "streamSchema"
       }
     ],
@@ -14278,14 +14284,14 @@
           "@_lifetime(borrow storage)"
         ],
         "code" : "@_lifetime(borrow storage)\n  public static func streamView(_ storage: UnsafeMutableRawPointer) -> View {\n    View(storage)\n  }",
-        "endLine" : 564,
+        "endLine" : 568,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.streamView",
-        "startLine" : 561,
+        "startLine" : 565,
         "symbol" : "streamView"
       },
       {
@@ -14293,14 +14299,14 @@
           "@unsafe"
         ],
         "code" : "@unsafe\n  public static func streamView(_ storage: UnsafeMutableRawPointer) -> View {\n    View(storage)\n  }",
-        "endLine" : 625,
+        "endLine" : 629,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.streamView",
-        "startLine" : 622,
+        "startLine" : 626,
         "symbol" : "streamView"
       }
     ],
@@ -14363,14 +14369,14 @@
         ],
         "code" : "public var tail: Span<Element> {\n      @_lifetime(borrow self)\n      get {\n        let buffer: UnsafeBufferPointer<Element>\n        if let block = self.storage.pointee.tail {\n          buffer = UnsafeBufferPointer(start: block.base, count: self.storage.pointee.tailCount)\n        } else {\n          buffer = UnsafeBufferPointer(start: nil, count: 0)\n        }\n        return _overrideLifetime(Span(_unsafeElements: buffer), borrowing: self)\n      }\n    }",
         "comment" : "A zero-copy window onto the closed elements in the filling block. The open element is not\namong them — it is held outside the blocks — and the subscript reaches it.",
-        "endLine" : 542,
+        "endLine" : 546,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.View.tail",
-        "startLine" : 531,
+        "startLine" : 535,
         "symbol" : "tail"
       },
       {
@@ -14379,14 +14385,14 @@
         ],
         "code" : "public var tail: Span<Element> {\n      @_lifetime(borrow self)\n      get {\n        let buffer: UnsafeBufferPointer<Element>\n        if let block = self.storage.pointee.tail {\n          buffer = UnsafeBufferPointer(start: block.base, count: self.storage.pointee.tailCount)\n        } else {\n          buffer = UnsafeBufferPointer(start: nil, count: 0)\n        }\n        return _overrideLifetime(Span(_unsafeElements: buffer), borrowing: self)\n      }\n    }",
         "comment" : "A zero-copy window onto the closed elements in the filling block.",
-        "endLine" : 611,
+        "endLine" : 615,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.View.tail",
-        "startLine" : 600,
+        "startLine" : 604,
         "symbol" : "tail"
       }
     ],
@@ -14398,14 +14404,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  var tailBits: UInt {\n    mutating get {\n      withUnsafeMutablePointer(to: &self.tail) { UnsafeRawPointer($0).load(as: UInt.self) }\n    }\n  }",
         "comment" : "The tail's object address as a word, read off the stored optional with no reference formed;\nzero for no tail.",
-        "endLine" : 741,
+        "endLine" : 745,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.tailBits",
-        "startLine" : 735,
+        "startLine" : 739,
         "symbol" : "tailBits"
       }
     ],
@@ -14470,14 +14476,14 @@
         ],
         "code" : "@inlinable\n    public var value: StreamArray<Element> { self.storage.pointee }",
         "comment" : "A copy of the whole array, for an escaping snapshot. The blocks are retained, not copied;\nthe open element is copied, so the copy stays stable while parsing continues.",
-        "endLine" : 514,
+        "endLine" : 518,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.View.value",
-        "startLine" : 513,
+        "startLine" : 517,
         "symbol" : "value"
       },
       {
@@ -14486,14 +14492,14 @@
         ],
         "code" : "@inlinable\n    public var value: StreamArray<Element> { self.storage.pointee }",
         "comment" : "A copy of the whole array, for an escaping snapshot.",
-        "endLine" : 585,
+        "endLine" : 589,
         "file" : "Sources/StreamParsingCore/Fast/StreamArray.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamArray.View.value",
-        "startLine" : 584,
+        "startLine" : 588,
         "symbol" : "value"
       }
     ],
@@ -17788,14 +17794,14 @@
         ],
         "code" : "public static func == (lhs: Self, rhs: Self) -> Bool {\n    guard lhs.count == rhs.count else { return false }\n    for position in lhs.startIndex..<lhs.endIndex {\n      let (left, right) = (lhs[position], rhs[position])\n      guard left.value == right.value, left.key.utf8.elementsEqual(right.key.utf8) else {\n        return false\n      }\n    }\n    return true\n  }",
         "comment" : "Order sensitive, because the whole point of this type is that it has one. Keys compare\nbyte-wise, as the table stores them: under `String ==`, `[\"é\": 1] == [\"e\\u{301}\": 1]` held\nwhile a lookup of `\"é\"` found a value in only one of them.",
-        "endLine" : 601,
+        "endLine" : 604,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.==",
-        "startLine" : 592,
+        "startLine" : 595,
         "symbol" : "=="
       }
     ],
@@ -17805,14 +17811,14 @@
 
         ],
         "code" : "extension Dictionary where Key == String {\n  …\n}",
-        "endLine" : 637,
+        "endLine" : 640,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "extension",
         "members" : [
 
         ],
         "qualifiedName" : "Dictionary",
-        "startLine" : 632,
+        "startLine" : 635,
         "symbol" : "Dictionary"
       }
     ],
@@ -17822,14 +17828,14 @@
 
         ],
         "code" : "public typealias Element = (key: String, value: Value)",
-        "endLine" : 571,
+        "endLine" : 573,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "typealias",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.Element",
-        "startLine" : 571,
+        "startLine" : 573,
         "symbol" : "Element"
       }
     ],
@@ -17839,14 +17845,14 @@
 
         ],
         "code" : "public typealias Partial = Self",
-        "endLine" : 645,
+        "endLine" : 648,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "typealias",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.Partial",
-        "startLine" : 645,
+        "startLine" : 648,
         "symbol" : "Partial"
       }
     ],
@@ -17941,7 +17947,8 @@
 
         ],
         "code" : "extension StreamDictionary: Sequence, Collection {\n  …\n}",
-        "endLine" : 586,
+        "comment" : "Inlinable so iterating specialises in the client: out of line, every step of a `for (key, value)`\nover a `StreamDictionary<V>` fetched its generic metadata (see `StreamArray`'s Collection).",
+        "endLine" : 589,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "extension",
         "members" : [
@@ -17950,7 +17957,7 @@
           "index"
         ],
         "qualifiedName" : "StreamDictionary",
-        "startLine" : 570,
+        "startLine" : 572,
         "symbol" : "StreamDictionary"
       },
       {
@@ -17958,14 +17965,14 @@
 
         ],
         "code" : "extension StreamDictionary: Equatable where Value: Equatable {\n  …\n}",
-        "endLine" : 602,
+        "endLine" : 605,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "extension",
         "members" : [
           "=="
         ],
         "qualifiedName" : "StreamDictionary",
-        "startLine" : 588,
+        "startLine" : 591,
         "symbol" : "StreamDictionary"
       },
       {
@@ -17974,14 +17981,14 @@
         ],
         "code" : "extension StreamDictionary: Sendable where Value: Sendable {\n  …\n}",
         "comment" : "Checked rather than `@unchecked`: every stored property is a value type that is itself `Sendable`\nwhen `Value` is, which is what dropping `Dictionary` for the flat index preserved.",
-        "endLine" : 606,
+        "endLine" : 609,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "extension",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary",
-        "startLine" : 606,
+        "startLine" : 609,
         "symbol" : "StreamDictionary"
       },
       {
@@ -17990,14 +17997,14 @@
         ],
         "code" : "extension StreamDictionary: CustomStringConvertible {\n  …\n}",
         "comment" : "Reflection, which is outside the embedded subset. Keys and values print as `Dictionary`\nprints them, debug form, and the empty dictionary is `[:]`.",
-        "endLine" : 619,
+        "endLine" : 622,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "extension",
         "members" : [
           "description"
         ],
         "qualifiedName" : "StreamDictionary",
-        "startLine" : 611,
+        "startLine" : 614,
         "symbol" : "StreamDictionary"
       },
       {
@@ -18005,14 +18012,14 @@
 
         ],
         "code" : "extension StreamDictionary: ExpressibleByDictionaryLiteral {\n  …\n}",
-        "endLine" : 628,
+        "endLine" : 631,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "extension",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary",
-        "startLine" : 623,
+        "startLine" : 626,
         "symbol" : "StreamDictionary"
       },
       {
@@ -18020,14 +18027,14 @@
 
         ],
         "code" : "extension StreamDictionary: StreamInitializable {\n  …\n}",
-        "endLine" : 642,
+        "endLine" : 645,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "extension",
         "members" : [
           "streamInitialValue"
         ],
         "qualifiedName" : "StreamDictionary",
-        "startLine" : 639,
+        "startLine" : 642,
         "symbol" : "StreamDictionary"
       },
       {
@@ -18035,14 +18042,14 @@
 
         ],
         "code" : "extension StreamDictionary: StreamParseable where Value: StreamPartial {\n  …\n}",
-        "endLine" : 646,
+        "endLine" : 649,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "extension",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary",
-        "startLine" : 644,
+        "startLine" : 647,
         "symbol" : "StreamDictionary"
       },
       {
@@ -18051,14 +18058,14 @@
         ],
         "code" : "extension StreamDictionary {\n  …\n}",
         "comment" : "Underscored shims so the benchmark package, which is a separate package and cannot see\n`package` or `@usableFromInline` symbols, can time the pieces of `_openValue` against the whole.\nRemove with the measurement they support.",
-        "endLine" : 695,
+        "endLine" : 698,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "extension",
         "members" : [
           "_benchmarkStoredHashes"
         ],
         "qualifiedName" : "StreamDictionary",
-        "startLine" : 689,
+        "startLine" : 692,
         "symbol" : "StreamDictionary"
       }
     ],
@@ -18124,14 +18131,14 @@
           "@_spi(Benchmarking)"
         ],
         "code" : "@_spi(Benchmarking)\n  public var _benchmarkStoredHashes: [UInt64] {\n    self.entries.map(\\.hash)\n  }",
-        "endLine" : 693,
+        "endLine" : 696,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary._benchmarkStoredHashes",
-        "startLine" : 690,
+        "startLine" : 693,
         "symbol" : "_benchmarkStoredHashes"
       }
     ],
@@ -18193,14 +18200,14 @@
         ],
         "code" : "@usableFromInline\n@inline(__always)\nfunc _streamEntryKeyMatches(\n  _ entry: UnsafePointer<StreamDictionaryEntry>,\n  _ key: UnsafeBufferPointer<UInt8>\n) -> Bool {\n  let equal = entry.pointee.key.utf8.withContiguousStorageIfAvailable { storage in\n    storage.count == key.count\n      && (storage.baseAddress == nil || key.baseAddress == nil\n        || streamBytesEqual(\n          UnsafeRawPointer(storage.baseAddress.unsafelyUnwrapped),\n          UnsafeRawPointer(key.baseAddress.unsafelyUnwrapped),\n          count: storage.count\n        ))\n  }\n  guard let equal else { return _streamForeignKeyMatches(entry.pointee.key, key) }\n  return equal\n}",
         "comment" : "Compares a stored entry's key against a key span, reached through the entry's address so that\nnothing copies the `ContiguousArray` the entry lives in. Sixteen bytes per compare through\n`streamBytesEqual`, which is what a resumed key and every colliding probe walk.",
-        "endLine" : 668,
+        "endLine" : 671,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "_streamEntryKeyMatches",
-        "startLine" : 651,
+        "startLine" : 654,
         "symbol" : "_streamEntryKeyMatches"
       }
     ],
@@ -18212,14 +18219,14 @@
         ],
         "code" : "@inline(never)\n@usableFromInline\nfunc _streamForeignKeyMatches(_ stored: String, _ key: UnsafeBufferPointer<UInt8>) -> Bool {\n  stored.utf8.elementsEqual(key)\n}",
         "comment" : "A stored key with no contiguous UTF-8 -- a bridged or otherwise foreign `String`. Out of line\nand at file scope so `slot(forKey:hash:vacantBucket:)`, which is force-inlined into\n`_openValue`, does not carry `Sequence.elementsEqual`'s generic body into every caller.",
-        "endLine" : 677,
+        "endLine" : 680,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "_streamForeignKeyMatches",
-        "startLine" : 673,
+        "startLine" : 676,
         "symbol" : "_streamForeignKeyMatches"
       }
     ],
@@ -18313,9 +18320,9 @@
     "StreamDictionary.swift:count" : [
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "public var count: Int { self.entries.count }",
+        "code" : "@inlinable public var count: Int { self.entries.count }",
         "endLine" : 92,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
@@ -18365,14 +18372,14 @@
 
         ],
         "code" : "public var description: String {\n      guard !self.isEmpty else { return \"[:]\" }\n      return \"[\"\n        + self.map { \"\\(String(reflecting: $0.key)): \\(String(reflecting: $0.value))\" }\n          .joined(separator: \", \")\n        + \"]\"\n    }",
-        "endLine" : 618,
+        "endLine" : 621,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.description",
-        "startLine" : 612,
+        "startLine" : 615,
         "symbol" : "description"
       }
     ],
@@ -18401,31 +18408,31 @@
         ],
         "code" : "@usableFromInline\nnonisolated(unsafe) let emptyKeyAddress = UnsafeRawPointer(bitPattern: 0x1000).unsafelyUnwrapped",
         "comment" : "An empty buffer has no base address, and hashing zero bytes never reads one; this gives the\nhash a non-null address to be handed rather than a branch inside it.",
-        "endLine" : 682,
+        "endLine" : 685,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "emptyKeyAddress",
-        "startLine" : 681,
+        "startLine" : 684,
         "symbol" : "emptyKeyAddress"
       }
     ],
     "StreamDictionary.swift:endIndex" : [
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "public var endIndex: Int { self.count }",
-        "endLine" : 574,
+        "code" : "@inlinable public var endIndex: Int { self.count }",
+        "endLine" : 576,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.endIndex",
-        "startLine" : 574,
+        "startLine" : 576,
         "symbol" : "endIndex"
       }
     ],
@@ -18498,17 +18505,17 @@
     "StreamDictionary.swift:index" : [
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "public func index(after position: Int) -> Int { position + 1 }",
-        "endLine" : 575,
+        "code" : "@inlinable public func index(after position: Int) -> Int { position + 1 }",
+        "endLine" : 577,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.index",
-        "startLine" : 575,
+        "startLine" : 577,
         "symbol" : "index"
       }
     ],
@@ -18642,14 +18649,14 @@
 
         ],
         "code" : "public init(dictionaryLiteral elements: (String, Value)...) {\n    self.init()\n    for (key, value) in elements { self.updateValue(value, forKey: key) }\n  }",
-        "endLine" : 627,
+        "endLine" : 630,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.init",
-        "startLine" : 624,
+        "startLine" : 627,
         "symbol" : "init"
       },
       {
@@ -18657,23 +18664,23 @@
 
         ],
         "code" : "public init(_ streamDictionary: StreamDictionary<Value>) {\n    self.init(minimumCapacity: streamDictionary.count)\n    for element in streamDictionary { self[element.key] = element.value }\n  }",
-        "endLine" : 636,
+        "endLine" : 639,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "Dictionary.init",
-        "startLine" : 633,
+        "startLine" : 636,
         "symbol" : "init"
       }
     ],
     "StreamDictionary.swift:isEmpty" : [
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "public var isEmpty: Bool { self.count == 0 }",
+        "code" : "@inlinable public var isEmpty: Bool { self.count == 0 }",
         "endLine" : 93,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
@@ -18722,9 +18729,9 @@
     "StreamDictionary.swift:pendingEntryKey" : [
       {
         "attributes" : [
-          "@usableFromInline"
+          "@inlinable"
         ],
-        "code" : "@usableFromInline\n  var pendingEntryKey: String? {\n    guard self.pendingSlot >= 0 else { return nil }\n    return self.entries[Int(self.pendingSlot)].key\n  }",
+        "code" : "@inlinable\n  var pendingEntryKey: String? {\n    guard self.pendingSlot >= 0 else { return nil }\n    return self.entries[Int(self.pendingSlot)].key\n  }",
         "endLine" : 90,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
@@ -18875,17 +18882,17 @@
     "StreamDictionary.swift:startIndex" : [
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "public var startIndex: Int { 0 }",
-        "endLine" : 573,
+        "code" : "@inlinable public var startIndex: Int { 0 }",
+        "endLine" : 575,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.startIndex",
-        "startLine" : 573,
+        "startLine" : 575,
         "symbol" : "startIndex"
       }
     ],
@@ -18945,14 +18952,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  public static func streamInitialValue() -> Self { Self() }",
-        "endLine" : 641,
+        "endLine" : 644,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.streamInitialValue",
-        "startLine" : 640,
+        "startLine" : 643,
         "symbol" : "streamInitialValue"
       }
     ],
@@ -29872,9 +29879,10 @@
     "StreamPartialConversion.swift:_streamStoredValue" : [
       {
         "attributes" : [
+          "@inlinable",
           "@inline(__always)"
         ],
-        "code" : "@inline(__always)\n  public static func _streamStoredValue<T>(_ typeOf: (Self) -> T, _ stored: T?) -> T? {\n    stored\n  }",
+        "code" : "@inlinable @inline(__always)\n  public static func _streamStoredValue<T>(_ typeOf: (Self) -> T, _ stored: T?) -> T? {\n    stored\n  }",
         "comment" : "Strict, for a member the partial stores as the model spells it (`partialStrings: .string`):\nnothing to convert, so only absence fails. The macro maps a container's storage to the\nmember's type before the call; binding `T` still makes a wrong storage spelling a compile error.",
         "endLine" : 36,
         "file" : "Sources/StreamParsingCore/StreamPartialConversion.swift",
@@ -29888,9 +29896,10 @@
       },
       {
         "attributes" : [
+          "@inlinable",
           "@inline(__always)"
         ],
-        "code" : "@inline(__always)\n  public static func _streamStoredValue<T>(\n    _ typeOf: (Self) -> T,\n    _ stored: T?,\n    orInitial initial: @autoclosure () -> T\n  ) -> T {\n    stored ?? initial()\n  }",
+        "code" : "@inlinable @inline(__always)\n  public static func _streamStoredValue<T>(\n    _ typeOf: (Self) -> T,\n    _ stored: T?,\n    orInitial initial: @autoclosure () -> T\n  ) -> T {\n    stored ?? initial()\n  }",
         "comment" : "Total: an absent stored member falls back to `initial`, which the macro writes as the member\ntype's empty value (`\"\"`, `[]`, `[:]`, `nil`).",
         "endLine" : 47,
         "file" : "Sources/StreamParsingCore/StreamPartialConversion.swift",
@@ -29906,9 +29915,10 @@
     "StreamPartialConversion.swift:_streamValue" : [
       {
         "attributes" : [
+          "@inlinable",
           "@inline(__always)"
         ],
-        "code" : "@inline(__always)\n  public static func _streamValue<T: StreamParseable>(\n    _ typeOf: (Self) -> T,\n    _ partial: T.Partial?\n  ) -> T? {\n    guard let partial else { return nil }\n    return T(streamPartial: partial)\n  }",
+        "code" : "@inlinable @inline(__always)\n  public static func _streamValue<T: StreamParseable>(\n    _ typeOf: (Self) -> T,\n    _ partial: T.Partial?\n  ) -> T? {\n    guard let partial else { return nil }\n    return T(streamPartial: partial)\n  }",
         "comment" : "Strict: an absent member fails the whole conversion.",
         "endLine" : 16,
         "file" : "Sources/StreamParsingCore/StreamPartialConversion.swift",
@@ -29924,9 +29934,10 @@
     "StreamPartialConversion.swift:_streamValueOrInitial" : [
       {
         "attributes" : [
+          "@inlinable",
           "@inline(__always)"
         ],
-        "code" : "@inline(__always)\n  public static func _streamValueOrInitial<T: StreamParseable>(\n    _ typeOf: (Self) -> T,\n    _ partial: T.Partial?\n  ) -> T {\n    T(orInitial: partial ?? T.Partial.streamInitialValue())\n  }",
+        "code" : "@inlinable @inline(__always)\n  public static func _streamValueOrInitial<T: StreamParseable>(\n    _ typeOf: (Self) -> T,\n    _ partial: T.Partial?\n  ) -> T {\n    T(orInitial: partial ?? T.Partial.streamInitialValue())\n  }",
         "comment" : "Total: an absent member falls back to its initial value, recursively.\n\nThe fallback is on `T.Partial`, not `T`: every `Partial` is `StreamInitializable`, so any\nparseable member supplies its own default and this conversion is available on every type.",
         "endLine" : 28,
         "file" : "Sources/StreamParsingCore/StreamPartialConversion.swift",
@@ -39273,7 +39284,7 @@
 
         ],
         "code" : "extension Tagged: StreamParseable where RawValue: StreamParseable {\n  …\n}",
-        "endLine" : 73,
+        "endLine" : 76,
         "file" : "Sources/StreamParsingCore/Support/Tagged.swift",
         "kind" : "extension",
         "members" : [
@@ -39317,33 +39328,34 @@
       },
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "public init?(streamPartial: Tagged<Tag, RawValue.Partial>) {\n      guard let rawValue = RawValue(streamPartial: streamPartial.rawValue) else { return nil }\n      self.init(rawValue: rawValue)\n    }",
+        "code" : "@inlinable\n    public init?(streamPartial: Tagged<Tag, RawValue.Partial>) {\n      guard let rawValue = RawValue(streamPartial: streamPartial.rawValue) else { return nil }\n      self.init(rawValue: rawValue)\n    }",
         "comment" : "Structure preserving in both directions, so both conversions are the raw value's, rewrapped.",
-        "endLine" : 67,
+        "endLine" : 69,
         "file" : "Sources/StreamParsingCore/Support/Tagged.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "Tagged.init",
-        "startLine" : 64,
+        "startLine" : 65,
         "symbol" : "init"
       },
       {
         "attributes" : [
+          "@inlinable",
           "@_disfavoredOverload"
         ],
-        "code" : "@_disfavoredOverload\n    public init(orInitial partial: Tagged<Tag, RawValue.Partial>) {\n      self.init(rawValue: RawValue(orInitial: partial.rawValue))\n    }",
-        "endLine" : 72,
+        "code" : "@inlinable\n    @_disfavoredOverload\n    public init(orInitial partial: Tagged<Tag, RawValue.Partial>) {\n      self.init(rawValue: RawValue(orInitial: partial.rawValue))\n    }",
+        "endLine" : 75,
         "file" : "Sources/StreamParsingCore/Support/Tagged.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "Tagged.init",
-        "startLine" : 69,
+        "startLine" : 71,
         "symbol" : "init"
       }
     ],
@@ -39401,10 +39413,10 @@
     "Tagged.swift:streamPartialValue" : [
       {
         "attributes" : [
-
+          "@inlinable"
         ],
-        "code" : "public var streamPartialValue: Tagged<Tag, RawValue.Partial> {\n      Tagged<Tag, RawValue.Partial>(rawValue: self.rawValue.streamPartialValue)\n    }",
-        "endLine" : 61,
+        "code" : "@inlinable\n    public var streamPartialValue: Tagged<Tag, RawValue.Partial> {\n      Tagged<Tag, RawValue.Partial>(rawValue: self.rawValue.streamPartialValue)\n    }",
+        "endLine" : 62,
         "file" : "Sources/StreamParsingCore/Support/Tagged.swift",
         "kind" : "var",
         "members" : [

@@ -298,11 +298,15 @@ public struct StreamArray<Element> {
 
 // MARK: - Collection
 
+// `startIndex` and `endIndex` are inlinable with the subscript: a client's `for element in array`
+// specialised the subscript but called these generic getters per step, fetching
+// `StreamArray<Element>`'s metadata each time (~470 ns per element converting a model's array).
 extension StreamArray: RandomAccessCollection, MutableCollection {
   public typealias Index = Int
 
-  public var startIndex: Int { 0 }
+  @inlinable public var startIndex: Int { 0 }
 
+  @inlinable
   public var endIndex: Int {
     self.closedCount &+ (self.pending == nil ? 0 : 1)
   }

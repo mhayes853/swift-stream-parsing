@@ -5432,7 +5432,9 @@
           "design-notes-relocated-from-source-comments/public-api/partialsstream-s-entry-points-must-stay-inlinable",
           "design-notes-relocated-from-source-comments/public-api/address-first-view-once-the-swift-6-3-pdae-crash",
           "landed-a-one-shot-parse-driver-level-with-the-hand-written-stream",
-          "landed-a-one-shot-parse-driver-level-with-the-hand-written-stream/measured"
+          "landed-a-one-shot-parse-driver-level-with-the-hand-written-stream/measured",
+          "landed-model-conversions-specialise-in-the-client",
+          "landed-model-conversions-specialise-in-the-client/measured"
         ],
         "source": [
           "StreamPointerView.swift:StreamPointerView",
