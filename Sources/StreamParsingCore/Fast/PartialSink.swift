@@ -412,7 +412,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
         return .stream
       }
       // The ignored frame is pushed even though the answer is `.skip`: the disposition is
-      // advisory, so the interior may still arrive (the batching adapter's replay), and the
+      // advisory, so the interior may still arrive (a deliverer that cannot skip), and the
       // matching end call always does. Either way the frame is popped exactly once.
       self.pushFrame(self.ignoredFrame)
       return .skip

@@ -217,9 +217,9 @@ struct `Error offset tests` {
   }
 
   // A string is refused at its `stringBegin` — that is where a typed destination learns it
-  // will not take a string — and a whole `string` record is refused at the same point, so the
-  // offset is the byte after the opening quote whether the chunking made it one record or
-  // three (see `StreamEventRecord.Kind.string`).
+  // will not take a string — and a whole `string` call is refused at the same point, so the
+  // offset is the byte after the opening quote whether the chunking made it one call or
+  // three (see `StreamParseSink.string(_:)`).
   @Test(arguments: 0...9)
   func `Reports a rejected string at its own token, not the next`(splitAt: Int) {
     let error = Self.sinkFailure(

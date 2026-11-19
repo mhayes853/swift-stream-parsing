@@ -63,40 +63,4 @@ struct `Parse call commit tests` {
     // Read at commit time, every deferred byte is still the byte it was delivered as.
     expectNoDifference(String(decoding: sink.committedText, as: UTF8.self), "hello, byte-fed world")
   }
-
-  private struct EventLogConsumer: StreamEventBatchConsumer {
-    var events: [String] = []
-    var streamFailure: StreamSinkFailure? { nil }
-
-    mutating func events(_ batch: borrowing StreamEventBatch) -> Int {
-      let records = batch.records
-      for index in 0..<batch.count {
-        let bytes = String(decoding: streamCopy(batch.bytes(of: index)), as: UTF8.self)
-        self.events.append("\(records[index].kind):\(bytes)")
-      }
-      return batch.count
-    }
-  }
-
-  // The batching adapter flushes at `commit()`, so its consumer is never more than the current
-  // parse call behind: after each byte it holds exactly the events a direct sink has seen.
-  @Test
-  func `The batching adapter's consumer is current after every byte`() throws {
-    let document = Array(#"{"k":"streamed one byte at a time","v":"ok"}"#.utf8)
-    var direct = JSONParser()
-    var batched = JSONParser()
-    var sink = StreamEventBatchingSink(consumer: EventLogConsumer())
-    var expected = StreamEventBatchingSink(consumer: EventLogConsumer())
-    for (offset, byte) in document.enumerated() {
-      try batched.parse(byte: byte, into: &sink)
-      // The oracle is a second adapter flushed by hand after the call, which cannot lag.
-      try direct.parse(byte: byte, into: &expected)
-      expected.commit()
-      if sink.consumer.events != expected.consumer.events {
-        expectNoDifference(sink.consumer.events, expected.consumer.events, "after byte \(offset)")
-        return
-      }
-    }
-    #expect(sink.consumer.events.contains("stringChunk:s"))
-  }
 }

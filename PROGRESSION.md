@@ -4485,6 +4485,9 @@ than leaked.
 
 *Recorded 2026-09-15.*
 
+> **Removed.** `StreamEventBatchingSink` was deleted in "Landed: the event batching adapter is
+> removed". This section is history.
+
 A deferred rejection reports the token current at the flush, `StreamEventRecord.end` is unpopulated,
 and skipped subtrees are delivered in full. `flush` calls the consumer outside every array borrow,
 holding the arrays with `withExtendedLifetime`, so a re-entrant consumer cannot mutate a live batch.
@@ -6860,3 +6863,47 @@ against 96.9 µs for the same strings into `StreamString`: 17 ns a UUID over its
 SWAR, ~185 ns before either). Against the previous build only `StreamUUIDPartial.streamAppend`
 differs (and the new kernel); the real-world rows, 2 interleaved passes, read −1.3…+1.8% at p0
 (Twitter +0.1%).
+
+## Landed: the event batching adapter is removed
+
+*Recorded 2026-11-18.*
+
+`StreamEventBatchingSink`, `StreamEventBatchConsumer`, `StreamEventBatch` (with `replay(into:)`) and
+`StreamEventRecord` are deleted. The adapter was what "The fusion series" left of batched delivery:
+the parser has called a sink's per-token methods directly since then, nothing in the library used
+the adapter, and neither a benchmark nor the documentation covered it. A sink that needs to hand
+tokens across a thread, async or FFI boundary records them itself; that takes only
+`StreamParseSink`.
+
+The parser's `record` helper keeps its `kind` parameter as the internal `JSONParser.EventKind`,
+with the cases, order and raw type of the record kind it replaces: two sites pass a kind chosen at
+run time, so the values are part of their code. The disposition stays advisory.
+
+Eight adapter tests, the record layout test and the adapter's commit test go with it. The
+depth-overflow test that fed a `PartialSink` by hand moves to `PartialSinkDepthOverflowTests`.
+
+### Measured
+
+*Recorded 2026-11-18.*
+
+x86 (i7-10710U). All 33,415 functions common to the benchmark binary before and after are
+instruction-identical, and text is 16,436 bytes smaller. That moved the specialised
+`consumeStructuralBlocks` copies by 1,296 bytes, which flips each one's offset within a 32-byte
+line (0 ↔ 16). Best-of-3 p0, bulk discarding, against the build before; a pad is an unused function
+linked ahead of the benchmark module:
+
+| row | after | pad, 1 line | pad, 2 lines | pad, 3 lines |
+| --- | ---: | ---: | ---: | ---: |
+| 32-byte phase of the hot functions | flipped | flipped | as before | as before |
+| Twitter | +2.5% | +2.5% | +0.3% | +0.9% |
+| Twitter spaced | +2.3% | +2.1% | −0.1% | +0.5% |
+| Canada | −3.1% | −2.3% | −0.6% | −1.4% |
+| Mesh | −1.7% | −1.6% | −1.5% | −0.1% |
+| CITM catalog | −0.6% | −0.9% | −0.3% | −0.6% |
+| GSoC 2018 | −0.4% | −0.7% | −1.2% | −1.7% |
+| LLM message | +0.9% | +2.0% | +0.5% | −0.1% |
+
+Restoring the phase restores the Twitter and Canada times; the one-line pad leaves the phase and
+both swings in place. Pads linked after the hot functions (three sizes) never changed the phase and
+left Twitter at +1.6…+2.2%. On the Twitter row the build after takes 27% more DSB-to-MITE switch
+penalty cycles (352M against 277M of 14.3G).

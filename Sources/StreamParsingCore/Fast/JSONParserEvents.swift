@@ -44,8 +44,8 @@ extension JSONParser {
   }
 
   // The lifetime signal: at the end of every parse call, before an error propagates, and at
-  // finish. A failure the sink only discovers now (a batching adapter's consumer refusing a
-  // deferred event) surfaces here, at the position the parse reached.
+  // finish. A failure the sink only discovers now (deferred work it completes at the commit)
+  // surfaces here, at the position the parse reached.
   @inlinable
   @inline(__always)
   mutating func commitSink<Sink: StreamParseSink & ~Copyable>(
@@ -87,10 +87,24 @@ extension JSONParser {
     return JSONParsingError(reason: .trailingContent, byteOffset: error.byteOffset)
   }
 
+  // The token `record` delivers. The cases, their order and the raw type are those of the batch
+  // record this was the kind of (see the header): two sites pass a `kind` chosen at run time, so
+  // the values are part of the code those sites compile to.
+  @usableFromInline
+  enum EventKind: UInt8 {
+    case beginObject, endObject, beginArray, endArray
+    case key, stringBegin, stringChunk, stringEnd
+    case number, boolean, null
+    // A whole string value, complete in the chunk and escape-free: one call for `stringBegin`,
+    // `stringChunk` (omitted when empty) and `stringEnd`. A rejection is taken to be at
+    // `stringBegin` and reported at the byte after the opening quote.
+    case string
+  }
+
   @inlinable
   @inline(__always)
   mutating func record<Sink: StreamParseSink & ~Copyable>(
-    _ kind: StreamEventRecord.Kind,
+    _ kind: EventKind,
     start: Int,
     length: Int,
     end: Int,
@@ -117,7 +131,7 @@ extension JSONParser {
     case .number: preconditionFailure("numbers are recorded through recordNumber")
     }
     // A rejected whole string reports at its content start — the byte after the opening quote —
-    // and every other token at the byte after itself, exactly where batch delivery reported.
+    // and every other token at the byte after itself.
     try self.checkEmission(&sink, at: kind == .string ? start : end)
   }
 

@@ -53544,7 +53544,7 @@
         },
         "level" : 4,
         "line" : 4484,
-        "markdown" : "*Recorded 2026-09-15.*\n\nA deferred rejection reports the token current at the flush, `StreamEventRecord.end` is unpopulated,\nand skipped subtrees are delivered in full. `flush` calls the consumer outside every array borrow,\nholding the arrays with `withExtendedLifetime`, so a re-entrant consumer cannot mutate a live batch.",
+        "markdown" : "*Recorded 2026-09-15.*\n\n> **Removed.** `StreamEventBatchingSink` was deleted in \"Landed: the event batching adapter is\n> removed\". This section is history.\n\nA deferred rejection reports the token current at the flush, `StreamEventRecord.end` is unpopulated,\nand skipped subtrees are delivered in full. `flush` calls the consumer outside every array borrow,\nholding the arrays with `withExtendedLifetime`, so a re-entrant consumer cannot mutate a live batch.",
         "measurements" : [
 
         ],
@@ -53573,7 +53573,7 @@
           "revisions" : 2
         },
         "level" : 3,
-        "line" : 4492,
+        "line" : 4495,
         "markdown" : "*Recorded 2026-09-15.*",
         "measurements" : [
 
@@ -53603,7 +53603,7 @@
           "revisions" : 7
         },
         "level" : 4,
-        "line" : 4496,
+        "line" : 4499,
         "markdown" : "*Recorded 2026-09-15.*\n\nThe freeze/compact/`spare` chain in \"The open element moves into the storage\" is not in the code;\n`StreamBlockHeader` has only `count` and `capacity`. The open element is held inline in\n`StreamArray.pending`, so a value copy is a snapshot, at the cost of one element move per element.\nThe section's other three properties still hold.",
         "measurements" : [
 
@@ -53633,7 +53633,7 @@
           "revisions" : 4
         },
         "level" : 4,
-        "line" : 4505,
+        "line" : 4508,
         "markdown" : "*Recorded 2026-09-19.*\n\nSharing a tail block on a written-past rule was unsound once a value had two copies (`var b = a`\nappends collided). `nextSlot` now calls `ensureUniqueTail`; regression tests and a Thread Sanitizer\nharness pass. Measured on x86_64 Linux:\n\n| Benchmark | Before µs | CoW µs | Change | Mallocs |\n| --- | ---: | ---: | ---: | ---: |\n| Real Canada — bulk discarding | 6,021.12 | 6,901.76 | -12.8% | 1,398 → 1,398 |\n| Real Mesh — bulk discarding | 2,263.04 | 2,527.23 | -10.5% | 352 → 352 |\n| Dictionary 512 keys — discarding | 225.15 | 248.45 | -9.4% | 39 → 39 |\n| Dictionary 128 keys — discarding | 56.35 | 62.11 | -9.3% | 33 → 33 |\n| Retention 100 users — keep all | 410.88 | 478.72 | -14.2% | 28 → 122 |\n| Retention Mesh — window 16 | 153,000 | 161,000 | -5.0% | 603 → ≈70,000 |\n| Stream Array of structs — snapshot per byte | 408.83 | 411.65 | -0.7% | 26 → 26 |\n| Real Twitter — bulk discarding | 474.37 | 469.76 | +1.0% | 132 → 132 |\n| Real GitHub events — bulk discarding | 73.41 | 71.87 | +2.1% | 80 → 80 |\n\nCanada, Mesh and the dictionary rows pay the check and code growth alone; the retention rows also\ncopy a tail per retained snapshot. ARM numbers are not in yet.",
         "measurements" : [
           {
@@ -54120,7 +54120,7 @@
           "revisions" : 2
         },
         "level" : 4,
-        "line" : 4528,
+        "line" : 4531,
         "markdown" : "*Recorded 2026-09-15.*\n\n`StreamBlock.deinit` is emitted once generically, so a `move()` loop memmoved every element onto the\nstack (1.19 MB per Twitter full parse). It is now one `deinitialize(count:)` behind an `_isPOD`\nguard; without the guard the double array lost 10%.",
         "measurements" : [
 
@@ -54150,7 +54150,7 @@
           "revisions" : 2
         },
         "level" : 4,
-        "line" : 4536,
+        "line" : 4539,
         "markdown" : "*Recorded 2026-09-15.*\n\nTrivial elements of at most sixteen bytes get 2 KB blocks (`blockByteShift`) instead of 32 elements,\nsince `prepareSlot` was 4.0% of typed Mesh and 3.0% of Canada. A 64-byte ceiling cost CITM 1.2% for no\ngain.",
         "measurements" : [
 
@@ -54180,7 +54180,7 @@
           "revisions" : 2
         },
         "level" : 4,
-        "line" : 4544,
+        "line" : 4547,
         "markdown" : "*Recorded 2026-09-15.*\n\nWhole-token routes commit straight into the block slot, skipping `pending`'s move and tag writes.\n`appendSealed` is `@inline(__always)` here, since outlined it was slower than the `_openElement` round\ntrip.",
         "measurements" : [
 
@@ -54213,7 +54213,7 @@
           "revisions" : 6
         },
         "level" : 4,
-        "line" : 4552,
+        "line" : 4555,
         "markdown" : "*Recorded 2026-09-15.*\n\n`@inlinable` lets a container-rooted parse specialise its schema closures in the client module\n(unspecialised: ~2.9% in `swift_getGenericMetadata`). The schema is cached per type, now through the\npublic `StreamSchemaCache`; concrete `Partial`s read through a `private static let streamSchemaEntry`\nbecause a lookup by type cost 85 ns a stream:\n\n```\n                                          static let     lookup by type     entry\nSetup Flat struct - schema read (ns)        151-197          262-285        163-201\nLayer Flat struct bulk - stream (MB/s)        52-56            46-49          50-55\nStream Flat struct - discarding (ns)      2845-3033        3037-3253      3043-3143\n```\n\n`StreamArray.sealedCount` is `@inlinable` so the client-specialised `drainPending` does not call the\ngeneric getter.",
         "measurements" : [
 
@@ -54243,7 +54243,7 @@
           "revisions" : 2
         },
         "level" : 4,
-        "line" : 4571,
+        "line" : 4574,
         "markdown" : "*Recorded 2026-09-15.*\n\nFusing `drainPending()` into the open was 32% slower on dictionary rows; folding the two overloads into\none body lost specialisation (dictionary rows −2/3, GSoC −20%). The template is `UnsafePointer<Value?>`\nso the open is one `initializeWithCopy` rather than five 1 KB copies.",
         "measurements" : [
 
@@ -54273,7 +54273,7 @@
           "revisions" : 2
         },
         "level" : 4,
-        "line" : 4579,
+        "line" : 4582,
         "markdown" : "*Recorded 2026-09-15.*\n\nOut of line, the non-mutating `slot` call made the caller copy the whole 2,164-byte dictionary twice\nper key; `@inline(__always)` removes the copy.",
         "measurements" : [
 
@@ -54303,7 +54303,7 @@
           "revisions" : 2
         },
         "level" : 4,
-        "line" : 4586,
+        "line" : 4589,
         "markdown" : "*Recorded 2026-09-15.*\n\nThe first overflow append sizes the block schedule from the whole byte count in hand (a hint uses\nhalf), so a bulk span lands in one block. Typed LLM +73.7% and GSoC +11.6% over b01cfd6, LLM mallocs\n2,069 → 576, at no memory cost.",
         "measurements" : [
 
@@ -54333,7 +54333,7 @@
           "revisions" : 2
         },
         "level" : 3,
-        "line" : 4594,
+        "line" : 4597,
         "markdown" : "*Recorded 2026-09-15.*",
         "measurements" : [
 
@@ -54363,7 +54363,7 @@
           "revisions" : 2
         },
         "level" : 4,
-        "line" : 4598,
+        "line" : 4601,
         "markdown" : "*Recorded 2026-09-15.*\n\n`init(initialValue:from:)` must build the root schema in the client module (~2.9% otherwise), and\n`next(_:)` must be visible so `JSONParser.parse` specialises (opaque, it was half the wall clock of\nbyte-fed rows and 3% of bulk).",
         "measurements" : [
 
@@ -54393,7 +54393,7 @@
           "revisions" : 2
         },
         "level" : 4,
-        "line" : 4606,
+        "line" : 4609,
         "markdown" : "*Recorded 2026-09-15.*\n\nSwift 6.3 crashes in `PredictableDeadAllocationElimination` on a generic function returning\n`Optional<T.View>`. Branches yield a raw `UnsafeMutableRawPointer?` and a single exit forms the view\nwith `_overrideLifetime`, as in `_streamMemberAddress` and the collection view subscripts; new\n`View`-returning generic APIs should keep this shape until 6.3 is dropped.",
         "measurements" : [
 
@@ -54423,7 +54423,7 @@
           "revisions" : 2
         },
         "level" : 4,
-        "line" : 4615,
+        "line" : 4618,
         "markdown" : "*Recorded 2026-09-30.*\n\n`StreamFastFloatConvertible` adds one requirement, `streamConvertDecimal(magnitude:exponent:negative:)`,\nand a generic Eisel–Lemire kernel built through `BinaryFloatingPoint` supports `Float16`, `Float`,\n`Double` and `Float80`, with a cold binary16 fallback correction. 1,017 tests pass. Measured on\nx86_64 (Swift 6.3.3), before/after/after/before p50:\n\n| Real payload | Mode | Before MB/s | After MB/s | Change |\n| --- | --- | ---: | ---: | ---: |\n| CITM catalog | bulk | 1638.5 | 1559.0 | -4.9% |\n| CITM catalog | bulk discarding | 595.0 | 588.0 | -1.2% |\n| Canada | bulk | 529.0 | 552.0 | +4.3% |\n| Canada | bulk discarding | 342.0 | 336.0 | -1.8% |\n| Mesh | bulk | 566.5 | 600.0 | +5.9% |\n| Mesh | bulk discarding | 352.5 | 364.0 | +3.3% |\n| Qwen 3 search tool call | bulk | 464.0 | 444.5 | -4.2% |\n| Qwen 3 search tool call | bulk discarding | 112.0 | 106.5 | -4.9% |\n| Twitter | bulk | 1210.0 | 1225.0 | +1.2% |\n| Twitter | bulk discarding | 1358.0 | 1368.5 | +0.8% |\n\nThe aggregate is −0.2% with mixed per-case effects; ARM throughput was not measured. A follow-up\nsimplification removed 62 lines, kept the Float/Double instruction sequences identical, and measured\n−0.1%.",
         "measurements" : [
           {
@@ -54993,7 +54993,7 @@
           "revisions" : 2
         },
         "level" : 2,
-        "line" : 4640,
+        "line" : 4643,
         "markdown" : "*Recorded 2026-10-06.*\n\n`StreamInlineString` beat `StreamString` on its field rows (298 µs against 471) by being plain data.\nA decomposition put most of the gap in the two arrays `StreamString` carried (`blocks` and `tail`):\nan outlined call per member materialised, two dependent loads per inline test, and six\n`swift_release` calls per record on teardown.",
         "measurements" : [
 
@@ -55022,7 +55022,7 @@
           "revisions" : 2
         },
         "level" : 3,
-        "line" : 4649,
+        "line" : 4652,
         "markdown" : "*Recorded 2026-10-06.*\n\n`StreamString` is now the 64 inline bytes, `storageBits`, and one optional `tail` reference (a\n`StreamStringChunk` whose header carries the sealed blocks), `nil` while inline; 88 bytes → 80. The\ninline test becomes `tail == nil`, a copy is one retain, and the blocked append is one uniqueness\ncheck plus an inline `memcpy`. Promotion is one-way, a seal allocates the next tail immediately, and\nthe type is now `@unchecked Sendable`.",
         "measurements" : [
 
@@ -55052,7 +55052,7 @@
           "revisions" : 2
         },
         "level" : 3,
-        "line" : 4659,
+        "line" : 4662,
         "markdown" : "*Recorded 2026-10-06.*\n\nThe first build had an outlined copy and destroy of `StreamString` in every member open, because an\n`init()` that assigned its properties built `self` in a stack slot whose ARC ops were not paired.\nDeclaring every property's default and leaving `init()` empty removed the call.",
         "measurements" : [
 
@@ -55082,7 +55082,7 @@
           "revisions" : 2
         },
         "level" : 3,
-        "line" : 4667,
+        "line" : 4670,
         "markdown" : "*Recorded 2026-10-06.*\n\n| row | before | after | Δ |\n|---|---:|---:|---:|\n| Real Twitter - bulk discarding | 458.5 µs | 448.0 µs | −2.3% |\n| Real Twitter - bulk / 16KB chunks discarding | | | −0.4% / −0.1% |\n| Real Twitter full - bulk discarding | 1,379 µs | 1,263 µs | −8.5% |\n| Real Twitter generic - bulk discarding | 478.0 µs | 452.6 µs | −5.3% |\n| Real GSoC 2018 - bulk discarding | 3,883 µs | 3,387 µs | −12.8% |\n| Real GitHub events - bulk discarding | 75.1 µs | 65.2 µs | −13.2% |\n| Real Qwen 3 structured response - bulk discarding | 37.9 µs | 33.3 µs | −12.1% |\n| Real Qwen 3 workspace edit tool call - bulk discarding | 63.0 µs | 56.0 µs | −11.1% |\n| Real LLM message - bulk discarding | 778.8 µs | 756.7 µs | −2.8% |\n| Real LLM message - snapshot per 1400B chunk | 1,221 µs | 1,164 µs | −4.6% |\n| Real CITM catalog - bulk discarding | 2,687 µs | 2,656 µs | −1.1% |\n| Real Canada / Mesh - bulk discarding (controls) | | | +0.9% / +0.3% |\n| Real Twitter full String storage - bulk discarding | 1,774 µs | 1,793 µs | +1.1% |\n| Inline string Fields StreamString - bulk | 469.5 µs | 389.4 µs | −17.1% |\n| Inline string Array StreamString short - bulk | 102.8 µs | 92.3 µs | −10.2% |\n| Inline string Array StreamString medium - bulk | 356.1 µs | 302.8 µs | −15.0% |\n| Inline string Dictionary StreamString short - bulk | 283.4 µs | 266.0 µs | −6.1% |\n| Stream Long string - snapshot per byte | 527.4 µs | 348.7 µs | −33.9% |\n| Fields of three strings, teardown only | 40.0 µs | 19.0 µs | −52.5% |\n\nMalloc counts unchanged except GSoC (8,650 → 8,581); the `String storage` row's +1.1% is noise. ARM\nwas not measured. The remaining `Fields` gap (389 against ~300) is what only plain data has: teardown\nvisiting each element and an 80-byte member.",
         "measurements" : [
           {
@@ -55925,7 +55925,7 @@
           "revisions" : 2
         },
         "level" : 3,
-        "line" : 4697,
+        "line" : 4700,
         "markdown" : "*Recorded 2026-10-06.*\n\n`StreamInlineString` (OS 26 only, fixed capacity, overflow failed the parse, its own erased sink\nroute) was removed; a bounded field is now a `StreamString` checked after the parse. Its sink code\nshrank (`stringChunk` 332 → 203 bytes) and the parse stayed flat within placement noise (Twitter\n−0.5..+0.7%, GSoC −1.4%, CITM +1.5%), malloc counts identical.",
         "measurements" : [
 
@@ -55955,7 +55955,7 @@
           "revisions" : 3
         },
         "level" : 2,
-        "line" : 4706,
+        "line" : 4709,
         "markdown" : "*Recorded 2026-10-08.*\n\n`enterField` returned a `StreamFrame` with a strong `schema` that the sink dropped, so a schema\nbuilt inside the closure could be freed while the parse wrote through it. `StreamFrame` now carries\n`childIndex` into the entering schema's new `children` (or `reentering`, -1), so a frame's schema is\nalways owned by its parent, and the debug weak-reference audit is deleted. The trade-off: a\nhand-written schema can no longer reach itself through another schema. With the new fields declared\nlast the parse is instruction-identical except `valueTarget()`'s `enterField` branch; a\nhand-written 100,000-deep `enterField` row went 121.0 → 113.7 ns (−6%), macro rows within ±1%\n(CITM +2.8%, bimodal). ARM was not measured.",
         "measurements" : [
 
@@ -55984,7 +55984,7 @@
           "revisions" : 3
         },
         "level" : 2,
-        "line" : 4720,
+        "line" : 4723,
         "markdown" : "*Recorded 2026-10-09.*\n\nA base64 string decodes into its own type, `StreamBase64Data`, in the core (works without Foundation\nand under Embedded), while `Data` keeps parsing a string as UTF-8 text. It accepts\n`Data(base64Encoded:)`'s rule except `====`, reports rejection as `.conversionFailed` at the closing\nquote, catches a string ending mid-group via the conversions rather than a string-end hook, and\ncompares only `bytes` for equality.",
         "measurements" : [
 
@@ -56013,7 +56013,7 @@
           "revisions" : 3
         },
         "level" : 3,
-        "line" : 4730,
+        "line" : 4733,
         "markdown" : "*Recorded 2026-10-09.*\n\nEach group is one four-byte load and four lookups into shifted 256-entry `UInt32` C tables ORed\ntogether (modp_b64's layout), one compare to reject, one four-byte store. The table compares three\nscalar loops on 1 MiB; the four-table loop won. The output staging and growth were then fixed\n(heap staging on Linux, ten doublings).\n\n| loop | µs | MB/s of text |\n|---|---:|---:|\n| 256-byte sextet table, shifts, three one-byte stores | 589 | 2,375 |\n| four shifted tables, one four-byte store | **366** | **3,817** |\n| the same, two groups per eight-byte load and store | 454 | 3,080 |",
         "measurements" : [
 
@@ -56110,7 +56110,7 @@
           "revisions" : 3
         },
         "level" : 3,
-        "line" : 4745,
+        "line" : 4748,
         "markdown" : "*Recorded 2026-10-09.*\n\n`Base64 1MiB` rows (x86_64, pinned layout, best of three gated passes, wall p50):\n\n| row | first version | scalar (a510f496) | mallocs |\n|---|---:|---:|---:|\n| `StreamBase64Data` bulk | 578.6 µs | **441.1 µs** (3,175 MB/s) | 362 → 20 |\n| `StreamBase64Data` per 1400B | 766.5 µs | **617.0 µs** (2,271 MB/s) | 1,029 → 30 |\n| `StreamString` keeping the text, bulk | | 143.6 µs (9,791 MB/s) | 196 |\n| `JSONDecoder` decoding `Data` | | 1,956.9 µs (714 MB/s) | 30 |\n| `Data(base64Encoded:)` on the text alone | | 508.9 µs (2,751 MB/s) | 18 |\n\nThe scalar version was 4.4x `JSONDecoder` but three times the cost of keeping the text. Parser and\nsink code instruction-identical; real-world rows within ±1.1%. ARM was not measured.",
         "measurements" : [
 
@@ -56281,7 +56281,7 @@
           "revisions" : 4
         },
         "level" : 3,
-        "line" : 4762,
+        "line" : 4765,
         "markdown" : "*Recorded 2026-10-09.*\n\nMuła and Lemire's block decoder runs before the scalar loop: eight groups per block with AVX2 (out of\nline in `AVX2.c`) and sixteen with NEON (inline), handing any block with a non-alphabet byte back to\nthe scalar loop. Chunks now decode straight into spare capacity instead of staging. The first table\nshows the kernels alone (one AVX2 block per iteration ships); the second the `Base64 1MiB` rows.\n\n| kernel | 12 KB decoded | 96 KB | 1 MiB |\n|---|---:|---:|---:|\n| scalar four-table loop | 3,104 | 3,108 | 3,096 |\n| AVX2, one block an iteration | **18,043** | **17,501** | 14,085 |\n| AVX2, four blocks, one validity branch | 16,723 | 16,436 | **15,238** |\n\n| row | scalar (a510f496) | AVX2, staged | AVX2, direct |\n|---|---:|---:|---:|\n| `StreamBase64Data` bulk | 442.4 µs | 168.8 µs | **167.6 µs** (8,382 MB/s) |\n| `StreamBase64Data` per 1400B | 618.0 µs | 344.1 µs | **324.9 µs** (4,324 MB/s) |\n| `StreamString` keeping the text, bulk | 144.3 µs | 144.0 µs | 144.5 µs |\n\nBulk is now 3.0x `Data(base64Encoded:)` and 11.7x `JSONDecoder`; per 1400B is still twice bulk.\nParser and sink functions instruction-identical; real-world rows within −0.2..+1.2%.",
         "measurements" : [
 
@@ -56491,7 +56491,7 @@
           "revisions" : 2
         },
         "level" : 3,
-        "line" : 4786,
+        "line" : 4789,
         "markdown" : "*Recorded 2026-10-13.*\n\nOn an M1 Pro the NEON kernel is bound by SIMD issue and Firestorm prices `tbl` by table width (first\ntable). The tables are now indexed by `text >> 2` (32 four-byte buckets), with `sli` packing and one\noverlapping tail block replacing the scalar remainder; two blocks per iteration and aklomp's\n128-entry lookup were measured and not taken. The `Base64 1MiB` rows went bulk +12.8%, per 1400B\n+9.8%, with real-world rows within −0.7..+2.5%. The AVX2 kernel took the same tail block, checked\nunder Rosetta but not measured.\n\n| instruction | cycles |\n|---|---:|\n| `add`, `sli`, one- and two-register `tbl`, one-register `tbx` | 0.26 |\n| three-register `tbl` | 0.51 |\n| four-register `tbl` | 0.78 |\n| four-register `tbx` | 1.04 |\n\n| kernel | 1.4 KB | 16 KB | 128 KB | 1.4 MB |\n|---|---:|---:|---:|---:|\n| first port: nibble classes, `/` compare, shift-OR packing | 14,237 | 13,661 | 13,664 | 13,689 |\n| the same with `sli` packing | 14,913 | 14,330 | 14,373 | 14,387 |\n| `text >> 2` buckets and `sli` packing | **17,244** | **16,535** | **16,536** | **16,632** |\n| the same, two blocks an iteration, one validity branch | 17,181 | 16,727 | 16,779 | 16,811 |\n| 128-entry `tbl`/`tbx` lookup (aklomp/base64's NEON64) | 14,740 | 14,133 | 14,152 | 14,139 |\n| the load and store alone | 53,163 | 50,806 | 51,525 | 51,627 |\n\n| row | first port (29d438cc) | buckets + `sli` | + tail block |\n|---|---:|---:|---:|\n| `StreamBase64Data` bulk | 162.3 µs | 143.6 µs | **143.9 µs** (9,716 MB/s) |\n| `StreamBase64Data` per 1400B | 249.6 µs | 233.2 µs | **227.3 µs** (6,151 MB/s) |\n| `StreamString` keeping the text, bulk | 106.6 µs | 106.8 µs | 105.9 µs |",
         "measurements" : [
 
@@ -56875,7 +56875,7 @@
           "revisions" : 2
         },
         "level" : 3,
-        "line" : 4819,
+        "line" : 4822,
         "markdown" : "*Recorded 2026-10-14.*\n\nDecoded bytes moved from `[UInt8]` to `StreamBase64Data.Storage`, a `ManagedBuffer` whose tail holds\nthe first bytes and whose later growth `realloc`s a `malloc` block; `bytes` is a\n`RandomAccessCollection` view with array copy-on-write rules. Three traps first made it slower:\nuniqueness asked after binding, `swift_beginAccess` on class fields, and returning the reference\nfrom `reserve` (2,004 retains). Per 1400B −12.7% and 2,000 short values −14.7%, bulk unchanged;\nparser code opcode-identical.\n\n| row | `[UInt8]` | `Storage` | median p50 / min p0 |\n|---|---:|---:|---:|\n| `StreamBase64Data` bulk | 144.1 µs | 143.7 µs | −0.3% / 0.0% |\n| `StreamBase64Data` per 1400B | 228.6 µs | **199.7 µs** (7,000 MB/s) | **−12.7% / −13.8%** |\n| `StreamBase64Data`, 2,000 short values | 368.1 µs | **314.1 µs** | **−14.7% / −14.8%** |\n| `StreamString` keeping the text, bulk | 107.1 µs | 105.2 µs | −1.9% / −0.2% |",
         "measurements" : [
 
@@ -57027,7 +57027,7 @@
           "revisions" : 2
         },
         "level" : 2,
-        "line" : 4837,
+        "line" : 4840,
         "markdown" : "*Recorded 2026-10-15.*\n\n`StreamStringConvertible` now has the single requirement `streamAppend(utf8:info:)`, with\n`StringInfo.flags` marking `.begin` and `.end`; `streamAppend(utf8:)` and `finishString` are gone.\nThe raw parser is unchanged; the first table maps the sink callbacks. The whole-string path lost\nclosure calls and retain pairs (`writeTableString` 113 → 71 instructions): typed Twitter full\n`String` storage −13%, Twitter custom text −4.4%, mean −0.89% at p0 over 59 rows, nothing slower\nthan +0.7%. `StringInfoTests` holds the contract on every route.\n\n| sink callback | before | now |\n|---|---|---|\n| `stringBegin` | `applyString(…, Span())` | the same call, carrying `.begin` |\n| `stringChunk` | `applyString(…, bytes)` | the same call, carrying `[]` |\n| `stringEnd` | `finishString?(…)`, nil for all ordinary storage | `applyString(…, Span(), .end)` |\n| `string(_:)`, matched field, `custom` table entry or `delegated` member | open with an empty span, the bytes, then `finishString` if set | **one call** carrying `[.begin, .end]` |\n\n| row | before | after | change |\n|---|---:|---:|---:|\n| Twitter full `String` storage, bulk | 1,294.6 µs | **1,126.3 µs** | **−13.0% / −12.9%** |\n| Twitter full `String` storage, 16KB chunks | 1,305.4 µs | **1,136.0 µs** | **−13.0% / −12.7%** |\n| Twitter custom text, bulk | 260.5 µs | **249.1 µs** | **−4.4% / −5.7%** |\n| LLM message `String` storage, bulk | 641.8 µs | **615.5 µs** | **−4.1% / −4.8%** |\n| LLM message `String` storage, snapshot per 1400B | 1,126.4 µs | **1,090.1 µs** | **−3.2% / −3.5%** |\n| Qwen 3 workspace edit, bulk | 33.1 µs | 32.6 µs | −1.5% / −3.0% |\n| Twitter escaped, byte by byte | 5,486.0 µs | 5,413.9 µs | −1.3% / −1.6% |\n| LLM message, bulk | 390.9 µs | 393.7 µs | +0.7% / −1.2% |",
         "measurements" : [
           {
@@ -57559,7 +57559,7 @@
           "revisions" : 3
         },
         "level" : 3,
-        "line" : 4866,
+        "line" : 4869,
         "markdown" : "*Recorded 2026-10-15.*\n\n`StringInfo.Flags.validatedUTF8`, opt-in via `PartialSink(root:schema:validatedUTF8:)` and set by\n`PartialsStream`, lets `String`'s conformance skip the SIMD validator for spans of 32 bytes or more.\nTaking that path at every length first cost byte-fed LLM 22.6% from the `#available` runtime call.\nLLM `String` storage +11.8..+17.6%, geomean +1.20% over 60 rows. Correction: the ASCII scan stays,\nbecause without it `String(copying:)` marks the string non-ASCII.\n\n| row | before | after | change |\n|---|---:|---:|---:|\n| LLM message `String` storage, bulk | 1,716 | **1,988** | **+15.9% / +17.4%** |\n| LLM message `String` storage, 16KB chunks | 1,607 | **1,855** | **+15.4% / +17.0%** |\n| LLM message `String` storage, snapshot per 16384B | 1,587 | **1,866** | **+17.6% / +16.8%** |\n| LLM message `String` storage, snapshot per 1400B | 963 | **1,077** | **+11.8% / +12.3%** |\n| Twitter full `String` storage, bulk | 551 | 570 | +3.4% / +2.9% |\n| LLM message `String` storage, byte by byte | 30 | 31 | +3.3% / 0.0% |\n\n---",
         "measurements" : [
           {
@@ -57886,7 +57886,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 4887,
+        "line" : 4890,
         "markdown" : "*Recorded 2026-09-16.*\n\nA review of the public API surface above the JSON scanning kernels, measured on x86_64 Linux (ARM\nunmeasured).",
         "measurements" : [
 
@@ -57915,7 +57915,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 4894,
+        "line" : 4897,
         "markdown" : "*Recorded 2026-09-16.*\n\nThe table lists the public surface reviewed. Insertion-order dictionary equality, bytewise string\nequality and the nil-subscript no-op are documented contracts, not bugs.\n\n| Area | Available behavior |\n| --- | --- |\n| Raw events | `StreamParseSink`, whole/chunked strings, number tokens plus `NumberInfo`, advisory subtree skipping, commit boundaries, batching and replay |\n| Typed streams | `PartialsStream`, snapshots, borrowed views, consuming finalization, allocation reuse/reset, synchronous byte/chunk collection, single-subscriber async partials |\n| Conversion | Initial values, strict partial-to-value conversion, recursive defaulting, raw-representable enums, custom string/number/boolean/null conversion |\n| Collections | `StreamArray` with random access, mutable elements and range replacement; insertion-ordered `StreamDictionary`; bridging to standard arrays and string-keyed dictionaries |\n| Text | Blocked `StreamString`, UTF-8/scalar views, character iteration, comparison as `String` compares, bytewise search and prefix/suffix checks, interpolation and Codable |\n| Standard types | Signed/unsigned integer widths including availability-gated 128-bit types, Float/Double, Bool, String, Optional, arrays and string-keyed dictionaries |\n| Fixed storage | `InlineArray` and SIMD2/3/4 with exact JSON arity checks |\n| Optional integrations | Foundation Data (decoded string UTF-8, not base64), Decimal, PersonNameComponents; CGFloat; Tagged; swift-collections initializers/bridges (not general parseable conformances) |",
         "measurements" : [
 
@@ -58049,7 +58049,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 4912,
+        "line" : 4915,
         "markdown" : "*Recorded 2026-09-16.*\n\n`AsyncPartialsSequence.AsyncIterator.next()` now terminates after any thrown error, via a terminal\nflag shared across iterator copies, with regression tests for each failure path.",
         "measurements" : [
 
@@ -58079,7 +58079,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 4919,
+        "line" : 4922,
         "markdown" : "*Recorded 2026-09-16.*\n\nFour findings: (1) shared-tail appends after a copy overwrote each other's slots, since resolved by\nthe copy-on-write change below; (2) dictionary lookup changes canonical-equivalence behaviour once a\nkey stops being pending; (3) malformed UTF-8 character traversal can emit content twice; (4) public\nindexing on `StreamArray` and `StreamEventBatch` lacks bounds checks. Reproductions live in\n`GenericReviewTests.swift`; the two Unicode cases remain expected failures.",
         "measurements" : [
 
@@ -58109,7 +58109,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 4929,
+        "line" : 4932,
         "markdown" : "*Recorded 2026-09-16.*\n\n764 tests passed serially with four known issues; the parallel run tripped an allocation-count test\nfrom suite interference. A paired before/after benchmark sweep (x86_64 Linux, ARM unmeasured)\nshowed raw/typed changes of −0.9..+1.9% and async −3.1..+6.6%; only the async driver changed.",
         "measurements" : [
 
@@ -58139,7 +58139,7 @@
           "revisions" : 1
         },
         "level" : 4,
-        "line" : 4937,
+        "line" : 4940,
         "markdown" : "*Recorded 2026-09-16.*\n\nMedian payload MB/s, original → patched, raw and typed.\n\n| Corpus | Raw MB/s | Typed MB/s |\n| --- | ---: | ---: |\n| Twitter | 1177 → 1169 | 1345 → 1342 |\n| Twitter escaped | 687 → 687 | 932 → 932 |\n| Canada | 530 → 530 | 373 → 373 |\n| CITM catalog | 1541 → 1528 | 636 → 649 |\n| GSoC 2018 | 2791 → 2777 | 931 → 937 |\n| GitHub events | 1394 → 1396 | 905 → 906 |\n| LLM message | 2281 → 2283 | 1491 → 1490 |\n| Mesh | 405 → 404 | 320 → 319 |",
         "measurements" : [
           {
@@ -58473,7 +58473,7 @@
           "revisions" : 1
         },
         "level" : 4,
-        "line" : 4954,
+        "line" : 4957,
         "markdown" : "*Recorded 2026-09-16.*\n\nAsync rows, change from median wall time (positive is faster).\n\n| Qwen 3 workload / chunk size | MB/s, original → patched | Throughput change |\n| --- | ---: | ---: |\n| search tool call - 16B chunks | 16 → 17 | +6.6% |\n| search tool call - 256B chunks | 46 → 48 | +4.4% |\n| search tool call - 64B chunks | 36 → 34 | -3.1% |\n| structured response - 1400B chunks | 225 → 219 | -3.1% |\n| structured response - 16384B chunks | 269 → 267 | -0.4% |\n| structured response - 64B chunks | 64 → 63 | -1.1% |\n| workspace edit tool call - 1400B chunks | 283 → 283 | -0.3% |\n| workspace edit tool call - 16384B chunks | 344 → 344 | +0.3% |\n| workspace edit tool call - 64B chunks | 64 → 63 | -2.2% |\n\n---",
         "measurements" : [
 
@@ -58701,7 +58701,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 4974,
+        "line" : 4977,
         "markdown" : "*Recorded 2026-09-16.*\n\nThe shared-tail corruption from the review is fixed with ordinary copy-on-write, without writer\ntokens or parser exemptions. Measured on x86_64 Linux; ARM unmeasured.",
         "measurements" : [
 
@@ -58730,7 +58730,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 4981,
+        "line" : 4984,
         "markdown" : "*Recorded 2026-09-16.*\n\n`StreamArray.nextSlot()` makes the tail unique (checked before binding a strong reference) before\nreturning a writable slot; this covers every append path and `StreamDictionary` pending inserts.\nSealed blocks stay shared, and a shared tail copies only its initialized elements.",
         "measurements" : [
 
@@ -58760,7 +58760,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 4989,
+        "line" : 4992,
         "markdown" : "*Recorded 2026-09-16.*\n\n769 tests passed with the two known Unicode failures; the corruption reproductions now pass, new\ndivergent-append and ownership tests were added, and a core-only Thread Sanitizer harness (64\nworkers × 16 rounds) reported no races.",
         "measurements" : [
 
@@ -58790,7 +58790,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 4997,
+        "line" : 5000,
         "markdown" : "*Recorded 2026-09-16.*\n\nOn x86_64 Linux (ARM unverified), the roomy-tail path now calls `ensureUniqueTail` /\n`swift_isUniquelyReferenced_native`; `openKnownSIMDDoubleElement` grew 1,035 → 1,151 bytes, and the\n`Double` number appender grew as the table shows, with the check in its per-number loop.\n\n| Property | Before | COW |\n| --- | ---: | ---: |\n| Function size | 742 bytes | 913 bytes |\n| Stack allocation, excluding saved registers | 88 bytes | 120 bytes |\n| Roomy-tail steady-state uniqueness check | None | Direct call to `swift_isUniquelyReferenced_native` |",
         "measurements" : [
 
@@ -58888,7 +58888,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5011,
+        "line" : 5014,
         "markdown" : "*Recorded 2026-09-16.*\n\nBaseline `e13ef7cd` against the COW tree over 52 rows. Typed Canada fell 12.8% and typed Mesh 10.5%\nwith unchanged allocation counts, retained 100-user states 11.8–14.2%, dictionary discard rows\n5.7–9.4%; async and raw controls stayed within a few percent. A reverse-order confirmation (table)\nreproduced the losses. The implementation was kept for review; inlining only the fast uniqueness\ncheck or a scoped bulk-append API are the follow-ups named.\n\n| Confirmation row | First sweep | Reverse-order repeat |\n| --- | ---: | ---: |\n| Dictionary 128 keys - discarding | -9.3% | -8.8% |\n| Real Canada - bulk | -1.0% | -1.1% |\n| Real Canada - bulk discarding | -12.8% | -12.7% |\n| Real Mesh - bulk | +2.3% | +2.5% |\n| Real Mesh - bulk discarding | -10.5% | -10.3% |\n| Real Qwen 3 workspace edit tool call - bulk discarding | -5.6% | -2.4% |\n| Retention 100 users - keep all | -14.2% | -14.5% |\n| Retention 100 users - window 16 | -12.2% | -11.8% |\n| Retention Mesh - window 16 | -5.0% | -5.5% |",
         "measurements" : [
           {
@@ -59211,7 +59211,7 @@
           "revisions" : 1
         },
         "level" : 4,
-        "line" : 5034,
+        "line" : 5037,
         "markdown" : "*Recorded 2026-09-16.*\n\nThe full before/after sweep, by row group.",
         "measurements" : [
 
@@ -59241,7 +59241,7 @@
           "revisions" : 1
         },
         "level" : 5,
-        "line" : 5040,
+        "line" : 5043,
         "markdown" : "*Recorded 2026-09-16.*\n\n| Benchmark | Before µs | COW µs | Throughput change | Mallocs before → COW |\n| --- | ---: | ---: | ---: | ---: |\n| Real CITM catalog - bulk | 1,133.57 | 1,101.82 | +2.9% | 17 → 17 |\n| Real CITM catalog - bulk discarding | 2,648.06 | 2,723.84 | -2.8% | 2,291 → 2,291 |\n| Real Canada - bulk | 4,247.55 | 4,292.61 | -1.0% | 17 → 17 |\n| Real Canada - bulk discarding | 6,021.12 | 6,901.76 | -12.8% | 1,398 → 1,398 |\n| Real GSoC 2018 - bulk | 1,197.06 | 1,177.60 | +1.7% | 17 → 17 |\n| Real GSoC 2018 - bulk discarding | 3,497.98 | 3,510.27 | -0.4% | 8,650 → 8,650 |\n| Real GitHub events - bulk | 46.94 | 45.53 | +3.1% | 17 → 17 |\n| Real GitHub events - bulk discarding | 73.41 | 71.87 | +2.1% | 80 → 80 |\n| Real LLM message - bulk | 471.30 | 458.50 | +2.8% | 17 → 17 |\n| Real LLM message - bulk discarding | 721.41 | 727.55 | -0.8% | 592 → 592 |\n| Real Mesh - bulk | 1,788.93 | 1,747.97 | +2.3% | 17 → 17 |\n| Real Mesh - bulk discarding | 2,263.04 | 2,527.23 | -10.5% | 352 → 352 |\n| Real Qwen 3 search tool call - bulk | 1.80 | 1.72 | +4.3% | 17 → 17 |\n| Real Qwen 3 search tool call - bulk discarding | 5.45 | 5.36 | +1.6% | 23 → 23 |\n| Real Qwen 3 structured response - bulk | 12.13 | 11.87 | +2.2% | 17 → 17 |\n| Real Qwen 3 structured response - bulk discarding | 37.92 | 38.56 | -1.7% | 99 → 99 |\n| Real Qwen 3 workspace edit tool call - bulk | 24.45 | 24.21 | +1.0% | 17 → 17 |\n| Real Qwen 3 workspace edit tool call - bulk discarding | 61.79 | 65.44 | -5.6% | 122 → 122 |\n| Real Twitter - bulk | 538.62 | 536.58 | +0.4% | 17 → 17 |\n| Real Twitter - bulk discarding | 474.37 | 469.76 | +1.0% | 132 → 132 |\n| Real Twitter escaped - bulk | 820.74 | 811.52 | +1.1% | 17 → 17 |\n| Real Twitter escaped - bulk discarding | 602.11 | 592.38 | +1.6% | 125 → 125 |\n| Real Twitter full - bulk discarding | 1,362.94 | 1,372.16 | -0.7% | 1,145 → 1,145 |",
         "measurements" : [
           {
@@ -60730,7 +60730,7 @@
           "revisions" : 1
         },
         "level" : 5,
-        "line" : 5070,
+        "line" : 5073,
         "markdown" : "*Recorded 2026-09-16.*\n\n| Benchmark | Before µs | COW µs | Throughput change | Mallocs before → COW |\n| --- | ---: | ---: | ---: | ---: |\n| Dictionary 128 keys - discarding | 56.35 | 62.11 | -9.3% | 33 → 33 |\n| Dictionary 128 keys - keep all | 275.71 | 287.74 | -4.2% | 270 → 395 |\n| Dictionary 128 keys - window 16 | 293.63 | 309.76 | -5.2% | 270 → 395 |\n| Dictionary 32 keys - discarding | 15.98 | 17.25 | -7.3% | 29 → 29 |\n| Dictionary 32 keys - keep all | 52.51 | 55.58 | -5.5% | 78 → 107 |\n| Dictionary 32 keys - window 16 | 59.10 | 62.69 | -5.7% | 78 → 107 |\n| Dictionary 512 keys - discarding | 225.15 | 248.45 | -9.4% | 39 → 39 |\n| Dictionary 512 keys - keep all | 1,998.85 | 2,034.69 | -1.8% | 1,040 → 1,548 |\n| Dictionary 512 keys - window 16 | 2,029.57 | 2,101.25 | -3.4% | 1,040 → 1,548 |\n| Dictionary 8 keys - discarding | 5.33 | 5.66 | -5.7% | 24 → 24 |\n| Dictionary 8 keys - keep all | 11.72 | 12.19 | -3.9% | 29 → 35 |\n| Dictionary 8 keys - window 16 | 13.83 | 14.29 | -3.2% | 29 → 35 |\n| Retention 100 users - keep all | 410.88 | 478.72 | -14.2% | 28 → 122 |\n| Retention 100 users - window 16 | 502.27 | 571.90 | -12.2% | 28 → 122 |\n| Retention 100 users - window 4 | 499.20 | 565.76 | -11.8% | 28 → 122 |\n| Retention 100 users - window 64 | 498.18 | 569.34 | -12.5% | 28 → 122 |\n| Retention 8KB document - keep all | 2,019.33 | 2,051.07 | -1.5% | 7,960 → 7,960 |\n| Retention Mesh - window 16 | 153,000.00 | 161,000.00 | -5.0% | 603 → ≈70,000 |\n| Retention Mesh capacity hint - window 16 | 170,000.00 | 181,000.00 | -6.1% | 4,130 → ≈77,000 |\n| Stream Array of structs - snapshot per byte | 408.83 | 411.65 | -0.7% | 26 → 26 |",
         "measurements" : [
           {
@@ -61490,7 +61490,7 @@
           "revisions" : 1
         },
         "level" : 5,
-        "line" : 5097,
+        "line" : 5100,
         "markdown" : "*Recorded 2026-09-16.*\n\n| Benchmark | Before µs | COW µs | Throughput change | Mallocs before → COW |\n| --- | ---: | ---: | ---: | ---: |\n| API AsyncSequence Qwen 3 search tool call - 16B chunks | 33.98 | 34.49 | -1.5% | 29 → 29 |\n| API AsyncSequence Qwen 3 search tool call - 256B chunks | 12.68 | 12.85 | -1.3% | 29 → 29 |\n| API AsyncSequence Qwen 3 search tool call - 64B chunks | 16.96 | 16.59 | +2.2% | 29 → 29 |\n| API AsyncSequence Qwen 3 structured response - 1400B chunks | 51.58 | 52.32 | -1.4% | 106 → 106 |\n| API AsyncSequence Qwen 3 structured response - 16384B chunks | 44.00 | 44.00 | +0.0% | 105 → 105 |\n| API AsyncSequence Qwen 3 structured response - 64B chunks | 180.48 | 176.38 | +2.3% | 105 → 105 |\n| API AsyncSequence Qwen 3 workspace edit tool call - 1400B chunks | 83.78 | 84.42 | -0.8% | 128 → 128 |\n| API AsyncSequence Qwen 3 workspace edit tool call - 16384B chunks | 68.42 | 69.50 | -1.6% | 128 → 128 |\n| API AsyncSequence Qwen 3 workspace edit tool call - 64B chunks | 363.26 | 368.13 | -1.3% | 128 → 128 |\n\n---",
         "measurements" : [
           {
@@ -62097,7 +62097,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 5115,
+        "line" : 5118,
         "markdown" : "*Recorded 2026-09-16.*\n\nAdds a synchronous partials iterator, scoped views, and selective field observation. Swift 6.3.3 on\nx86_64 Linux, single sweeps; ARM is untested.",
         "measurements" : [
 
@@ -62126,7 +62126,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5122,
+        "line" : 5125,
         "markdown" : "*Recorded 2026-09-16.*\n\n776 tests passed, seven new. The first table is bulk controls; the second compares the iterator\n(whole snapshots) against scoped views on the Qwen payloads. No scanner, sink or storage code changed.\n\n| Payload | Baseline MB/s | New APIs MB/s | Throughput change |\n|---|---:|---:|---:|\n| CITM catalog | 636 | 624 | -1.9% |\n| Canada | 326 | 359 | +10.0% |\n| GSoC 2018 | 947 | 952 | +0.5% |\n| GitHub events | 905 | 910 | +0.6% |\n| LLM message | 1491 | 1522 | +2.1% |\n| Mesh | 286 | 300 | +4.8% |\n| Twitter full | 454 | 464 | +2.1% |\n\n| Payload/chunk | Iterator MB/s | Scoped view MB/s |\n|---|---:|---:|\n| Qwen 3 search tool call - 16B chunks | 25 | 38 |\n| Qwen 3 search tool call - 256B chunks | 67 | 82 |\n| Qwen 3 search tool call - 64B chunks | 50 | 65 |\n| Qwen 3 structured response - 1400B chunks | 250 | 266 |\n| Qwen 3 structured response - 16384B chunks | 290 | 295 |\n| Qwen 3 structured response - 64B chunks | 84 | 122 |\n| Qwen 3 workspace edit tool call - 1400B chunks | 304 | 317 |\n| Qwen 3 workspace edit tool call - 16384B chunks | 355 | 360 |\n| Qwen 3 workspace edit tool call - 64B chunks | 84 | 132 |",
         "measurements" : [
           {
@@ -62808,7 +62808,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5151,
+        "line" : 5154,
         "markdown" : "*Recorded 2026-09-16.*\n\n788 tests passed, twelve new. The first projection/filtering build was slower than plain snapshots\nfrom generic adapter overhead; the adapters now expose their bodies for specialization.",
         "measurements" : [
 
@@ -62838,7 +62838,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5158,
+        "line" : 5161,
         "markdown" : "*Recorded 2026-09-16.*\n\n810 tests passed. Opt-in observers run through a forwarding `FieldObservationSink` with a\nconstant-size tracker; the existing scanner, `PartialSink` and layouts are untouched. The tables\nshow bulk controls and the sync/async API rows: projection beats whole snapshots synchronously, rich\nfield tracking costs appreciably more, and async adapters stay slower than plain async snapshots.\n\n| Bulk payload | Pre-API MB/s | Observation build MB/s | Throughput change |\n|---|---:|---:|---:|\n| CITM catalog | 636 | 639 | +0.3% |\n| Canada | 326 | 334 | +2.2% |\n| GSoC 2018 | 947 | 943 | -0.4% |\n| GitHub events | 905 | 903 | -0.3% |\n| LLM message | 1491 | 1459 | -2.2% |\n| Mesh | 286 | 299 | +4.6% |\n| Twitter full | 454 | 466 | +2.6% |\n\n| Synchronous payload/chunk | Whole snapshots | Scoped views | Project + filter | Field state + filter |\n|---|---:|---:|---:|---:|\n| Qwen 3 search tool call - 16B chunks | 25 | 38 | 33 | 14 |\n| Qwen 3 search tool call - 256B chunks | 71 | 83 | 75 | 53 |\n| Qwen 3 search tool call - 64B chunks | 52 | 66 | 63 | 35 |\n| Qwen 3 structured response - 1400B chunks | 250 | 269 | 262 | 217 |\n| Qwen 3 structured response - 16384B chunks | 293 | 300 | 296 | 273 |\n| Qwen 3 structured response - 64B chunks | 83 | 122 | 109 | 52 |\n| Qwen 3 workspace edit tool call - 1400B chunks | 309 | 336 | 331 | 267 |\n| Qwen 3 workspace edit tool call - 16384B chunks | 346 | 368 | 365 | 337 |\n| Qwen 3 workspace edit tool call - 64B chunks | 84 | 133 | 125 | 57 |\n\n| Async payload/chunk | Whole snapshots | Project + filter | Field state + filter |\n|---|---:|---:|---:|\n| Qwen 3 search tool call - 16B chunks | 16 | 12 | 9 |\n| Qwen 3 search tool call - 256B chunks | 47 | 36 | 33 |\n| Qwen 3 search tool call - 64B chunks | 33 | 27 | 23 |\n| Qwen 3 structured response - 1400B chunks | 225 | 202 | 192 |\n| Qwen 3 structured response - 16384B chunks | 265 | 248 | 246 |\n| Qwen 3 structured response - 64B chunks | 61 | 50 | 37 |\n| Qwen 3 workspace edit tool call - 1400B chunks | 287 | 258 | 241 |\n| Qwen 3 workspace edit tool call - 16384B chunks | 344 | 328 | 313 |\n| Qwen 3 workspace edit tool call - 64B chunks | 61 | 51 | 43 |",
         "measurements" : [
           {
@@ -64181,7 +64181,7 @@
           "revisions" : 1
         },
         "level" : 4,
-        "line" : 5201,
+        "line" : 5204,
         "markdown" : "*Recorded 2026-09-16.*\n\nAfter requiring complete field reflection, all 22 observer tests passed; field observation at 64-byte\nchunks stayed costly (sync 35/52/57, async 23/39/41 MB/s) and bulk controls stayed near baseline.\n\n| Bulk payload | Final confirmation MB/s |\n|---|---:|\n| CITM catalog | 639 |\n| Canada | 334 |\n| GSoC 2018 | 963 |\n| GitHub events | 918 |\n| LLM message | 1487 |\n| Mesh | 299 |\n| Twitter full | 465 |",
         "measurements" : [
           {
@@ -64358,7 +64358,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5219,
+        "line" : 5222,
         "markdown" : "*Recorded 2026-09-16.*\n\nThe observer now shares `AsyncPartialsSequence.Box<State>`, and the reflection SPI is replaced by a\nmacro-generated `streamObservationFields`. 811 tests passed. Measured against `e169dfd5` on x86_64\nLinux (ARM unmeasured): async observer allocations fell by one per workload, sync observation was\n2.7–4.7% slower, bulk controls −3.5..+2.3%, read as small mixed differences.\n\n| Benchmark | Before MB/s | After MB/s | Throughput change |\n| --- | ---: | ---: | ---: |\n| API AsyncObservedField Qwen 3 search tool call - 64B chunks | 22 | 23 | +2.1% |\n| API AsyncObservedField Qwen 3 structured response - 64B chunks | 41 | 39 | -2.8% |\n| API AsyncObservedField Qwen 3 workspace edit tool call - 64B chunks | 41 | 43 | +3.6% |\n| API AsyncSequence Qwen 3 search tool call - 64B chunks | 35 | 34 | -1.7% |\n| API AsyncSequence Qwen 3 structured response - 64B chunks | 63 | 64 | +0.9% |\n| API AsyncSequence Qwen 3 workspace edit tool call - 64B chunks | 63 | 64 | +1.3% |\n| API ObservedField Qwen 3 search tool call - 64B chunks | 35 | 34 | -3.3% |\n| API ObservedField Qwen 3 structured response - 64B chunks | 52 | 51 | -2.7% |\n| API ObservedField Qwen 3 workspace edit tool call - 64B chunks | 58 | 55 | -4.7% |\n| Real CITM catalog - bulk discarding | 636 | 616 | -3.1% |\n| Real Canada - bulk discarding | 333 | 341 | +2.3% |\n| Real GSoC 2018 - bulk discarding | 954 | 955 | +0.2% |\n| Real GitHub events - bulk discarding | 900 | 902 | +0.4% |\n| Real LLM message - bulk discarding | 1484 | 1500 | +1.1% |\n| Real Mesh - bulk discarding | 299 | 289 | -3.5% |\n| Real Twitter full - bulk discarding | 465 | 460 | -1.0% |\n\n---",
         "measurements" : [
           {
@@ -65165,7 +65165,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 5249,
+        "line" : 5252,
         "markdown" : "*Recorded 2026-09-17.*\n\nAdds `StreamCompletedValueConversion`, `ConvertedPartial` and\n`@StreamParseableMember(completedConversion:)`; converted containers use their source schema with\ncompletion records outside the parser frames. No scanning kernel changed.",
         "measurements" : [
 
@@ -65194,7 +65194,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5257,
+        "line" : 5260,
         "markdown" : "*Recorded 2026-09-17.*\n\n834 tests passed with the two known Unicode issues, covering completion timing, split strings,\nnested and duplicate conversions, optionals, error types, truncation and macro diagnostics.",
         "measurements" : [
 
@@ -65224,7 +65224,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5264,
+        "line" : 5267,
         "markdown" : "*Recorded 2026-09-17.*\n\nThe first version grew frame push/pop from 88/65 to 857/393 bytes with schema retain/release on\nevery container, costing typed Canada ~15% and CITM ~9%. Checking conversion metadata in a borrowed\nscope and outlining the conversion path brought push/pop to 121/85 bytes with no retain/release on\nthe ordinary path.",
         "measurements" : [
 
@@ -65254,7 +65254,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5273,
+        "line" : 5276,
         "markdown" : "*Recorded 2026-09-17.*\n\nSaved pre-change, initial and adjusted executables, Swift 6.3.3 on x86_64 Linux (ARM unmeasured),\nmedian of three-second runs, plus paired Qwen rows with and without a `StreamString` → `String`\nconversion.",
         "measurements" : [
 
@@ -65284,7 +65284,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5281,
+        "line" : 5284,
         "markdown" : "*Recorded 2026-09-17.*\n\n| Benchmark | Before MB/s | Final MB/s | Throughput change |\n| --- | ---: | ---: | ---: |\n| API AsyncObservedField Qwen 3 search tool call - 64B chunks | 23 | 22 | -4.5% |\n| API AsyncObservedField Qwen 3 structured response - 64B chunks | 40 | 39 | -3.7% |\n| API AsyncObservedField Qwen 3 workspace edit tool call - 64B chunks | 39 | 40 | +2.8% |\n| API AsyncSequence Qwen 3 search tool call - 64B chunks | 35 | 35 | -1.7% |\n| API AsyncSequence Qwen 3 structured response - 64B chunks | 64 | 62 | -2.9% |\n| API AsyncSequence Qwen 3 workspace edit tool call - 64B chunks | 63 | 64 | +1.6% |\n| API ObservedField Qwen 3 search tool call - 64B chunks | 35 | 34 | -1.8% |\n| API ObservedField Qwen 3 structured response - 64B chunks | 52 | 51 | -0.9% |\n| API ObservedField Qwen 3 workspace edit tool call - 64B chunks | 56 | 55 | -1.9% |\n| Real CITM catalog - bulk | 1572 | 1543 | -1.8% |\n| Real CITM catalog - bulk discarding | 619 | 620 | +0.1% |\n| Real Canada - bulk | 544 | 523 | -3.9% |\n| Real Canada - bulk discarding | 343 | 328 | -4.4% |\n| Real GSoC 2018 - bulk | 2845 | 2853 | +0.2% |\n| Real GSoC 2018 - bulk discarding | 963 | 960 | -0.3% |\n| Real GitHub events - bulk | 1501 | 1476 | -1.5% |\n| Real GitHub events - bulk discarding | 897 | 891 | -0.7% |\n| Real LLM message - bulk | 2319 | 2337 | +0.7% |\n| Real LLM message - bulk discarding | 1465 | 1602 | +9.3% |\n| Real Mesh - bulk | 418 | 410 | -2.1% |\n| Real Mesh - bulk discarding | 289 | 294 | +1.7% |\n| Real Twitter - bulk | 1223 | 1213 | -0.9% |\n| Real Twitter - bulk discarding | 1332 | 1341 | +0.7% |\n| Real Twitter full - bulk discarding | 459 | 457 | -0.3% |\n\nTyped CITM recovered to baseline and Twitter full −0.3%; typed Canada was −4.4% alongside −3.9% raw.\nThe initial container regression was mostly recovered.",
         "measurements" : [
           {
@@ -66475,7 +66475,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5315,
+        "line" : 5318,
         "markdown" : "*Recorded 2026-09-17.*\n\n| Qwen workload, 64-byte chunks | Source only MB/s | Completed conversion MB/s | Throughput change |\n| --- | ---: | ---: | ---: |\n| Qwen 3 search tool call | 76 | 53 | -29.1% |\n| Qwen 3 structured response | 128 | 120 | -5.9% |\n| Qwen 3 workspace edit tool call | 124 | 119 | -4.2% |\n\nThe converted rows do extra work (conversion, retained result, larger snapshot); the small search\npayload pays the most (~3.3 µs). Conversions are not promised to be zero-cost.",
         "measurements" : [
           {
@@ -66658,7 +66658,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5328,
+        "line" : 5331,
         "markdown" : "*Recorded 2026-09-17.*\n\n`ConversionError` is now inferred from the strategy's typed `throws` (`Never` when nonthrowing), and\nthe conversion API is available under Embedded Swift, checked by the wasm smoke. Measured on x86_64\nLinux (ARM unmeasured); typed rows below. A focused repeat put GSoC back near baseline, kept Canada\n+7.6%, and left raw GitHub −5.3% unresolved with no raw parser logic changed.\n\n| Typed payload | Before MB/s | Typed errors MB/s | Throughput change |\n|---|---:|---:|---:|\n| CITM catalog | 620 | 631 | +1.6% |\n| Canada | 328 | 353 | +7.5% |\n| GSoC 2018 | 958 | 902 | -5.9% |\n| GitHub events | 885 | 896 | +1.2% |\n| LLM message | 1590 | 1565 | -1.6% |\n| Mesh | 294 | 291 | -1.1% |\n| Twitter | 1348 | 1349 | +0.1% |\n| Twitter full | 457 | 461 | +0.8% |",
         "measurements" : [
           {
@@ -67081,7 +67081,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 5348,
+        "line" : 5351,
         "markdown" : "*Recorded 2026-11-09.*\n\n`Real Mesh - 16KB chunks` ran 15% behind `Real Mesh - bulk`, raw and typed, and no other corpus\nshowed a chunking gap. A number the chunk cuts resumes in `.number`, and `consumeNumber` finished\nit with `fuseAfterValue`, which sends the next number back to `.number` through the dispatcher —\none dispatch and one 16-byte whitespace scan per number, for the rest of the array. Mesh's arrays\nhold 10–33K numbers, so every chunk boundary lands inside one and the whole remainder of the chunk\nran that way. `consumeNumber` now calls `fuseNumberRun` at an array's comma when two more bytes\nare in the chunk, as the structural run's number arm does. Byte-fed input never has the two bytes\nand takes `fuseAfterValue` as before.\n\nAligned builds, 3 interleaved rounds, median p0 (machine under build load, floor about ±2%):\n\n| Row | Change |\n| --- | ---: |\n| Real Mesh - 16KB chunks | +16.3% |\n| Real Mesh - 16KB chunks discarding | +16.3% |\n| Real Mesh - bulk | -0.1% |\n| Real Mesh - bulk discarding | -1.4% |\n| Real Canada - 16KB chunks / discarding | -0.2% / -0.2% |\n| Real Twitter - 16KB chunks / discarding | -0.3% / -0.1% |\n| Real CITM catalog - 16KB chunks / discarding | -0.3% / -1.2% |\n| Real Twitter escaped - byte by byte / discarding | -0.2% / -0.9% |\n| Real LLM message - byte by byte / discarding | -1.6% / -0.0% |\n| Fast Literals / Pretty printed users - byte by byte | +2.2% / +2.3% |\n| Fast Escaped string / Long string - byte by byte | -1.5% / +0.0% |",
         "measurements" : [
           {
@@ -67351,7 +67351,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 5377,
+        "line" : 5380,
         "markdown" : "*Recorded 2026-11-09.*\n\n\"Landed: ordinary copy-on-write on streaming collection tails\" put a uniqueness check in\n`StreamArray.nextSlot()`, and the typed number-array and fixed-width element appends paid it per\nelement: an outlined `ensureUniqueTail` calling `swift_isUniquelyReferenced_native` through a dyld\nstub. In the baseline profiles typed Mesh spent 5.2% in `isUnique`, 3.4% in the stub and 4.6% in\n`ensureUniqueTail`, and Canada about 2.9%; CITM, GitHub, GSoC, LLM and Qwen showed at most 0.6%,\nso the dictionary and string paths were left alone. Three changes:\n\n- `nextSlot` inlines the test and outlines only the copy (`copySharedTail`), so every append path\n  loses the `ensureUniqueTail` frame.\n- `PartialSink.knownUniqueTail` holds the address of a tail block the sink has proved unique during\n  the current parse call. `arrayDouble` / `arrayInt` appends and the SIMD element opens go through\n  `nextSlot(knownUniqueTail:)`, which skips the runtime call on a hit. The address is forgotten at\n  `commit()` (the end of every parse call), at `reset()`, and after an `onFieldRecognized` hook\n  runs, since the hook is caller code that can copy a member mid-call. Debug builds still assert\n  the claim.\n- `appendHomogeneousInt` is `@_transparent`. With the extra `inout`, `@inline(__always)` stopped\n  holding and `number` tail-called an outlined copy with its own five-pair prologue.\n\nThe `Double` hit path is `ldr` tail, `ldr` known, `cmp`, `b.ne`, `ldr` count, `ldr` capacity,\n`cmp`, `b.ge`, `add`, with no call. Nine tests in `SinkTailUniquenessTests`; removing the\n`commit()` / `reset()` clears fires the debug assert in them.",
         "measurements" : [
 
@@ -67380,7 +67380,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5403,
+        "line" : 5406,
         "markdown" : "*Recorded 2026-11-09.*\n\nTyped rows, 3 rounds, p0 against 5a61414f. V1 is the inlined test, V2 adds `knownUniqueTail`. The\nMesh 16KB row includes the chunk-cut change, +16.4% alone.\n\n| Row | V1 | V2 |\n| --- | ---: | ---: |\n| Real Mesh - bulk discarding | +10.6% | +13.4% |\n| Real Mesh - 16KB chunks discarding | +28.3% | +31.6% |\n| Real Mesh dynamic influences - bulk discarding | +7.5% | +9.3% |\n| Real Canada - bulk discarding | +1.5% | +2.2% |\n| Real Canada dynamic coordinates - bulk discarding | +1.4% | +1.8% |\n| CITM, GitHub, GSoC, Twitter full | ~0 | ~0 |\n\nV3 (`@_transparent`) against V2 in a second pass: Mesh +0.8%, Mesh 16KB +1.2%, Twitter full -4.1%\n[-4.4 .. +0.2]. Full gate, aligned, 3 rounds on a quiet machine, V3 against 312c63d1:\n\n| Row | Change |\n| --- | ---: |\n| Real Mesh - bulk discarding | +14.7% |\n| Real Mesh - 16KB chunks discarding | +14.4% |\n| Real Canada - bulk discarding | +2.2% |\n| Real CITM catalog - bulk discarding | +1.7% |\n| Every other row | -0.4% .. +2.3% |\n\nIn the same gate V3 against V2 read Mesh +1.0% and CITM typed +1.1%.",
         "measurements" : [
           {
@@ -67731,7 +67731,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 5432,
+        "line" : 5435,
         "markdown" : "*Recorded 2026-11-09.*\n\n`streamValidateUTF8Shimmed` built its first block, a short run and the tail in a 32-byte\nzero-padded stack scratch. In the baseline binary that was a prologue saving x19–x22, a\nstack-protector load and check, `stp q0, q0` and `bl memcpy` for the first block and again for the\ntail, `ldur q` reloads that read 16 bytes back from byte stores (a store-forwarding failure), and\nthe three tables and the accumulator spilled around the tail's `memcpy`.\n\nThe run loop is now `stream_parsing_utf8_validate_neon` in the shim, and no byte goes through\nmemory. The first block's previous-byte views are `ext` against zero\n(`stream_parsing_utf8_first_block_errors`). A run shorter than sixteen bytes is the sixteen bytes\nending at `to` with the lanes before `from` cleared, or, when fewer than sixteen bytes precede\n`to`, assembled from overlapping loads inside the run (`stream_parsing_load_short_u8`). The tail\nis the sixteen bytes ending at `to`, its views loads except for a 17- or 18-byte run, where they\nare the first block shifted in from zero. The kernel reads `[0, to)` of `base`, which every\ncaller's base (the chunk, the parser's buffer, the `parse(byte:)` scalar) satisfies; a test runs\nevery length 0...80 at offsets 0...33 in an exactly sized allocation, and under ASan catches an\ninjected read past `to`. `streamValidateUTF8` became a frameless leaf.\n\nThen `validateNonASCIIRun` inlines the kernel (`streamValidateUTF8Inline`), and the scalar walk and\nthe throw move to a static `@inline(never)` `failInvalidUTF8` in tail position. A valid run is one\ncall with a frame record, where it was two calls and six saved registers.",
         "measurements" : [
 
@@ -67760,7 +67760,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5457,
+        "line" : 5460,
         "markdown" : "*Recorded 2026-11-09.*\n\nVariants, 3 interleaved rounds against 5a61414f, raw / typed. v1 is the kernel in the shim, v2\ninlines it into `validateNonASCIIRun` with the walk outlined, v3 also outlines the throw:\n\n| Row | v1 | v2 | v3 |\n| --- | ---: | ---: | ---: |\n| LLM message | +3.4% / +1.6% | +4.6% / +2.6% | +8.8% / +6.0% |\n| Twitter | -1.8% / -1.6% (mixed) | | +2.8% / +2.6% |\n| Twitter spaced | +0.8% / -1.5% | | +6.4% / +2.4% |\n| GSoC 2018 | | -5.8% raw [-5.8 .. -1.6] | -1.7% / +0.7% |\n| Twitter full (typed) | | | +1.7% |\n\nAn earlier pass of v1 alone read GSoC raw -4.6% [-5.9 .. +2.3] and LLM byte by byte -4.1%\n[-4.2 .. +0.1] while `parse`, `consumeStructuralRun`, `consumeStructuralBlocks`,\n`consumeStringRun`, `coalescedEscapedStringTail` and `validateNonASCIIRun` were opcode-identical\nto the baseline; v3 left the byte-fed rows flat. Full gate, v3 against 5a61414f, 3 rounds:\n\n| Row | Raw | Typed |\n| --- | ---: | ---: |\n| LLM message (bulk and 16KB) | +8.0% | +5.5% |\n| Twitter | +2.8% | +2.4% |\n| Twitter spaced | +4.8% | +3.3% |\n| Twitter full, bulk / 16KB | | +1.7% / +2.2% |\n| GSoC 2018 - 16KB chunks | -1.4% [-3.1 .. -1.3] | |\n| Every other row | within ±1.6% | within ±1.6% |",
         "measurements" : [
           {
@@ -68201,7 +68201,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 5486,
+        "line" : 5489,
         "markdown" : "*Recorded 2026-11-09.*\n\nThree changes on the typed layer's member and element open path.\n\n- **Template copies.** `_streamCopyInitialize` takes the value-witness path above 128 bytes\n  (was 1024). Below the threshold `initialize(to:)` stages the value, and from 64-byte structs with\n  three refcounted fields up that compiled to a `memcpy` from the template to a stack temporary, a\n  `memcpy` from the template to the slot, and an outlined `initializeWithCopy` of the temporary\n  into a second, dead one, which is where the retains happen; only values of 48 bytes or fewer\n  stayed inline. The same shape was in the `GitHubPayload.Partial?` prepare (721 B), the\n  `CITMArea.Partial` element open (60 B) and the mid-size prepares (176 B).\n  `_streamCopyInitializeSome` copies an optional template's payload through the payload's own\n  witness plus its trivial tag bytes, skipping `Optional`'s generic witness; the optional-member\n  prepare and the dictionary value open use it.\n- **Field prepares.** `StreamFieldTable.prepares` holds each closure in a `_StreamFieldPrepareBox`,\n  retained once and stored as an address, and `valueTarget` calls it through\n  `_withUnsafeGuaranteedRef`. Loading the closure out of `UnsafePointer<StreamFieldPrepare?>` was\n  an outlined copy (a retain), a call at maximal abstraction through a reabstraction thunk with both\n  arguments spilled, and an outlined consume (a release), per member open.\n- **Generic containers construct.** `StreamArray` and `StreamDictionary` set\n  `_streamOpensByConstruction` and make `init()` / `streamInitialValue()` `@inlinable`. Their\n  template copy was the generic struct witness walking every field through metadata, on every\n  optional array or dictionary member and every array-of-arrays element opened.",
         "measurements" : [
 
@@ -68230,7 +68230,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5512,
+        "line" : 5515,
         "markdown" : "*Recorded 2026-11-09.*\n\nTyped rows, median p0 against 5a61414f, 3 rounds. v1 is the copy changes, v2 adds the prepare box,\nv3 adds the constructed containers, v4 is v3 with the threshold at 48 bytes. The first pass (v1, v2)\nran with the machine at load about 200; the second (v2, v3, v4) at low load.\n\n| Row | v1 | v2, first pass | v2 | v3 | v4 |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| CITM catalog | +1.0% | +11.5% | +11.6% | +24.9% | +19.8% |\n| Qwen 3 structured response | +3.7% | +4.9% | +8.1% | +16.0% | +16.2% |\n| Twitter full | +3.3% | +8.7% | +10.7% | +12.7% | +12.8% |\n| GitHub events | +3.8% | +9.8% | +4.9% | +9.4% | +9.0% |\n| GSoC 2018 | +4.5% | +6.5% | +6.6% | +6.9% | +7.0% |\n| Qwen 3 workspace edit | +0.4% | -0.8% [-1.3 .. -0.5] | +3.2% | +6.6% | +6.6% |\n| Twitter | -0.1% | +0.9% | +2.1% | +2.6% | +2.4% |\n| Canada | -1.1% | +0.1% | ~0 | ~0 | ~0 |",
         "measurements" : [
           {
@@ -68897,7 +68897,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5531,
+        "line" : 5534,
         "markdown" : "*Recorded 2026-11-09.*\n\nv4 against v3 cost CITM 4.1%: its 60–92 byte elements take the runtime path at 48 and prefer the\nstaged copy. A 256-byte threshold was built and not measured.",
         "measurements" : [
 
@@ -68927,7 +68927,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5538,
+        "line" : 5541,
         "markdown" : "*Recorded 2026-11-09.*\n\nv3 against 5a61414f, 3 rounds:\n\n| Row | Change |\n| --- | ---: |\n| CITM catalog, typed bulk / 16KB | +24.8% / +25.0% |\n| Twitter full, typed bulk / 16KB | +10.7% / +10.8% |\n| Qwen 3 structured response, typed | +9.9% |\n| GitHub events, typed | +9.5% |\n| GSoC 2018, typed bulk / 16KB | +6.4% / +6.0% |\n| Qwen 3 workspace edit, typed | +1.0% [+0.3 .. +7.8] |\n| Twitter, Twitter escaped, Twitter spaced, typed | +0.8% .. +0.9% |\n| LLM message, typed | +0.8% |\n| Canada / Mesh, typed | +0.3% / +0.2% |\n| GSoC 2018, raw bulk / 16KB | -1.6% / -1.5% |\n| Canada, raw bulk / 16KB | -0.6% / -0.7% |\n| Every other raw row | flat |",
         "measurements" : [
           {
@@ -69218,7 +69218,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 5559,
+        "line" : 5562,
         "markdown" : "*Recorded 2026-11-09.*\n\n`coalescedEscapedStringTail` restarts its 16-byte scan at every escape and leaves it through a\ndata-dependent reduction: one mispredicted branch per escape. Census of the escaped tails:\n\n| Payload | Bytes in escaped tails | Escapes | Shape |\n| --- | ---: | --- | --- |\n| LLM message | 96.4% | 14,222 simple, 0 `\\u` | 546 tails, median 1,870 B; runs between escapes median 9 B, mean 68 B; 5,833 of 15,855 blocks hold an escape, 5,080 hold non-ASCII |\n| GSoC 2018 | 47.7% | 13,721 simple, 1,292 `\\u` | no non-ASCII; 16,108 of 23,973 blocks hold no escape |\n| Twitter escaped | 36.7% | 1,228 simple, 31,818 `\\u` | 10.4 escapes per block |\n\n`stream_parsing_unescape_blocks` (`StreamParsingShims/Unescape.c`, out of line) copies string\ncontent to the coalescing buffer 64 bytes at a time, decoding escapes and validating UTF-8 in the\nsame pass, with no branch on where the escapes are. Every block is stored whole, and two escapes\nare decoded whether or not the block has two: an absent one is given position 64, where its stores\nland past the output cursor. A third escape, a stop and `\\uXXXX` (surrogate pairs included) take\none out-of-line walk of the block. UTF-8 is checked over the source with\n`stream_parsing_utf8_block_errors`: one vector placed a byte ahead of the block's first non-ASCII\ngroup, all four when the non-ASCII bytes span more than three groups, for sixteen blocks from any\nblock with a non-ASCII byte, and none in text without one. The result comes back in two registers\n(bytes consumed; bytes produced shifted left two, with the reason in the low bits).\n\n`JSONParser.coalescedEscapedBlocks` calls it at the top of the tail's loop, on entry and again\nafter the per-run loop takes a run of 64 bytes or more. The kernel hands the value back to the\nper-run loop at the closing quote, at anything with a diagnostic, within 139 bytes of the chunk\nend, and after sixteen blocks with no escape. The per-run loop is the fallback for all of them,\nso error offsets are its own. x86_64 and the portable build keep the per-run loop alone.\n\nMutations of the carry, trimming, windowing, slot offset, quiet and invalid exits, the terminator\nconstant, the validation run and the `\\u` rules were each caught by `EscapedTailBlockTests`.",
         "measurements" : [
           {
@@ -69402,7 +69402,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5592,
+        "line" : 5595,
         "markdown" : "*Recorded 2026-11-09.*\n\nThe first kernel (v1) branched on \"this block is clean\" (one `umaxv` over stops and raw bytes),\nwalked the stop mask with `ctz` otherwise, validated decoded output per stretch of non-ASCII\nblocks, and was skipped when it made under 16 bytes of progress. Against 5a61414f, 3 rounds: LLM\nraw -0.6% [-2.3 .. +3.3], typed -3.5% [-5.3 .. +1.3]; GSoC raw +4.0%, typed 0.0%; Qwen edit raw\n+11.8%, typed +1.7%; Twitter escaped raw -3.8%, typed -3.7%. The kernel was 72.7% self time on raw\nLLM, with the hot PCs at the landing pads of the clean-block branch and the mask walk's exit: the\nsame number of unpredictable events, one per block instead of one per escape, plus 3,069 validator\ncalls.",
         "measurements" : [
 
@@ -69432,7 +69432,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5605,
+        "line" : 5608,
         "markdown" : "*Recorded 2026-11-09.*\n\nThe kernel alone over every escaped tail, ns per 64-byte block:\n\n| Kernel | LLM message | GSoC 2018 |\n| --- | ---: | ---: |\n| v3: branch-free, two escape slots, all four UTF-8 vectors on high blocks | 12.4 | 8.7 |\n| v4: validation sticky for 16 blocks | 12.4 | 8.7 |\n| v5: one UTF-8 vector at the first non-ASCII group | 9.70 | 8.65 |\n\nAblation of v4 on LLM, cumulative: without validation 7.67, then without the second slot 6.49,\nwithout both slots 6.11. A clean all-ASCII block: 6.25 with the slots, 4.3 without. That puts\nvalidation at 4.7 ns a block (38%), the slots at 1.6, the base at 4.5 and mispredicts at about 1.5.",
         "measurements" : [
           {
@@ -69569,7 +69569,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5621,
+        "line" : 5624,
         "markdown" : "*Recorded 2026-11-09.*\n\nLLM 9.66 → 9.82 ns a block, clean 6.44 → 6.40. The loop is uop-throughput bound (about 110 uops,\nIPC about 5.5), not latency bound.",
         "measurements" : [
 
@@ -69599,7 +69599,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5628,
+        "line" : 5631,
         "markdown" : "*Recorded 2026-11-09.*\n\nOn a synthetic 1 MB value after one escape the whole parse ran 9,871 MB/s with v5 against 24,526\nfor the baseline: every block pays for two escapes it does not have, and the 16-byte scan pays for\nnone and does not copy a run longer than the buffer. v6 returns `QUIET` after N escape-free blocks\n(24,125 MB/s on that value at N = 8). Whole parse, raw MB/s, two passes:\n\n| Payload | Base | N = 4 | N = 8 | N = 16 |\n| --- | ---: | ---: | ---: | ---: |\n| GSoC 2018 | 4669 / 4778 | 4568 / 4696 | 4633 / 4751 | 4620 / 4756 |\n| LLM message | 3526 / 3604 | 4183 / 4315 | 5136 / 5228 | 5053 / 5270 |\n| Qwen 3 workspace edit | 1982 / 2007 | 2051 / 2062 | 2065 / 2065 | 2073 / 2075 |\n| Twitter | 2225 / 2227 | 2253 / 2239 | 2253 / 2220 | 2259 / 2239 |\n| Synthetic, an escape per 256 B | 9721 / 9696 | 8283 / 8595 | 9431 / 9462 | 9768 / 9747 |\n\nN = 16 landed.",
         "measurements" : [
           {
@@ -69942,7 +69942,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5647,
+        "line" : 5650,
         "markdown" : "*Recorded 2026-11-09.*\n\nClean blocks fell to 3.67 ns, but LLM went 9.68 → 10.1 ns a block with N = 16 and 11.3 with N = 2.",
         "measurements" : [
 
@@ -69972,7 +69972,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5653,
+        "line" : 5656,
         "markdown" : "*Recorded 2026-11-09.*\n\nStopping at each `\\u` for the caller to decode cost 17.3 ns an escape (out and back in, the block\nread twice); GSoC's 1,292 make that 22 µs, 3.2% of its raw parse. Decoding in the kernel's walk\ntook a synthetic `\\u` every 256 bytes from 168.6 to 150.0 µs; outlining that decode measured\n161–163 against 145–150 µs and was not kept. Removing the entry heuristic (skip the kernel after a\ncall that made under 16 bytes of progress) took raw Twitter escaped 1284 → 1447 MB/s (+12.7%) and\ntyped 1859 → 1942 (+4.7%). Returning the result in two registers instead of through a pointer (no\naddress-taken local, no stack protector) took raw Qwen edit to 2105 MB/s, from 2007 at baseline\nand 2045 before it, and typed to 837, from 845 at baseline and 821 before it.",
         "measurements" : [
 
@@ -70002,7 +70002,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5666,
+        "line" : 5669,
         "markdown" : "*Recorded 2026-11-09.*\n\nTyped Qwen edit 821 → 753 / 805 MB/s.",
         "measurements" : [
 
@@ -70032,7 +70032,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5672,
+        "line" : 5675,
         "markdown" : "*Recorded 2026-11-09.*\n\nAligned, 3 rounds, median p0 [range] against 5a61414f. v7 is the quiet-run kernel before the\n`\\u` decode; v9 is what landed. The Mesh 16KB rows belong to the chunk-cut change and are left out.\n\n| Row | v7 raw / typed | v9 raw | v9 typed |\n| --- | ---: | ---: | ---: |\n| LLM message - bulk | +44.8% / +25.3% | +43.5% [+43.3 .. +43.7] | +25.4% [+25.4 .. +32.9] |\n| LLM message - 16KB chunks | +44.9% / +24.7% | +44.4% [+43.8 .. +44.4] | +25.2% [+24.5 .. +25.7] |\n| LLM message - byte by byte | 0.0% / -0.2% | +0.2% | +1.8% |\n| Twitter escaped - bulk | -1.4% / -0.9% | +12.9% [+12.7 .. +12.9] | +5.8% [+5.8 .. +5.9] |\n| Twitter escaped - byte by byte | -1.0% / -0.5% | +0.4% | +0.3% |\n| Qwen 3 workspace edit - bulk | +1.1% / -2.0% | +3.5% [+2.7 .. +6.6] | -0.6% [-0.8 .. -0.4] |\n| GSoC 2018 - bulk | -1.7% / +0.2% | -0.4% [-0.7 .. +1.8] | +0.4% [+0.3 .. +1.9] |\n| GSoC 2018 - 16KB chunks | -0.7% / +0.4% | +1.1% | +1.1% |\n| GitHub events - bulk | +1.7% / -0.4% | +1.4% | +1.2% |\n| Twitter - bulk | +0.8% / +0.1% | +0.9% | +0.2% |\n| Twitter spaced - bulk | +1.1% / +1.4% | +1.3% | +1.0% |\n| Twitter full - bulk / 16KB (typed) | +0.3% | | +0.9% / +1.1% |\n| CITM catalog - bulk | 0.0% / -0.1% | +0.1% | +0.3% |\n| Canada - bulk | -0.4% / -1.2% | -0.6% | -0.3% |\n| Mesh - bulk | 0.0% / -0.3% | -0.3% | +0.2% |\n| Qwen 3 structured response - bulk | 0.0% / +0.7% | 0.0% | +1.0% |\n\nThe typed gain is half the raw one: the flush into `StreamString` is a second copy the kernel does\nnot touch. The three UTF-8 table getters are calls in out-of-module sink specialisations, three\n`bl` per kernel entry.",
         "measurements" : [
           {
@@ -70893,7 +70893,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 5702,
+        "line" : 5705,
         "markdown" : "*Recorded 2026-11-09.*\n\nIn the baseline binary `PartialSink.writeTableString` called the `streamAppend` specialisation,\nwhose inline path was a `bl memmove` through a stub; `appendBlocked` called\n`swift_isUniquelyReferenced_native` and `memmove` per iteration and saved 12 callee-saved\nregisters. `streamFieldTailMatches` was an 8-byte loop followed by a byte loop.\n\n- `writeTableString` appends through `StreamString.appendWhole(utf8:)`. A value that stays inline\n  (at most 64 bytes) is copied by `streamCopyShortBytes`: overlapping 16-byte moves from both ends\n  and an 8/4/2/1 ladder below, never reading past the span. One that promotes from empty takes one\n  exact allocation and one copy in `promoteWholeInlineStorage`, skipping `appendBlocked`'s\n  uniqueness call and loop.\n- `streamFieldTailMatches` finishes a key longer than a word with 8-byte compares and one last\n  overlapping word ending at the key's end. It stays `@inline(never)`.\n\nThe chunk path (`append(utf8:)`, `appendBlocked`) is unchanged.",
         "measurements" : [
 
@@ -70922,7 +70922,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5721,
+        "line" : 5724,
         "markdown" : "*Recorded 2026-11-09.*\n\nv1 put the ladder on the inline path and on the blocked fragments; `stringChunk` then stopped\ninlining `streamAppend`. Under load (200–260), 3 rounds: GSoC +2.6%, GitHub +4.4%, Qwen edit\n+6.2%, Twitter full +3.7%, LLM byte by byte -6.9%. v5 kept the ladder there with the inline\nladder outlined into `appendInline`, the blocked one into `streamCopyFragment`, the exact\nallocation and the word tail compare; against base on a quiet machine: GSoC +3.0%, GitHub +4.7%, Qwen structured +5.5%,\nQwen edit +5.9%, Twitter full +3.9%, LLM bulk -3.3% [-3.3 .. +1.1], LLM byte by byte -9.9%\n[-13.6 .. -9.8]. In the baseline `parse<PartialSink>` a byte-fed chunk appends with the constant\nlength 1, which folds the `memmove` to one `strb`, inline and in the inlined `appendBlocked`. An\noutlined ladder makes that a call per byte; with the ladder in `appendBlocked`'s body, `parse` no\nlonger inlines it and a byte-fed chunk pays a call that saves 12 registers.",
         "measurements" : [
 
@@ -70952,7 +70952,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5736,
+        "line" : 5739,
         "markdown" : "*Recorded 2026-11-09.*\n\nWith `@inline(__always)`, `PartialSink.key` went from 235 to 188 instructions and from 12\ncallee-saved registers to 6, but the linear scan became a call to an out-of-line\n`streamMatchField`. 3 rounds, load 50–130: Twitter -5.3% [-5.3 .. -2.6] and Twitter escaped -6.4%\n[-7.5 .. -3.4]; with the inline ladder outlined as well, -6.1% and -5.0%.",
         "measurements" : [
 
@@ -70982,7 +70982,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5745,
+        "line" : 5748,
         "markdown" : "*Recorded 2026-11-09.*\n\nAttribution against 312c63d1, 3 rounds, load about 5, typed rows. v7 is `appendWhole` alone, v6\nadds the word tail compare:\n\n| Row | v7 | v6 |\n| --- | ---: | ---: |\n| GSoC 2018 | +2.8% [+2.8 .. +3.0] | +2.8% |\n| GitHub events | +4.8% [-0.9 .. +5.9] | +5.4% [+4.9 .. +6.0] |\n| Qwen 3 structured response | +5.4% [-0.7 .. +7.6] | +4.7% [+4.0 .. +4.7] |\n| Qwen 3 workspace edit | +3.7% | +4.7% [+2.7 .. +4.9] |\n| Twitter | +0.8% | +0.7% |\n| Twitter full | +2.4% [+2.4 .. +2.7] | +4.0% [+3.8 .. +4.6] |\n| CITM catalog | +0.2% | +0.4% |\n\nThe tail compare alone (v7 → v6): Twitter full +1.6% [+1.3 .. +1.8], the rest noise. Full gate,\nv6 against 312c63d1, 3 rounds:\n\n| Row | Change |\n| --- | ---: |\n| Twitter full, typed bulk / 16KB | +4.3% / +4.6% |\n| GitHub events, typed | +5.4% |\n| Qwen 3 workspace edit, typed | +5.3% |\n| Qwen 3 structured response, typed | +4.0% |\n| GSoC 2018, typed bulk / 16KB | +2.7% / +3.0% |\n| LLM message, typed | +0.9% |\n| Twitter, typed | +0.8% |\n| Byte-by-byte rows | 0 |\n| LLM message, raw bulk and 16KB | -2.6% [-2.9 .. -0.9] |\n| GSoC 2018, raw | +1.6% .. +1.9% |\n\nThe raw code is byte-identical in this build; `streamStringRun` and `streamStringRunStaging` moved\nby 64 bytes (64 mod 128), so the two raw rows are 128-byte line placement.",
         "measurements" : [
           {
@@ -71499,7 +71499,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 5781,
+        "line" : 5784,
         "markdown" : "*Recorded 2026-11-09.*\n\nCensus of the tokens that miss the short integer kernel (anything but an unsigned integer of at\nmost eight digits):\n\n| Payload | Tokens | Shapes |\n| --- | ---: | --- |\n| Canada | 111,120 | (2 int, 15 frac) 86.6K, (3, 14) 14K, (2, 14) 7.5K, (3, 6) / (2, 6) ~1.9K |\n| Mesh | 36,000 | 1 int digit + 11–13 frac ~27K, `x.y` 4.1K, 10-digit integers 3.6K |\n| CITM catalog | 13,485 | 9-digit integers 13.2K, 13-digit 243 |\n| Twitter | 467 | 10-digit integers 225, 18-digit 197 |\n\n`streamAccumulateDigits` gives each eight bytes before the token end one SWAR class test\n(`streamDigitClass`) that serves both outcomes. All numerals is a full block, converted from the\nsame subtraction (`streamEightDigitValue`); otherwise the run ends inside the word, and its leading\nnumerals are one shift, one conversion and one multiply by 10^count\n(`streamAccumulateLeadingDigits`, with `stream_parsing_pow10_u64`). With fewer than eight bytes\nleft, the eight ending at the token end are read and shifted down. In the integer segment one byte\nleft is one step (CITM's nine-digit ids). Only a buffer shorter than eight bytes keeps the byte\nloop. This replaces the SIMD eight-digit block, whose class test could not be reused, and the\nper-digit loop of dependent multiplies. `emitGeneralNumber` went from 34 NEON instructions to 2\n(320 → 416 instructions) in the `FastCountingSink` specialisation and from 128 to 0 (1,280 →\n1,664) in `PartialSink`'s.",
         "measurements" : [
           {
@@ -71666,7 +71666,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5807,
+        "line" : 5810,
         "markdown" : "*Recorded 2026-11-09.*\n\nv1 parsed `[-]` 1–16 digits, or `[-]` 1–8 digits `.` 1–15 digits, whole at the top of\n`emitGeneralNumber`: the dot found as the last `.` in the 16 bytes ending at the token end, three\nmasked 8-digit SWAR conversions and one validation test. 3 rounds against 312c63d1: Canada raw\n+1.4%, typed -12.6%; Mesh raw -9.0%, typed -5.2%; CITM raw -8.8%, typed -4.3%; Separators numbers\n-16% .. -22%. It was about 110 instructions a token against the walk's 80 on predictable shapes,\nand `walkNumber` was outlined with a 64-byte copy of `self`.",
         "measurements" : [
 
@@ -71696,7 +71696,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5818,
+        "line" : 5821,
         "markdown" : "*Recorded 2026-11-09.*\n\nv2 added the partial word and kept the SIMD block; v3 uses the SWAR class test for both; v5 adds\nthe one-byte step in the integer segment. Raw / typed against 312c63d1:\n\n| Row | v2 (3 rounds) | v3 (3 rounds) | v5 (5 rounds) |\n| --- | ---: | ---: | ---: |\n| Canada | +10.6% / +2.9% | +13.8% / +3.5% | +13.8% / +3.0% |\n| Mesh | +1.0% .. +1.2% / +2.4% .. +2.6% | +2.0% / +1.7% | / +1.7% |\n| CITM catalog | -2.6% / -0.7% .. -1.3% | -2.2% / -1.3% | +0.6% / +0.7% |\n| Separators numbers | -2% .. -4% | raw +24.5%, +30.0%; typed +15.1%, +18.1% | |\n\nv3 against v2: Separators +30% .. +36% raw, Canada raw +2.8%. v5 against v3: CITM raw +2.8%,\ntyped +2.0% in every round; Canada and Mesh 0.",
         "measurements" : [
           {
@@ -71905,7 +71905,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5835,
+        "line" : 5838,
         "markdown" : "*Recorded 2026-11-09.*\n\nv4 against v3: CITM +2% .. +3%, Canada typed -1.7%: the fraction tails it never hits paid the\nbranch.",
         "measurements" : [
 
@@ -71935,7 +71935,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5842,
+        "line" : 5845,
         "markdown" : "*Recorded 2026-11-09.*\n\nv5 against 312c63d1, 3 rounds, quiet machine (load 4–6):\n\n| Row | Change |\n| --- | ---: |\n| Canada, raw bulk / 16KB | +13.8% / +13.8% |\n| Canada, typed bulk / 16KB | +3.1% / +2.9% |\n| Mesh, typed bulk / 16KB | +1.7% / +1.7% |\n| Mesh, raw | +0.5% |\n| CITM catalog | +0.5% .. +1.3% |\n| Every other row | -0.4% .. +0.7% |",
         "measurements" : [
           {
@@ -72096,7 +72096,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 5857,
+        "line" : 5860,
         "markdown" : "*Recorded 2026-11-09.*\n\nThe first four changes above (the sink's tail memo, the register-only UTF-8 validator, the member\nopens, the escaped-tail kernel) plus the chunk-cut number change, against 5a61414f. Aligned\nbuilds, 3 interleaved rounds on a quiet machine, median p0 [per-round range]. The digit-run and\ntable-string changes are not in this build. The Mesh 16KB rows include the chunk-cut change.\n\n| Row | Change |\n| --- | ---: |\n| Real CITM catalog - 16KB chunks | +0.1% [+0.1 .. +0.1] |\n| Real CITM catalog - 16KB chunks discarding | +25.4% [+25.3 .. +29.3] |\n| Real CITM catalog - bulk | +0.1% [+0.1 .. +0.1] |\n| Real CITM catalog - bulk discarding | +25.6% [+25.5 .. +28.4] |\n| Real Canada - 16KB chunks | -0.6% [-0.7 .. -0.5] |\n| Real Canada - 16KB chunks discarding | +1.8% [+1.7 .. +1.8] |\n| Real Canada - bulk | -0.6% [-0.6 .. -0.6] |\n| Real Canada - bulk discarding | +1.8% [+1.6 .. +1.8] |\n| Real GSoC 2018 - 16KB chunks | +1.1% [+1.1 .. +1.2] |\n| Real GSoC 2018 - 16KB chunks discarding | +5.5% [+5.4 .. +5.5] |\n| Real GSoC 2018 - bulk | -0.0% [-0.0 .. -0.0] |\n| Real GSoC 2018 - bulk discarding | +5.6% [+5.4 .. +5.8] |\n| Real GitHub events - bulk | +0.7% [+0.5 .. +1.0] |\n| Real GitHub events - bulk discarding | +9.7% [+9.3 .. +10.2] |\n| Real LLM message - 16KB chunks | +42.7% [+42.4 .. +43.4] |\n| Real LLM message - 16KB chunks discarding | +23.1% [+23.0 .. +23.1] |\n| Real LLM message - bulk | +43.0% [+42.6 .. +43.1] |\n| Real LLM message - bulk discarding | +23.7% [+23.0 .. +24.0] |\n| Real LLM message - byte by byte | +0.1% [+0.1 .. +0.1] |\n| Real LLM message - byte by byte discarding | -0.4% [-0.6 .. -0.0] |\n| Real Mesh - 16KB chunks | +17.4% [+17.3 .. +17.7] |\n| Real Mesh - 16KB chunks discarding | +32.8% [+32.7 .. +32.9] |\n| Real Mesh - bulk | +0.1% [-0.2 .. +0.4] |\n| Real Mesh - bulk discarding | +14.7% [+14.6 .. +14.7] |\n| Real Qwen 3 structured response - bulk | +0.0% [+0.0 .. +0.8] |\n| Real Qwen 3 structured response - bulk discarding | +9.2% [+8.9 .. +9.6] |\n| Real Qwen 3 workspace edit tool call - bulk | +3.5% [+3.1 .. +4.3] |\n| Real Qwen 3 workspace edit tool call - bulk discarding | -0.1% [-0.4 .. +0.1] |\n| Real Twitter - 16KB chunks | +3.0% [+2.9 .. +3.0] |\n| Real Twitter - 16KB chunks discarding | +3.0% [+3.0 .. +3.1] |\n| Real Twitter - bulk | +3.0% [+2.8 .. +3.1] |\n| Real Twitter - bulk discarding | +3.0% [+2.9 .. +3.2] |\n| Real Twitter escaped - bulk | +11.7% [+11.6 .. +12.3] |\n| Real Twitter escaped - bulk discarding | +6.3% [+6.2 .. +6.4] |\n| Real Twitter escaped - byte by byte | +0.2% [+0.2 .. +0.3] |\n| Real Twitter escaped - byte by byte discarding | +0.2% [+0.1 .. +0.3] |\n| Real Twitter full - 16KB chunks discarding | +13.2% [+13.0 .. +13.3] |\n| Real Twitter full - bulk discarding | +13.1% [+12.7 .. +13.4] |\n| Real Twitter spaced - bulk | +4.9% [+4.8 .. +5.1] |\n| Real Twitter spaced - bulk discarding | +3.9% [+3.8 .. +4.1] |",
         "measurements" : [
           {
@@ -73012,7 +73012,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 5909,
+        "line" : 5912,
         "markdown" : "*Recorded 2026-11-10.*\n\n`twitterescaped` holds 31,818 `\\u` escapes in 1,715 runs (mean run 18.5) and 1,228 simple\nescapes; 31,770 of the `\\u` escapes are three-byte scalars, 28 two-byte, and 10 are surrogate\npairs. The coalescing tail answered each one by decoding it, scanning a zero-length run, reading\nthe next backslash and calling back in.\n\n- `coalescedUnicodeEscapeEnd` keeps decoding while the next bytes are another escape it can take\n  whole (a `\\uXXXX`, a surrogate pair, or a simple escape), with the buffer's fill count held in a\n  register, and returns where the first escape it cannot take starts. Which escapes fall back to\n  the per-byte states, and every error offset, are unchanged. The unbuffered arm (a key's escape)\n  keeps `fusedUnicodeEscapeEnd`, one escape per call.\n- `streamHexQuad` validates and decodes four digits with SWAR range tests in one 32-bit register\n  instead of SIMD4, whose result crossed from a vector register (`uminv` + `fmov`, `addv` + `fmov`).\n\nProfile of raw Twitter escaped with v3: the tail 17% → 3.6%, the staging scan 8.2% → 2.2%, the\nescape function 29% (it absorbs `bufferStringScratch`). New tests: the hex quad against a\nper-character decode on every byte in every lane, a `\\u` run cut at every offset with 64- and\n4096-byte buffers, a run delivered as one chunk.",
         "measurements" : [
 
@@ -73041,7 +73041,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5931,
+        "line" : 5934,
         "markdown" : "*Recorded 2026-11-10.*\n\nVariants against 312c63d1, aligned, 3 rounds, median p0. v0 is the SWAR hex quad alone, v1 the run\nloop with the SIMD4 quad, v2 the loop with the SWAR quad, v3 adds simple escapes inside the run\n(landed), v5 decodes two escapes a step (below).\n\n| Row | v0 | v1 | v2 | v3 | v5 |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| Twitter escaped - bulk (raw) | +0.8% | +14.8% | +29.8% | +29.4% | +34.9% |\n| Twitter escaped - bulk discarding (typed) | +1.5% | +14.9% | +14.9% | +16.9% | +18.6% |\n| Fast Unicode escaped string - bulk | +5.4% | +35.7% | +95.0% | +90.3% | +54.4% |\n\nGate, v3 against 312c63d1 (load 30–130): Twitter escaped +33.0% [+29.6 .. +33.4] raw, +22.0%\n[+17.1 .. +22.1] typed. No other row was beyond -2.5% in more than one gate (GitHub raw -4.0% here,\n+1.0% in another; GSoC typed -3.1% here, +5.6% in the other).",
         "measurements" : [
           {
@@ -73328,7 +73328,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5949,
+        "line" : 5952,
         "markdown" : "*Recorded 2026-11-10.*\n\nWith the unescape kernel in place the run loop sees only the escapes the kernel hands back. 9e1e98dc\nagainst 9e1e98dc plus this change, aligned, 3 rounds, median p0 [per-round range]:\n\n| Row | Change |\n| --- | ---: |\n| Real Twitter escaped - bulk | +5.5% [+5.5 .. +6.0] |\n| Real Twitter escaped - bulk discarding | +3.8% [+3.7 .. +5.1] |\n| Real Twitter escaped - byte by byte | +9.1% [+9.0 .. +13.2] |\n| Real Twitter escaped - byte by byte discarding | +0.1% [-0.1 .. +4.2] |\n| Fast Unicode escaped string - bulk | +57.3% [+53.6 .. +58.5] |\n| Fast Escaped string - bulk | -1.8% [-2.7 .. +0.0] |\n| Real GitHub events - bulk | -1.7% [-5.7 .. -0.2] |\n| Real GitHub events - bulk discarding | -1.9% [-4.6 .. -0.2] |\n| Real GSoC 2018 - bulk / discarding | -0.3% [-5.8 .. +0.1] / -0.0% [-5.6 .. +0.4] |\n| Real LLM message - bulk / discarding | -0.6% [-5.2 .. +0.5] / +0.0% [-5.3 .. +1.6] |\n| Real LLM message - byte by byte / discarding | +0.6% [-3.4 .. +2.5] / +0.1% [-4.1 .. +0.1] |\n| Real Twitter - bulk / discarding | -0.2% [-1.2 .. -0.2] / -0.1% [-1.0 .. -0.1] |\n\nThe byte-by-byte path cannot reach the run loop, which needs the escape's six bytes in the chunk;\nthe same row read +8.6% to +9.1% in three other gates this session whose changes did not touch it\n(see \"Rejected: six reworks of the structural block walk\").",
         "measurements" : [
           {
@@ -73621,7 +73621,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 5975,
+        "line" : 5978,
         "markdown" : "*Recorded 2026-11-10.*\n\nv5 decodes two `\\u` escapes a step (`streamHexQuadPair`, a 64-bit SWAR word) and breaks on any\nsurrogate. v6 also takes a scalar then a surrogate singly and a pair whole; the compiler\nif-converted `utf8Word` to `csel`, so the fill count depended on the decode. v7 takes a pair as one\n12-byte unit with its own four-byte encoder. Against 312c63d1, 3 rounds (two passes where two\nnumbers are given):\n\n| Row | v3 | v5 | v6 | v7 |\n| --- | ---: | ---: | ---: | ---: |\n| Twitter escaped - bulk (raw) | +29.4% | +36.2% / +34.6% | +28.0% | +32.4% |\n| Twitter escaped - bulk discarding (typed) | +16.9% / +16.8% | +19.2% / +18.9% | +14.8% | +17.1% |\n| Fast Unicode escaped string - bulk | +90.0% / +91.3% | +53.5% / +53.5% | +58.3% | +96.2% |\n| GSoC 2018 - bulk | -0.2% | -0.2% | | -2.2% |\n\nv7 against v5: Twitter escaped -1.6% / -1.5%, the synthetic row +27.9%. v3 landed.",
         "measurements" : [
           {
@@ -73919,7 +73919,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 5994,
+        "line" : 5997,
         "markdown" : "*Recorded 2026-11-10.*\n\n`stream_parsing_classify_skip_block` loads its block with `vld4q_u8`, so vector j lane i holds byte\n4i + j, and builds each of its five masks with `stream_parsing_movemask4_deinterleaved`: three\nshift-right-inserts stack the four vectors' top bits into one lane's high nibble, a fourth copies\nthe nibble down, and `shrn #4` packs the word. That replaces four `and`s and three `addp`s per mask.\nOnly bit 7 of each lane is read, so the bracket class, which is bit 7 of the class byte, needs no\ntest, and the accepted test lowers to one `cmtst` instead of `and` / `cmeq` / `bic`. The skip loop\nadvances by 64 whatever the masks say, so it runs at the kernel's throughput and the extra latency\nof `ld4` is hidden.\n\nThe kernel alone, ns per 64-byte block, min of 30 repetitions (load about 100). The dependent\ncolumn chains each block's quote mask into the next address:\n\n| Variant | Twitter | CITM | GSoC | LLM | Twitter, dependent |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| four loads, `movemask4` (base) | 8.56 | 8.03 | 6.73 | 4.97 | 16.01 |\n| `ld4` + shift-insert | 7.93 | 7.05 | 6.85 | 5.22 | 17.77 |\n| `ld4` + shift-insert, brackets from bit 7 (landed) | 7.61 | 6.75 | 6.74 | 5.20 | 17.60 |\n| `uzp`, brackets from bit 7 | 7.87 | 6.92 | 6.94 | 5.42 | |\n\nGSoC and LLM blocks are mostly inside strings, where the kernel returns after two masks; `ld4`\ngains nothing there. Every corpus at 64 phases under zero and chained carries, 1 MB of random bytes,\nand every byte value at every position classify identically. `BlockClassifierTests` holds both\nclassifiers, field by field, to a byte-at-a-time restatement; swapping one shift-insert's operands\nfails it.",
         "measurements" : [
           {
@@ -74239,7 +74239,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6023,
+        "line" : 6026,
         "markdown" : "*Recorded 2026-11-10.*\n\nAgainst 9e1e98dc, aligned, 3 rounds, median p0:\n\n| Row | Change |\n| --- | ---: |\n| Twitter, typed | +2.7% [+2.7 .. +3.9] |\n| Twitter 16KB, typed | +2.3% |\n| GitHub events, typed | +2.1% |\n| Qwen 3 structured response, typed | +1.6% |\n| Twitter escaped, typed | +1.4% |\n| Twitter spaced, typed | +1.3% |\n| GitHub events, raw | -2.2% [-2.4 .. 0.0] |\n| Qwen 3 structured response, raw | -2.3% [-2.3 .. 0.0] |\n| Canada 16KB, typed | -1.7% [-1.7 .. +0.2] |\n| GSoC 2018 16KB, typed | -1.3% |\n| Twitter escaped byte by byte, raw | +9.1% |\n\nRaw rows never skip; their kernel is unchanged.",
         "measurements" : [
           {
@@ -74518,7 +74518,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6045,
+        "line" : 6048,
         "markdown" : "*Recorded 2026-11-10.*\n\nThe kernel alone, ns per block:\n\n| Variant | Throughput | Dependent |\n| --- | ---: | ---: |\n| four loads, `movemask4` (base) | 9.99 | 15.77 |\n| `ld4` + shift-insert | 8.57 | 16.86 |\n| four loads, eight `uzp`, shift-insert | 8.89 | 17.40 |\n| four loads, pairs sharing the last `addp` | 9.80 | 16.93 |\n| `addp` for the backslash and quote masks, `ld4` for the rest | 9.22 | 16.30 |\n| the same with whitespace on plain loads too | 9.30 | 15.11 |\n| an opaque barrier keeping `cmtst` + `and` | 9.18 (against 9.44) | equal |\n\nFrom the load to the quote mask to the next address: 25.4 cycles with `addp`, 30.1 with `ld4` and\nshift-insert, 26.6 with plain loads and shift-insert, 29.7 with `ld4` and `addp`. The block walk\nre-anchors on tokens and waits on `starts`. With `ld4` + shift-insert in both classifiers, against\nthe skip change alone: raw Twitter -4.8% [-5.3 .. -4.6], Twitter 16KB -4.7%, CITM -4.3%, GitHub\n-4.3%, Twitter spaced -3.4%, GSoC -2.8%, Fast Pretty printed -4.9%; typed CITM +1.4%, Twitter full\n+0.9%, Twitter spaced +0.6%, Twitter +0.2%. The structural classifier keeps plain loads, and its\ncomment says why.",
         "measurements" : [
 
@@ -74690,7 +74690,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 6069,
+        "line" : 6072,
         "markdown" : "*Recorded 2026-11-10.*\n\nThree changes on the typed layer's key and open paths.\n\n- **`key`.** It saved six register pairs per key (236 instructions): the table scan called\n  `streamFieldTailMatches` from inside its loop and kept nine values live across the call. The scan\n  (`matchTableKey`) now stops at the first entry whose first word and length match; a key of at\n  most a word is stored there, and a longer one tail-calls `matchTableKeyTail` (linear and indexed\n  forms), a leaf with the tail compare inline. The dictionary and closure arms are tail-called\n  helpers (`dictionaryKey`, `closureKey`). `key` is frameless, 116 instructions, and\n  `@inline(never)`: at that size the walk inlined it, `consumeStructuralBlocks<PartialSink>` grew\n  1383 → 1550 instructions and `consumeStructuralRun` 1919 → 1973, and typed Twitter, GitHub and\n  Qwen structured lost 2.0–3.7%.\n- **String element and dictionary-value opens.** `_openElement(_:)` drained the closed element,\n  re-marked the box `nil`, then assigned over it, destroying that `nil` out of line through the\n  optional's metadata (`getEnumTagSinglePayload` and a mangled-name lookup) per element.\n  `StreamString` and `StreamString?` elements open with `_openElement(constructing:)` and the\n  dictionary string routes with `_openValue(forKey:constructingSome:)`. The destroy is left only on\n  an array's first open.\n- **Template copies of 128 to 1024 bytes.** `_streamCopyInitialize` copies through `_streamCopyOut`,\n  an unspecialised function (`@_semantics(\"optimize.sil.specialize.generic.never\")`) that is six\n  instructions: a tail call into `T`'s `initializeWithCopy` witness writing the indirect result. The\n  caller moves the result into the slot with one `memcpy`. `initialize(from:count:)` reached the same\n  witness through `swift_arrayInitWithCopy` and a type-descriptor lookup. Above 1024 bytes the runtime\n  path stays; Embedded Swift keeps it throughout.",
         "measurements" : [
 
@@ -74719,7 +74719,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6097,
+        "line" : 6100,
         "markdown" : "*Recorded 2026-11-10.*\n\nTyped rows, 3 rounds, median p0. v1c is the frameless `key` without `@inline(never)`, v2 adds the\nuncapped copy-out, v3 the constructed opens, v4 `@inline(never)` on `key`, v5 the 1024-byte cap\n(landed).\n\n| Step | Effect |\n| --- | --- |\n| base → v1c (load about 4) | Twitter -2%, GitHub -2.6%, Qwen structured -3.7%, GSoC -1.1%, CITM +1.2% |\n| v1c → v2 | LLM +1.0%, Qwen edit +1.7%, Qwen structured +1.0%, Twitter spaced +1.0%, CITM +0.5%, Twitter +0.4%, Twitter full -3.8% |\n| v2 → v3 | Qwen structured +2.4% .. +3.2%, Dictionary 128 +0.6% .. +1.0%, Qwen edit +0.4% .. +1.2%, rest flat |\n| v3 → v4 | Twitter +3.2%, Twitter escaped +3.1%, Twitter spaced +3.1%, GitHub +3.7%, Qwen structured +3.7%, Qwen edit +2.3% .. +4.2%, Twitter full +2.2%, GSoC +0.2% .. +1.4%, CITM 0 |\n| v4 → v5 | Twitter full +4.6% .. +5.2%; against uncapped, Qwen edit -1.6% .. +0.4%, LLM -0.5% .. -0.9% |\n\nTwitter full's partials are 11,376 B (`TweetFull`), 5,688 (`RetweetedStatusFull`), 2,302\n(`UserFull`), 2,172 (`Entities`) and 1,168 (`Media`). Attribution in one order (frameless `key`,\nthen constructed opens, then the copy): `key` alone Twitter +1.0%, Twitter escaped +1.0%, Twitter\nspaced +1.1%, CITM +1.3%, Qwen structured +1.6%, Qwen edit +2.4%, LLM +1.0%, Twitter full +0.7%;\nthe opens on top Twitter escaped -2.7%, Qwen edit -3.6%, GSoC -1.0%, LLM -0.9%; the copy on top\nrecovered them (Twitter escaped +3.1%, Qwen edit +5.2%). In the other order the opens read Qwen\nstructured +2.7%, Qwen edit +0.8%, Twitter escaped +0.3%. Twitter escaped has no string arrays, so\nthe per-commit numbers look like placement; the set is what was measured.",
         "measurements" : [
 
@@ -74817,7 +74817,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6122,
+        "line" : 6125,
         "markdown" : "*Recorded 2026-11-10.*\n\nv1a outlined only the dictionary and closure arms: still six pairs, Twitter -2.5% .. -3% in the\nclean rounds. v1b sent keys longer than a word to an outlined copy of the old match: `key`\nframeless, Twitter -1.0% [-1.4 .. -0.9], Qwen structured +1.5%. In v1a and v1c the walk inlined\n`key`.",
         "measurements" : [
 
@@ -74847,7 +74847,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6131,
+        "line" : 6134,
         "markdown" : "*Recorded 2026-11-10.*\n\nRejected on the disassembly, not measured. `slot.initialize(to: template.pointee)` in an\nunspecialised helper stages the value (an alloca, a witness copy into it, a call to the standard\nlibrary's `initialize(to:)`, which is a witness take); without the semantics attribute\ncross-module optimisation specialises it in the client, which is two staged `memcpy`s and an\noutlined copy again; `initialize(repeating:count: 1)` is a witness copy to a temporary, a call and a\ndestroy.",
         "measurements" : [
 
@@ -74877,7 +74877,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6142,
+        "line" : 6145,
         "markdown" : "*Recorded 2026-11-10.*\n\nThe three changes against 9e1e98dc, aligned, 3 rounds, load about 4:\n\n| Row | Change |\n| --- | ---: |\n| Qwen 3 structured response, typed | +4.3% |\n| Qwen 3 workspace edit, typed | +4.2% [+2.1 .. +4.4] |\n| GitHub events, typed | +2.0% |\n| Twitter, typed bulk / 16KB | +1.7% / +1.4% |\n| Twitter spaced, typed | +1.7% |\n| CITM catalog, typed bulk / 16KB | +1.6% / +1.7% |\n| LLM message, typed bulk / 16KB | +0.9% / +1.5% |\n| Twitter escaped, typed | +1.1% |\n| Twitter full, bulk / 16KB | +0.9% / +1.1% |\n| GSoC 2018, typed bulk / 16KB | -0.5% [-1.0 .. -0.3] / +0.2% |\n| Canada, Mesh, typed | 0 |\n| LLM message, raw bulk / 16KB | -0.7% / -0.6% |\n| Twitter escaped byte by byte, raw | +8.9% |\n\nThe raw code is unchanged.",
         "measurements" : [
           {
@@ -75198,7 +75198,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 6166,
+        "line" : 6169,
         "markdown" : "*Recorded 2026-11-10.*\n\nCensus: Canada's 111,126 numbers are 101,338 past Clinger's tier (91%), 9,742 exact and 46\nintegers, with 17,775 transitions between those classes; Mesh's 73,014 are 40,614\nintegers and 32,400 exact, none past Clinger. `number` saved twelve registers (342 instructions)\nfor every `[Double]` / `[Int]` element and SIMD lane because the object-table arm was inlined into\nit, and each `Double` went through two more frames, the generic initializer and an outlined\nEisel–Lemire.\n\n- **A frameless `number`.** The three homogeneous routes finish with no call when the token\n  converts on the exact tier (`streamParseDoubleExact`, `streamParseIntExact`) and the slot is\n  ready: `StreamArray.appendClosedIfReady` (no open element, room in a tail already proved unique)\n  or a lane inside the arity. Every miss tail-calls the outlined full path\n  (`appendHomogeneousDouble` / `Int`, `storeSIMDDoubleLane`), the typed slots tail-call\n  `applyKnownNumber`, and the object and closure routes tail-call `numberRouted`.\n  `streamEiselLemire` is forced inline, so the full paths hold the kernel in their own frame.\n  `number` was then 128 instructions and saved no registers; a `[Double]` hit is about 40\n  instructions ending in `ret`. A first version that outlined only the default arm kept five pairs: any call in\n  the function keeps the frame. It was not measured.\n- **SIMD elements open and close without a call.** `beginArray` opens a non-optional\n  `SIMD2/3/4<Double>` element itself when nothing needs a call\n  (`openSIMDDoubleElementIfReady`: `StreamArray.openElementIfReady`, the frame pushed inline, the\n  schema from the parent's element schema so the global's lazy accessor stays off the path). The\n  full open (`openKnownSIMDDoubleElement`) is tail-called and pushes through `pushSIMDDoubleFrame`,\n  with the route word and cursor written as constants. `endArray` closes a lane frame with the\n  arity from the route and the pop inline, framelessly; anything else tail-calls `endArrayRouted`.\n- **Lanes ask Eisel–Lemire first.** In the profile of the two changes above, the hottest instruction\n  in `number` (4.6% of typed Canada's samples) followed Clinger's `<= 2^53` branch: 9% of Canada's\n  coordinates are exact at random positions. A lane now tail-calls `storeSIMDDoubleLaneByKernel`,\n  which converts with `streamParseDoubleKernel` (`@_transparent`; as `@inline(__always)` it stayed a\n  call) and stores with no frame; a decline or an arity overflow tail-calls the full lane path.\n  Every tier is correctly rounded, so values are unchanged. Lanes that are short exact decimals\n  (Mesh's influences) now pay the kernel instead of an `fdiv`.\n\nIn typed Canada the sink's share went from 31.1% (`number` 4.4, the initializer 7.4, Eisel–Lemire\n10.5, `openKnownSIMDDoubleElement` 3.5, `endArray` 2.9, `pushFrame` 2.4) to 26.8%\n(`storeSIMDDoubleLane` 12.4, `number` 8.5, `beginArray` 3.6, `endArray` 2.3) before the third\nchange. `HomogeneousNumberRouteTests` pins the routes' values and refusals at every chunk size; the\nfloat differential pins `streamParseDoubleInline` to the initializer on both corpora, the edge\ntokens and 20,000 seeded random decimals, and the kernel alone on every token.",
         "measurements" : [
 
@@ -75227,7 +75227,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6209,
+        "line" : 6212,
         "markdown" : "*Recorded 2026-11-10.*\n\nTyped rows against 9e1e98dc, aligned, 5 rounds, load 4–6. v6 is the frameless `number` and the\nSIMD opens; v8 adds the lanes' Eisel–Lemire first. Both include the count-store change below.\n\n| Row | v6 | v8 | v8 against v6 |\n| --- | ---: | ---: | ---: |\n| Canada, bulk / 16KB | +4.9% / +4.8% | +12.0% / +11.8% | +6.7% / +6.7% |\n| Mesh, bulk / 16KB | +7.2% / +7.2% | +6.3% / +6.2% | -0.8% / -1.0% |\n| Separators numbers (two rows) | +13.3% / +15.3% | +12.3% / +13.6% | -0.9% / -1.5% |\n| CITM catalog | -0.3% | -0.8% | -0.5% |\n| Twitter | +0.3% | -0.1% | -0.4% |\n| GitHub events | -0.3% | -0.8% | |\n| Fixed array composite | -1.1% | -1.6% | |\n\nEvery round had the same sign in the v8-against-v6 column. The Eisel–Lemire-first step trades\nCanada +6.7% for Mesh -0.8%, and was kept.",
         "measurements" : [
           {
@@ -75570,7 +75570,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6229,
+        "line" : 6232,
         "markdown" : "*Recorded 2026-11-10.*\n\n`advance()` skipped the block header's count store for POD elements, with a `sealedCount` for the\nreaders of sealed blocks. v6 against v6 without it, 5 rounds: Canada -0.6%, Mesh +0.2%, Separators\nnumbers -0.6% / -0.8%, Fixed array +0.5% / +1.1%. A wash, and it broke a white-box test\n(`StreamArrayTests`, \"Appending detaches a shared tail\").",
         "measurements" : [
 
@@ -75600,7 +75600,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6238,
+        "line" : 6241,
         "markdown" : "*Recorded 2026-11-10.*\n\nThe landed three against 9e1e98dc, aligned, 3 rounds, load 3–9, typed rows:\n\n| Row | Change |\n| --- | ---: |\n| Canada, bulk / 16KB | +12.2% / +12.1% |\n| Canada streamInitialValue | +12.2% |\n| Separators numbers | +12.9% .. +14.8% |\n| Mesh, bulk / 16KB | +5.9% / +5.8% |\n| Mesh dynamic influences | +3.2% |\n| Mesh capacity hint | +2.9% |\n| Twitter full | +1.4% |\n| Twitter spaced | +1.0% |\n| Canada dynamic coordinates / capacity hint | ~0 |\n| CITM catalog, bulk / 16KB | -0.9% / -0.8% (every round) |\n| Fixed array composite | -1.5% (every round) |\n| Qwen 3 structured response | -0.4% (mixed) |\n| Every raw row | 0.0% ± 0.3% |\n\nCanada's dynamic rows parse `[[[Double]]]`, whose pairs miss the fast path.",
         "measurements" : [
           {
@@ -75889,7 +75889,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 6262,
+        "line" : 6265,
         "markdown" : "*Recorded 2026-11-10.*\n\nThe kernel alone over every escaped tail took 166.5 µs on Twitter escaped (52.7 ns a block, 5.2 ns\na `\\u`), against 169.5 on LLM message and 220 on GSoC. 85% of `twitterescaped`'s escapes are in runs\nof eight or more three-byte scalars.\n\n- `stream_parsing_unescape_bmp_run` (out of line, entered from the block walk when the bytes 6 and 18\n  past the escape's backslash are backslashes too) checks the shape of four escapes with NEON and, when all four are\n  three-byte non-surrogate scalars, writes their twelve UTF-8 bytes from two `tbl` gathers and two\n  per-lane shifts (`stream_parsing_unescape_four_bmp`); then two more for a run's remainder. A run\n  may continue past its block as far as the chunk's and the buffer's slack allow. It first turns\n  away an escape whose digits, or the next one's, begin with `0` or `d`/`D`.\n- A surrogate pair inside a block is decoded as two six-byte escapes, so a decode never edits the\n  walk's escape mask. Taking twelve bytes made the walk clear the partner's bit with a `csel` on\n  `taken`, which put the decode on the path to the next escape's position.\n- The kernel keeps its own copy of the three UTF-8 tables; `EscapedTailBlockTests` holds them to the\n  Swift ones through `stream_parsing_unescape_utf8_table`. Its callers, out-of-module sink\n  specialisations, called three getters per entry.\n- The run's branch is marked unlikely so LLVM saves the vector registers around the call rather\n  than at every entry to the walk.\n\nThe kernel alone on Twitter escaped:\n\n| Step | µs |\n| --- | ---: |\n| pairs as two escapes (v1) | 161.7 → 149.5 |\n| four at a time, inline, constants hoisted into d8–d15 (v2) | 85 |\n| the run out of line (v3) | 87.5 |\n| the run past its block (v5; bounded to the block's slack, 85.2) | 70.2 |\n| the two-escape remainder (v8) | 69.0–70.7 → 62.9–65.8 |\n\nOn `Fast Unicode escaped string` (two-byte scalars and surrogate pairs) the kernel alone took 4.9 µs\nbefore this, 13.6 with the shape check unguarded and 8.8 with the lead-digit test. Twelve mutations\nof the shape check, the pair rules, the run advance and the remainder were each caught by the new\ntests.",
         "measurements" : [
 
@@ -75993,7 +75993,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6300,
+        "line" : 6303,
         "markdown" : "*Recorded 2026-11-10.*\n\nAgainst 9e1e98dc plus the `\\u` run loop, aligned, 3 rounds, quiet machine: Twitter escaped bulk\n+19.3% [+19.2 .. +20.6] raw, +12.6% [+12.5 .. +12.7] typed; byte by byte +0.1% / 0.0%; the other\n41 rows within -0.8% .. +1.2%.",
         "measurements" : [
 
@@ -76023,7 +76023,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6308,
+        "line" : 6311,
         "markdown" : "*Recorded 2026-11-10.*\n\nWithout validation the kernel took LLM 169.5 → 134.0 µs (validation is 21%) and GSoC 220 → 213.\n`stream_parsing_utf8_validate_neon` over the source at the kernel's exit, when an accumulator saw a\nhigh byte, in place of the per-block vectors: LLM 214.5 µs (+26%), GSoC 213.5, Twitter escaped\n162.9. It runs about 5 ns per 64 bytes over every byte of a tail with any non-ASCII, and every LLM\ntail has some; the per-block placement validates one vector a block. A post-pass over flagged\nblocks (5,080 blocks × 4 vectors) was estimated at the same 35 µs and not built.\n`__builtin_expect(validating > 0, 1)` was noise.",
         "measurements" : [
 
@@ -76053,7 +76053,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6320,
+        "line" : 6323,
         "markdown" : "*Recorded 2026-11-10.*\n\nEvery escape decoded independently with a `csel` UTF-8 encode: Twitter escaped 336 µs (2× the\nbaseline), LLM 218. It is instruction-bound, and the baseline's branches predict on uniform text.",
         "measurements" : [
 
@@ -76083,7 +76083,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6327,
+        "line" : 6330,
         "markdown" : "*Recorded 2026-11-10.*\n\nWithout the test (v8), against 9e1e98dc: Fast Unicode escaped string -59.5% [-61.1 .. -59.5], every\nescape entering the run and failing. With the test in the walk at the call (v10), against 9e1e98dc\nplus the run loop: Twitter escaped +19.8% / +12.6%, LLM bulk -3.0% [-3.1 .. -2.9], typed -1.7%,\n16KB -3.1% / -1.9%, Fast Escaped string -11.6% [-12.3 .. -11.6], GSoC -0.9%. The extra loads and\ncompares raised register pressure in a loop with a call, and the kernel spilled `wide` (the\nvalidation state) with a store and a reload per validated block. The test moved inside\n`stream_parsing_unescape_bmp_run`.",
         "measurements" : [
 
@@ -76113,7 +76113,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6339,
+        "line" : 6342,
         "markdown" : "*Recorded 2026-11-10.*\n\nv11 inlined the run with its fourteen constants in a table behind a pointer made opaque by an empty\n`asm`: the block loop was spill-free and the kernel alone as fast as the out-of-line run (also at\n`-Os`, which SwiftPM uses for C). Raw Twitter escaped read +6.2% [+4.7 .. +6.3] against 9e1e98dc plus\nthe run loop where the out-of-line form read +20.8% [+20.3 .. +20.9] in the same rounds (1679 against\n1916 MB/s). The cause was not identified.",
         "measurements" : [
 
@@ -76143,7 +76143,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6349,
+        "line" : 6352,
         "markdown" : "*Recorded 2026-11-10.*\n\nLLM's escaped tails have a median of 1,870 bytes, under the 4,096-byte buffer, so each value is\nflushed once, whole. `memmove` is 6.2% of typed LLM: 1 MB copied at about 55 GB/s. Only decoding\ninto `StreamString`'s storage would remove it, which is the lend measured and rejected earlier. Not\nbuilt.",
         "measurements" : [
 
@@ -76173,7 +76173,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 6358,
+        "line" : 6361,
         "markdown" : "*Recorded 2026-11-10.*\n\nThirteen variants of `consumeStructuralBlocks` were built and none landed. The tests written for\nthem did (`StructuralBlockWalkTests`: strings crossing a block edge with every kind of byte at every\nposition on both sides, closing at every distance past the edge, and cut by the chunk anywhere).\n\nIn the baseline `FastCountingSink` walk (1,184 instructions) `state` is loaded from `[x3]` at 14\nsites, `depth` through a pointer in a callee-saved register, and the container stack through a\nstack slot holding its address. x19–x28 are all in use and six caller-saved values are reloaded\nafter every call. A control build of the baseline in the experiment's worktree had byte-identical\nhot symbols and read 0.0% ± 0.2% on every row.",
         "measurements" : [
 
@@ -76202,7 +76202,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6372,
+        "line" : 6375,
         "markdown" : "*Recorded 2026-11-10.*\n\nFour forms, all against 9e1e98dc, 3 rounds (v7a and v7b in a run with one round disturbed by\noutside load):\n\n| Form | Code | Result |\n| --- | --- | --- |\n| v1: `state`, `depth`, `containers` as locals, written back by `defer` | 1,184 → 1,328 instructions; `state` in a caller-saved register, rematerialised after calls; `depth` spilled around them | CITM -2.1% raw / -2.4% typed (every round), GitHub -1.0% / -1.2%, LLM -2.7% / -1.8%, GSoC raw -1.4%, Twitter raw -1.2% |\n| v5: `state` alone as a local | | measured only in a run discarded for outside load |\n| v7a: the fields read directly, no `inout` parameters | frame 0x160 → 0x120, stack loads 77 → 45 | -0.5% .. -1.8% on most rows (GitHub typed -1.4%, Twitter -1.4% / -0.9%, CITM raw -1.8%) |\n| v7b: v7a with `state` in a callee-saved register | | raw -1% .. -2%, typed ±0.5% |\n\nIn the profile of v7b the sample cluster at `ldrb w8, [x3]` (10.4%) moved to the byte load before it:\nit is the dispatch branch resolving, not the state load.",
         "measurements" : [
 
@@ -76313,7 +76313,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6389,
+        "line" : 6392,
         "markdown" : "*Recorded 2026-11-10.*\n\nFor a string that does not close in its block, the scan starts at\n`p + tzcnt(backslash & ~consumed)` (64 when there is none) seeded with the block's non-ASCII flag\n(K2a), instead of at the opening quote. For a string with an escape in the block, the run up to the\nfirst backslash is read off the mask with no scan (K2b). The pair measured positive; each half alone\ndid not. 5 rounds, load 2.5–5, median p0 [range] against 9e1e98dc:\n\n| Row | K2a + K2b | K2a | K2b |\n| --- | ---: | ---: | ---: |\n| CITM, typed | +1.5% [+1.2 .. +1.7] | -1.6% [-1.8 .. -1.3] | -1.0% [-1.1 .. -0.8] |\n| Twitter, typed | +0.8% [+0.6 .. +1.0] | -0.5% [-1.4 .. -0.4] | -0.7% [-1.0 .. -0.4] |\n| Twitter spaced, typed | +1.3% [+1.2 .. +1.5] | -0.7% [-0.9 .. -0.3] | -0.5% [-0.7 .. -0.3] |\n| Twitter full, typed | +1.0% [+0.7 .. +1.7] | -0.1% | -0.2% |\n| GitHub, typed | +0.6% | -0.1% | -0.9% |\n| CITM, raw | -0.7% | -2.2% [-2.2 .. -2.2] | -0.3% |\n| Twitter, raw | -0.7% | -0.5% | -0.3% |\n| Pretty printed - bulk | -3.6% [-4.3 .. -1.5] | -5.7% [-6.4 .. -2.9] | -0.8% |\n| Twitter escaped - byte by byte | +8.7% [+8.6 .. +8.8] | 0.0% | +3.2% [+3.0 .. +3.3] |\n| LLM - byte by byte, typed | -3.3% [-3.4 .. -3.2] | +0.2% | +0.2% |\n\nCITM has no escapes and K2b touches only the escape arm, yet K2b alone moved typed CITM -1.0%. The\npair's typed gain is the code placement of that exact source, the best of thirteen variants, not the\nmechanism; it was not expected to survive next to other changes in the module. The Pretty printed\nloss follows K2a.",
         "measurements" : [
           {
@@ -76872,7 +76872,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6417,
+        "line" : 6420,
         "markdown" : "*Recorded 2026-11-10.*\n\n`tbz` on the quote mask's bit, then the state compare, instead of a byte load. Built on K2 and the\nmask advance below; 5 rounds, load 3–5, against 9e1e98dc: raw GitHub +4.0%, Twitter +2.6%; typed CITM\n-1.9% [-2.7 .. -1.6], CITM 16KB -1.5%, Twitter -1.0%, Twitter escaped -0.9%, Twitter spaced -0.9%,\nTwitter full -0.8%, GitHub -1.0%, every round. Its own share: raw +1.3% .. +1.9%, typed -0.6% ..\n-2.6%.",
         "measurements" : [
 
@@ -76902,7 +76902,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6427,
+        "line" : 6430,
         "markdown" : "*Recorded 2026-11-10.*\n\nFor an in-block string or key, the mask is advanced past the token before the emit (a two-shift\n`rest`), with no re-anchor branch. On v7b (v8b) against 9e1e98dc, 3 rounds with one disturbed by\noutside load: GitHub +1.6% / +1.4%, CITM typed +1.7%, GSoC raw -1.2%, about +1.5% raw over v7b. On\nthe original calling convention with K2 (v10), 5 rounds: raw GitHub +2.7%, Twitter +0.7%; typed\nCITM +0.7%, Twitter -0.4%, Twitter full -0.5%, LLM -1.9%, GSoC -0.4%. Its own share: raw +1.4% ..\n+2%, typed about -1%.",
         "measurements" : [
 
@@ -76932,7 +76932,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6438,
+        "line" : 6441,
         "markdown" : "*Recorded 2026-11-10.*\n\nOn top of the quote decision (v12 over v11): typed +0.4% .. +1.3%, raw +0.6% .. +0.9%. In the\noriginal loop shape with K2 (v13), 5 rounds: typed Twitter +1.2%, CITM +0.9%, raw CITM -2.9% (-2.2%\nagainst K2 alone). The value's comma was rejected in the walk before\n(\"Rejected: the value's comma, taken with the value in the block walk\").",
         "measurements" : [
 
@@ -76962,7 +76962,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6447,
+        "line" : 6450,
         "markdown" : "*Recorded 2026-11-10.*\n\nv12 is K2, the mask advance, the quote decision and the comma together. Gate against 9e1e98dc, 3\nrounds, load 3–6:\n\n| Row | Raw | Typed |\n| --- | ---: | ---: |\n| GitHub events | +4.9% [+4.3 .. +5.1] | -0.2% |\n| Twitter spaced | +4.0% | +0.4% |\n| Twitter, bulk / 16KB | +3.1% / +3.1% | -0.7% / -0.3% |\n| GSoC 2018, bulk / 16KB | +2.0% / +2.0% | 0.0% / -0.1% |\n| Pretty printed users, bulk | +2.3% | |\n| Separators literals indented | +2.7% | -1.4% [-3.2 .. -1.2] |\n| CITM catalog, bulk / 16KB | +0.3% / +0.2% | -0.6% / -0.9% |\n| Twitter full, bulk / 16KB | | -0.2% / +0.1% |\n| Twitter escaped - byte by byte | +8.6% | +0.1% |\n\nTyped rows decide; the walk's `PartialSink` copy is a different register allocation, and typed\nTwitter spends 20% of its time in `consumeSkipBlocks`.",
         "measurements" : [
           {
@@ -77297,7 +77297,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6469,
+        "line" : 6472,
         "markdown" : "*Recorded 2026-11-10.*\n\nRaw Twitter escaped byte by byte read +8.6% to +9.1% in the walk gates (K2, v12), the skip\nclassifier's gate, the key and copy gate, and the `\\u` loop measured on top of the kernel; Pretty\nprinted byte by byte +3.3% to +3.7%, typed LLM byte by byte -3.4%. Those rows never run the block\nwalk, and `parse`, `consumeStringRun` and `consumeStructuralRun` were opcode-identical. K2b alone puts\n`parse`, `consumeStringRun`, `consumeStructuralRun` and `coalescedEscapedStringTail` at the same\naddresses as the K2 pair and reads +3.2% / +0.2% where the pair reads +8.7% / -3.3%, so 128-byte\nalignment of those functions does not explain it. The mechanism was not identified. Against the\nsession's start the row reads +0.3%.",
         "measurements" : [
 
@@ -77327,7 +77327,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 6482,
+        "line" : 6485,
         "markdown" : "*Recorded 2026-11-10.*\n\na266c77f against 5a61414f: every change logged from \"Landed: the sink's array appends prove the tail\nunique once per parse call\" to here, and the chunk-cut number change (312c63d1). Aligned builds, 3\ninterleaved rounds, quiet machine (load 4–6), median p0 [per-round range]. The Mesh 16KB rows include\nthe chunk-cut change.\n\n| Row | Change |\n| --- | ---: |\n| Real CITM catalog - 16KB chunks | +0.9% [+0.8 .. +0.9] |\n| Real CITM catalog - 16KB chunks discarding | +28.2% [+28.0 .. +28.3] |\n| Real CITM catalog - bulk | +0.9% [+0.8 .. +0.9] |\n| Real CITM catalog - bulk discarding | +28.1% [+28.0 .. +29.4] |\n| Real Canada - 16KB chunks | +13.5% [+13.5 .. +13.6] |\n| Real Canada - 16KB chunks discarding | +20.0% [+19.9 .. +20.1] |\n| Real Canada - bulk | +13.4% [+13.3 .. +13.4] |\n| Real Canada - bulk discarding | +20.0% [+20.0 .. +20.1] |\n| Real GSoC 2018 - 16KB chunks | +1.1% [+1.0 .. +1.3] |\n| Real GSoC 2018 - 16KB chunks discarding | +10.1% [+9.9 .. +10.5] |\n| Real GSoC 2018 - bulk | +0.1% [-0.1 .. +0.2] |\n| Real GSoC 2018 - bulk discarding | +9.8% [+9.6 .. +9.9] |\n| Real GitHub events - bulk | +1.4% [+1.2 .. +1.6] |\n| Real GitHub events - bulk discarding | +20.2% [+17.7 .. +21.1] |\n| Real LLM message - 16KB chunks | +44.2% [+43.7 .. +44.9] |\n| Real LLM message - 16KB chunks discarding | +26.7% [+26.6 .. +27.0] |\n| Real LLM message - bulk | +43.7% [+43.5 .. +43.7] |\n| Real LLM message - bulk discarding | +27.5% [+27.4 .. +27.8] |\n| Real LLM message - byte by byte | +0.1% [+0.1 .. +0.1] |\n| Real LLM message - byte by byte discarding | -0.1% [-0.1 .. -0.0] |\n| Real Mesh - 16KB chunks | +17.5% [+17.4 .. +17.7] |\n| Real Mesh - 16KB chunks discarding | +42.9% [+42.9 .. +43.0] |\n| Real Mesh - bulk | +0.8% [+0.8 .. +0.9] |\n| Real Mesh - bulk discarding | +23.2% [+23.2 .. +23.3] |\n| Real Qwen 3 structured response - bulk | +0.0% [+0.0 .. +3.2] |\n| Real Qwen 3 structured response - bulk discarding | +17.4% [+17.0 .. +17.6] |\n| Real Qwen 3 workspace edit tool call - bulk | +3.9% [+3.5 .. +4.3] |\n| Real Qwen 3 workspace edit tool call - bulk discarding | +5.1% [+4.5 .. +5.2] |\n| Real Twitter - 16KB chunks | +3.2% [+3.1 .. +3.4] |\n| Real Twitter - 16KB chunks discarding | +9.9% [+9.8 .. +9.9] |\n| Real Twitter - bulk | +3.1% [+3.0 .. +3.2] |\n| Real Twitter - bulk discarding | +9.4% [+9.4 .. +9.7] |\n| Real Twitter escaped - bulk | +42.4% [+40.7 .. +43.3] |\n| Real Twitter escaped - bulk discarding | +26.3% [+26.3 .. +26.6] |\n| Real Twitter escaped - byte by byte | +0.3% [+0.3 .. +0.4] |\n| Real Twitter escaped - byte by byte discarding | +0.1% [+0.1 .. +0.2] |\n| Real Twitter full - 16KB chunks discarding | +20.7% [+20.7 .. +20.7] |\n| Real Twitter full - bulk discarding | +20.6% [+20.5 .. +20.7] |\n| Real Twitter spaced - bulk | +5.1% [+4.8 .. +5.2] |\n| Real Twitter spaced - bulk discarding | +10.2% [+10.1 .. +10.4] |\n\nBest of the three rounds, bulk p0, MB/s, start → end:\n\n| Payload | Raw | Typed |\n| --- | ---: | ---: |\n| CITM catalog | 2780 → 2805 | 911 → 1167 |\n| Canada | 1160 → 1315 | 732 → 879 |\n| GSoC 2018 | 4986 → 4983 | 1488 → 1635 |\n| GitHub events | 2709 → 2747 | 1563 → 1892 |\n| LLM message | 3779 → 5425 | 2713 → 3462 |\n| Mesh | 988 → 996 | 675 → 831 |\n| Qwen 3 structured response | 2253 → 2253 | 478 → 562 |\n| Qwen 3 workspace edit tool call | 2125 → 2209 | 712 → 748 |\n| Twitter | 2319 → 2389 | 2645 → 2897 |\n| Twitter escaped | 1347 → 1908 | 1872 → 2365 |\n| Twitter full | | 841 → 1013 |\n| Twitter spaced | 1946 → 2042 | 2222 → 2449 |",
         "measurements" : [
           {
@@ -78687,7 +78687,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 6551,
+        "line" : 6554,
         "markdown" : "*Recorded 2026-11-14.*\n\n`parse(_:from:)` on `Sequence<UInt8>`, sequences of chunks and both async forms returns the model:\na `PartialsStream` fed the whole input and finished with the consuming `finish()`, so nothing is\nsnapshotted and the final partial is moved into the conversion. Strict, like `finish()`: a missing\nmember throws `incompleteValue`, and parsing `T.Partial.self` keeps the gaps. The synchronous forms\nare `@inlinable` for the reason `PartialsStream.init` is. New row: `Real <payload> - parse`.\n\nOn Twitter the `parse` row's measuring closure is the `bulk discarding` one instruction for\ninstruction (236 each, the same calls), except one `memcpy` of the moved partial emitted as\n`memmove` and the store beside it reordered, both outside the parse loop.",
         "measurements" : [
 
@@ -78716,7 +78716,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6565,
+        "line" : 6568,
         "markdown" : "*Recorded 2026-11-14.*\n\nx86 (i7-10710U), 3 passes, both rows in each pass, best-of-3 wall clock. Every row is within the\nbox's placement noise.\n\n| Payload | bulk discarding p50 (µs) | parse p50 (µs) | Δp50 | Δp0 |\n| --- | ---: | ---: | ---: | ---: |\n| Twitter | 435.7 | 434.2 | −0.4% | +0.1% |\n| Twitter escaped | 522.2 | 522.0 | −0.0% | +0.3% |\n| Twitter spaced | 398.6 | 397.8 | −0.2% | −0.6% |\n| Twitter full | 1156.1 | 1151.0 | −0.4% | −0.4% |\n| Canada | 5636.1 | 5492.7 | −2.5% | +0.0% |\n| CITM catalog | 2402.3 | 2414.6 | +0.5% | +0.4% |\n| GSoC 2018 | 3143.7 | 3113.0 | −1.0% | −0.3% |\n| GitHub events | 57.9 | 57.9 | −0.1% | +0.7% |\n| LLM message | 740.9 | 742.9 | +0.3% | +0.2% |\n| Mesh | 1681.4 | 1680.4 | −0.1% | −0.1% |\n| Qwen 3 search tool call | 4.5 | 4.5 | +0.6% | +1.0% |\n| Qwen 3 workspace edit tool call | 54.7 | 54.9 | +0.4% | +0.3% |\n| Qwen 3 structured response | 30.8 | 30.7 | −0.4% | −0.2% |",
         "measurements" : [
           {
@@ -79575,7 +79575,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 6588,
+        "line" : 6591,
         "markdown" : "*Recorded 2026-11-15.*\n\n`@StreamParseableMember(completedConversion:)` converted only a member whose type was the\nstrategy's `Value`: `Array`, `Dictionary` and `Optional` ask their element *type* how to parse, so\na strategy attached to a member could not reach `[Date]`. `StreamArrayConversion`,\n`StreamDictionaryConversion` and `StreamOptionalConversion` are strategies themselves, spelled on\nthe element's strategy through protocol-extension aliases that chain (`S.Optional.Array` is\n`[S.Value?]`). Their `Source` stores each element as a `ConvertedPartial<Element>`, whose schema\nconverts it at its own closing token; the collection's conversion collects the cached values when\nit closes. No new protocol, and no macro change: the attribute names the shape, the macro does not\nread the member's type. One schema change: `ConvertedPartial` now hands a whole-value `null` to its\nsource (`Optional` sources accept it, every other source answers `.unsupported` as before), which\nis what `.Optional` needs for a null element.\n\nThe total conversion keeps the member's default until the collection closes; the elements finished\nso far are read from the partial's `source`. The aliases cost a name: inside a conforming type's own\nbody a bare `Array`, `Dictionary` or `Optional` without generic arguments names the alias.",
         "measurements" : [
 
@@ -79604,7 +79604,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6608,
+        "line" : 6611,
         "markdown" : "*Recorded 2026-11-15.*\n\nThe real-world models use no conversions. Of the 26,222 functions the two benchmark binaries share,\n5 differ: four `ConvertedPartial.streamSchema` closures (the null forward) and `Bundle.module`'s\ninitialiser (the checkout path); every parser, sink and model function is instruction-identical\n(RIP-relative and branch targets masked). The deltas are therefore placement, within the box's\nrecorded ±3–6% on identical code.\n\nx86 (i7-10710U), 3 interleaved passes per build, best-of-3 wall clock, `bulk discarding` rows\n(the `parse` rows read the same).\n\n| Payload | before p50 (µs) | after p50 (µs) | Δp50 | Δp0 |\n| --- | ---: | ---: | ---: | ---: |\n| Twitter | 436.7 | 434.2 | −0.6% | −0.3% |\n| Twitter escaped | 522.0 | 528.4 | +1.2% | +1.3% |\n| Twitter spaced | 398.8 | 393.2 | −1.4% | −0.7% |\n| Twitter full | 1152.0 | 1152.0 | +0.0% | −0.2% |\n| Canada | 5484.5 | 5644.3 | +2.9% | +3.0% |\n| CITM catalog | 2424.8 | 2433.0 | +0.3% | +1.0% |\n| GSoC 2018 | 3127.3 | 3153.9 | +0.9% | +0.8% |\n| GitHub events | 57.2 | 59.0 | +3.1% | +1.0% |\n| LLM message | 741.4 | 750.1 | +1.2% | +0.6% |\n| Mesh | 1681.4 | 1707.0 | +1.5% | +1.8% |\n| Qwen 3 search tool call | 4.4 | 4.3 | −2.4% | −1.9% |\n| Qwen 3 workspace edit tool call | 55.1 | 55.2 | +0.1% | +0.0% |\n| Qwen 3 structured response | 30.9 | 30.9 | +0.0% | +0.3% |",
         "measurements" : [
           {
@@ -80463,7 +80463,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 6637,
+        "line" : 6640,
         "markdown" : "*Recorded 2026-11-16.*\n\n`Date` has no conformance: the corpus alone writes it three ways (ISO 8601 in github_events, Unix\nmilliseconds in citm_catalog, `Sun Aug 31 00:29:15 +0000 2014` in twitter). A member names its\nspelling with a strategy instead, `ISO8601Date`, `UnixSecondsDate` or `UnixMillisecondsDate`, and\na collection of them with `.Array` / `.Dictionary` / `.Optional`. `ISO8601Date` is a hand-written\nRFC 3339 reader over the source's inline bytes (fixed positions to the seconds, any number of\nfractional digits kept to the nanosecond, `Z` or `±HH:MM`), proleptic Gregorian as RFC 3339\nspecifies; Foundation's `ISO8601FormatStyle` is Julian before 1582-10-15. A rejected timestamp\ncarries the byte offset of the first field that does not fit.\n\n`URL` conforms with `Partial = ConvertedPartial<StreamURLConversion>` (text while streaming,\n`URL(string:)` at the closing quote). `UUID` conforms with `StreamUUIDPartial`, sixteen bytes\ndecoded one hex digit at a time; a misplaced character fails the parse as it arrives, a short\nstring at its closing quote. The total conversions fall back to `about:blank` and the nil UUID.\n\nA plain `URL` member exposed a routing gap: the macro routes a member by its partial's type, and\n`ConvertedPartial` is a `StreamContainerPartial`, so its scalar string was rejected as a type\nmismatch. Two `_streamFieldRoute` overloads on `ConvertedPartial` now classify it by its schema's\nshape, as a `completedConversion:` member already was.\n\nThe Benchmarks package named only the `LifetimeView` trait, which drops the defaults, so nothing\nunder the `Foundation` trait was in the benchmark binary. It now names `Foundation` as well.",
         "measurements" : [
 
@@ -80492,7 +80492,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6663,
+        "line" : 6666,
         "markdown" : "*Recorded 2026-11-16.*\n\nx86 (i7-10710U). Both builds with `Foundation` on. Of the 32,593 symbols the two binaries share,\nthe 35 whose bodies differ are schema construction, merged-function renames, registration\nclosures and address annotations; every function the real-world rows run is the same code, so the\ndeltas below are placement (`Qwen 3 search tool call` is a 4 µs document, the size the box swings\n10–18% on identical code). 3 interleaved passes, best-of-3, `bulk discarding`.\n\n| Payload | before p50 (µs) | after p50 (µs) | Δp50 | Δp0 |\n| --- | ---: | ---: | ---: | ---: |\n| Twitter | 436.0 | 441.6 | +1.3% | +0.6% |\n| Twitter escaped | 528.9 | 520.2 | −1.6% | −1.9% |\n| Twitter spaced | 396.8 | 400.6 | +1.0% | +0.7% |\n| Twitter full | 1169.4 | 1151.0 | −1.6% | −1.2% |\n| Canada | 5611.5 | 5492.7 | −2.1% | −2.2% |\n| CITM catalog | 2498.6 | 2416.6 | −3.3% | −1.3% |\n| GSoC 2018 | 3168.3 | 3141.6 | −0.8% | +0.2% |\n| GitHub events | 57.7 | 58.8 | +1.9% | +1.6% |\n| LLM message | 750.6 | 735.7 | −2.0% | −1.8% |\n| Mesh | 1686.5 | 1679.4 | −0.4% | −0.2% |\n| Qwen 3 search tool call | 4.3 | 4.8 | +10.7% | +9.3% |\n| Qwen 3 workspace edit tool call | 55.0 | 55.1 | +0.1% | +1.0% |\n| Qwen 3 structured response | 30.8 | 30.9 | +0.2% | +0.5% |\n\nNew rows, `Foundation 2000 …`: 2,000 values in one array member, parsed to the partial (every\nconversion has run by then), beside the same document into the source type. Best-of-3 p50.\n\n| Values | source type (µs) | converted (µs) | per value |\n| --- | ---: | ---: | ---: |\n| ISO 8601 timestamps | 90.6 (`StreamString`) | 3102.7 (`ISO8601Date.Array`) | +1.51 µs |\n| … then `ISO8601FormatStyle` per string | | 3262.5 | +1.59 µs |\n| Unix milliseconds | 51.3 (`Double`) | 2099.2 (`UnixMillisecondsDate.Array`) | +1.02 µs |\n| URLs | 159.5 (`StreamString`) | 2506.8 (`[URL]`) | +1.17 µs |\n| UUIDs | 99.2 (`StreamString`) | 463.9 (`[UUID]`) | +0.18 µs |\n\n`UnixMillisecondsDate` is one division, so its microsecond is the collection path, not the\nconversion: half the profile is `swift_getGenericMetadata`, under `ConvertedPartial.complete()`\nand `StreamArrayConversion.convertToValue`, which run as unspecialised generic code because\n`ConvertedPartial.streamSchema` is built in the core module rather than the client's.\n`Real GitHub events Foundation - parse` (30 timestamps and ~120 URLs converted) is 207.1 µs\nagainst 58.4 µs for `Real GitHub events Strings - parse`.",
         "measurements" : [
           {
@@ -81499,7 +81499,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 6707,
+        "line" : 6710,
         "markdown" : "*Recorded 2026-11-16.*\n\n`ConvertedPartial.streamSchema` was a plain computed property of the core module, so its closures,\n`complete()` with the strategy's `convertToValue`, and a collection strategy's collecting loop all\nran as unspecialised generic code: per element, `swift_getGenericMetadata` was half the profile of\na `[Date]`. The getter and everything its closures call are now `@inlinable`, as\n`StreamArray.streamSchema` already is, so the closures are built in the client with `Strategy`\nconcrete. The stored properties moved under `@usableFromInline` underscored names behind public\nread-only accessors, since an inlinable body cannot reach a `private(set)` setter.",
         "measurements" : [
 
@@ -81528,7 +81528,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6719,
+        "line" : 6722,
         "markdown" : "*Recorded 2026-11-16.*\n\nx86 (i7-10710U), best-of-3 p50, parsed to the partial.\n\n| Row | before (µs) | after (µs) | Δ |\n| --- | ---: | ---: | ---: |\n| `Foundation 2000 Unix ms - UnixMillisecondsDate` | 2099.2 | 134.1 | −93.6% |\n| `Foundation 2000 ISO 8601 - ISO8601Date` | 3102.7 | 417.8 | −86.5% |\n| `Foundation 2000 URLs - URL` | 2506.8 | 1732.6 | −30.9% |\n| `Real GitHub events Foundation - parse` | 207.1 | 156.3 | −24.5% |\n| `Foundation 2000 ISO 8601 - ISO8601FormatStyle` (for scale) | 3262.5 | 3270.7 | +0.3% |\n\nAgainst their source types, a millisecond date now costs 42 ns over the `Double` (50.5 µs for\n2,000) and an ISO 8601 timestamp 166 ns over the `StreamString` (86.4 µs), 7.8× less than\n`ISO8601FormatStyle` on the same strings. A URL is still ~790 ns, most of it `URL(string:)`.\n\nThe real-world models use no conversions; the only bodies that changed in the code they run are\ncall sites whose callee LLVM merged in one build and not the other (one argument load more or\nless). 3 interleaved passes, best-of-3, `bulk discarding`:\n\n| Payload | before p50 (µs) | after p50 (µs) | Δp50 | Δp0 |\n| --- | ---: | ---: | ---: | ---: |\n| Twitter | 437.8 | 436.0 | −0.4% | −0.6% |\n| Twitter escaped | 528.4 | 530.9 | +0.5% | +0.5% |\n| Twitter spaced | 398.6 | 398.1 | −0.1% | −0.4% |\n| Twitter full | 1164.3 | 1145.9 | −1.6% | −1.5% |\n| Canada | 5627.9 | 5623.8 | −0.1% | −0.2% |\n| CITM catalog | 2447.4 | 2408.4 | −1.6% | −0.9% |\n| GSoC 2018 | 3158.0 | 3131.4 | −0.8% | −0.4% |\n| GitHub events | 58.0 | 57.8 | −0.4% | −0.3% |\n| LLM message | 752.1 | 748.0 | −0.5% | −0.7% |\n| Mesh | 1685.5 | 1713.2 | +1.6% | +1.7% |\n| Qwen 3 search tool call | 4.6 | 4.4 | −4.2% | −4.1% |\n| Qwen 3 workspace edit tool call | 54.9 | 55.0 | +0.2% | −0.5% |\n| Qwen 3 structured response | 30.3 | 31.0 | +2.4% | +2.2% |",
         "measurements" : [
           {
@@ -82550,7 +82550,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 6757,
+        "line" : 6760,
         "markdown" : "*Recorded 2026-11-16.*\n\nConverting a finished partial into the model (`parse(_:from:)`, `finish()`) cost ~470 ns per\narray element, 16× the parse of the same 2,000 doubles. The macro-generated initialisers call\n`_streamValue` and its siblings, which were `@inline(__always)` but not `@inlinable`, so across the\nmodule boundary they were generic calls, and `Array`'s `init?(streamPartial:)` behind them ran\nunspecialised; inside it, `StreamArray`'s `startIndex` / `endIndex` (and all of `StreamDictionary`'s\n`Collection` members) were generic getters that fetched the array's metadata on every step. All of\nthese are `@inlinable` now, with the `Array`, `Dictionary`, `Optional`, `InlineArray` and `Tagged`\nconversions and the converted-member helpers. Making only the conversions inlinable changed\nnothing: the call into them was still generic.\n\nNew rows `Model 2000 …` parse one document to the partial and to the model; the gap is the\nconversion. The real-world rows never convert (their models are partials).",
         "measurements" : [
 
@@ -82579,7 +82579,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6774,
+        "line" : 6777,
         "markdown" : "*Recorded 2026-11-16.*\n\nx86 (i7-10710U), best-of-3 p50.\n\n| Row | partial (µs) | model before (µs) | model after (µs) | conversion per element, after |\n| --- | ---: | ---: | ---: | ---: |\n| 2,000 `Double` | 60.1 | 992.8 | 92.4 | 16 ns |\n| 2,000 `String` | 77.2 | 1210.4 | 198.7 | 61 ns |\n| 2,000 `String: Int` | 252.3 | 1048.6 | 359.2 | 53 ns |\n| 2,000 structs (`x`, `y`, `label`) | 364.0 | 1955.8 | 481.0 | 59 ns |\n\nThe real-world code differs only where LLVM merged a cold callee in one build and not the other\n(an argument load). 3 interleaved passes, best-of-3, `bulk discarding`:\n\n| Payload | before p50 (µs) | after p50 (µs) | Δp50 | Δp0 |\n| --- | ---: | ---: | ---: | ---: |\n| Twitter | 434.9 | 432.4 | −0.6% | −1.0% |\n| Twitter escaped | 527.9 | 528.9 | +0.2% | +0.3% |\n| Twitter spaced | 400.1 | 393.7 | −1.6% | −1.5% |\n| Twitter full | 1168.4 | 1138.7 | −2.5% | −2.2% |\n| Canada | 5611.5 | 5615.6 | +0.1% | +0.0% |\n| CITM catalog | 2435.1 | 2416.6 | −0.8% | −0.8% |\n| GSoC 2018 | 3237.9 | 3747.8 | +15.7% | −3.4% |\n| GitHub events | 57.9 | 57.6 | −0.6% | −0.3% |\n| LLM message | 752.1 | 758.3 | +0.8% | −0.3% |\n| Mesh | 1685.5 | 1699.8 | +0.9% | +0.9% |\n| Qwen 3 search tool call | 4.3 | 4.5 | +5.9% | +4.7% |\n| Qwen 3 workspace edit tool call | 54.9 | 54.9 | +0.0% | −0.1% |\n| Qwen 3 structured response | 30.8 | 30.4 | −1.3% | −1.1% |\n\nGSoC 2018's p50 is bimodal per process (≈3.15 ms or ≈3.7–3.97 ms) while its p0 improved; the\nafter build drew the slow mode in all three passes. A control with unused pad functions of two\nsizes in both trees (six binaries, three passes each) drew the slow mode for the unpadded *before*\nbuild in two of three passes and for the after build in one, so the mode is not the change.",
         "measurements" : [
           {
@@ -83585,7 +83585,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 6811,
+        "line" : 6814,
         "markdown" : "*Recorded 2026-11-16.*\n\n`StreamUUIDPartial` took one character per call to `take(_:)`, a position switch and one dependent\nshift per hex digit: ~185 ns a UUID over parsing the same string into a `StreamString`. When the\nwhole 36 characters arrive in one span from an empty partial, they now decode as SWAR words: four\nhyphen compares, then each 8-character group (a 4-character group as a word whose upper half is\n`'0'`s) is validated with two biased adds per range and packed to 32 bits with three shift-or-mask\nsteps. Anything it rejects goes through `take(_:)`, which finds and records the character. The fast\npath is not gated on the closing quote: the parser hands that over as its own empty call.",
         "measurements" : [
 
@@ -83614,7 +83614,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6823,
+        "line" : 6826,
         "markdown" : "*Recorded 2026-11-16.*\n\nx86 (i7-10710U), `Foundation 2000 UUIDs`, best-of-3 p50: `StreamString` 97.9 µs, `UUID` 446.5 →\n154.6 µs. The whole-span path with a per-digit loop reached only 360.2 µs: the 32 dependent\nshifts were the cost, not the dispatch.\nA UUID now costs 28 ns over its string. The only function that differs from the previous build is\n`StreamUUIDPartial.streamAppend` (67 → 353 instructions, the decode inlined); the real-world rows,\n2 interleaved passes, read −1.5…+1.4% (Twitter −0.2%).",
         "measurements" : [
 
@@ -83644,7 +83644,7 @@
           "revisions" : 1
         },
         "level" : 2,
-        "line" : 6834,
+        "line" : 6837,
         "markdown" : "*Recorded 2026-11-16.*\n\nThe whole-string path now calls a vector kernel adapted from swift-uuidv7's `uuidv7_decode`, with\nthe SWAR words kept as the fallback for x86 without AVX2 and other architectures. arm64\n(`stream_parsing_uuid_decode_neon`, inline in the header): three `tbl`s gather each byte's high and\nlow digit and the four hyphens, one four-register `tbl` over `c - '0'` converts and validates at\nonce, `sli` packs. x86 (`stream_parsing_uuid_decode_avx2`, out of line in `AVX2.c` behind\n`streamHasAVX2`): one 32-byte load, the four hyphens checked and then replaced by the last four\ndigits (the tail broadcast as a 32-bit word puts byte `p % 4` on hyphen `p`), Muła's nibble-class\nvalidation, an in-lane shuffle, `maddubs` (16, 1) and one 16-byte shuffle back to byte order; 39\ninstructions, branch-free but for the invalid exit. Its 24-byte result returns through memory.\n\nA new test runs the vector kernel, the SWAR words and the per-character path on every byte value at\nevery position and on random UUIDs, and requires all three to agree with the strict RFC 9562 form.\n`UUID(uuidString:)` is not the oracle: on Linux it is sscanf-like and accepts whitespace or a sign\ninside a group (194 of those 9,216 inputs), which none of the three do. The NEON kernel is checked\nthe same way under `qemu-aarch64` (29,216 cases, a freestanding build); it was not timed on ARM.",
         "measurements" : [
 
@@ -83673,7 +83673,7 @@
           "revisions" : 1
         },
         "level" : 3,
-        "line" : 6854,
+        "line" : 6857,
         "markdown" : "*Recorded 2026-11-16.*\n\nx86 (i7-10710U), `Foundation 2000 UUIDs - UUID`, best-of-3 p50: SWAR 154.6 µs → AVX2 130.6 µs,\nagainst 96.9 µs for the same strings into `StreamString`: 17 ns a UUID over its string (28 ns with\nSWAR, ~185 ns before either). Against the previous build only `StreamUUIDPartial.streamAppend`\ndiffers (and the new kernel); the real-world rows, 2 interleaved passes, read −1.3…+1.8% at p0\n(Twitter +0.1%).",
         "measurements" : [
 
@@ -83687,27 +83687,575 @@
         ],
         "title" : "Measured",
         "verdict" : "neutral"
+      },
+      {
+        "chapter" : "Landed: the event batching adapter is removed",
+        "codeBlocks" : [
+
+        ],
+        "level" : 2,
+        "line" : 6867,
+        "markdown" : "*Recorded 2026-11-18.*\n\n`StreamEventBatchingSink`, `StreamEventBatchConsumer`, `StreamEventBatch` (with `replay(into:)`) and\n`StreamEventRecord` are deleted. The adapter was what \"The fusion series\" left of batched delivery:\nthe parser has called a sink's per-token methods directly since then, nothing in the library used\nthe adapter, and neither a benchmark nor the documentation covered it. A sink that needs to hand\ntokens across a thread, async or FFI boundary records them itself; that takes only\n`StreamParseSink`.\n\nThe parser's `record` helper keeps its `kind` parameter as the internal `JSONParser.EventKind`,\nwith the cases, order and raw type of the record kind it replaces: two sites pass a kind chosen at\nrun time, so the values are part of their code. The disposition stays advisory.\n\nEight adapter tests, the record layout test and the adapter's commit test go with it. The\ndepth-overflow test that fed a `PartialSink` by hand moves to `PartialSinkDepthOverflowTests`.",
+        "measurements" : [
+
+        ],
+        "path" : "landed-the-event-batching-adapter-is-removed",
+        "slug" : "landed-the-event-batching-adapter-is-removed",
+        "summary" : "StreamEventBatchingSink, StreamEventBatchConsumer, StreamEventBatch (with replay(into:)) and StreamEventRecord are deleted. The adapter was what \"The fusion series\" left of batched delivery: the parser has called a sink's per-token methods directly since…",
+        "tables" : [
+
+        ],
+        "title" : "Landed: the event batching adapter is removed",
+        "verdict" : "landed"
+      },
+      {
+        "chapter" : "Landed: the event batching adapter is removed",
+        "codeBlocks" : [
+
+        ],
+        "level" : 3,
+        "line" : 6885,
+        "markdown" : "*Recorded 2026-11-18.*\n\nx86 (i7-10710U). All 33,415 functions common to the benchmark binary before and after are\ninstruction-identical, and text is 16,436 bytes smaller. That moved the specialised\n`consumeStructuralBlocks` copies by 1,296 bytes, which flips each one's offset within a 32-byte\nline (0 ↔ 16). Best-of-3 p0, bulk discarding, against the build before; a pad is an unused function\nlinked ahead of the benchmark module:\n\n| row | after | pad, 1 line | pad, 2 lines | pad, 3 lines |\n| --- | ---: | ---: | ---: | ---: |\n| 32-byte phase of the hot functions | flipped | flipped | as before | as before |\n| Twitter | +2.5% | +2.5% | +0.3% | +0.9% |\n| Twitter spaced | +2.3% | +2.1% | −0.1% | +0.5% |\n| Canada | −3.1% | −2.3% | −0.6% | −1.4% |\n| Mesh | −1.7% | −1.6% | −1.5% | −0.1% |\n| CITM catalog | −0.6% | −0.9% | −0.3% | −0.6% |\n| GSoC 2018 | −0.4% | −0.7% | −1.2% | −1.7% |\n| LLM message | +0.9% | +2.0% | +0.5% | −0.1% |\n\nRestoring the phase restores the Twitter and Canada times; the one-line pad leaves the phase and\nboth swings in place. Pads linked after the hot functions (three sizes) never changed the phase and\nleft Twitter at +1.6…+2.2%. On the Twitter row the build after takes 27% more DSB-to-MITE switch\npenalty cycles (352M against 277M of 14.3G).",
+        "measurements" : [
+          {
+            "column" : "after",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter",
+            "unit" : "%",
+            "value" : 2.5
+          },
+          {
+            "column" : "pad, 1 line",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter",
+            "unit" : "%",
+            "value" : 2.5
+          },
+          {
+            "column" : "pad, 2 lines",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter",
+            "unit" : "%",
+            "value" : 0.3
+          },
+          {
+            "column" : "pad, 3 lines",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter",
+            "unit" : "%",
+            "value" : 0.9
+          },
+          {
+            "column" : "after",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter spaced",
+            "unit" : "%",
+            "value" : 2.3
+          },
+          {
+            "column" : "pad, 1 line",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter spaced",
+            "unit" : "%",
+            "value" : 2.1
+          },
+          {
+            "column" : "pad, 2 lines",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter spaced",
+            "unit" : "%",
+            "value" : -0.1
+          },
+          {
+            "column" : "pad, 3 lines",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter spaced",
+            "unit" : "%",
+            "value" : 0.5
+          },
+          {
+            "column" : "after",
+            "isDelta" : true,
+            "payload" : "canada",
+            "rowLabel" : "Canada",
+            "unit" : "%",
+            "value" : -3.1
+          },
+          {
+            "column" : "pad, 1 line",
+            "isDelta" : true,
+            "payload" : "canada",
+            "rowLabel" : "Canada",
+            "unit" : "%",
+            "value" : -2.3
+          },
+          {
+            "column" : "pad, 2 lines",
+            "isDelta" : true,
+            "payload" : "canada",
+            "rowLabel" : "Canada",
+            "unit" : "%",
+            "value" : -0.6
+          },
+          {
+            "column" : "pad, 3 lines",
+            "isDelta" : true,
+            "payload" : "canada",
+            "rowLabel" : "Canada",
+            "unit" : "%",
+            "value" : -1.4
+          },
+          {
+            "column" : "after",
+            "isDelta" : true,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh",
+            "unit" : "%",
+            "value" : -1.7
+          },
+          {
+            "column" : "pad, 1 line",
+            "isDelta" : true,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh",
+            "unit" : "%",
+            "value" : -1.6
+          },
+          {
+            "column" : "pad, 2 lines",
+            "isDelta" : true,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh",
+            "unit" : "%",
+            "value" : -1.5
+          },
+          {
+            "column" : "pad, 3 lines",
+            "isDelta" : true,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh",
+            "unit" : "%",
+            "value" : -0.1
+          },
+          {
+            "column" : "after",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog",
+            "unit" : "%",
+            "value" : -0.6
+          },
+          {
+            "column" : "pad, 1 line",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog",
+            "unit" : "%",
+            "value" : -0.9
+          },
+          {
+            "column" : "pad, 2 lines",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog",
+            "unit" : "%",
+            "value" : -0.3
+          },
+          {
+            "column" : "pad, 3 lines",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog",
+            "unit" : "%",
+            "value" : -0.6
+          },
+          {
+            "column" : "after",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018",
+            "unit" : "%",
+            "value" : -0.4
+          },
+          {
+            "column" : "pad, 1 line",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018",
+            "unit" : "%",
+            "value" : -0.7
+          },
+          {
+            "column" : "pad, 2 lines",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018",
+            "unit" : "%",
+            "value" : -1.2
+          },
+          {
+            "column" : "pad, 3 lines",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018",
+            "unit" : "%",
+            "value" : -1.7
+          },
+          {
+            "column" : "after",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message",
+            "unit" : "%",
+            "value" : 0.9
+          },
+          {
+            "column" : "pad, 1 line",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message",
+            "unit" : "%",
+            "value" : 2
+          },
+          {
+            "column" : "pad, 2 lines",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message",
+            "unit" : "%",
+            "value" : 0.5
+          },
+          {
+            "column" : "pad, 3 lines",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message",
+            "unit" : "%",
+            "value" : -0.1
+          }
+        ],
+        "parentPath" : "landed-the-event-batching-adapter-is-removed",
+        "path" : "landed-the-event-batching-adapter-is-removed/measured",
+        "slug" : "measured",
+        "summary" : "x86 (i7-10710U). All 33,415 functions common to the benchmark binary before and after are instruction-identical, and text is 16,436 bytes smaller. That moved the specialised consumeStructuralBlocks copies by 1,296 bytes, which flips each one's offset within a…",
+        "tables" : [
+          {
+            "headers" : [
+              "row",
+              "after",
+              "pad, 1 line",
+              "pad, 2 lines",
+              "pad, 3 lines"
+            ],
+            "rows" : [
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "32-byte phase of the hot functions",
+                  "unit" : "-byte phase of the hot functions",
+                  "value" : 32
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "flipped"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "flipped"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "as before"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "as before"
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+2.5%",
+                  "unit" : "%",
+                  "value" : 2.5
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+2.5%",
+                  "unit" : "%",
+                  "value" : 2.5
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.3%",
+                  "unit" : "%",
+                  "value" : 0.3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.9%",
+                  "unit" : "%",
+                  "value" : 0.9
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter spaced"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+2.3%",
+                  "unit" : "%",
+                  "value" : 2.3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+2.1%",
+                  "unit" : "%",
+                  "value" : 2.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.1%",
+                  "unit" : "%",
+                  "value" : -0.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.5%",
+                  "unit" : "%",
+                  "value" : 0.5
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Canada"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−3.1%",
+                  "unit" : "%",
+                  "value" : -3.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−2.3%",
+                  "unit" : "%",
+                  "value" : -2.3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.6%",
+                  "unit" : "%",
+                  "value" : -0.6
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.4%",
+                  "unit" : "%",
+                  "value" : -1.4
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Mesh"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.7%",
+                  "unit" : "%",
+                  "value" : -1.7
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.6%",
+                  "unit" : "%",
+                  "value" : -1.6
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.5%",
+                  "unit" : "%",
+                  "value" : -1.5
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.1%",
+                  "unit" : "%",
+                  "value" : -0.1
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "CITM catalog"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.6%",
+                  "unit" : "%",
+                  "value" : -0.6
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.9%",
+                  "unit" : "%",
+                  "value" : -0.9
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.3%",
+                  "unit" : "%",
+                  "value" : -0.3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.6%",
+                  "unit" : "%",
+                  "value" : -0.6
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GSoC 2018"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.4%",
+                  "unit" : "%",
+                  "value" : -0.4
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.7%",
+                  "unit" : "%",
+                  "value" : -0.7
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.2%",
+                  "unit" : "%",
+                  "value" : -1.2
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.7%",
+                  "unit" : "%",
+                  "value" : -1.7
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "LLM message"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.9%",
+                  "unit" : "%",
+                  "value" : 0.9
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+2.0%",
+                  "unit" : "%",
+                  "value" : 2
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.5%",
+                  "unit" : "%",
+                  "value" : 0.5
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.1%",
+                  "unit" : "%",
+                  "value" : -0.1
+                }
+              ]
+            ]
+          }
+        ],
+        "title" : "Measured",
+        "verdict" : "neutral"
       }
     ],
     "title" : "Progression"
   },
-  "generatedAt" : "2026-11-16T23:02:52Z",
+  "generatedAt" : "2026-11-19T07:22:52Z",
   "sources" : {
 
   },
   "stats" : {
     "codeBlockCount" : 1,
     "datedSections" : 444,
-    "declCount" : 2312,
-    "fileCount" : 77,
+    "declCount" : 2258,
+    "fileCount" : 76,
     "firstRecorded" : "2026-08-11T21:38:05-07:00",
     "lastRecorded" : "2026-11-16T15:02:51-08:00",
-    "sectionCount" : 444,
-    "tableCount" : 234,
+    "sectionCount" : 446,
+    "tableCount" : 235,
     "verdictCounts" : {
-      "landed" : 54,
+      "landed" : 55,
       "mixed" : 5,
-      "neutral" : 328,
+      "neutral" : 329,
       "rejected" : 57
     }
   }

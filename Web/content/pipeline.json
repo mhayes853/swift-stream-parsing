@@ -3769,13 +3769,13 @@
           "the-fusion-series-per-token-emission-lands-the-recorder-is-deleted",
           "event-batching-step-2-the-sink-takes-the-run",
           "the-dead-code-pass-what-nothing-was-calling",
-          "design-notes-relocated-from-source-comments/typed-layer-partialsink-schemas-sinks-conversions/streameventbatchingsink-the-third-looser-contract-and-the-flush-s-borrow-discipline"
+          "design-notes-relocated-from-source-comments/typed-layer-partialsink-schemas-sinks-conversions/streameventbatchingsink-the-third-looser-contract-and-the-flush-s-borrow-discipline",
+          "landed-the-event-batching-adapter-is-removed"
         ],
         "source": [
           "StreamParseSink.swift:StreamParseSink",
           "StreamParseSink.swift:StreamSinkFailure",
-          "StreamParseSink.swift:NumberInfo",
-          "StreamEventBatchingSink.swift:StreamEventBatchingSink"
+          "StreamParseSink.swift:NumberInfo"
         ],
         "asm": []
       },
@@ -3922,7 +3922,7 @@
       ],
       "prose": [
         "Both container opens return a disposition. A sink with no use for a subtree's interior answers `.skip`, and the parser scans past it at structural speed: no keys resolved, no strings emitted, no values built.",
-        "The answer is advisory on purpose. A `.skip` may still be followed by the interior (the batching adapter's replay delivers it), but the matching close *always* arrives, so a sink is never left with an unbalanced frame. A skipped interior is validated structurally: brackets match by kind, strings terminate, control bytes and invalid UTF-8 are rejected, and the depth cap holds. Number grammar, escape selectors and comma and colon placement are not checked.",
+        "The answer is advisory on purpose. A `.skip` may still be followed by the interior (a deliverer that cannot skip delivers it), but the matching close *always* arrives, so a sink is never left with an unbalanced frame. A skipped interior is validated structurally: brackets match by kind, strings terminate, control bytes and invalid UTF-8 are rejected, and the depth cap holds. Number grammar, escape selectors and comma and colon placement are not checked.",
         "On payloads whose subtrees the destination does not want, this measured +41% on nested misses."
       ],
       "evidence": {
@@ -4001,7 +4001,7 @@
           "id": "close",
           "title": "the matching end always arrives",
           "kicker": "advisory",
-          "detail": "The answer is advisory: a `.skip` may still be followed by the interior — a batching adapter replays it — but the matching `endObject` or `endArray` always arrives, so a sink can never be left with an unbalanced frame. Measured +41% on nested misses.",
+          "detail": "The answer is advisory: a `.skip` may still be followed by the interior — a deliverer that cannot skip sends it — but the matching `endObject` or `endArray` always arrives, so a sink can never be left with an unbalanced frame. Measured +41% on nested misses.",
           "source": "StreamParseSink.swift:StreamContainerDisposition",
           "next": []
         }

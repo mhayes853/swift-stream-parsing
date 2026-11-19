@@ -1,5 +1,5 @@
 {
-  "generatedAt" : "2026-11-16T23:02:52Z",
+  "generatedAt" : "2026-11-19T07:22:52Z",
   "sources" : {
     "AsyncFieldObservation.swift:AsyncFieldObservationSequence" : [
       {
@@ -6065,6 +6065,27 @@
         "symbol" : "consumeStructuralBlocks"
       }
     ],
+    "JSONParserEvents.swift:EventKind" : [
+      {
+        "attributes" : [
+          "@usableFromInline"
+        ],
+        "code" : "@usableFromInline\n  enum EventKind: UInt8 {\n    case beginObject, endObject, beginArray, endArray\n    case key, stringBegin, stringChunk, stringEnd\n    case number, boolean, null\n    // A whole string value, complete in the chunk and escape-free: one call for `stringBegin`,\n    // `stringChunk` (omitted when empty) and `stringEnd`. A rejection is taken to be at\n    // `stringBegin` and reported at the byte after the opening quote.\n    case string\n  }",
+        "comment" : "The token `record` delivers. The cases, their order and the raw type are those of the batch\nrecord this was the kind of (see the header): two sites pass a `kind` chosen at run time, so\nthe values are part of the code those sites compile to.",
+        "endLine" : 102,
+        "file" : "Sources/StreamParsingCore/Fast/JSONParserEvents.swift",
+        "kind" : "enum",
+        "members" : [
+          "beginObject",
+          "key",
+          "number",
+          "string"
+        ],
+        "qualifiedName" : "JSONParser.EventKind",
+        "startLine" : 93,
+        "symbol" : "EventKind"
+      }
+    ],
     "JSONParserEvents.swift:JSONParser" : [
       {
         "attributes" : [
@@ -6072,7 +6093,7 @@
         ],
         "code" : "extension JSONParser {\n  …\n}",
         "comment" : "The emission layer: direct calls into the sink's per-token methods at the lex points. A rejected\ntoken throws at the byte after it, a rejected whole string at its content start. The batching\nrecorder this replaced lost on every route (PROGRESSION.md, \"The fusion series\"). The\n`record` names and shapes survive on purpose: every layout decision was measured against call\nsites of this shape, and a constant `kind` folds each to one primitive call.",
-        "endLine" : 209,
+        "endLine" : 223,
         "file" : "Sources/StreamParsingCore/Fast/JSONParserEvents.swift",
         "kind" : "extension",
         "members" : [
@@ -6082,6 +6103,7 @@
           "commitSink",
           "commitSink",
           "documentError",
+          "EventKind",
           "record",
           "recordContainerOpen",
           "recordNumber",
@@ -6121,7 +6143,7 @@
           "@inline(__always)"
         ],
         "code" : "@inlinable\n  @inline(__always)\n  mutating func commitSink<Sink: StreamParseSink & ~Copyable>(\n    chunkEnd n: Int, into sink: inout Sink\n  ) throws(JSONParsingError) {\n    sink.commit()\n    try self.checkEmission(&sink, at: n)\n  }",
-        "comment" : "The lifetime signal: at the end of every parse call, before an error propagates, and at\nfinish. A failure the sink only discovers now (a batching adapter's consumer refusing a\ndeferred event) surfaces here, at the position the parse reached.",
+        "comment" : "The lifetime signal: at the end of every parse call, before an error propagates, and at\nfinish. A failure the sink only discovers now (deferred work it completes at the commit)\nsurfaces here, at the position the parse reached.",
         "endLine" : 56,
         "file" : "Sources/StreamParsingCore/Fast/JSONParserEvents.swift",
         "kind" : "func",
@@ -6158,14 +6180,14 @@
         ],
         "code" : "@inlinable\n  @inline(never)\n  mutating func deliverStringByte<Sink: StreamParseSink & ~Copyable>(\n    _ byte: UInt8, into sink: inout Sink\n  ) throws(JSONParsingError) {\n    let scratch = self.scratchBase\n    scratch[0] = byte\n    sink.stringChunk(Self.scratchSpan(UnsafeRawPointer(scratch), 1))\n    try self.commitSink(chunkEnd: 1, into: &sink)\n    self.consumedByteCount &+= 1\n  }",
         "comment" : "One string byte, the shape byte-fed input is mostly made of. Out of line: `parse(byte:)`'s\ninlining is the least stable thing in the parser. The byte borrows the reserved scratch (no\nescape is in flight inside a clean string byte), so the call's commit lands here, doubling as\nthe chunk's failure check: a no-op `commit()` leaves the body what it was.",
-        "endLine" : 207,
+        "endLine" : 221,
         "file" : "Sources/StreamParsingCore/Fast/JSONParserEvents.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.deliverStringByte",
-        "startLine" : 197,
+        "startLine" : 211,
         "symbol" : "deliverStringByte"
       }
     ],
@@ -6232,15 +6254,15 @@
           "@inlinable",
           "@inline(__always)"
         ],
-        "code" : "@inlinable\n  @inline(__always)\n  mutating func record<Sink: StreamParseSink & ~Copyable>(\n    _ kind: StreamEventRecord.Kind,\n    start: Int,\n    length: Int,\n    end: Int,\n    extra: UInt32 = 0,\n    base: UnsafeRawPointer,\n    into sink: inout Sink\n  ) throws(JSONParsingError) {\n    switch kind {\n    // Open dispositions are discarded (legal by the advisory contract); every site that opens a\n    // container uses `recordContainerOpen`, which can honor a skip.\n    case .beginObject: _ = sink.beginObject()\n    case .endObject: sink.endObject()\n    case .beginArray: _ = sink.beginArray()\n    case .endArray: sink.endArray()\n    case .key: sink.key(Self.emissionSpan(base, start, length))\n    case .stringBegin: sink.stringBegin()\n    case .stringChunk: sink.stringChunk(Self.emissionSpan(base, start, length))\n    case .stringEnd: sink.stringEnd()\n    case .string: sink.string(Self.emissionSpan(base, start, length))\n    case .boolean: sink.boolean(extra != 0)\n    case .null: sink.null()\n    // Numbers always come through `recordNumber`. `kind` is a literal at every site, so the trap\n    // folds away; it keeps a future caller from getting a default-constructed `NumberInfo`.\n    case .number: preconditionFailure(\"numbers are recorded through recordNumber\")\n    }\n    // A rejected whole string reports at its content start — the byte after the opening quote —\n    // and every other token at the byte after itself, exactly where batch delivery reported.\n    try self.checkEmission(&sink, at: kind == .string ? start : end)\n  }",
-        "endLine" : 122,
+        "code" : "@inlinable\n  @inline(__always)\n  mutating func record<Sink: StreamParseSink & ~Copyable>(\n    _ kind: EventKind,\n    start: Int,\n    length: Int,\n    end: Int,\n    extra: UInt32 = 0,\n    base: UnsafeRawPointer,\n    into sink: inout Sink\n  ) throws(JSONParsingError) {\n    switch kind {\n    // Open dispositions are discarded (legal by the advisory contract); every site that opens a\n    // container uses `recordContainerOpen`, which can honor a skip.\n    case .beginObject: _ = sink.beginObject()\n    case .endObject: sink.endObject()\n    case .beginArray: _ = sink.beginArray()\n    case .endArray: sink.endArray()\n    case .key: sink.key(Self.emissionSpan(base, start, length))\n    case .stringBegin: sink.stringBegin()\n    case .stringChunk: sink.stringChunk(Self.emissionSpan(base, start, length))\n    case .stringEnd: sink.stringEnd()\n    case .string: sink.string(Self.emissionSpan(base, start, length))\n    case .boolean: sink.boolean(extra != 0)\n    case .null: sink.null()\n    // Numbers always come through `recordNumber`. `kind` is a literal at every site, so the trap\n    // folds away; it keeps a future caller from getting a default-constructed `NumberInfo`.\n    case .number: preconditionFailure(\"numbers are recorded through recordNumber\")\n    }\n    // A rejected whole string reports at its content start — the byte after the opening quote —\n    // and every other token at the byte after itself.\n    try self.checkEmission(&sink, at: kind == .string ? start : end)\n  }",
+        "endLine" : 136,
         "file" : "Sources/StreamParsingCore/Fast/JSONParserEvents.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.record",
-        "startLine" : 90,
+        "startLine" : 104,
         "symbol" : "record"
       }
     ],
@@ -6252,14 +6274,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  mutating func recordContainerOpen<Sink: StreamParseSink & ~Copyable>(\n    object: Bool, end: Int, into sink: inout Sink\n  ) throws(JSONParsingError) -> StreamContainerDisposition {\n    let disposition = object ? sink.beginObject() : sink.beginArray()\n    try self.checkEmission(&sink, at: end)\n    return disposition\n  }",
         "comment" : "A container open whose site can honor the sink's answer: the same emission and failure\ncheck as `record`, with the disposition handed back so the caller can enter skip mode.",
-        "endLine" : 134,
+        "endLine" : 148,
         "file" : "Sources/StreamParsingCore/Fast/JSONParserEvents.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.recordContainerOpen",
-        "startLine" : 126,
+        "startLine" : 140,
         "symbol" : "recordContainerOpen"
       }
     ],
@@ -6271,14 +6293,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  mutating func recordInlineChunk<Sink: StreamParseSink & ~Copyable>(\n    _ word: UInt64, count: Int, end: Int, into sink: inout Sink\n  ) throws(JSONParsingError) {\n    let scratch = self.scratchBase\n    // The whole word, unconditionally, in one unaligned `str`; the high bytes land unread in the\n    // reserved scratch. Measured: a `while at < count` loop was 6-7% slower on Twitter escaped.\n    UnsafeMutableRawPointer(scratch).storeBytes(of: word, as: UInt64.self)\n    sink.stringChunk(Self.scratchSpan(UnsafeRawPointer(scratch), count))\n    try self.checkEmission(&sink, at: end)\n  }",
         "comment" : "A chunk of at most four bytes (a decoded escape, a rejoined UTF-8 sequence), stored whole into\nthe reserved scratch. Measured: a `withUnsafeBytes(of: &word)` closure instead cost -10%\nescape-heavy / -14% byte-fed; see PROGRESSION.md, \"The escape scratch\".",
-        "endLine" : 164,
+        "endLine" : 178,
         "file" : "Sources/StreamParsingCore/Fast/JSONParserEvents.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.recordInlineChunk",
-        "startLine" : 153,
+        "startLine" : 167,
         "symbol" : "recordInlineChunk"
       }
     ],
@@ -6289,14 +6311,14 @@
           "@inline(__always)"
         ],
         "code" : "@inlinable\n  @inline(__always)\n  mutating func recordNumber<Sink: StreamParseSink & ~Copyable>(\n    start: Int,\n    length: Int,\n    end: Int,\n    base: UnsafeRawPointer,\n    info: NumberInfo,\n    into sink: inout Sink\n  ) throws(JSONParsingError) {\n    sink.number(Self.emissionSpan(base, start, length), info: info)\n    try self.checkEmission(&sink, at: end)\n  }",
-        "endLine" : 148,
+        "endLine" : 162,
         "file" : "Sources/StreamParsingCore/Fast/JSONParserEvents.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.recordNumber",
-        "startLine" : 136,
+        "startLine" : 150,
         "symbol" : "recordNumber"
       }
     ],
@@ -6308,14 +6330,14 @@
           "@_lifetime(borrow bytes)"
         ],
         "code" : "@inlinable\n  @inline(__always)\n  @_lifetime(borrow bytes)\n  static func scratchSpan(_ bytes: UnsafeRawPointer, _ count: Int) -> Span<UInt8> {\n    _overrideLifetime(\n      Span(\n        _unsafeElements: UnsafeBufferPointer(\n          start: bytes.assumingMemoryBound(to: UInt8.self), count: count\n        )\n      ),\n      borrowing: bytes\n    )\n  }",
-        "endLine" : 178,
+        "endLine" : 192,
         "file" : "Sources/StreamParsingCore/Fast/JSONParserEvents.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.scratchSpan",
-        "startLine" : 166,
+        "startLine" : 180,
         "symbol" : "scratchSpan"
       }
     ],
@@ -6327,14 +6349,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  mutating func settlePendingStringBegin<Sink: StreamParseSink & ~Copyable>(\n    base: UnsafeRawPointer, chunkEnd n: Int, into sink: inout Sink\n  ) throws(JSONParsingError) {\n    if self.stringBeginPending {\n      self.stringBeginPending = false\n      try self.record(.stringBegin, start: Swift.max(n &- 1, 0), length: 1, end: n, base: base, into: &sink)\n    }\n  }",
         "comment" : "A string whose opening quote was the chunk's last byte gets its `stringBegin` at the chunk's\nend, not the next chunk's start, so a snapshot between the two sees the string opened.",
-        "endLine" : 191,
+        "endLine" : 205,
         "file" : "Sources/StreamParsingCore/Fast/JSONParserEvents.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.settlePendingStringBegin",
-        "startLine" : 182,
+        "startLine" : 196,
         "symbol" : "settlePendingStringBegin"
       }
     ],
@@ -8476,7 +8498,7 @@
         "attributes" : [
 
         ],
-        "code" : "private mutating func enterContainer(shape: StreamSchema.Shape) -> StreamContainerDisposition {\n    guard self.started else {\n      self.started = true\n      let canHoldContainer = self.rootSchema.shape.canHold(container: shape)\n      if !canHoldContainer { self.recordFailure(.typeMismatch) }\n      if canHoldContainer { self.rootSchema.prepareRoot(self.root) }\n      self.pushFrame(\n        canHoldContainer\n          ? BorrowedFrame(storage: self.root, schema: self.rootSchema)\n          : self.ignoredFrame\n      )\n      return .stream\n    }\n\n    let hasKnownDestination = self.hasKnownValueDestination\n    guard let target = self.valueTarget() else {\n      // A container under an unknown object key is ignored. Every other missing target describes\n      // a known destination whose schema cannot accept a container — that stays `.stream` so the\n      // failure just recorded surfaces at the opening bracket, exactly as before.\n      if hasKnownDestination {\n        self.recordFailure(.typeMismatch)\n        self.pushFrame(self.ignoredFrame)\n        return .stream\n      }\n      // The ignored frame is pushed even though the answer is `.skip`: the disposition is\n      // advisory, so the interior may still arrive (the batching adapter's replay), and the\n      // matching end call always does. Either way the frame is popped exactly once.\n      self.pushFrame(self.ignoredFrame)\n      return .skip\n    }\n    guard target.schema.shape.canHold(container: shape) else {\n      self.recordFailure(.typeMismatch)\n      self.pushFrame(self.ignoredFrame)\n      return .stream\n    }\n    self.pushFrame(target)\n    return .stream\n  }",
+        "code" : "private mutating func enterContainer(shape: StreamSchema.Shape) -> StreamContainerDisposition {\n    guard self.started else {\n      self.started = true\n      let canHoldContainer = self.rootSchema.shape.canHold(container: shape)\n      if !canHoldContainer { self.recordFailure(.typeMismatch) }\n      if canHoldContainer { self.rootSchema.prepareRoot(self.root) }\n      self.pushFrame(\n        canHoldContainer\n          ? BorrowedFrame(storage: self.root, schema: self.rootSchema)\n          : self.ignoredFrame\n      )\n      return .stream\n    }\n\n    let hasKnownDestination = self.hasKnownValueDestination\n    guard let target = self.valueTarget() else {\n      // A container under an unknown object key is ignored. Every other missing target describes\n      // a known destination whose schema cannot accept a container — that stays `.stream` so the\n      // failure just recorded surfaces at the opening bracket, exactly as before.\n      if hasKnownDestination {\n        self.recordFailure(.typeMismatch)\n        self.pushFrame(self.ignoredFrame)\n        return .stream\n      }\n      // The ignored frame is pushed even though the answer is `.skip`: the disposition is\n      // advisory, so the interior may still arrive (a deliverer that cannot skip), and the\n      // matching end call always does. Either way the frame is popped exactly once.\n      self.pushFrame(self.ignoredFrame)\n      return .skip\n    }\n    guard target.schema.shape.canHold(container: shape) else {\n      self.recordFailure(.typeMismatch)\n      self.pushFrame(self.ignoredFrame)\n      return .stream\n    }\n    self.pushFrame(target)\n    return .stream\n  }",
         "endLine" : 427,
         "file" : "Sources/StreamParsingCore/Fast/PartialSink.swift",
         "kind" : "func",
@@ -20408,527 +20430,6 @@
         "symbol" : "typeNameToken"
       }
     ],
-    "StreamEventBatchingSink.swift:StreamEventBatchConsumer" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public protocol StreamEventBatchConsumer: ~Copyable {\n  /// Consumes events in order and returns how many were taken: `batch.count` when all were, or\n  /// the index of the first event refused after recording ``streamFailure``.\n  mutating func events(_ batch: borrowing StreamEventBatch) -> Int\n\n  var streamFailure: StreamSinkFailure? { get }\n}",
-        "comment" : "Batching as an adapter: records the per-token calls and flushes a `StreamEventBatch` to its\nconsumer every `batchCapacity` events and at `commit()`. For boundaries fusion cannot cross\n(another thread, async sequences, FFI, replay tooling); not a fast path. Looser than direct\ndelivery: bytes are copied (a batch is valid for its `events` call); a rejection surfaces at the\nnext flush, reported at the token current then, and `StreamEventRecord.end` is unpopulated; and\nskips are not honored.",
-        "endLine" : 13,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "protocol",
-        "members" : [
-          "events",
-          "streamFailure"
-        ],
-        "qualifiedName" : "StreamEventBatchConsumer",
-        "startLine" : 7,
-        "symbol" : "StreamEventBatchConsumer"
-      }
-    ],
-    "StreamEventBatchingSink.swift:StreamEventBatchingSink" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public struct StreamEventBatchingSink<Consumer: StreamEventBatchConsumer & ~Copyable>:\n  ~Copyable, StreamParseSink\n{\n  …\n}",
-        "endLine" : 143,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "struct",
-        "members" : [
-          "batchCapacity",
-          "consumer",
-          "streamFailure",
-          "records",
-          "infos",
-          "bytes",
-          "recordAppended",
-          "append",
-          "append",
-          "flush",
-          "reset",
-          "beginObject",
-          "endObject",
-          "beginArray",
-          "endArray",
-          "key",
-          "stringBegin",
-          "stringChunk",
-          "stringEnd",
-          "string",
-          "boolean",
-          "null",
-          "number",
-          "commit"
-        ],
-        "qualifiedName" : "StreamEventBatchingSink",
-        "startLine" : 15,
-        "symbol" : "StreamEventBatchingSink"
-      }
-    ],
-    "StreamEventBatchingSink.swift:append" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "private mutating func append(_ kind: StreamEventRecord.Kind, extra: UInt32 = 0) {\n    self.records.append(StreamEventRecord(kind: kind, start: 0, length: 0, end: 0, extra: extra))\n    self.infos.append(NumberInfo())\n    self.recordAppended()\n  }",
-        "endLine" : 49,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.append",
-        "startLine" : 45,
-        "symbol" : "append"
-      },
-      {
-        "attributes" : [
-
-        ],
-        "code" : "private mutating func append(\n    _ kind: StreamEventRecord.Kind, copying bytes: Span<UInt8>, info: NumberInfo = NumberInfo()\n  ) {\n    let start = self.bytes.count\n    for index in 0..<bytes.count {\n      self.bytes.append(bytes[unchecked: index])\n    }\n    self.records.append(\n      StreamEventRecord(kind: kind, start: start, length: bytes.count, end: 0)\n    )\n    self.infos.append(info)\n    self.recordAppended()\n  }",
-        "endLine" : 63,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.append",
-        "startLine" : 51,
-        "symbol" : "append"
-      }
-    ],
-    "StreamEventBatchingSink.swift:batchCapacity" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public static var batchCapacity: Int { 256 }",
-        "comment" : "The parser's own flush threshold: past the knee of the batch-size sweep, and the largest\ncapacity that measured free.",
-        "endLine" : 20,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "var",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.batchCapacity",
-        "startLine" : 20,
-        "symbol" : "batchCapacity"
-      }
-    ],
-    "StreamEventBatchingSink.swift:beginArray" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public mutating func beginArray() -> StreamContainerDisposition {\n    self.append(.beginArray)\n    return .stream\n  }",
-        "endLine" : 124,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.beginArray",
-        "startLine" : 121,
-        "symbol" : "beginArray"
-      }
-    ],
-    "StreamEventBatchingSink.swift:beginObject" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public mutating func beginObject() -> StreamContainerDisposition {\n    self.append(.beginObject)\n    return .stream\n  }",
-        "comment" : "Always `.stream`: with deferred delivery the consumer cannot be asked about a subtree it has\nnot seen, and the replay discards dispositions (legal by the advisory contract), so a subtree\nit would have skipped is parsed and delivered in full.",
-        "endLine" : 119,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.beginObject",
-        "startLine" : 116,
-        "symbol" : "beginObject"
-      }
-    ],
-    "StreamEventBatchingSink.swift:boolean" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public mutating func boolean(_ value: Bool) { self.append(.boolean, extra: value ? 1 : 0) }",
-        "endLine" : 133,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.boolean",
-        "startLine" : 133,
-        "symbol" : "boolean"
-      }
-    ],
-    "StreamEventBatchingSink.swift:bytes" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "private var bytes: ContiguousArray<UInt8> = []",
-        "endLine" : 29,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "var",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.bytes",
-        "startLine" : 29,
-        "symbol" : "bytes"
-      }
-    ],
-    "StreamEventBatchingSink.swift:commit" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public mutating func commit() { self.flush() }",
-        "comment" : "The parser's lifetime signal: borrowed memory is going away, so everything deferred is\ndelivered now. Also the natural final flush at end of input.",
-        "endLine" : 142,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.commit",
-        "startLine" : 142,
-        "symbol" : "commit"
-      }
-    ],
-    "StreamEventBatchingSink.swift:consumer" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public var consumer: Consumer",
-        "endLine" : 22,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "var",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.consumer",
-        "startLine" : 22,
-        "symbol" : "consumer"
-      }
-    ],
-    "StreamEventBatchingSink.swift:endArray" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public mutating func endArray() { self.append(.endArray) }",
-        "endLine" : 125,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.endArray",
-        "startLine" : 125,
-        "symbol" : "endArray"
-      }
-    ],
-    "StreamEventBatchingSink.swift:endObject" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public mutating func endObject() { self.append(.endObject) }",
-        "endLine" : 120,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.endObject",
-        "startLine" : 120,
-        "symbol" : "endObject"
-      }
-    ],
-    "StreamEventBatchingSink.swift:events" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "mutating func events(_ batch: borrowing StreamEventBatch) -> Int",
-        "comment" : "Consumes events in order and returns how many were taken: `batch.count` when all were, or\nthe index of the first event refused after recording ``streamFailure``.",
-        "endLine" : 10,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchConsumer.events",
-        "startLine" : 10,
-        "symbol" : "events"
-      }
-    ],
-    "StreamEventBatchingSink.swift:flush" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "private mutating func flush() {\n    guard self.streamFailure == nil, !self.records.isEmpty else {\n      self.reset()\n      return\n    }\n    // The consumer call is deliberately outside every array borrow: inside three nested\n    // `withUnsafeBufferPointer`s, a consumer feeding this sink would mutate the arrays the live\n    // batch points into. Holding the arrays across the call keeps the pointers valid, and a\n    // re-entrant append copies on write instead of reallocating under the batch.\n    let recordCount = self.records.count\n    let recordBase = self.records.withUnsafeBufferPointer { $0.baseAddress.unsafelyUnwrapped }\n    let infoBase = self.infos.withUnsafeBufferPointer { $0.baseAddress.unsafelyUnwrapped }\n    let byteBase = self.bytes.withUnsafeBufferPointer { $0.baseAddress }\n    let taken = withExtendedLifetime((self.records, self.infos, self.bytes)) {\n      // An all-structural batch has no bytes; the base only needs to be valid to add zero to.\n      withUnsafeTemporaryAllocation(of: UInt8.self, capacity: 1) { fallback in\n        let base = byteBase ?? UnsafePointer(fallback.baseAddress.unsafelyUnwrapped)\n        let batch = StreamEventBatch(\n          replaying: recordBase,\n          infoBase: infoBase,\n          count: recordCount,\n          bytesBase: base,\n          bufferBase: base\n        )\n        return self.consumer.events(batch)\n      }\n    }\n    if taken < recordCount {\n      // A consumer that refuses an event must say why; a refusal with no reason recorded is\n      // reported as the mismatch it almost certainly is rather than dropped.\n      self.streamFailure = self.consumer.streamFailure ?? StreamSinkFailure(reason: .typeMismatch)\n    }\n    self.reset()\n  }",
-        "comment" : "Delivers everything recorded and resets the scratch. The batch's spans reference the\nadapter's own buffers, so the consumer's borrow is scoped to this call exactly as a sink's\nis scoped to the parser's.",
-        "endLine" : 103,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.flush",
-        "startLine" : 70,
-        "symbol" : "flush"
-      }
-    ],
-    "StreamEventBatchingSink.swift:infos" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "private var infos: ContiguousArray<NumberInfo> = []",
-        "endLine" : 28,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "var",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.infos",
-        "startLine" : 28,
-        "symbol" : "infos"
-      }
-    ],
-    "StreamEventBatchingSink.swift:init" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public init(consumer: consuming Consumer) {\n    self.consumer = consumer\n    self.records.reserveCapacity(Self.batchCapacity)\n    self.infos.reserveCapacity(Self.batchCapacity)\n  }",
-        "endLine" : 35,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "init",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.init",
-        "startLine" : 31,
-        "symbol" : "init"
-      }
-    ],
-    "StreamEventBatchingSink.swift:key" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public mutating func key(_ bytes: Span<UInt8>) { self.append(.key, copying: bytes) }",
-        "endLine" : 126,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.key",
-        "startLine" : 126,
-        "symbol" : "key"
-      }
-    ],
-    "StreamEventBatchingSink.swift:null" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public mutating func null() { self.append(.null) }",
-        "endLine" : 134,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.null",
-        "startLine" : 134,
-        "symbol" : "null"
-      }
-    ],
-    "StreamEventBatchingSink.swift:number" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public mutating func number(_ bytes: Span<UInt8>, info: NumberInfo) {\n    self.append(.number, copying: bytes, info: info)\n  }",
-        "endLine" : 138,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.number",
-        "startLine" : 136,
-        "symbol" : "number"
-      }
-    ],
-    "StreamEventBatchingSink.swift:recordAppended" : [
-      {
-        "attributes" : [
-          "@inline(__always)"
-        ],
-        "code" : "@inline(__always)\n  private mutating func recordAppended() {\n    if self.records.count == Self.batchCapacity { self.flush() }\n  }",
-        "comment" : "The tail both `append`s share: a full batch is delivered as soon as it fills.",
-        "endLine" : 43,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.recordAppended",
-        "startLine" : 40,
-        "symbol" : "recordAppended"
-      }
-    ],
-    "StreamEventBatchingSink.swift:records" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "private var records: ContiguousArray<StreamEventRecord> = []",
-        "comment" : "Parallel by record index, as `StreamEventBatch.info(of:)` reads them: the info slot for a\nnon-number record is simply never read.",
-        "endLine" : 27,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "var",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.records",
-        "startLine" : 27,
-        "symbol" : "records"
-      }
-    ],
-    "StreamEventBatchingSink.swift:reset" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "private mutating func reset() {\n    self.records.removeAll(keepingCapacity: true)\n    self.infos.removeAll(keepingCapacity: true)\n    self.bytes.removeAll(keepingCapacity: true)\n  }",
-        "endLine" : 109,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.reset",
-        "startLine" : 105,
-        "symbol" : "reset"
-      }
-    ],
-    "StreamEventBatchingSink.swift:streamFailure" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "var streamFailure: StreamSinkFailure? { get }",
-        "endLine" : 12,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "var",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchConsumer.streamFailure",
-        "startLine" : 12,
-        "symbol" : "streamFailure"
-      },
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public private(set) var streamFailure: StreamSinkFailure?",
-        "endLine" : 23,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "var",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.streamFailure",
-        "startLine" : 23,
-        "symbol" : "streamFailure"
-      }
-    ],
-    "StreamEventBatchingSink.swift:string" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public mutating func string(_ bytes: Span<UInt8>) { self.append(.string, copying: bytes) }",
-        "endLine" : 132,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.string",
-        "startLine" : 132,
-        "symbol" : "string"
-      }
-    ],
-    "StreamEventBatchingSink.swift:stringBegin" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public mutating func stringBegin() { self.append(.stringBegin) }",
-        "endLine" : 127,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.stringBegin",
-        "startLine" : 127,
-        "symbol" : "stringBegin"
-      }
-    ],
-    "StreamEventBatchingSink.swift:stringChunk" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public mutating func stringChunk(_ bytes: Span<UInt8>) {\n    self.append(.stringChunk, copying: bytes)\n  }",
-        "endLine" : 130,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.stringChunk",
-        "startLine" : 128,
-        "symbol" : "stringChunk"
-      }
-    ],
-    "StreamEventBatchingSink.swift:stringEnd" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public mutating func stringEnd() { self.append(.stringEnd) }",
-        "endLine" : 131,
-        "file" : "Sources/StreamParsingCore/Fast/StreamEventBatchingSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatchingSink.stringEnd",
-        "startLine" : 131,
-        "symbol" : "stringEnd"
-      }
-    ],
     "StreamFastFloatConvertible.swift:StreamFastFloatConvertible" : [
       {
         "attributes" : [
@@ -25931,26 +25432,6 @@
         "symbol" : "Flags"
       }
     ],
-    "StreamParseSink.swift:Kind" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public enum Kind: UInt8, Sendable {\n    case beginObject, endObject, beginArray, endArray\n    case key, stringBegin, stringChunk, stringEnd\n    case number, boolean, null\n    /// A whole string value, complete in the chunk and escape-free: one record for `stringBegin`,\n    /// `stringChunk` (omitted when empty) and `stringEnd`. A rejection is taken to be at\n    /// `stringBegin` and reported at the byte after the opening quote.\n    case string\n  }",
-        "endLine" : 147,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "enum",
-        "members" : [
-          "beginObject",
-          "key",
-          "number",
-          "string"
-        ],
-        "qualifiedName" : "StreamEventRecord.Kind",
-        "startLine" : 139,
-        "symbol" : "Kind"
-      }
-    ],
     "StreamParseSink.swift:NumberInfo" : [
       {
         "attributes" : [
@@ -25993,24 +25474,6 @@
         "symbol" : "Reason"
       }
     ],
-    "StreamParseSink.swift:Source" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public enum Source: UInt8, Sendable {\n    case input, parserBuffer, inline\n  }",
-        "comment" : "Where a record's bytes live. Most are the parser's input; a token the chunk cut is\nreassembled in the parser's buffer; a decoded escape or a UTF-8 sequence rejoined across\nchunks is at most four bytes and is carried in the record itself.",
-        "endLine" : 154,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "enum",
-        "members" : [
-          "input"
-        ],
-        "qualifiedName" : "StreamEventRecord.Source",
-        "startLine" : 152,
-        "symbol" : "Source"
-      }
-    ],
     "StreamParseSink.swift:StreamApplyResult" : [
       {
         "attributes" : [
@@ -26038,8 +25501,8 @@
           "@nonexhaustive"
         ],
         "code" : "@nonexhaustive\npublic enum StreamContainerDisposition: UInt8, Hashable, Sendable {\n  /// Parse and deliver the subtree token by token: the normal path.\n  case stream = 0\n  /// The sink has no use for the subtree's interior: the parser skips to the matching close and\n  /// delivers only the matching `endObject`/`endArray` call.\n  ///\n  /// A skipped interior is validated *structurally*: brackets match by kind, strings terminate\n  /// (control bytes and invalid UTF-8 still rejected) and the depth cap holds, but number grammar,\n  /// escape selectors and comma/colon placement are not checked, so a malformed interior a\n  /// streaming sink would reject can pass under a skipping one.\n  case skip = 1\n}",
-        "comment" : "A sink's answer to a container opening: how it wants the subtree delivered.\n\nReturned from ``StreamParseSink/beginObject()`` and ``StreamParseSink/beginArray()``. The\nanswer is *advisory*: a deliverer that cannot skip (the batching adapter's replay) delivers the\ninterior anyway, so a sink answering ``skip`` must still handle it. When the parser honors it,\nthe interior runs at structural-scan speed with no sink calls. Non-exhaustive, so a\nbyte-delivering case can be added later.",
-        "endLine" : 294,
+        "comment" : "A sink's answer to a container opening: how it wants the subtree delivered.\n\nReturned from ``StreamParseSink/beginObject()`` and ``StreamParseSink/beginArray()``. The\nanswer is *advisory*: a deliverer that cannot skip, such as one replaying recorded tokens,\ndelivers the interior anyway, so a sink answering ``skip`` must still handle it. When the parser\nhonors it, the interior runs at structural-scan speed with no sink calls. Non-exhaustive, so a\nbyte-delivering case can be added later.",
+        "endLine" : 155,
         "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
         "kind" : "enum",
         "members" : [
@@ -26047,77 +25510,8 @@
           "skip"
         ],
         "qualifiedName" : "StreamContainerDisposition",
-        "startLine" : 282,
+        "startLine" : 143,
         "symbol" : "StreamContainerDisposition"
-      }
-    ],
-    "StreamParseSink.swift:StreamEventBatch" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public struct StreamEventBatch: ~Escapable {\n  …\n}",
-        "comment" : "A run of recorded events in document order, delivered together (see `StreamEventBatchingSink`).",
-        "endLine" : 271,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "struct",
-        "members" : [
-          "recordBase",
-          "infoBase",
-          "bytesBase",
-          "bufferBase",
-          "count",
-          "records",
-          "inlineBytesOffset",
-          "checkIndex",
-          "bytes",
-          "info",
-          "end"
-        ],
-        "qualifiedName" : "StreamEventBatch",
-        "startLine" : 183,
-        "symbol" : "StreamEventBatch"
-      },
-      {
-        "attributes" : [
-
-        ],
-        "code" : "extension StreamEventBatch {\n  …\n}",
-        "endLine" : 400,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "extension",
-        "members" : [
-          "replay"
-        ],
-        "qualifiedName" : "StreamEventBatch",
-        "startLine" : 368,
-        "symbol" : "StreamEventBatch"
-      }
-    ],
-    "StreamParseSink.swift:StreamEventRecord" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public struct StreamEventRecord: Hashable, Sendable {\n  …\n}",
-        "comment" : "One parse event, recorded: what a single sink call would have carried, with its bytes as an\noffset and length into one of the batch's byte sources rather than a span.",
-        "endLine" : 180,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "struct",
-        "members" : [
-          "Kind",
-          "Source",
-          "kind",
-          "source",
-          "start",
-          "length",
-          "end",
-          "extra",
-          "booleanValue"
-        ],
-        "qualifiedName" : "StreamEventRecord",
-        "startLine" : 138,
-        "symbol" : "StreamEventRecord"
       }
     ],
     "StreamParseSink.swift:StreamParseSink" : [
@@ -26127,7 +25521,7 @@
         ],
         "code" : "public protocol StreamParseSink: ~Copyable {\n\n  // Structure. The disposition is deliberately not defaulted: a defaulted returning requirement\n  // silently shadows a conformer's `Void` implementation. Answer `.stream` when in doubt; after a\n  // `.skip` the interior may still arrive, but the matching end call always does.\n  mutating func beginObject() -> StreamContainerDisposition\n  mutating func endObject()\n  mutating func beginArray() -> StreamContainerDisposition\n  mutating func endArray()\n\n  /// An object member's key, always whole: unescaped, validated UTF-8.\n  mutating func key(_ bytes: Span<UInt8>)\n\n  /// The fallback string form: a value cut by a chunk boundary or carrying escapes arrives as\n  /// `stringBegin`, chunks, `stringEnd`. Mandatory for correctness on chunked input.\n  ///\n  /// ``JSONParser`` validates every byte of a string value before delivering it, and each span it\n  /// delivers is well-formed UTF-8 on its own, here and in ``string(_:)``.\n  ///\n  /// Chunk boundaries carry no meaning. Content before a value's first escape is a zero-copy\n  /// borrow of the input; from the first escape on, decoded escapes and the runs between them are\n  /// coalesced and delivered per buffer-full (a run at least a buffer long still goes in place, and\n  /// an escape straddling a parse call's end arrives as its own chunk).\n  mutating func stringBegin()\n  mutating func stringChunk(_ bytes: Span<UInt8>)\n  mutating func stringEnd()\n\n  /// The common string: complete in the chunk and escape-free, a zero-copy borrow of the input\n  /// delivered as one call. Defaulted through the chunked triple, so a minimal sink implements\n  /// nothing extra and an optimized one overrides exactly the hot form.\n  mutating func string(_ bytes: Span<UInt8>)\n\n  /// One call per number: the whole token and its parsed form.\n  mutating func number(_ bytes: Span<UInt8>, info: NumberInfo)\n\n  mutating func boolean(_ value: Bool)\n  mutating func null()\n\n  /// Called when memory the sink's spans borrowed is about to become invalid: at the end of each\n  /// parse call and at finish. A sink that deferred work referencing borrowed bytes must complete\n  /// it now; when and how much to buffer stays its business. Defaulted to a no-op.\n  mutating func commit()\n\n  var streamFailure: StreamSinkFailure? { get }\n}",
         "comment" : "Receives the parser's tokens, one call per token at the lex points (inlined into the parse\nloop when specialized). Every span borrows the parser's input or buffer, is invalid once the\ncall returns, has no readable padding, and ends on a UTF-8 boundary; a key is always whole, and\na number is one call carrying the token and its parsed info.\n\nThe container opens return an advisory ``StreamContainerDisposition``. Nothing else throws or\nreturns: a sink records its failure, which the parser polls through ``streamFailure`` at token\nboundaries and reports at the provoking token. Once recorded, later tokens must not clear it.",
-        "endLine" : 350,
+        "endLine" : 211,
         "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
         "kind" : "protocol",
         "members" : [
@@ -26147,7 +25541,7 @@
           "streamFailure"
         ],
         "qualifiedName" : "StreamParseSink",
-        "startLine" : 306,
+        "startLine" : 167,
         "symbol" : "StreamParseSink"
       },
       {
@@ -26155,7 +25549,7 @@
 
         ],
         "code" : "extension StreamParseSink where Self: ~Copyable {\n  …\n}",
-        "endLine" : 366,
+        "endLine" : 227,
         "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
         "kind" : "extension",
         "members" : [
@@ -26163,7 +25557,7 @@
           "commit"
         ],
         "qualifiedName" : "StreamParseSink",
-        "startLine" : 352,
+        "startLine" : 213,
         "symbol" : "StreamParseSink"
       }
     ],
@@ -26229,14 +25623,14 @@
 
         ],
         "code" : "mutating func beginArray() -> StreamContainerDisposition",
-        "endLine" : 313,
+        "endLine" : 174,
         "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamParseSink.beginArray",
-        "startLine" : 313,
+        "startLine" : 174,
         "symbol" : "beginArray"
       }
     ],
@@ -26247,14 +25641,14 @@
         ],
         "code" : "mutating func beginObject() -> StreamContainerDisposition",
         "comment" : "Structure. The disposition is deliberately not defaulted: a defaulted returning requirement\nsilently shadows a conformer's `Void` implementation. Answer `.stream` when in doubt; after a\n`.skip` the interior may still arrive, but the matching end call always does.",
-        "endLine" : 311,
+        "endLine" : 172,
         "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamParseSink.beginObject",
-        "startLine" : 311,
+        "startLine" : 172,
         "symbol" : "beginObject"
       }
     ],
@@ -26264,104 +25658,15 @@
 
         ],
         "code" : "mutating func boolean(_ value: Bool)",
-        "endLine" : 341,
+        "endLine" : 202,
         "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamParseSink.boolean",
-        "startLine" : 341,
+        "startLine" : 202,
         "symbol" : "boolean"
-      }
-    ],
-    "StreamParseSink.swift:booleanValue" : [
-      {
-        "attributes" : [
-          "@inlinable"
-        ],
-        "code" : "@inlinable public var booleanValue: Bool { self.extra != 0 }",
-        "endLine" : 179,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "var",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventRecord.booleanValue",
-        "startLine" : 179,
-        "symbol" : "booleanValue"
-      }
-    ],
-    "StreamParseSink.swift:bufferBase" : [
-      {
-        "attributes" : [
-          "@usableFromInline"
-        ],
-        "code" : "@usableFromInline let bufferBase: UnsafePointer<UInt8>",
-        "endLine" : 187,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "var",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatch.bufferBase",
-        "startLine" : 187,
-        "symbol" : "bufferBase"
-      }
-    ],
-    "StreamParseSink.swift:bytes" : [
-      {
-        "attributes" : [
-          "@inlinable",
-          "@_lifetime(borrow self)"
-        ],
-        "code" : "@inlinable\n  @_lifetime(borrow self)\n  public func bytes(of index: Int) -> Span<UInt8> {\n    self.checkIndex(index)\n    let record = self.recordBase + index\n    let start: UnsafePointer<UInt8>\n    switch record.pointee.source {\n    case .input: start = self.bytesBase + Int(record.pointee.start)\n    case .parserBuffer: start = self.bufferBase + Int(record.pointee.start)\n    case .inline:\n      start = UnsafeRawPointer(record).advanced(by: Self.inlineBytesOffset)\n        .assumingMemoryBound(to: UInt8.self)\n    }\n    return _overrideLifetime(\n      Span(_unsafeElements: UnsafeBufferPointer(start: start, count: Int(record.pointee.length))),\n      borrowing: self\n    )\n  }",
-        "comment" : "The bytes the event at `index` would have carried: a key, a string, a chunk, a number.",
-        "endLine" : 255,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatch.bytes",
-        "startLine" : 238,
-        "symbol" : "bytes"
-      }
-    ],
-    "StreamParseSink.swift:bytesBase" : [
-      {
-        "attributes" : [
-          "@usableFromInline"
-        ],
-        "code" : "@usableFromInline let bytesBase: UnsafePointer<UInt8>",
-        "endLine" : 186,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "var",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatch.bytesBase",
-        "startLine" : 186,
-        "symbol" : "bytesBase"
-      }
-    ],
-    "StreamParseSink.swift:checkIndex" : [
-      {
-        "attributes" : [
-          "@inlinable",
-          "@inline(__always)"
-        ],
-        "code" : "@inlinable\n  @inline(__always)\n  func checkIndex(_ index: Int) {\n    precondition(index >= 0 && index < self.count, \"StreamEventBatch index out of range\")\n  }",
-        "comment" : "The accessors below read through raw bases, so they check the index the way `records[index]`\ndoes: an off-by-one at a batch boundary (a key as the last event, its value opening the next\nbatch) otherwise reads a stale record past the end and builds a span from its offsets. Where a\nloop has already subscripted `records` with the same index, as `replay` does, this folds into\nthat check.",
-        "endLine" : 235,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatch.checkIndex",
-        "startLine" : 231,
-        "symbol" : "checkIndex"
       }
     ],
     "StreamParseSink.swift:commit" : [
@@ -26371,14 +25676,14 @@
         ],
         "code" : "mutating func commit()",
         "comment" : "Called when memory the sink's spans borrowed is about to become invalid: at the end of each\nparse call and at finish. A sink that deferred work referencing borrowed bytes must complete\nit now; when and how much to buffer stays its business. Defaulted to a no-op.",
-        "endLine" : 347,
+        "endLine" : 208,
         "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamParseSink.commit",
-        "startLine" : 347,
+        "startLine" : 208,
         "symbol" : "commit"
       },
       {
@@ -26386,32 +25691,15 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  public mutating func commit() {}",
-        "endLine" : 365,
+        "endLine" : 226,
         "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamParseSink.commit",
-        "startLine" : 364,
+        "startLine" : 225,
         "symbol" : "commit"
-      }
-    ],
-    "StreamParseSink.swift:count" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public let count: Int",
-        "endLine" : 188,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "var",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatch.count",
-        "startLine" : 188,
-        "symbol" : "count"
       }
     ],
     "StreamParseSink.swift:digitCount" : [
@@ -26448,38 +25736,6 @@
         "qualifiedName" : "StringInfo.Flags.end",
         "startLine" : 79,
         "symbol" : "end"
-      },
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public var end: UInt32",
-        "comment" : "The byte offset, within the chunk being parsed, just past the event: where the parser\nreads the sink's failure, so a rejection reports where the single call path reported it.",
-        "endLine" : 163,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "var",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventRecord.end",
-        "startLine" : 163,
-        "symbol" : "end"
-      },
-      {
-        "attributes" : [
-          "@inlinable"
-        ],
-        "code" : "@inlinable\n  public func end(of index: Int) -> Int {\n    self.checkIndex(index)\n    return Int(self.recordBase[index].end)\n  }",
-        "comment" : "The byte offset, within the chunk being parsed, just past the event at `index`, when the\nbatch's producer recorded it. ``StreamEventBatchingSink`` does not: it reports `0`.",
-        "endLine" : 270,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatch.end",
-        "startLine" : 266,
-        "symbol" : "end"
       }
     ],
     "StreamParseSink.swift:endArray" : [
@@ -26488,14 +25744,14 @@
 
         ],
         "code" : "mutating func endArray()",
-        "endLine" : 314,
+        "endLine" : 175,
         "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamParseSink.endArray",
-        "startLine" : 314,
+        "startLine" : 175,
         "symbol" : "endArray"
       }
     ],
@@ -26505,14 +25761,14 @@
 
         ],
         "code" : "mutating func endObject()",
-        "endLine" : 312,
+        "endLine" : 173,
         "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamParseSink.endObject",
-        "startLine" : 312,
+        "startLine" : 173,
         "symbol" : "endObject"
       }
     ],
@@ -26548,24 +25804,6 @@
         "qualifiedName" : "NumberInfo.Flags.exponent",
         "startLine" : 35,
         "symbol" : "exponent"
-      }
-    ],
-    "StreamParseSink.swift:extra" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public var extra: UInt32",
-        "comment" : "A `boolean` record's value; an `inline` record's bytes.",
-        "endLine" : 165,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "var",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventRecord.extra",
-        "startLine" : 165,
-        "symbol" : "extra"
       }
     ],
     "StreamParseSink.swift:flags" : [
@@ -26618,41 +25856,6 @@
         "qualifiedName" : "NumberInfo.Flags.fraction",
         "startLine" : 33,
         "symbol" : "fraction"
-      }
-    ],
-    "StreamParseSink.swift:info" : [
-      {
-        "attributes" : [
-          "@inlinable"
-        ],
-        "code" : "@inlinable\n  public func info(of index: Int) -> NumberInfo {\n    self.checkIndex(index)\n    return self.infoBase[index]\n  }",
-        "comment" : "The parsed form of the number at `index`. Meaningful for `number` records only.",
-        "endLine" : 262,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatch.info",
-        "startLine" : 258,
-        "symbol" : "info"
-      }
-    ],
-    "StreamParseSink.swift:infoBase" : [
-      {
-        "attributes" : [
-          "@usableFromInline"
-        ],
-        "code" : "@usableFromInline let infoBase: UnsafePointer<NumberInfo>",
-        "endLine" : 185,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "var",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatch.infoBase",
-        "startLine" : 185,
-        "symbol" : "infoBase"
       }
     ],
     "StreamParseSink.swift:init" : [
@@ -26730,55 +25933,6 @@
         "qualifiedName" : "StreamSinkFailure.init",
         "startLine" : 129,
         "symbol" : "init"
-      },
-      {
-        "attributes" : [
-          "@inlinable"
-        ],
-        "code" : "@inlinable\n  public init(\n    kind: Kind, start: Int, length: Int, end: Int, extra: UInt32 = 0, source: Source = .input\n  ) {\n    self.kind = kind\n    self.source = source\n    self.start = UInt32(truncatingIfNeeded: start)\n    self.length = UInt32(truncatingIfNeeded: length)\n    self.end = UInt32(truncatingIfNeeded: end)\n    self.extra = extra\n  }",
-        "endLine" : 177,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "init",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventRecord.init",
-        "startLine" : 167,
-        "symbol" : "init"
-      },
-      {
-        "attributes" : [
-          "@_lifetime(borrow recordBase)"
-        ],
-        "code" : "@_lifetime(borrow recordBase)\n  init(\n    replaying recordBase: UnsafePointer<StreamEventRecord>,\n    infoBase: UnsafePointer<NumberInfo>,\n    count: Int,\n    bytesBase: UnsafePointer<UInt8>,\n    bufferBase: UnsafePointer<UInt8>\n  ) {\n    self.recordBase = recordBase\n    self.infoBase = infoBase\n    self.count = count\n    self.bytesBase = bytesBase\n    self.bufferBase = bufferBase\n  }",
-        "comment" : "A batch over caller-owned memory: what `StreamEventBatchingSink` hands its consumer. Not API:\nnothing checks that the pointers agree with the records.",
-        "endLine" : 205,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "init",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatch.init",
-        "startLine" : 192,
-        "symbol" : "init"
-      }
-    ],
-    "StreamParseSink.swift:inlineBytesOffset" : [
-      {
-        "attributes" : [
-          "@usableFromInline"
-        ],
-        "code" : "@usableFromInline\n  static var inlineBytesOffset: Int {\n    MemoryLayout<StreamEventRecord>.size &- MemoryLayout<UInt32>.size\n  }",
-        "comment" : "`extra` is the record's last stored property, with the record's alignment, so it is the last\nfour bytes. Not `MemoryLayout.offset(of:)`: key paths do not compile under Embedded Swift;\n`StreamEventRecordLayoutTests` pins the two where they do.",
-        "endLine" : 224,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "var",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatch.inlineBytesOffset",
-        "startLine" : 221,
-        "symbol" : "inlineBytesOffset"
       }
     ],
     "StreamParseSink.swift:isWhole" : [
@@ -26806,49 +25960,15 @@
         ],
         "code" : "mutating func key(_ bytes: Span<UInt8>)",
         "comment" : "An object member's key, always whole: unescaped, validated UTF-8.",
-        "endLine" : 317,
+        "endLine" : 178,
         "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamParseSink.key",
-        "startLine" : 317,
+        "startLine" : 178,
         "symbol" : "key"
-      }
-    ],
-    "StreamParseSink.swift:kind" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public var kind: Kind",
-        "endLine" : 156,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "var",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventRecord.kind",
-        "startLine" : 156,
-        "symbol" : "kind"
-      }
-    ],
-    "StreamParseSink.swift:length" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public var length: UInt32",
-        "endLine" : 160,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "var",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventRecord.length",
-        "startLine" : 160,
-        "symbol" : "length"
       }
     ],
     "StreamParseSink.swift:magnitude" : [
@@ -26893,14 +26013,14 @@
 
         ],
         "code" : "mutating func null()",
-        "endLine" : 342,
+        "endLine" : 203,
         "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamParseSink.null",
-        "startLine" : 342,
+        "startLine" : 203,
         "symbol" : "null"
       }
     ],
@@ -26911,14 +26031,14 @@
         ],
         "code" : "mutating func number(_ bytes: Span<UInt8>, info: NumberInfo)",
         "comment" : "One call per number: the whole token and its parsed form.",
-        "endLine" : 339,
+        "endLine" : 200,
         "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamParseSink.number",
-        "startLine" : 339,
+        "startLine" : 200,
         "symbol" : "number"
       }
     ],
@@ -26989,107 +26109,20 @@
         "symbol" : "reason"
       }
     ],
-    "StreamParseSink.swift:recordBase" : [
-      {
-        "attributes" : [
-          "@usableFromInline"
-        ],
-        "code" : "@usableFromInline let recordBase: UnsafePointer<StreamEventRecord>",
-        "endLine" : 184,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "var",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatch.recordBase",
-        "startLine" : 184,
-        "symbol" : "recordBase"
-      }
-    ],
-    "StreamParseSink.swift:records" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public var records: Span<StreamEventRecord> {\n    @inlinable\n    @_lifetime(borrow self)\n    get {\n      _overrideLifetime(\n        Span(_unsafeElements: UnsafeBufferPointer(start: self.recordBase, count: self.count)),\n        borrowing: self\n      )\n    }\n  }",
-        "endLine" : 216,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "var",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatch.records",
-        "startLine" : 207,
-        "symbol" : "records"
-      }
-    ],
-    "StreamParseSink.swift:replay" : [
-      {
-        "attributes" : [
-          "@inlinable"
-        ],
-        "code" : "@inlinable\n  public func replay<S: StreamParseSink & ~Copyable>(into sink: inout S) -> Int {\n    let records = self.records\n    var index = 0\n    while index < self.count {\n      let record = records[index]\n      switch record.kind {\n      // Dispositions are discarded: the subtree was already recorded. Legal by the advisory\n      // contract; a `.skip` sink routes the interior through what it kept (an ignored frame).\n      case .beginObject: _ = sink.beginObject()\n      case .endObject: sink.endObject()\n      case .beginArray: _ = sink.beginArray()\n      case .endArray: sink.endArray()\n      case .key: sink.key(self.bytes(of: index))\n      case .stringBegin: sink.stringBegin()\n      case .stringChunk: sink.stringChunk(self.bytes(of: index))\n      case .stringEnd: sink.stringEnd()\n      case .string: sink.string(self.bytes(of: index))\n      case .number: sink.number(self.bytes(of: index), info: self.info(of: index))\n      case .boolean: sink.boolean(record.booleanValue)\n      case .null: sink.null()\n      }\n      if sink.streamFailure != nil { return index }\n      index &+= 1\n    }\n    return index\n  }",
-        "comment" : "Replays the batch into a sink's per-token methods, stopping at the first recorded failure:\nthe far side of a `StreamEventBatchConsumer` boundary. Returns `count` when every event was\ntaken, or the index of the refused one. `.string` records go through\n``StreamParseSink/string(_:)``, so a whole-string override is honored.",
-        "endLine" : 399,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventBatch.replay",
-        "startLine" : 373,
-        "symbol" : "replay"
-      }
-    ],
-    "StreamParseSink.swift:source" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public var source: Source",
-        "endLine" : 157,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "var",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventRecord.source",
-        "startLine" : 157,
-        "symbol" : "source"
-      }
-    ],
-    "StreamParseSink.swift:start" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "public var start: UInt32",
-        "comment" : "Offset of the bytes within `source` (unused for `inline`).",
-        "endLine" : 159,
-        "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
-        "kind" : "var",
-        "members" : [
-
-        ],
-        "qualifiedName" : "StreamEventRecord.start",
-        "startLine" : 159,
-        "symbol" : "start"
-      }
-    ],
     "StreamParseSink.swift:streamFailure" : [
       {
         "attributes" : [
 
         ],
         "code" : "var streamFailure: StreamSinkFailure? { get }",
-        "endLine" : 349,
+        "endLine" : 210,
         "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamParseSink.streamFailure",
-        "startLine" : 349,
+        "startLine" : 210,
         "symbol" : "streamFailure"
       }
     ],
@@ -27100,14 +26133,14 @@
         ],
         "code" : "mutating func string(_ bytes: Span<UInt8>)",
         "comment" : "The common string: complete in the chunk and escape-free, a zero-copy borrow of the input\ndelivered as one call. Defaulted through the chunked triple, so a minimal sink implements\nnothing extra and an optimized one overrides exactly the hot form.",
-        "endLine" : 336,
+        "endLine" : 197,
         "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamParseSink.string",
-        "startLine" : 336,
+        "startLine" : 197,
         "symbol" : "string"
       },
       {
@@ -27116,14 +26149,14 @@
         ],
         "code" : "@inlinable\n  public mutating func string(_ bytes: Span<UInt8>) {\n    self.stringBegin()\n    if self.streamFailure != nil { return }\n    if bytes.count > 0 { self.stringChunk(bytes) }\n    self.stringEnd()\n  }",
         "comment" : "A whole string is the chunked triple with the middle skipped when empty. `stringBegin`\nsettles whether the destination accepts strings at all, so the failure check between it\nand the chunk keeps a refusal at the opening quote from feeding bytes anyway.",
-        "endLine" : 362,
+        "endLine" : 223,
         "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamParseSink.string",
-        "startLine" : 356,
+        "startLine" : 217,
         "symbol" : "string"
       }
     ],
@@ -27134,14 +26167,14 @@
         ],
         "code" : "mutating func stringBegin()",
         "comment" : "The fallback string form: a value cut by a chunk boundary or carrying escapes arrives as\n`stringBegin`, chunks, `stringEnd`. Mandatory for correctness on chunked input.\n\n``JSONParser`` validates every byte of a string value before delivering it, and each span it\ndelivers is well-formed UTF-8 on its own, here and in ``string(_:)``.\n\nChunk boundaries carry no meaning. Content before a value's first escape is a zero-copy\nborrow of the input; from the first escape on, decoded escapes and the runs between them are\ncoalesced and delivered per buffer-full (a run at least a buffer long still goes in place, and\nan escape straddling a parse call's end arrives as its own chunk).",
-        "endLine" : 329,
+        "endLine" : 190,
         "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamParseSink.stringBegin",
-        "startLine" : 329,
+        "startLine" : 190,
         "symbol" : "stringBegin"
       }
     ],
@@ -27151,14 +26184,14 @@
 
         ],
         "code" : "mutating func stringChunk(_ bytes: Span<UInt8>)",
-        "endLine" : 330,
+        "endLine" : 191,
         "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamParseSink.stringChunk",
-        "startLine" : 330,
+        "startLine" : 191,
         "symbol" : "stringChunk"
       }
     ],
@@ -27168,14 +26201,14 @@
 
         ],
         "code" : "mutating func stringEnd()",
-        "endLine" : 331,
+        "endLine" : 192,
         "file" : "Sources/StreamParsingCore/Fast/StreamParseSink.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamParseSink.stringEnd",
-        "startLine" : 331,
+        "startLine" : 192,
         "symbol" : "stringEnd"
       }
     ],
