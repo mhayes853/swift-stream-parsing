@@ -53537,10 +53537,10 @@
           "recorded" : "2026-09-15T11:49:48-07:00",
           "recordedCommit" : "2d1109c5f",
           "recordedSubject" : "Relocate condensed source-comment rationale into NEW_ARCHITECTURE.md",
-          "revised" : "2026-11-09T14:44:43-08:00",
-          "revisedCommit" : "5a61414f0",
-          "revisedSubject" : "Condense markdown",
-          "revisions" : 2
+          "revised" : "2026-11-18T23:24:01-08:00",
+          "revisedCommit" : "e15e54785",
+          "revisedSubject" : "Remove the event batching adapter",
+          "revisions" : 3
         },
         "level" : 4,
         "line" : 4484,
@@ -83693,6 +83693,15 @@
         "codeBlocks" : [
 
         ],
+        "history" : {
+          "recorded" : "2026-11-18T23:24:01-08:00",
+          "recordedCommit" : "e15e54785",
+          "recordedSubject" : "Remove the event batching adapter",
+          "revised" : "2026-11-18T23:24:01-08:00",
+          "revisedCommit" : "e15e54785",
+          "revisedSubject" : "Remove the event batching adapter",
+          "revisions" : 1
+        },
         "level" : 2,
         "line" : 6867,
         "markdown" : "*Recorded 2026-11-18.*\n\n`StreamEventBatchingSink`, `StreamEventBatchConsumer`, `StreamEventBatch` (with `replay(into:)`) and\n`StreamEventRecord` are deleted. The adapter was what \"The fusion series\" left of batched delivery:\nthe parser has called a sink's per-token methods directly since then, nothing in the library used\nthe adapter, and neither a benchmark nor the documentation covered it. A sink that needs to hand\ntokens across a thread, async or FFI boundary records them itself; that takes only\n`StreamParseSink`.\n\nThe parser's `record` helper keeps its `kind` parameter as the internal `JSONParser.EventKind`,\nwith the cases, order and raw type of the record kind it replaces: two sites pass a kind chosen at\nrun time, so the values are part of their code. The disposition stays advisory.\n\nEight adapter tests, the record layout test and the adapter's commit test go with it. The\ndepth-overflow test that fed a `PartialSink` by hand moves to `PartialSinkDepthOverflowTests`.",
@@ -83713,6 +83722,15 @@
         "codeBlocks" : [
 
         ],
+        "history" : {
+          "recorded" : "2026-11-18T23:24:01-08:00",
+          "recordedCommit" : "e15e54785",
+          "recordedSubject" : "Remove the event batching adapter",
+          "revised" : "2026-11-18T23:24:01-08:00",
+          "revisedCommit" : "e15e54785",
+          "revisedSubject" : "Remove the event batching adapter",
+          "revisions" : 1
+        },
         "level" : 3,
         "line" : 6885,
         "markdown" : "*Recorded 2026-11-18.*\n\nx86 (i7-10710U). All 33,415 functions common to the benchmark binary before and after are\ninstruction-identical, and text is 16,436 bytes smaller. That moved the specialised\n`consumeStructuralBlocks` copies by 1,296 bytes, which flips each one's offset within a 32-byte\nline (0 ↔ 16). Best-of-3 p0, bulk discarding, against the build before; a pad is an unused function\nlinked ahead of the benchmark module:\n\n| row | after | pad, 1 line | pad, 2 lines | pad, 3 lines |\n| --- | ---: | ---: | ---: | ---: |\n| 32-byte phase of the hot functions | flipped | flipped | as before | as before |\n| Twitter | +2.5% | +2.5% | +0.3% | +0.9% |\n| Twitter spaced | +2.3% | +2.1% | −0.1% | +0.5% |\n| Canada | −3.1% | −2.3% | −0.6% | −1.4% |\n| Mesh | −1.7% | −1.6% | −1.5% | −0.1% |\n| CITM catalog | −0.6% | −0.9% | −0.3% | −0.6% |\n| GSoC 2018 | −0.4% | −0.7% | −1.2% | −1.7% |\n| LLM message | +0.9% | +2.0% | +0.5% | −0.1% |\n\nRestoring the phase restores the Twitter and Canada times; the one-line pad leaves the phase and\nboth swings in place. Pads linked after the hot functions (three sizes) never changed the phase and\nleft Twitter at +1.6…+2.2%. On the Twitter row the build after takes 27% more DSB-to-MITE switch\npenalty cycles (352M against 277M of 14.3G).",
@@ -84239,17 +84257,17 @@
     ],
     "title" : "Progression"
   },
-  "generatedAt" : "2026-11-19T07:22:52Z",
+  "generatedAt" : "2026-11-19T07:24:02Z",
   "sources" : {
 
   },
   "stats" : {
     "codeBlockCount" : 1,
-    "datedSections" : 444,
+    "datedSections" : 446,
     "declCount" : 2258,
     "fileCount" : 76,
     "firstRecorded" : "2026-08-11T21:38:05-07:00",
-    "lastRecorded" : "2026-11-16T15:02:51-08:00",
+    "lastRecorded" : "2026-11-18T23:24:01-08:00",
     "sectionCount" : 446,
     "tableCount" : 235,
     "verdictCounts" : {
