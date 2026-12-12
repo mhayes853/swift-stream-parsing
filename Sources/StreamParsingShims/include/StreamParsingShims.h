@@ -10,25 +10,24 @@
 // Shared by the block classifiers below (and their AVX2 twins). They live in the header because
 // the NEON classifiers are inlined into Swift.
 
-// Escaped positions: bit i set iff byte i follows an odd-length backslash run. `prev_ends_odd`
-// carries "the previous block ended inside an odd run" in and out.
-// Measured: NEON shapes cost +7..+31% per block and a `bs_bits == 0` early-out +0.7..+17.6%;
-// keep it scalar (PROGRESSION.md, "find_escaped stays scalar").
+// Escaped non-backslash positions: for every bit where `bs_bits` is 0, bit i is set iff byte i
+// follows an odd-length backslash run. `prev_ends_odd` carries "the previous block ended inside
+// an odd run" in and out. Callers only mask disjoint characters (`quote &= ~...`), so backslash
+// positions in the returned word need not be cleared (saves one `bic` / `eor`).
+//
+// Uses simdjson's `code`-based subtraction mask: for each contiguous run `[k, k+L)` in
+// `potential = bs_bits & ~prev`, `(((potential << 1) | odd_bits) - potential) ^ odd_bits` sets
+// bit `k+L` iff `L` is odd (and marks unescaped backslashes inside the run, so bit 63 of
+// `code & potential` is the next block's `ends_odd` carry). Four GP instructions when
+// `prev_ends_odd == 0` (the structural block classifier) and eight when live (skip classifier),
+// down from twelve and fifteen.
 static inline uint64_t stream_parsing_find_escaped(uint64_t bs_bits, uint64_t *prev_ends_odd) {
-  const uint64_t even_bits = 0x5555555555555555ULL;
-  const uint64_t odd_bits = ~even_bits;
-  uint64_t start_edges = bs_bits & ~(bs_bits << 1);
-  uint64_t even_start_mask = even_bits ^ *prev_ends_odd;
-  uint64_t even_starts = start_edges & even_start_mask;
-  uint64_t odd_starts = start_edges & ~even_start_mask;
-  uint64_t even_carries = bs_bits + even_starts;
-  uint64_t odd_carries;
-  int ends_odd = __builtin_add_overflow(bs_bits, odd_starts, &odd_carries);
-  odd_carries |= *prev_ends_odd;
-  *prev_ends_odd = (uint64_t)ends_odd;
-  uint64_t even_carry_ends = even_carries & ~bs_bits;
-  uint64_t odd_carry_ends = odd_carries & ~bs_bits;
-  return (even_carry_ends & odd_bits) | (odd_carry_ends & even_bits);
+  const uint64_t odd_bits = 0xAAAAAAAAAAAAAAAAULL;
+  uint64_t prev = *prev_ends_odd;
+  uint64_t potential = bs_bits & ~prev;
+  uint64_t code = (((potential << 1) | odd_bits) - potential) ^ odd_bits;
+  *prev_ends_odd = (code & potential) >> 63;
+  return code | prev;
 }
 
 // MARK: - The block classifiers' results
@@ -291,6 +290,18 @@ stream_parsing_movemask_u8(stream_parsing_u8x16 value) {
       vreinterpret_u64_u8(vshrn_n_u16(vreinterpretq_u16_u8((uint8x16_t)value), 4)), 0);
 }
 
+// High-bit nibble mask for a 16-byte vector: nibble n is 0xF where byte n >= 0x80, else 0x0.
+// Matches `stream_parsing_movemask_u8`'s nibble layout so prefix non-ASCII checks stay in GP
+// registers (`highMask & ((mask - 1) & ~mask)`) without a GP -> NEON -> GP round trip or a lane
+// index vector.
+STREAM_PARSING_SIMD_SHIM uint64_t
+stream_parsing_high_movemask_u8(stream_parsing_u8x16 value) {
+  uint8x16_t high = vreinterpretq_u8_s8(
+      vcltq_s8(vreinterpretq_s8_u8((uint8x16_t)value), vdupq_n_s8(0)));
+  return vget_lane_u64(
+      vreinterpret_u64_u8(vshrn_n_u16(vreinterpretq_u16_u8(high), 4)), 0);
+}
+
 // Whether any byte has its high bit set. This is the NEON equivalent of
 // `simd_reduce_max(value) >= 0x80`, exposed here so every arm64 platform gets the same
 // two-instruction reduction rather than only Apple platforms where Swift's `simd` module is
@@ -387,22 +398,24 @@ stream_parsing_classify_skip_block(
     vceqq_u8(v2, quote_byte), vceqq_u8(v3, quote_byte)
   );
   quote &= ~stream_parsing_find_escaped(backslash, &ends_odd_carry);
-  uint64_t in_string = stream_parsing_prefix_xor(quote) ^ in_string_carry;
 
   stream_parsing_skip_classes out;
-  out.in_string = (uint64_t)((int64_t)in_string >> 63);
   out.ends_odd = ends_odd_carry;
   out.non_ascii = vmaxvq_u8(vmaxq_u8(vmaxq_u8(v0, v1), vmaxq_u8(v2, v3))) >= 0x80;
 
   // A block lying edge to edge inside a string -- most of every block on a payload with long
-  // strings -- has no brackets by construction and needs only its two flags, which are reduces
-  // rather than three more movemasks. The quote test is not redundant: an opening quote at bit 0
-  // alone also makes the parity all ones.
-  if (quote == 0 && in_string == ~(uint64_t)0) {
+  // strings -- has no brackets by construction and needs only its two flags, skipping `pmull`
+  // and the three table movemasks. Testing `in_string_carry` before `prefix_xor` is equivalent
+  // (`prefix_xor(0) == 0`) and takes the branch without waiting on `pmull`.
+  if (quote == 0 && in_string_carry == ~(uint64_t)0) {
+    out.in_string = ~(uint64_t)0;
     out.brackets = 0;
     out.needs_scalar = vminvq_u8(vminq_u8(vminq_u8(v0, v1), vminq_u8(v2, v3))) < 0x20;
     return out;
   }
+
+  uint64_t in_string = stream_parsing_prefix_xor(quote) ^ in_string_carry;
+  out.in_string = (uint64_t)((int64_t)in_string >> 63);
 
   // A byte is in a class iff (lo_table[b & 0xF] & hi_table[b >> 4]) has the class bit set. Bits
   // 0...6 spell "the scalar switch accepts this byte outside a string", one bit per high nibble
@@ -483,26 +496,29 @@ stream_parsing_classify_structural_block(
     vceqq_u8(v2, quote_byte), vceqq_u8(v3, quote_byte)
   );
   quote &= ~stream_parsing_find_escaped(backslash, &ends_odd_carry);
-  uint64_t in_string = stream_parsing_prefix_xor(quote) ^ in_string_carry;
 
   stream_parsing_structural_classes out;
   out.quote = quote;
   out.backslash = backslash;
-  out.in_string = (uint64_t)((int64_t)in_string >> 63);
   out.ends_odd = ends_odd_carry;
   out.non_ascii = vmaxvq_u8(vmaxq_u8(vmaxq_u8(v0, v1), vmaxq_u8(v2, v3))) >= 0x80;
 
   // A block lying edge to edge inside a string needs only its flags and carries: by construction it
-  // holds no token start. (Folds away for the structural walk, which always passes a zero carry in;
-  // kept for a carrying caller.)
-  if (quote == 0 && in_string == ~(uint64_t)0) {
+  // holds no token start. Testing `in_string_carry` before `prefix_xor` folds the whole branch away
+  // at compile time for the structural walk, which always passes a zero carry in (previously LLVM
+  // could not fold `vmull_p64(0, ~0) == ~0`).
+  if (quote == 0 && in_string_carry == ~(uint64_t)0) {
     // Edge to edge inside a string: no byte of it is whitespace outside one, by construction.
+    out.in_string = ~(uint64_t)0;
     out.ladder_block = 1;
     out.starts = 0;
     out.scalar_end = 0;
     out.needs_scalar = vminvq_u8(vminq_u8(vminq_u8(v0, v1), vminq_u8(v2, v3))) < 0x20;
     return out;
   }
+
+  uint64_t in_string = stream_parsing_prefix_xor(quote) ^ in_string_carry;
+  out.in_string = (uint64_t)((int64_t)in_string >> 63);
 
   // The same two-table trick the skip classifier documents above, re-encoded: a bit is a rectangle
   // (high nibble rows) x (low nibbles), and eight bits is exactly full, so two are recovered by

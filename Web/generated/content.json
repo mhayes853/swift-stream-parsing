@@ -84253,28 +84253,3383 @@
         ],
         "title" : "Measured",
         "verdict" : "neutral"
+      },
+      {
+        "chapter" : "Landed: single-shrn arm64 scanner movemask and GP-domain prefix non-ASCII",
+        "codeBlocks" : [
+
+        ],
+        "history" : {
+          "recorded" : "2026-12-12T00:20:30-08:00",
+          "recordedCommit" : "c571bd6f0",
+          "recordedSubject" : "Optimize arm64 string/whitespace scanners and block classifiers",
+          "revised" : "2026-12-12T00:20:30-08:00",
+          "revisedCommit" : "c571bd6f0",
+          "revisedSubject" : "Optimize arm64 string/whitespace scanners and block classifiers",
+          "revisions" : 1
+        },
+        "level" : 2,
+        "line" : 6911,
+        "markdown" : "*Recorded 2026-12-12.*\n\nOn arm64, `streamStringRun`, `streamStringRunStaging`, `streamWhitespaceRunEnd` and\n`streamWhitespaceRunEndInline` tested each 16-byte block with `umaxv.16b` + `fmov` + `tbnz` and,\non hit, ran `shrn.8b` + `fmov` a second time to locate the lane. All four now take\n`stream_parsing_movemask_u8` once in the loop (`shrn.8b` + `fmov` + `cbnz`), reusing the GP word\nfor `rbit` + `clz` on hit.\n\nIn `streamStringRun` and `streamStringRunStaging`, the terminator class is now\n`(chunk ^ 2) <= 0x20 || chunk == '\\\\'` (4 NEON ops against 5), and the hit path checks prefix\nnon-ASCII bytes in GP registers via `stream_parsing_high_movemask_u8` (`cmlt.16b #0` + `shrn.8b #4`\n+ `fmov`) masked by `(mask &- 1) & ~mask`, removing the `lanes` constant vector and the\nGP → NEON → GP round-trip (`dup`, `cmhi`, `and`, `orr`, `umaxv`, `fmov`).",
+        "measurements" : [
+
+        ],
+        "path" : "landed-single-shrn-arm64-scanner-movemask-and-gp-domain-prefix-non-ascii",
+        "slug" : "landed-single-shrn-arm64-scanner-movemask-and-gp-domain-prefix-non-ascii",
+        "summary" : "On arm64, streamStringRun, streamStringRunStaging, streamWhitespaceRunEnd and streamWhitespaceRunEndInline tested each 16-byte block with umaxv.16b + fmov + tbnz and, on hit, ran shrn.8b + fmov a second time to locate the lane. All four now take…",
+        "tables" : [
+
+        ],
+        "title" : "Landed: single-shrn arm64 scanner movemask and GP-domain prefix non-ASCII",
+        "verdict" : "landed"
+      },
+      {
+        "chapter" : "Landed: single-shrn arm64 scanner movemask and GP-domain prefix non-ASCII",
+        "codeBlocks" : [
+
+        ],
+        "history" : {
+          "recorded" : "2026-12-12T00:20:30-08:00",
+          "recordedCommit" : "c571bd6f0",
+          "recordedSubject" : "Optimize arm64 string/whitespace scanners and block classifiers",
+          "revised" : "2026-12-12T00:20:30-08:00",
+          "revisedCommit" : "c571bd6f0",
+          "revisedSubject" : "Optimize arm64 string/whitespace scanners and block classifiers",
+          "revisions" : 1
+        },
+        "level" : 3,
+        "line" : 6927,
+        "markdown" : "*Recorded 2026-12-12.*\n\nApple M1 Pro (arm64), 3 interleaved rounds, median p0 MB/s against HEAD (`88863b93`):\n\n| Row | before | after | Δ |\n| --- | ---: | ---: | ---: |\n| Real Twitter escaped - bulk discarding | 2412 | **2507** | **+3.98%** |\n| Real Twitter escaped - bulk | 1906 | **1951** | **+2.31%** |\n| Real Twitter - bulk discarding | 2871 | **2923** | **+1.92%** |\n| Real Twitter spaced - bulk discarding | 2443 | **2485** | **+1.76%** |\n| Real Qwen 3 workspace edit tool call - bulk | 2191 | **2227** | **+1.64%** |\n| Real GitHub events - bulk discarding | 1908 | **1939** | **+1.62%** |\n| Real GSoC 2018 - bulk | 4989 | **5053** | **+1.28%** |\n| Real Qwen 3 workspace edit tool call - bulk discarding | 778 | **786** | **+1.16%** |\n| Real CITM catalog - bulk discarding | 1169 | **1179** | **+0.94%** |\n| Real LLM message - bulk | 5405 | **5448** | **+0.80%** |\n| Real Twitter spaced - bulk | 2039 | **2053** | **+0.69%** |\n| Real GitHub events - bulk | 2732 | **2747** | **+0.55%** |\n| Real LLM message - bulk discarding | 3500 | **3521** | **+0.54%** |\n| Real GSoC 2018 - bulk discarding | 1667 | **1676** | **+0.42%** |\n| Real Twitter - bulk | 2384 | 2385 | +0.04% |\n| Real CITM catalog - bulk | 2804 | 2772 | −1.14% |\n| Separators strings minified - typed | 488 | **502** | **+2.87%** |\n| Separators strings minified - raw | 1468 | **1480** | **+0.82%** |",
+        "measurements" : [
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Real Twitter escaped - bulk discarding",
+            "value" : 2412
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Real Twitter escaped - bulk discarding",
+            "value" : 2507
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Real Twitter escaped - bulk discarding",
+            "unit" : "%",
+            "value" : 3.98
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Real Twitter escaped - bulk",
+            "value" : 1906
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Real Twitter escaped - bulk",
+            "value" : 1951
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Real Twitter escaped - bulk",
+            "unit" : "%",
+            "value" : 2.31
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - bulk discarding",
+            "value" : 2871
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - bulk discarding",
+            "value" : 2923
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - bulk discarding",
+            "unit" : "%",
+            "value" : 1.92
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter spaced - bulk discarding",
+            "value" : 2443
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter spaced - bulk discarding",
+            "value" : 2485
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter spaced - bulk discarding",
+            "unit" : "%",
+            "value" : 1.76
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Real Qwen 3 workspace edit tool call - bulk",
+            "value" : 2191
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Real Qwen 3 workspace edit tool call - bulk",
+            "value" : 2227
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "qwen",
+            "rowLabel" : "Real Qwen 3 workspace edit tool call - bulk",
+            "unit" : "%",
+            "value" : 1.64
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "Real GitHub events - bulk discarding",
+            "value" : 1908
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "Real GitHub events - bulk discarding",
+            "value" : 1939
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "github_events",
+            "rowLabel" : "Real GitHub events - bulk discarding",
+            "unit" : "%",
+            "value" : 1.62
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "Real GSoC 2018 - bulk",
+            "value" : 4989
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "Real GSoC 2018 - bulk",
+            "value" : 5053
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "Real GSoC 2018 - bulk",
+            "unit" : "%",
+            "value" : 1.28
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Real Qwen 3 workspace edit tool call - bulk discarding",
+            "value" : 778
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Real Qwen 3 workspace edit tool call - bulk discarding",
+            "value" : 786
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "qwen",
+            "rowLabel" : "Real Qwen 3 workspace edit tool call - bulk discarding",
+            "unit" : "%",
+            "value" : 1.16
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "Real CITM catalog - bulk discarding",
+            "value" : 1169
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "Real CITM catalog - bulk discarding",
+            "value" : 1179
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "Real CITM catalog - bulk discarding",
+            "unit" : "%",
+            "value" : 0.94
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "Real LLM message - bulk",
+            "value" : 5405
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "Real LLM message - bulk",
+            "value" : 5448
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "Real LLM message - bulk",
+            "unit" : "%",
+            "value" : 0.8
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter spaced - bulk",
+            "value" : 2039
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter spaced - bulk",
+            "value" : 2053
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter spaced - bulk",
+            "unit" : "%",
+            "value" : 0.69
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "Real GitHub events - bulk",
+            "value" : 2732
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "Real GitHub events - bulk",
+            "value" : 2747
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "github_events",
+            "rowLabel" : "Real GitHub events - bulk",
+            "unit" : "%",
+            "value" : 0.55
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "Real LLM message - bulk discarding",
+            "value" : 3500
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "Real LLM message - bulk discarding",
+            "value" : 3521
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "Real LLM message - bulk discarding",
+            "unit" : "%",
+            "value" : 0.54
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "Real GSoC 2018 - bulk discarding",
+            "value" : 1667
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "Real GSoC 2018 - bulk discarding",
+            "value" : 1676
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "Real GSoC 2018 - bulk discarding",
+            "unit" : "%",
+            "value" : 0.42
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - bulk",
+            "value" : 2384
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - bulk",
+            "value" : 2385
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - bulk",
+            "unit" : "%",
+            "value" : 0.04
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "Real CITM catalog - bulk",
+            "value" : 2804
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "Real CITM catalog - bulk",
+            "value" : 2772
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "Real CITM catalog - bulk",
+            "unit" : "%",
+            "value" : -1.14
+          }
+        ],
+        "parentPath" : "landed-single-shrn-arm64-scanner-movemask-and-gp-domain-prefix-non-ascii",
+        "path" : "landed-single-shrn-arm64-scanner-movemask-and-gp-domain-prefix-non-ascii/measured",
+        "slug" : "measured",
+        "summary" : "Apple M1 Pro (arm64), 3 interleaved rounds, median p0 MB/s against HEAD (88863b93):",
+        "tables" : [
+          {
+            "headers" : [
+              "Row",
+              "before",
+              "after",
+              "Δ"
+            ],
+            "labelColumn" : 0,
+            "rows" : [
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Twitter escaped - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2412",
+                  "value" : 2412
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "2507",
+                  "value" : 2507
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+3.98%",
+                  "unit" : "%",
+                  "value" : 3.98
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Twitter escaped - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1906",
+                  "value" : 1906
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "1951",
+                  "value" : 1951
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+2.31%",
+                  "unit" : "%",
+                  "value" : 2.31
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Twitter - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2871",
+                  "value" : 2871
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "2923",
+                  "value" : 2923
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+1.92%",
+                  "unit" : "%",
+                  "value" : 1.92
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Twitter spaced - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2443",
+                  "value" : 2443
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "2485",
+                  "value" : 2485
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+1.76%",
+                  "unit" : "%",
+                  "value" : 1.76
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Qwen 3 workspace edit tool call - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2191",
+                  "value" : 2191
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "2227",
+                  "value" : 2227
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+1.64%",
+                  "unit" : "%",
+                  "value" : 1.64
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real GitHub events - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1908",
+                  "value" : 1908
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "1939",
+                  "value" : 1939
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+1.62%",
+                  "unit" : "%",
+                  "value" : 1.62
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real GSoC 2018 - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "4989",
+                  "value" : 4989
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "5053",
+                  "value" : 5053
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+1.28%",
+                  "unit" : "%",
+                  "value" : 1.28
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Qwen 3 workspace edit tool call - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "778",
+                  "value" : 778
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "786",
+                  "value" : 786
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+1.16%",
+                  "unit" : "%",
+                  "value" : 1.16
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real CITM catalog - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1169",
+                  "value" : 1169
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "1179",
+                  "value" : 1179
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+0.94%",
+                  "unit" : "%",
+                  "value" : 0.94
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real LLM message - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "5405",
+                  "value" : 5405
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "5448",
+                  "value" : 5448
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+0.80%",
+                  "unit" : "%",
+                  "value" : 0.8
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Twitter spaced - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2039",
+                  "value" : 2039
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "2053",
+                  "value" : 2053
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+0.69%",
+                  "unit" : "%",
+                  "value" : 0.69
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real GitHub events - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2732",
+                  "value" : 2732
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "2747",
+                  "value" : 2747
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+0.55%",
+                  "unit" : "%",
+                  "value" : 0.55
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real LLM message - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3500",
+                  "value" : 3500
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "3521",
+                  "value" : 3521
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+0.54%",
+                  "unit" : "%",
+                  "value" : 0.54
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real GSoC 2018 - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1667",
+                  "value" : 1667
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "1676",
+                  "value" : 1676
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+0.42%",
+                  "unit" : "%",
+                  "value" : 0.42
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Twitter - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2384",
+                  "value" : 2384
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2385",
+                  "value" : 2385
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.04%",
+                  "unit" : "%",
+                  "value" : 0.04
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real CITM catalog - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2804",
+                  "value" : 2804
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2772",
+                  "value" : 2772
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.14%",
+                  "unit" : "%",
+                  "value" : -1.14
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Separators strings minified - typed"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "488",
+                  "value" : 488
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "502",
+                  "value" : 502
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+2.87%",
+                  "unit" : "%",
+                  "value" : 2.87
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Separators strings minified - raw"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1468",
+                  "value" : 1468
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "1480",
+                  "value" : 1480
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+0.82%",
+                  "unit" : "%",
+                  "value" : 0.82
+                }
+              ]
+            ]
+          }
+        ],
+        "title" : "Measured",
+        "verdict" : "neutral"
+      },
+      {
+        "chapter" : "Landed: code-based escape mask and pre-pmull string-interior check in the block classifiers",
+        "codeBlocks" : [
+
+        ],
+        "history" : {
+          "recorded" : "2026-12-12T00:20:30-08:00",
+          "recordedCommit" : "c571bd6f0",
+          "recordedSubject" : "Optimize arm64 string/whitespace scanners and block classifiers",
+          "revised" : "2026-12-12T00:20:30-08:00",
+          "revisedCommit" : "c571bd6f0",
+          "revisedSubject" : "Optimize arm64 string/whitespace scanners and block classifiers",
+          "revisions" : 1
+        },
+        "level" : 2,
+        "line" : 6954,
+        "markdown" : "*Recorded 2026-12-12.*\n\n`stream_parsing_find_escaped` in `StreamParsingShims.h` (used by both the NEON and AVX2 structural\nand skip block classifiers) now uses simdjson's `code`-based subtraction mask\n(`(((potential << 1) | odd_bits) - potential) ^ odd_bits`, returning `code | prev` since callers\nonly clear disjoint quote bits). On arm64 this cuts the escape chain on the critical path to\n`pmull` from 11 GP instructions to 5 in `consumeStructuralBlocks` (where `prev_ends_odd == 0`) and\nfrom 15 to 7 in `consumeSkipBlocks`.\n\nBoth `stream_parsing_classify_structural_block` and `stream_parsing_classify_skip_block` also test\n`quote == 0 && in_string_carry == ~0ULL` ahead of `stream_parsing_prefix_xor(quote)` (equivalent\nsince `prefix_xor(0) == 0`). In `consumeStructuralBlocks`, which always supplies a zero carry,\nLLVM previously could not fold `vmull_p64(0, ~0) == ~0` and kept a dead 3-instruction check and\nbranch per block; folding it away also kept `lo_table` and `hi_table` in `v27`/`v28`, removing an\n`ldp` stack reload per 64-byte block. In `consumeSkipBlocks`, blocks entirely inside a skipped\nstring now bypass `fmov` + `pmull` + `fmov` + `eor`.",
+        "measurements" : [
+
+        ],
+        "path" : "landed-code-based-escape-mask-and-pre-pmull-string-interior-check-in-the-block-classifiers",
+        "slug" : "landed-code-based-escape-mask-and-pre-pmull-string-interior-check-in-the-block-classifiers",
+        "summary" : "stream_parsing_find_escaped in StreamParsingShims.h (used by both the NEON and AVX2 structural and skip block classifiers) now uses simdjson's code-based subtraction mask ((((potential << 1) | odd_bits) - potential) ^ odd_bits, returning code | prev since…",
+        "tables" : [
+
+        ],
+        "title" : "Landed: code-based escape mask and pre-pmull string-interior check in the block classifiers",
+        "verdict" : "landed"
+      },
+      {
+        "chapter" : "Landed: code-based escape mask and pre-pmull string-interior check in the block classifiers",
+        "codeBlocks" : [
+
+        ],
+        "history" : {
+          "recorded" : "2026-12-12T00:20:30-08:00",
+          "recordedCommit" : "c571bd6f0",
+          "recordedSubject" : "Optimize arm64 string/whitespace scanners and block classifiers",
+          "revised" : "2026-12-12T00:20:30-08:00",
+          "revisedCommit" : "c571bd6f0",
+          "revisedSubject" : "Optimize arm64 string/whitespace scanners and block classifiers",
+          "revisions" : 1
+        },
+        "level" : 3,
+        "line" : 6973,
+        "markdown" : "*Recorded 2026-12-12.*\n\nApple M1 Pro (arm64), 3 interleaved rounds, median p0 MB/s. First table is incremental over the\nsingle-`shrn` scanner change; second table is cumulative against HEAD (`88863b93`):\n\n| Row (incremental over single-`shrn` scanners) | before | after | Δ |\n| --- | ---: | ---: | ---: |\n| Real Twitter - bulk | 2382 | **2455** | **+3.19%** |\n| Real CITM catalog - bulk | 2773 | **2859** | **+3.14%** |\n| Real Twitter spaced - bulk | 2054 | **2096** | **+2.04%** |\n| Real GitHub events - bulk | 2747 | **2806** | **+1.81%** |\n| Real GSoC 2018 - bulk | 5055 | **5123** | **+1.33%** |\n| Real GSoC 2018 - bulk discarding | 1676 | **1682** | **+0.66%** |\n| Real CITM catalog - bulk discarding | 1179 | **1183** | **+0.34%** |\n| Real LLM message - bulk discarding | 3522 | **3533** | **+0.31%** |\n| Real Twitter full - bulk discarding | 1026 | **1029** | **+0.29%** |\n| Real Twitter - bulk discarding | 2926 | **2931** | **+0.17%** |\n| Real Twitter escaped - bulk discarding | 2509 | **2512** | **+0.12%** |\n| Real Twitter spaced - bulk discarding | 2485 | 2467 | −0.76% |\n\nCumulative 3-round interleaved gate (both landed changes against `88863b93`):\n\n| Row (cumulative vs HEAD) | before | after | Δ |\n| --- | ---: | ---: | ---: |\n| Real Twitter escaped - bulk discarding | 2410 | **2508** | **+4.02%** |\n| Real Twitter escaped - bulk | 1883 | **1946** | **+3.29%** |\n| Real Twitter - bulk | 2383 | **2456** | **+3.06%** |\n| Real Twitter - 16KB chunks | 2371 | **2443** | **+3.03%** |\n| Real Qwen 3 workspace edit tool call - bulk | 2141 | **2200** | **+2.76%** |\n| Real GitHub events - bulk | 2728 | **2761** | **+2.65%** |\n| Real GSoC 2018 - bulk | 4989 | **5119** | **+2.61%** |\n| Real Qwen 3 structured response - bulk discarding | 573 | **596** | **+2.58%** |\n| Real Twitter spaced - bulk | 2004 | **2057** | **+2.40%** |\n| Real Twitter - bulk discarding | 2861 | **2925** | **+2.34%** |\n| Real Twitter escaped - byte by byte | 140 | **143** | **+2.14%** |\n| Real Qwen 3 workspace edit tool call - bulk discarding | 773 | **789** | **+1.97%** |\n| Real CITM catalog - bulk | 2804 | **2859** | **+1.96%** |\n| Real CITM catalog - bulk discarding | 1167 | **1182** | **+1.29%** |\n| Real Twitter spaced - bulk discarding | 2438 | **2462** | **+0.94%** |\n| Real Twitter full - bulk discarding | 1021 | **1027** | **+0.88%** |\n| Real GitHub events - bulk discarding | 1878 | **1899** | **+0.85%** |\n| Real GSoC 2018 - bulk discarding | 1663 | **1678** | **+0.84%** |\n| Real LLM message - bulk discarding | 3491 | **3522** | **+0.71%** |\n| Real LLM message - bulk | 5403 | **5430** | **+0.50%** |\n| Real Mesh - bulk / bulk discarding | 994 / 832 | 993 / 833 | −0.10% / +0.00% |\n| Real Canada - bulk / bulk discarding | 1314 / 881 | 1308 / 871 | −0.46% / −1.02% |\n| Real LLM message - byte by byte | 415 | 413 | −0.48% |",
+        "measurements" : [
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - bulk",
+            "value" : 2382
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - bulk",
+            "value" : 2455
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - bulk",
+            "unit" : "%",
+            "value" : 3.19
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "Real CITM catalog - bulk",
+            "value" : 2773
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "Real CITM catalog - bulk",
+            "value" : 2859
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "Real CITM catalog - bulk",
+            "unit" : "%",
+            "value" : 3.14
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter spaced - bulk",
+            "value" : 2054
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter spaced - bulk",
+            "value" : 2096
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter spaced - bulk",
+            "unit" : "%",
+            "value" : 2.04
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "Real GitHub events - bulk",
+            "value" : 2747
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "Real GitHub events - bulk",
+            "value" : 2806
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "github_events",
+            "rowLabel" : "Real GitHub events - bulk",
+            "unit" : "%",
+            "value" : 1.81
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "Real GSoC 2018 - bulk",
+            "value" : 5055
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "Real GSoC 2018 - bulk",
+            "value" : 5123
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "Real GSoC 2018 - bulk",
+            "unit" : "%",
+            "value" : 1.33
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "Real GSoC 2018 - bulk discarding",
+            "value" : 1676
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "Real GSoC 2018 - bulk discarding",
+            "value" : 1682
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "Real GSoC 2018 - bulk discarding",
+            "unit" : "%",
+            "value" : 0.66
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "Real CITM catalog - bulk discarding",
+            "value" : 1179
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "Real CITM catalog - bulk discarding",
+            "value" : 1183
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "Real CITM catalog - bulk discarding",
+            "unit" : "%",
+            "value" : 0.34
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "Real LLM message - bulk discarding",
+            "value" : 3522
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "Real LLM message - bulk discarding",
+            "value" : 3533
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "Real LLM message - bulk discarding",
+            "unit" : "%",
+            "value" : 0.31
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter full - bulk discarding",
+            "value" : 1026
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter full - bulk discarding",
+            "value" : 1029
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter full - bulk discarding",
+            "unit" : "%",
+            "value" : 0.29
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - bulk discarding",
+            "value" : 2926
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - bulk discarding",
+            "value" : 2931
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - bulk discarding",
+            "unit" : "%",
+            "value" : 0.17
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Real Twitter escaped - bulk discarding",
+            "value" : 2509
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Real Twitter escaped - bulk discarding",
+            "value" : 2512
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Real Twitter escaped - bulk discarding",
+            "unit" : "%",
+            "value" : 0.12
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter spaced - bulk discarding",
+            "value" : 2485
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter spaced - bulk discarding",
+            "value" : 2467
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter spaced - bulk discarding",
+            "unit" : "%",
+            "value" : -0.76
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Real Twitter escaped - bulk discarding",
+            "value" : 2410
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Real Twitter escaped - bulk discarding",
+            "value" : 2508
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Real Twitter escaped - bulk discarding",
+            "unit" : "%",
+            "value" : 4.02
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Real Twitter escaped - bulk",
+            "value" : 1883
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Real Twitter escaped - bulk",
+            "value" : 1946
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Real Twitter escaped - bulk",
+            "unit" : "%",
+            "value" : 3.29
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - bulk",
+            "value" : 2383
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - bulk",
+            "value" : 2456
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - bulk",
+            "unit" : "%",
+            "value" : 3.06
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - 16KB chunks",
+            "value" : 2371
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - 16KB chunks",
+            "value" : 2443
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - 16KB chunks",
+            "unit" : "%",
+            "value" : 3.03
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Real Qwen 3 workspace edit tool call - bulk",
+            "value" : 2141
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Real Qwen 3 workspace edit tool call - bulk",
+            "value" : 2200
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "qwen",
+            "rowLabel" : "Real Qwen 3 workspace edit tool call - bulk",
+            "unit" : "%",
+            "value" : 2.76
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "Real GitHub events - bulk",
+            "value" : 2728
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "Real GitHub events - bulk",
+            "value" : 2761
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "github_events",
+            "rowLabel" : "Real GitHub events - bulk",
+            "unit" : "%",
+            "value" : 2.65
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "Real GSoC 2018 - bulk",
+            "value" : 4989
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "Real GSoC 2018 - bulk",
+            "value" : 5119
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "Real GSoC 2018 - bulk",
+            "unit" : "%",
+            "value" : 2.61
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Real Qwen 3 structured response - bulk discarding",
+            "value" : 573
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Real Qwen 3 structured response - bulk discarding",
+            "value" : 596
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "qwen",
+            "rowLabel" : "Real Qwen 3 structured response - bulk discarding",
+            "unit" : "%",
+            "value" : 2.58
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter spaced - bulk",
+            "value" : 2004
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter spaced - bulk",
+            "value" : 2057
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter spaced - bulk",
+            "unit" : "%",
+            "value" : 2.4
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - bulk discarding",
+            "value" : 2861
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - bulk discarding",
+            "value" : 2925
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - bulk discarding",
+            "unit" : "%",
+            "value" : 2.34
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Real Twitter escaped - byte by byte",
+            "value" : 140
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Real Twitter escaped - byte by byte",
+            "value" : 143
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Real Twitter escaped - byte by byte",
+            "unit" : "%",
+            "value" : 2.14
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Real Qwen 3 workspace edit tool call - bulk discarding",
+            "value" : 773
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Real Qwen 3 workspace edit tool call - bulk discarding",
+            "value" : 789
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "qwen",
+            "rowLabel" : "Real Qwen 3 workspace edit tool call - bulk discarding",
+            "unit" : "%",
+            "value" : 1.97
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "Real CITM catalog - bulk",
+            "value" : 2804
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "Real CITM catalog - bulk",
+            "value" : 2859
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "Real CITM catalog - bulk",
+            "unit" : "%",
+            "value" : 1.96
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "Real CITM catalog - bulk discarding",
+            "value" : 1167
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "Real CITM catalog - bulk discarding",
+            "value" : 1182
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "Real CITM catalog - bulk discarding",
+            "unit" : "%",
+            "value" : 1.29
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter spaced - bulk discarding",
+            "value" : 2438
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter spaced - bulk discarding",
+            "value" : 2462
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter spaced - bulk discarding",
+            "unit" : "%",
+            "value" : 0.94
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter full - bulk discarding",
+            "value" : 1021
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter full - bulk discarding",
+            "value" : 1027
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter full - bulk discarding",
+            "unit" : "%",
+            "value" : 0.88
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "Real GitHub events - bulk discarding",
+            "value" : 1878
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "Real GitHub events - bulk discarding",
+            "value" : 1899
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "github_events",
+            "rowLabel" : "Real GitHub events - bulk discarding",
+            "unit" : "%",
+            "value" : 0.85
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "Real GSoC 2018 - bulk discarding",
+            "value" : 1663
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "Real GSoC 2018 - bulk discarding",
+            "value" : 1678
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "Real GSoC 2018 - bulk discarding",
+            "unit" : "%",
+            "value" : 0.84
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "Real LLM message - bulk discarding",
+            "value" : 3491
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "Real LLM message - bulk discarding",
+            "value" : 3522
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "Real LLM message - bulk discarding",
+            "unit" : "%",
+            "value" : 0.71
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "Real LLM message - bulk",
+            "value" : 5403
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "Real LLM message - bulk",
+            "value" : 5430
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "Real LLM message - bulk",
+            "unit" : "%",
+            "value" : 0.5
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Real Mesh - bulk / bulk discarding",
+            "unit" : "/ 832",
+            "value" : 994
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Real Mesh - bulk / bulk discarding",
+            "unit" : "/ 833",
+            "value" : 993
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "mesh",
+            "rowLabel" : "Real Mesh - bulk / bulk discarding",
+            "unit" : "% / +0.00%",
+            "value" : -0.1
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Real Canada - bulk / bulk discarding",
+            "unit" : "/ 881",
+            "value" : 1314
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Real Canada - bulk / bulk discarding",
+            "unit" : "/ 871",
+            "value" : 1308
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "canada",
+            "rowLabel" : "Real Canada - bulk / bulk discarding",
+            "unit" : "% / −1.02%",
+            "value" : -0.46
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "Real LLM message - byte by byte",
+            "value" : 415
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "Real LLM message - byte by byte",
+            "value" : 413
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "Real LLM message - byte by byte",
+            "unit" : "%",
+            "value" : -0.48
+          }
+        ],
+        "parentPath" : "landed-code-based-escape-mask-and-pre-pmull-string-interior-check-in-the-block-classifiers",
+        "path" : "landed-code-based-escape-mask-and-pre-pmull-string-interior-check-in-the-block-classifiers/measured",
+        "slug" : "measured",
+        "summary" : "Apple M1 Pro (arm64), 3 interleaved rounds, median p0 MB/s. First table is incremental over the single-shrn scanner change; second table is cumulative against HEAD (88863b93):",
+        "tables" : [
+          {
+            "headers" : [
+              "Row (incremental over single-shrn scanners)",
+              "before",
+              "after",
+              "Δ"
+            ],
+            "labelColumn" : 0,
+            "rows" : [
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Twitter - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2382",
+                  "value" : 2382
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "2455",
+                  "value" : 2455
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+3.19%",
+                  "unit" : "%",
+                  "value" : 3.19
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real CITM catalog - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2773",
+                  "value" : 2773
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "2859",
+                  "value" : 2859
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+3.14%",
+                  "unit" : "%",
+                  "value" : 3.14
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Twitter spaced - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2054",
+                  "value" : 2054
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "2096",
+                  "value" : 2096
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+2.04%",
+                  "unit" : "%",
+                  "value" : 2.04
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real GitHub events - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2747",
+                  "value" : 2747
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "2806",
+                  "value" : 2806
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+1.81%",
+                  "unit" : "%",
+                  "value" : 1.81
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real GSoC 2018 - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "5055",
+                  "value" : 5055
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "5123",
+                  "value" : 5123
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+1.33%",
+                  "unit" : "%",
+                  "value" : 1.33
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real GSoC 2018 - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1676",
+                  "value" : 1676
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "1682",
+                  "value" : 1682
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+0.66%",
+                  "unit" : "%",
+                  "value" : 0.66
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real CITM catalog - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1179",
+                  "value" : 1179
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "1183",
+                  "value" : 1183
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+0.34%",
+                  "unit" : "%",
+                  "value" : 0.34
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real LLM message - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3522",
+                  "value" : 3522
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "3533",
+                  "value" : 3533
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+0.31%",
+                  "unit" : "%",
+                  "value" : 0.31
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Twitter full - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1026",
+                  "value" : 1026
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "1029",
+                  "value" : 1029
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+0.29%",
+                  "unit" : "%",
+                  "value" : 0.29
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Twitter - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2926",
+                  "value" : 2926
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "2931",
+                  "value" : 2931
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+0.17%",
+                  "unit" : "%",
+                  "value" : 0.17
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Twitter escaped - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2509",
+                  "value" : 2509
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "2512",
+                  "value" : 2512
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+0.12%",
+                  "unit" : "%",
+                  "value" : 0.12
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Twitter spaced - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2485",
+                  "value" : 2485
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2467",
+                  "value" : 2467
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.76%",
+                  "unit" : "%",
+                  "value" : -0.76
+                }
+              ]
+            ]
+          },
+          {
+            "headers" : [
+              "Row (cumulative vs HEAD)",
+              "before",
+              "after",
+              "Δ"
+            ],
+            "labelColumn" : 0,
+            "rows" : [
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Twitter escaped - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2410",
+                  "value" : 2410
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "2508",
+                  "value" : 2508
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+4.02%",
+                  "unit" : "%",
+                  "value" : 4.02
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Twitter escaped - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1883",
+                  "value" : 1883
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "1946",
+                  "value" : 1946
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+3.29%",
+                  "unit" : "%",
+                  "value" : 3.29
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Twitter - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2383",
+                  "value" : 2383
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "2456",
+                  "value" : 2456
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+3.06%",
+                  "unit" : "%",
+                  "value" : 3.06
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Twitter - 16KB chunks"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2371",
+                  "value" : 2371
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "2443",
+                  "value" : 2443
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+3.03%",
+                  "unit" : "%",
+                  "value" : 3.03
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Qwen 3 workspace edit tool call - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2141",
+                  "value" : 2141
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "2200",
+                  "value" : 2200
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+2.76%",
+                  "unit" : "%",
+                  "value" : 2.76
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real GitHub events - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2728",
+                  "value" : 2728
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "2761",
+                  "value" : 2761
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+2.65%",
+                  "unit" : "%",
+                  "value" : 2.65
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real GSoC 2018 - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "4989",
+                  "value" : 4989
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "5119",
+                  "value" : 5119
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+2.61%",
+                  "unit" : "%",
+                  "value" : 2.61
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Qwen 3 structured response - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "573",
+                  "value" : 573
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "596",
+                  "value" : 596
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+2.58%",
+                  "unit" : "%",
+                  "value" : 2.58
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Twitter spaced - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2004",
+                  "value" : 2004
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "2057",
+                  "value" : 2057
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+2.40%",
+                  "unit" : "%",
+                  "value" : 2.4
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Twitter - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2861",
+                  "value" : 2861
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "2925",
+                  "value" : 2925
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+2.34%",
+                  "unit" : "%",
+                  "value" : 2.34
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Twitter escaped - byte by byte"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "140",
+                  "value" : 140
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "143",
+                  "value" : 143
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+2.14%",
+                  "unit" : "%",
+                  "value" : 2.14
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Qwen 3 workspace edit tool call - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "773",
+                  "value" : 773
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "789",
+                  "value" : 789
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+1.97%",
+                  "unit" : "%",
+                  "value" : 1.97
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real CITM catalog - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2804",
+                  "value" : 2804
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "2859",
+                  "value" : 2859
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+1.96%",
+                  "unit" : "%",
+                  "value" : 1.96
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real CITM catalog - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1167",
+                  "value" : 1167
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "1182",
+                  "value" : 1182
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+1.29%",
+                  "unit" : "%",
+                  "value" : 1.29
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Twitter spaced - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2438",
+                  "value" : 2438
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "2462",
+                  "value" : 2462
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+0.94%",
+                  "unit" : "%",
+                  "value" : 0.94
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Twitter full - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1021",
+                  "value" : 1021
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "1027",
+                  "value" : 1027
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+0.88%",
+                  "unit" : "%",
+                  "value" : 0.88
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real GitHub events - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1878",
+                  "value" : 1878
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "1899",
+                  "value" : 1899
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+0.85%",
+                  "unit" : "%",
+                  "value" : 0.85
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real GSoC 2018 - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1663",
+                  "value" : 1663
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "1678",
+                  "value" : 1678
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+0.84%",
+                  "unit" : "%",
+                  "value" : 0.84
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real LLM message - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3491",
+                  "value" : 3491
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "3522",
+                  "value" : 3522
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+0.71%",
+                  "unit" : "%",
+                  "value" : 0.71
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real LLM message - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "5403",
+                  "value" : 5403
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "5430",
+                  "value" : 5430
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : true,
+                  "text" : "+0.50%",
+                  "unit" : "%",
+                  "value" : 0.5
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Mesh - bulk / bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "994 / 832",
+                  "unit" : "/ 832",
+                  "value" : 994
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "993 / 833",
+                  "unit" : "/ 833",
+                  "value" : 993
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.10% / +0.00%",
+                  "unit" : "% / +0.00%",
+                  "value" : -0.1
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Canada - bulk / bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1314 / 881",
+                  "unit" : "/ 881",
+                  "value" : 1314
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1308 / 871",
+                  "unit" : "/ 871",
+                  "value" : 1308
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.46% / −1.02%",
+                  "unit" : "% / −1.02%",
+                  "value" : -0.46
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real LLM message - byte by byte"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "415",
+                  "value" : 415
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "413",
+                  "value" : 413
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.48%",
+                  "unit" : "%",
+                  "value" : -0.48
+                }
+              ]
+            ]
+          }
+        ],
+        "title" : "Measured",
+        "verdict" : "neutral"
+      },
+      {
+        "chapter" : "Rejected: direct single-pass SWAR number parsing in `consumeStructural` and `fuseNumberRun`",
+        "codeBlocks" : [
+
+        ],
+        "history" : {
+          "recorded" : "2026-12-12T00:20:30-08:00",
+          "recordedCommit" : "c571bd6f0",
+          "recordedSubject" : "Optimize arm64 string/whitespace scanners and block classifiers",
+          "revised" : "2026-12-12T00:20:30-08:00",
+          "revisedCommit" : "c571bd6f0",
+          "revisedSubject" : "Optimize arm64 string/whitespace scanners and block classifiers",
+          "revisions" : 1
+        },
+        "level" : 2,
+        "line" : 7023,
+        "markdown" : "*Recorded 2026-12-12.*\n\nReplacing `streamNumberRunEnd` + `emitNumber` with a single-pass 8-byte SWAR parser (inline 1–7\ndigit fast path plus out-of-line `parseAndEmitNumber`, tested in five variants: unsigned inline\nguard, full loop inlined into `fuseNumberRun`, zero-duplicate word handoff, branchless sign, and\nsingle-`cbz` bitmask guard) was rejected.\n\nRemoving the separate 16-byte NEON `streamNumberRunEnd` pass won on 1–7 digit integers and on\n17–19 byte tokens that took two NEON iterations (`Numbers small integers` +44.4%, `Numbers wide\nexponent floats` +43.1%, `Numbers large integers` +18.5%, `Real Mesh` +10.0% raw / +14.1% typed,\n`Real Canada` +4.6% raw / +8.1% typed in the first variant), and eliminated NEON spills in\n`fuseNumberRun`. However, coupling `comma = end` to the full parse serialized Firestorm's reorder\nbuffer on `< 16`-byte float arrays (`Numbers floats` −7.4% to −20.1%, `Separators numbers` −15.0%\nto −31.0% raw), where baseline's decoupled `streamNumberRunEnd` finds `end` in one NEON step and\noverlaps iteration *k* + 1's scan with iteration *k*'s `emitGeneralNumber`. Inlining the full parse\ninto `fuseNumberRun` recovered typed `Separators numbers` (+14.6%) and `Separators number pairs`\n(+10.7%) by removing 50/50 sign mispredictions, but grew the loop from 203 to 521 instructions,\nspilled `x25` on exponents, and split the integer fast path into four taken branches (raw `Mesh`\n−5.7%, `Numbers floats` −20.1%). Combining the inline guard into a single `cbz` still left\n`Separators numbers` at −15.0% raw / −5.2% typed and `Numbers floats` at −18.7%.\n\n| Row (Apple M1 Pro, p0 MB/s) | baseline | v1 (out-of-line general) | v2 (inlined in `fuseNumberRun`) | v5 (single-`cbz` guard) |\n| --- | ---: | ---: | ---: | ---: |\n| Real Canada - bulk / typed | 1314 / 881 | **1375 (+4.6%)** / **952 (+8.1%)** | 1295 (−1.5%) / 918 (+4.2%) | 1277 (−2.9%) / 888 (+0.7%) |\n| Real Mesh - bulk / typed | 994 / 833 | **1093 (+10.0%)** / **950 (+14.1%)** | 937 (−5.7%) / 856 (+2.8%) | 977 (−1.7%) / 885 (+6.4%) |\n| Numbers small integers - bulk | 459 | **663 (+44.4%)** | 505 (+9.8%) | **636 (+38.0%)** |\n| Numbers large integers - bulk | 1916 | **2270 (+18.5%)** | 1910 (−0.1%) | — |\n| Numbers wide exponent floats - bulk | 1514 | **2166 (+43.1%)** | 1912 (+26.3%) | — |\n| Numbers floats - bulk | 787 | 729 (**−7.4%**) | 629 (**−20.1%**) | 640 (**−18.7%**) |\n| Separators numbers minified - raw / typed | 1308 / 1032 | 903 (**−31.0%**) / 802 (**−22.3%**) | 1286 (−1.7%) / **1183 (+14.6%)** | 1113 (**−15.0%**) / 978 (**−5.2%**) |\n| Separators number pairs spaced - raw / typed | 780 / 174 | 717 (−8.1%) / 178 (+3.5%) | **818 (+4.9%)** / **191 (+10.7%)** | 785 (+0.6%) / 188 (+8.1%) |",
+        "measurements" : [
+          {
+            "column" : "baseline",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Real Canada - bulk / typed",
+            "unit" : "/ 881",
+            "value" : 1314
+          },
+          {
+            "column" : "v1 (out-of-line general)",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Real Canada - bulk / typed",
+            "unit" : "(+4.6%) / 952 (+8.1%)",
+            "value" : 1375
+          },
+          {
+            "column" : "v2 (inlined in fuseNumberRun)",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Real Canada - bulk / typed",
+            "unit" : "(−1.5%) / 918 (+4.2%)",
+            "value" : 1295
+          },
+          {
+            "column" : "v5 (single-cbz guard)",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Real Canada - bulk / typed",
+            "unit" : "(−2.9%) / 888 (+0.7%)",
+            "value" : 1277
+          },
+          {
+            "column" : "baseline",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Real Mesh - bulk / typed",
+            "unit" : "/ 833",
+            "value" : 994
+          },
+          {
+            "column" : "v1 (out-of-line general)",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Real Mesh - bulk / typed",
+            "unit" : "(+10.0%) / 950 (+14.1%)",
+            "value" : 1093
+          },
+          {
+            "column" : "v2 (inlined in fuseNumberRun)",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Real Mesh - bulk / typed",
+            "unit" : "(−5.7%) / 856 (+2.8%)",
+            "value" : 937
+          },
+          {
+            "column" : "v5 (single-cbz guard)",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Real Mesh - bulk / typed",
+            "unit" : "(−1.7%) / 885 (+6.4%)",
+            "value" : 977
+          }
+        ],
+        "path" : "rejected-direct-single-pass-swar-number-parsing-in-consumestructural-and-fusenumberrun",
+        "slug" : "rejected-direct-single-pass-swar-number-parsing-in-consumestructural-and-fusenumberrun",
+        "summary" : "Replacing streamNumberRunEnd + emitNumber with a single-pass 8-byte SWAR parser (inline 1–7 digit fast path plus out-of-line parseAndEmitNumber, tested in five variants: unsigned inline guard, full loop inlined into fuseNumberRun, zero-duplicate word handoff,…",
+        "tables" : [
+          {
+            "headers" : [
+              "Row (Apple M1 Pro, p0 MB/s)",
+              "baseline",
+              "v1 (out-of-line general)",
+              "v2 (inlined in fuseNumberRun)",
+              "v5 (single-cbz guard)"
+            ],
+            "labelColumn" : 0,
+            "rows" : [
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Canada - bulk / typed"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1314 / 881",
+                  "unit" : "/ 881",
+                  "value" : 1314
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "1375 (+4.6%) / 952 (+8.1%)",
+                  "unit" : "(+4.6%) / 952 (+8.1%)",
+                  "value" : 1375
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1295 (−1.5%) / 918 (+4.2%)",
+                  "unit" : "(−1.5%) / 918 (+4.2%)",
+                  "value" : 1295
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1277 (−2.9%) / 888 (+0.7%)",
+                  "unit" : "(−2.9%) / 888 (+0.7%)",
+                  "value" : 1277
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Mesh - bulk / typed"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "994 / 833",
+                  "unit" : "/ 833",
+                  "value" : 994
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "1093 (+10.0%) / 950 (+14.1%)",
+                  "unit" : "(+10.0%) / 950 (+14.1%)",
+                  "value" : 1093
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "937 (−5.7%) / 856 (+2.8%)",
+                  "unit" : "(−5.7%) / 856 (+2.8%)",
+                  "value" : 937
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "977 (−1.7%) / 885 (+6.4%)",
+                  "unit" : "(−1.7%) / 885 (+6.4%)",
+                  "value" : 977
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Numbers small integers - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "459",
+                  "value" : 459
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "663 (+44.4%)",
+                  "unit" : "(+44.4%)",
+                  "value" : 663
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "505 (+9.8%)",
+                  "unit" : "(+9.8%)",
+                  "value" : 505
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "636 (+38.0%)",
+                  "unit" : "(+38.0%)",
+                  "value" : 636
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Numbers large integers - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1916",
+                  "value" : 1916
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "2270 (+18.5%)",
+                  "unit" : "(+18.5%)",
+                  "value" : 2270
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1910 (−0.1%)",
+                  "unit" : "(−0.1%)",
+                  "value" : 1910
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "—"
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Numbers wide exponent floats - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1514",
+                  "value" : 1514
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "2166 (+43.1%)",
+                  "unit" : "(+43.1%)",
+                  "value" : 2166
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1912 (+26.3%)",
+                  "unit" : "(+26.3%)",
+                  "value" : 1912
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "—"
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Numbers floats - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "787",
+                  "value" : 787
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "729 (−7.4%)",
+                  "unit" : "(−7.4%)",
+                  "value" : 729
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "629 (−20.1%)",
+                  "unit" : "(−20.1%)",
+                  "value" : 629
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "640 (−18.7%)",
+                  "unit" : "(−18.7%)",
+                  "value" : 640
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Separators numbers minified - raw / typed"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1308 / 1032",
+                  "unit" : "/ 1032",
+                  "value" : 1308
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "903 (−31.0%) / 802 (−22.3%)",
+                  "unit" : "(−31.0%) / 802 (−22.3%)",
+                  "value" : 903
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "1286 (−1.7%) / 1183 (+14.6%)",
+                  "unit" : "(−1.7%) / 1183 (+14.6%)",
+                  "value" : 1286
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "1113 (−15.0%) / 978 (−5.2%)",
+                  "unit" : "(−15.0%) / 978 (−5.2%)",
+                  "value" : 1113
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Separators number pairs spaced - raw / typed"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "780 / 174",
+                  "unit" : "/ 174",
+                  "value" : 780
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "717 (−8.1%) / 178 (+3.5%)",
+                  "unit" : "(−8.1%) / 178 (+3.5%)",
+                  "value" : 717
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "818 (+4.9%) / 191 (+10.7%)",
+                  "unit" : "(+4.9%) / 191 (+10.7%)",
+                  "value" : 818
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "785 (+0.6%) / 188 (+8.1%)",
+                  "unit" : "(+0.6%) / 188 (+8.1%)",
+                  "value" : 785
+                }
+              ]
+            ]
+          }
+        ],
+        "title" : "Rejected: direct single-pass SWAR number parsing in `consumeStructural` and `fuseNumberRun`",
+        "verdict" : "rejected"
+      },
+      {
+        "chapter" : "Rejected: out-of-line `scanAndEmitNumber` and peeled first integer word in `emitGeneralNumber`",
+        "codeBlocks" : [
+
+        ],
+        "history" : {
+          "recorded" : "2026-12-12T00:20:30-08:00",
+          "recordedCommit" : "c571bd6f0",
+          "recordedSubject" : "Optimize arm64 string/whitespace scanners and block classifiers",
+          "revised" : "2026-12-12T00:20:30-08:00",
+          "revisedCommit" : "c571bd6f0",
+          "revisedSubject" : "Optimize arm64 string/whitespace scanners and block classifiers",
+          "revisions" : 1
+        },
+        "level" : 2,
+        "line" : 7057,
+        "markdown" : "*Recorded 2026-12-12.*\n\nMoving `consumeStructural`'s number arm out of line to `@inline(never) scanAndEmitNumber` (keeping\n`fuseNumberRun`'s decoupled `streamNumberRunEnd` untouched) shrank `consumeStructuralRun` from\n1,717 to 1,359 instructions (−12 stack accesses), and peeling the first 8-byte integer word in\n`emitGeneralNumber` removed the `pow10` table load and `0 * pow10` multiply on `>= 8`-byte floats.\nIn the first build LLVM threaded `if i < to, base[i] == '-'` with the peeled length test, turning\nbaseline's branchless `cset`/`cinc` into a 50/50 mispredicted `b.ne` (`Separators numbers` −15.1%\nraw / −13.5% typed). Forcing the sign branchless recovered `Separators numbers` (+1.6% raw / +9.7%\ntyped) and `Numbers floats` (+2.0%), but regressed typed `Real Mesh` by −8.8% (833 → 760 MB/s,\nwhose `< 8`-byte floats still took the unpeeled tail after `emitGeneralNumber` grew) and raw `Real\nCanada` by −2.0% (an out-of-line call on every `x` coordinate), while `Twitter` was flat over the\nlanded scanner and block-classifier changes. Reverted.\n\n| Row (incremental over landed changes, p0 MB/s) | before | threaded sign | branchless sign |\n| --- | ---: | ---: | ---: |\n| Separators numbers minified - raw / typed | 1308 / 1031 | 1111 (−15.1%) / 892 (−13.5%) | **1329 (+1.6%)** / **1130 (+9.7%)** |\n| Separators number pairs spaced - raw / typed | 761 / 180 | 747 (−1.7%) / 181 (+1.7%) | **778 (+2.2%)** / **184 (+2.5%)** |\n| Numbers floats - bulk | 780 | **819 (+3.8%)** | **796 (+2.0%)** |\n| Real Canada - bulk / typed | 1308 / 872 | 1322 (+1.1%) / 886 (+1.6%) | 1282 (**−2.0%**) / 872 (+0.1%) |\n| Real Mesh - bulk / typed | 993 / 833 | 1009 (+1.5%) / 813 (**−2.4%**) | 1004 (+1.1%) / 760 (**−8.8%**) |\n| Real Twitter - bulk discarding | 2927 | 2949 (+0.7%) | 2926 (−0.1%) |\n| Real Twitter escaped - bulk discarding | 2508 | 2487 (−0.9%) | 2496 (−0.5%) |",
+        "measurements" : [
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Real Canada - bulk / typed",
+            "unit" : "/ 872",
+            "value" : 1308
+          },
+          {
+            "column" : "threaded sign",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Real Canada - bulk / typed",
+            "unit" : "(+1.1%) / 886 (+1.6%)",
+            "value" : 1322
+          },
+          {
+            "column" : "branchless sign",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Real Canada - bulk / typed",
+            "unit" : "(−2.0%) / 872 (+0.1%)",
+            "value" : 1282
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Real Mesh - bulk / typed",
+            "unit" : "/ 833",
+            "value" : 993
+          },
+          {
+            "column" : "threaded sign",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Real Mesh - bulk / typed",
+            "unit" : "(+1.5%) / 813 (−2.4%)",
+            "value" : 1009
+          },
+          {
+            "column" : "branchless sign",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Real Mesh - bulk / typed",
+            "unit" : "(+1.1%) / 760 (−8.8%)",
+            "value" : 1004
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - bulk discarding",
+            "value" : 2927
+          },
+          {
+            "column" : "threaded sign",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - bulk discarding",
+            "unit" : "(+0.7%)",
+            "value" : 2949
+          },
+          {
+            "column" : "branchless sign",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Real Twitter - bulk discarding",
+            "unit" : "(−0.1%)",
+            "value" : 2926
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Real Twitter escaped - bulk discarding",
+            "value" : 2508
+          },
+          {
+            "column" : "threaded sign",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Real Twitter escaped - bulk discarding",
+            "unit" : "(−0.9%)",
+            "value" : 2487
+          },
+          {
+            "column" : "branchless sign",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Real Twitter escaped - bulk discarding",
+            "unit" : "(−0.5%)",
+            "value" : 2496
+          }
+        ],
+        "path" : "rejected-out-of-line-scanandemitnumber-and-peeled-first-integer-word-in-emitgeneralnumber",
+        "slug" : "rejected-out-of-line-scanandemitnumber-and-peeled-first-integer-word-in-emitgeneralnumber",
+        "summary" : "Moving consumeStructural's number arm out of line to @inline(never) scanAndEmitNumber (keeping fuseNumberRun's decoupled streamNumberRunEnd untouched) shrank consumeStructuralRun from 1,717 to 1,359 instructions (−12 stack accesses), and peeling the first…",
+        "tables" : [
+          {
+            "headers" : [
+              "Row (incremental over landed changes, p0 MB/s)",
+              "before",
+              "threaded sign",
+              "branchless sign"
+            ],
+            "labelColumn" : 0,
+            "rows" : [
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Separators numbers minified - raw / typed"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1308 / 1031",
+                  "unit" : "/ 1031",
+                  "value" : 1308
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1111 (−15.1%) / 892 (−13.5%)",
+                  "unit" : "(−15.1%) / 892 (−13.5%)",
+                  "value" : 1111
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "1329 (+1.6%) / 1130 (+9.7%)",
+                  "unit" : "(+1.6%) / 1130 (+9.7%)",
+                  "value" : 1329
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Separators number pairs spaced - raw / typed"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "761 / 180",
+                  "unit" : "/ 180",
+                  "value" : 761
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "747 (−1.7%) / 181 (+1.7%)",
+                  "unit" : "(−1.7%) / 181 (+1.7%)",
+                  "value" : 747
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "778 (+2.2%) / 184 (+2.5%)",
+                  "unit" : "(+2.2%) / 184 (+2.5%)",
+                  "value" : 778
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Numbers floats - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "780",
+                  "value" : 780
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "819 (+3.8%)",
+                  "unit" : "(+3.8%)",
+                  "value" : 819
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "796 (+2.0%)",
+                  "unit" : "(+2.0%)",
+                  "value" : 796
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Canada - bulk / typed"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1308 / 872",
+                  "unit" : "/ 872",
+                  "value" : 1308
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1322 (+1.1%) / 886 (+1.6%)",
+                  "unit" : "(+1.1%) / 886 (+1.6%)",
+                  "value" : 1322
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "1282 (−2.0%) / 872 (+0.1%)",
+                  "unit" : "(−2.0%) / 872 (+0.1%)",
+                  "value" : 1282
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Mesh - bulk / typed"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "993 / 833",
+                  "unit" : "/ 833",
+                  "value" : 993
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "1009 (+1.5%) / 813 (−2.4%)",
+                  "unit" : "(+1.5%) / 813 (−2.4%)",
+                  "value" : 1009
+                },
+                {
+                  "bold" : true,
+                  "isDelta" : false,
+                  "text" : "1004 (+1.1%) / 760 (−8.8%)",
+                  "unit" : "(+1.1%) / 760 (−8.8%)",
+                  "value" : 1004
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Twitter - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2927",
+                  "value" : 2927
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2949 (+0.7%)",
+                  "unit" : "(+0.7%)",
+                  "value" : 2949
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2926 (−0.1%)",
+                  "unit" : "(−0.1%)",
+                  "value" : 2926
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Real Twitter escaped - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2508",
+                  "value" : 2508
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2487 (−0.9%)",
+                  "unit" : "(−0.9%)",
+                  "value" : 2487
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2496 (−0.5%)",
+                  "unit" : "(−0.5%)",
+                  "value" : 2496
+                }
+              ]
+            ]
+          }
+        ],
+        "title" : "Rejected: out-of-line `scanAndEmitNumber` and peeled first integer word in `emitGeneralNumber`",
+        "verdict" : "rejected"
       }
     ],
     "title" : "Progression"
   },
-  "generatedAt" : "2026-11-19T07:24:02Z",
+  "generatedAt" : "2026-12-12T08:20:53Z",
   "sources" : {
 
   },
   "stats" : {
     "codeBlockCount" : 1,
-    "datedSections" : 446,
-    "declCount" : 2258,
+    "datedSections" : 452,
+    "declCount" : 2259,
     "fileCount" : 76,
     "firstRecorded" : "2026-08-11T21:38:05-07:00",
-    "lastRecorded" : "2026-11-18T23:24:01-08:00",
-    "sectionCount" : 446,
-    "tableCount" : 235,
+    "lastRecorded" : "2026-12-12T00:20:30-08:00",
+    "sectionCount" : 452,
+    "tableCount" : 240,
     "verdictCounts" : {
-      "landed" : 55,
+      "landed" : 57,
       "mixed" : 5,
-      "neutral" : 329,
-      "rejected" : 57
+      "neutral" : 331,
+      "rejected" : 59
     }
   }
 }
