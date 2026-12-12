@@ -6907,3 +6907,175 @@ Restoring the phase restores the Twitter and Canada times; the one-line pad leav
 both swings in place. Pads linked after the hot functions (three sizes) never changed the phase and
 left Twitter at +1.6…+2.2%. On the Twitter row the build after takes 27% more DSB-to-MITE switch
 penalty cycles (352M against 277M of 14.3G).
+
+## Landed: single-shrn arm64 scanner movemask and GP-domain prefix non-ASCII
+
+*Recorded 2026-12-12.*
+
+On arm64, `streamStringRun`, `streamStringRunStaging`, `streamWhitespaceRunEnd` and
+`streamWhitespaceRunEndInline` tested each 16-byte block with `umaxv.16b` + `fmov` + `tbnz` and,
+on hit, ran `shrn.8b` + `fmov` a second time to locate the lane. All four now take
+`stream_parsing_movemask_u8` once in the loop (`shrn.8b` + `fmov` + `cbnz`), reusing the GP word
+for `rbit` + `clz` on hit.
+
+In `streamStringRun` and `streamStringRunStaging`, the terminator class is now
+`(chunk ^ 2) <= 0x20 || chunk == '\\'` (4 NEON ops against 5), and the hit path checks prefix
+non-ASCII bytes in GP registers via `stream_parsing_high_movemask_u8` (`cmlt.16b #0` + `shrn.8b #4`
++ `fmov`) masked by `(mask &- 1) & ~mask`, removing the `lanes` constant vector and the
+GP → NEON → GP round-trip (`dup`, `cmhi`, `and`, `orr`, `umaxv`, `fmov`).
+
+### Measured
+
+*Recorded 2026-12-12.*
+
+Apple M1 Pro (arm64), 3 interleaved rounds, median p0 MB/s against HEAD (`88863b93`):
+
+| Row | before | after | Δ |
+| --- | ---: | ---: | ---: |
+| Real Twitter escaped - bulk discarding | 2412 | **2507** | **+3.98%** |
+| Real Twitter escaped - bulk | 1906 | **1951** | **+2.31%** |
+| Real Twitter - bulk discarding | 2871 | **2923** | **+1.92%** |
+| Real Twitter spaced - bulk discarding | 2443 | **2485** | **+1.76%** |
+| Real Qwen 3 workspace edit tool call - bulk | 2191 | **2227** | **+1.64%** |
+| Real GitHub events - bulk discarding | 1908 | **1939** | **+1.62%** |
+| Real GSoC 2018 - bulk | 4989 | **5053** | **+1.28%** |
+| Real Qwen 3 workspace edit tool call - bulk discarding | 778 | **786** | **+1.16%** |
+| Real CITM catalog - bulk discarding | 1169 | **1179** | **+0.94%** |
+| Real LLM message - bulk | 5405 | **5448** | **+0.80%** |
+| Real Twitter spaced - bulk | 2039 | **2053** | **+0.69%** |
+| Real GitHub events - bulk | 2732 | **2747** | **+0.55%** |
+| Real LLM message - bulk discarding | 3500 | **3521** | **+0.54%** |
+| Real GSoC 2018 - bulk discarding | 1667 | **1676** | **+0.42%** |
+| Real Twitter - bulk | 2384 | 2385 | +0.04% |
+| Real CITM catalog - bulk | 2804 | 2772 | −1.14% |
+| Separators strings minified - typed | 488 | **502** | **+2.87%** |
+| Separators strings minified - raw | 1468 | **1480** | **+0.82%** |
+
+## Landed: code-based escape mask and pre-pmull string-interior check in the block classifiers
+
+*Recorded 2026-12-12.*
+
+`stream_parsing_find_escaped` in `StreamParsingShims.h` (used by both the NEON and AVX2 structural
+and skip block classifiers) now uses simdjson's `code`-based subtraction mask
+(`(((potential << 1) | odd_bits) - potential) ^ odd_bits`, returning `code | prev` since callers
+only clear disjoint quote bits). On arm64 this cuts the escape chain on the critical path to
+`pmull` from 11 GP instructions to 5 in `consumeStructuralBlocks` (where `prev_ends_odd == 0`) and
+from 15 to 7 in `consumeSkipBlocks`.
+
+Both `stream_parsing_classify_structural_block` and `stream_parsing_classify_skip_block` also test
+`quote == 0 && in_string_carry == ~0ULL` ahead of `stream_parsing_prefix_xor(quote)` (equivalent
+since `prefix_xor(0) == 0`). In `consumeStructuralBlocks`, which always supplies a zero carry,
+LLVM previously could not fold `vmull_p64(0, ~0) == ~0` and kept a dead 3-instruction check and
+branch per block; folding it away also kept `lo_table` and `hi_table` in `v27`/`v28`, removing an
+`ldp` stack reload per 64-byte block. In `consumeSkipBlocks`, blocks entirely inside a skipped
+string now bypass `fmov` + `pmull` + `fmov` + `eor`.
+
+### Measured
+
+*Recorded 2026-12-12.*
+
+Apple M1 Pro (arm64), 3 interleaved rounds, median p0 MB/s. First table is incremental over the
+single-`shrn` scanner change; second table is cumulative against HEAD (`88863b93`):
+
+| Row (incremental over single-`shrn` scanners) | before | after | Δ |
+| --- | ---: | ---: | ---: |
+| Real Twitter - bulk | 2382 | **2455** | **+3.19%** |
+| Real CITM catalog - bulk | 2773 | **2859** | **+3.14%** |
+| Real Twitter spaced - bulk | 2054 | **2096** | **+2.04%** |
+| Real GitHub events - bulk | 2747 | **2806** | **+1.81%** |
+| Real GSoC 2018 - bulk | 5055 | **5123** | **+1.33%** |
+| Real GSoC 2018 - bulk discarding | 1676 | **1682** | **+0.66%** |
+| Real CITM catalog - bulk discarding | 1179 | **1183** | **+0.34%** |
+| Real LLM message - bulk discarding | 3522 | **3533** | **+0.31%** |
+| Real Twitter full - bulk discarding | 1026 | **1029** | **+0.29%** |
+| Real Twitter - bulk discarding | 2926 | **2931** | **+0.17%** |
+| Real Twitter escaped - bulk discarding | 2509 | **2512** | **+0.12%** |
+| Real Twitter spaced - bulk discarding | 2485 | 2467 | −0.76% |
+
+Cumulative 3-round interleaved gate (both landed changes against `88863b93`):
+
+| Row (cumulative vs HEAD) | before | after | Δ |
+| --- | ---: | ---: | ---: |
+| Real Twitter escaped - bulk discarding | 2410 | **2508** | **+4.02%** |
+| Real Twitter escaped - bulk | 1883 | **1946** | **+3.29%** |
+| Real Twitter - bulk | 2383 | **2456** | **+3.06%** |
+| Real Twitter - 16KB chunks | 2371 | **2443** | **+3.03%** |
+| Real Qwen 3 workspace edit tool call - bulk | 2141 | **2200** | **+2.76%** |
+| Real GitHub events - bulk | 2728 | **2761** | **+2.65%** |
+| Real GSoC 2018 - bulk | 4989 | **5119** | **+2.61%** |
+| Real Qwen 3 structured response - bulk discarding | 573 | **596** | **+2.58%** |
+| Real Twitter spaced - bulk | 2004 | **2057** | **+2.40%** |
+| Real Twitter - bulk discarding | 2861 | **2925** | **+2.34%** |
+| Real Twitter escaped - byte by byte | 140 | **143** | **+2.14%** |
+| Real Qwen 3 workspace edit tool call - bulk discarding | 773 | **789** | **+1.97%** |
+| Real CITM catalog - bulk | 2804 | **2859** | **+1.96%** |
+| Real CITM catalog - bulk discarding | 1167 | **1182** | **+1.29%** |
+| Real Twitter spaced - bulk discarding | 2438 | **2462** | **+0.94%** |
+| Real Twitter full - bulk discarding | 1021 | **1027** | **+0.88%** |
+| Real GitHub events - bulk discarding | 1878 | **1899** | **+0.85%** |
+| Real GSoC 2018 - bulk discarding | 1663 | **1678** | **+0.84%** |
+| Real LLM message - bulk discarding | 3491 | **3522** | **+0.71%** |
+| Real LLM message - bulk | 5403 | **5430** | **+0.50%** |
+| Real Mesh - bulk / bulk discarding | 994 / 832 | 993 / 833 | −0.10% / +0.00% |
+| Real Canada - bulk / bulk discarding | 1314 / 881 | 1308 / 871 | −0.46% / −1.02% |
+| Real LLM message - byte by byte | 415 | 413 | −0.48% |
+
+## Rejected: direct single-pass SWAR number parsing in `consumeStructural` and `fuseNumberRun`
+
+*Recorded 2026-12-12.*
+
+Replacing `streamNumberRunEnd` + `emitNumber` with a single-pass 8-byte SWAR parser (inline 1–7
+digit fast path plus out-of-line `parseAndEmitNumber`, tested in five variants: unsigned inline
+guard, full loop inlined into `fuseNumberRun`, zero-duplicate word handoff, branchless sign, and
+single-`cbz` bitmask guard) was rejected.
+
+Removing the separate 16-byte NEON `streamNumberRunEnd` pass won on 1–7 digit integers and on
+17–19 byte tokens that took two NEON iterations (`Numbers small integers` +44.4%, `Numbers wide
+exponent floats` +43.1%, `Numbers large integers` +18.5%, `Real Mesh` +10.0% raw / +14.1% typed,
+`Real Canada` +4.6% raw / +8.1% typed in the first variant), and eliminated NEON spills in
+`fuseNumberRun`. However, coupling `comma = end` to the full parse serialized Firestorm's reorder
+buffer on `< 16`-byte float arrays (`Numbers floats` −7.4% to −20.1%, `Separators numbers` −15.0%
+to −31.0% raw), where baseline's decoupled `streamNumberRunEnd` finds `end` in one NEON step and
+overlaps iteration *k* + 1's scan with iteration *k*'s `emitGeneralNumber`. Inlining the full parse
+into `fuseNumberRun` recovered typed `Separators numbers` (+14.6%) and `Separators number pairs`
+(+10.7%) by removing 50/50 sign mispredictions, but grew the loop from 203 to 521 instructions,
+spilled `x25` on exponents, and split the integer fast path into four taken branches (raw `Mesh`
+−5.7%, `Numbers floats` −20.1%). Combining the inline guard into a single `cbz` still left
+`Separators numbers` at −15.0% raw / −5.2% typed and `Numbers floats` at −18.7%.
+
+| Row (Apple M1 Pro, p0 MB/s) | baseline | v1 (out-of-line general) | v2 (inlined in `fuseNumberRun`) | v5 (single-`cbz` guard) |
+| --- | ---: | ---: | ---: | ---: |
+| Real Canada - bulk / typed | 1314 / 881 | **1375 (+4.6%)** / **952 (+8.1%)** | 1295 (−1.5%) / 918 (+4.2%) | 1277 (−2.9%) / 888 (+0.7%) |
+| Real Mesh - bulk / typed | 994 / 833 | **1093 (+10.0%)** / **950 (+14.1%)** | 937 (−5.7%) / 856 (+2.8%) | 977 (−1.7%) / 885 (+6.4%) |
+| Numbers small integers - bulk | 459 | **663 (+44.4%)** | 505 (+9.8%) | **636 (+38.0%)** |
+| Numbers large integers - bulk | 1916 | **2270 (+18.5%)** | 1910 (−0.1%) | — |
+| Numbers wide exponent floats - bulk | 1514 | **2166 (+43.1%)** | 1912 (+26.3%) | — |
+| Numbers floats - bulk | 787 | 729 (**−7.4%**) | 629 (**−20.1%**) | 640 (**−18.7%**) |
+| Separators numbers minified - raw / typed | 1308 / 1032 | 903 (**−31.0%**) / 802 (**−22.3%**) | 1286 (−1.7%) / **1183 (+14.6%)** | 1113 (**−15.0%**) / 978 (**−5.2%**) |
+| Separators number pairs spaced - raw / typed | 780 / 174 | 717 (−8.1%) / 178 (+3.5%) | **818 (+4.9%)** / **191 (+10.7%)** | 785 (+0.6%) / 188 (+8.1%) |
+
+## Rejected: out-of-line `scanAndEmitNumber` and peeled first integer word in `emitGeneralNumber`
+
+*Recorded 2026-12-12.*
+
+Moving `consumeStructural`'s number arm out of line to `@inline(never) scanAndEmitNumber` (keeping
+`fuseNumberRun`'s decoupled `streamNumberRunEnd` untouched) shrank `consumeStructuralRun` from
+1,717 to 1,359 instructions (−12 stack accesses), and peeling the first 8-byte integer word in
+`emitGeneralNumber` removed the `pow10` table load and `0 * pow10` multiply on `>= 8`-byte floats.
+In the first build LLVM threaded `if i < to, base[i] == '-'` with the peeled length test, turning
+baseline's branchless `cset`/`cinc` into a 50/50 mispredicted `b.ne` (`Separators numbers` −15.1%
+raw / −13.5% typed). Forcing the sign branchless recovered `Separators numbers` (+1.6% raw / +9.7%
+typed) and `Numbers floats` (+2.0%), but regressed typed `Real Mesh` by −8.8% (833 → 760 MB/s,
+whose `< 8`-byte floats still took the unpeeled tail after `emitGeneralNumber` grew) and raw `Real
+Canada` by −2.0% (an out-of-line call on every `x` coordinate), while `Twitter` was flat over the
+landed scanner and block-classifier changes. Reverted.
+
+| Row (incremental over landed changes, p0 MB/s) | before | threaded sign | branchless sign |
+| --- | ---: | ---: | ---: |
+| Separators numbers minified - raw / typed | 1308 / 1031 | 1111 (−15.1%) / 892 (−13.5%) | **1329 (+1.6%)** / **1130 (+9.7%)** |
+| Separators number pairs spaced - raw / typed | 761 / 180 | 747 (−1.7%) / 181 (+1.7%) | **778 (+2.2%)** / **184 (+2.5%)** |
+| Numbers floats - bulk | 780 | **819 (+3.8%)** | **796 (+2.0%)** |
+| Real Canada - bulk / typed | 1308 / 872 | 1322 (+1.1%) / 886 (+1.6%) | 1282 (**−2.0%**) / 872 (+0.1%) |
+| Real Mesh - bulk / typed | 993 / 833 | 1009 (+1.5%) / 813 (**−2.4%**) | 1004 (+1.1%) / 760 (**−8.8%**) |
+| Real Twitter - bulk discarding | 2927 | 2949 (+0.7%) | 2926 (−0.1%) |
+| Real Twitter escaped - bulk discarding | 2508 | 2487 (−0.9%) | 2496 (−0.5%) |

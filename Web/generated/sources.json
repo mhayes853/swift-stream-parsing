@@ -1,5 +1,5 @@
 {
-  "generatedAt" : "2026-11-19T07:24:02Z",
+  "generatedAt" : "2026-12-09T06:43:12Z",
   "sources" : {
     "AsyncFieldObservation.swift:AsyncFieldObservationSequence" : [
       {
@@ -28440,14 +28440,14 @@
         ],
         "code" : "STREAM_PARSING_SIMD_SHIM int\nstream_parsing_any_high_u8(stream_parsing_u8x16 value) {\n  return vmaxvq_u8((uint8x16_t)value) >= 0x80;\n}",
         "comment" : "Whether any byte has its high bit set. This is the NEON equivalent of\n`simd_reduce_max(value) >= 0x80`, exposed here so every arm64 platform gets the same\ntwo-instruction reduction rather than only Apple platforms where Swift's `simd` module is\navailable.",
-        "endLine" : 301,
+        "endLine" : 312,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_any_high_u8",
-        "startLine" : 298,
+        "startLine" : 309,
         "symbol" : "stream_parsing_any_high_u8"
       }
     ],
@@ -28458,14 +28458,14 @@
         ],
         "code" : "STREAM_PARSING_SIMD_SHIM int\nstream_parsing_base64_block_neon(const uint8_t *text_bytes, uint8_t *decoded) {\n  const uint8x16x4_t text = vld4q_u8(text_bytes);\n  uint8x16_t valid_a, valid_b, valid_c, valid_d;\n  const uint8x16_t a = stream_parsing_base64_sextets_neon(text.val[0], &valid_a);\n  const uint8x16_t b = stream_parsing_base64_sextets_neon(text.val[1], &valid_b);\n  const uint8x16_t c = stream_parsing_base64_sextets_neon(text.val[2], &valid_c);\n  const uint8x16_t d = stream_parsing_base64_sextets_neon(text.val[3], &valid_d);\n  if (vminvq_u8(vminq_u8(vminq_u8(valid_a, valid_b), vminq_u8(valid_c, valid_d))) == 0) return 0;\n\n  // Every sextet is below 64 here, so a shift-insert needs no masking: `sli` keeps the\n  // destination's bits below the shift. 5% over shift-shift-OR.\n  uint8x16x3_t bytes;\n  bytes.val[0] = vsliq_n_u8(vshrq_n_u8(b, 4), a, 2);\n  bytes.val[1] = vsliq_n_u8(vshrq_n_u8(c, 2), b, 4);\n  bytes.val[2] = vsliq_n_u8(d, c, 6);\n  vst3q_u8(decoded, bytes);\n  return 1;\n}",
         "comment" : "One block: 64 characters to 48 bytes, or 0, writing nothing, if any character is outside the\nalphabet.",
-        "endLine" : 631,
+        "endLine" : 647,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_base64_block_neon",
-        "startLine" : 613,
+        "startLine" : 629,
         "symbol" : "stream_parsing_base64_block_neon"
       }
     ],
@@ -28476,14 +28476,14 @@
         ],
         "code" : "ptrdiff_t stream_parsing_base64_decode_avx2(const void *source, ptrdiff_t groups, void *output);",
         "comment" : "The base64 decoder's wide tier (`StreamBase64Data`): decodes whole groups of four characters from\n`source`, eight at a time, until fewer than eight remain or a block of eight holds a byte outside\nthe standard alphabet (`=` included), and returns how many it decoded: a multiple of eight, or all\nof them when a last, overlapping block covers the remainder. The caller decodes the rest. A block\nstores 32 bytes for its 24, so `output` needs room for 8 bytes past the last group's three.\nPrecondition: `stream_parsing_has_avx2()`.",
-        "endLine" : 795,
+        "endLine" : 811,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-decl",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_base64_decode_avx2",
-        "startLine" : 795,
+        "startLine" : 811,
         "symbol" : "stream_parsing_base64_decode_avx2"
       }
     ],
@@ -28493,14 +28493,14 @@
           "static inline always_inline"
         ],
         "code" : "STREAM_PARSING_SIMD_SHIM ptrdiff_t\nstream_parsing_base64_decode_neon(const void *source, ptrdiff_t groups, void *output) {\n  const uint8_t *text_bytes = (const uint8_t *)source;\n  uint8_t *decoded = (uint8_t *)output;\n  ptrdiff_t group = 0;\n  for (; group + 16 <= groups; group += 16) {\n    if (!stream_parsing_base64_block_neon(text_bytes + group * 4, decoded + group * 3)) return group;\n  }\n  // Fewer than sixteen left: one more block ending at the last group, overlapping groups already\n  // decoded, which it rewrites with the same bytes.\n  if (group < groups && groups >= 16 &&\n      stream_parsing_base64_block_neon(text_bytes + (groups - 16) * 4, decoded + (groups - 16) * 3)) {\n    return groups;\n  }\n  return group;\n}",
-        "endLine" : 648,
+        "endLine" : 664,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_base64_decode_neon",
-        "startLine" : 633,
+        "startLine" : 649,
         "symbol" : "stream_parsing_base64_decode_neon"
       }
     ],
@@ -28510,14 +28510,14 @@
           "static inline always_inline"
         ],
         "code" : "STREAM_PARSING_SIMD_SHIM const uint32_t *stream_parsing_base64_decode_tables(void) {\n  return stream_parsing_base64_decode_storage;\n}",
-        "endLine" : 839,
+        "endLine" : 855,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_base64_decode_tables",
-        "startLine" : 837,
+        "startLine" : 853,
         "symbol" : "stream_parsing_base64_decode_tables"
       }
     ],
@@ -28528,14 +28528,14 @@
         ],
         "code" : "STREAM_PARSING_SIMD_SHIM uint8x16_t\nstream_parsing_base64_sextets_neon(uint8x16_t text, uint8x16_t *valid) {\n  // Per bucket, sextet minus character as an unsigned byte: `+` 19, `/` 16, digits 4, `A`-`Z` -65,\n  // `a`-`z` -71.\n  const uint8x16x2_t offsets = {{\n    { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 16, 4, 4, 4, 0 },\n    { 191, 191, 191, 191, 191, 191, 191, 0, 185, 185, 185, 185, 185, 185, 185, 0 },\n  }};\n  // Per bucket, bit `text & 3` set for each byte of the alphabet.\n  const uint8x16x2_t members = {{\n    { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x8, 0x8, 0xF, 0xF, 0x3, 0 },\n    { 0xE, 0xF, 0xF, 0xF, 0xF, 0xF, 0x7, 0, 0xE, 0xF, 0xF, 0xF, 0xF, 0xF, 0x7, 0 },\n  }};\n  const uint8x16_t bits = { 1, 2, 4, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };\n  const uint8x16_t bucket = vshrq_n_u8(text, 2);\n  *valid = vandq_u8(vqtbl2q_u8(members, bucket),\n                    vqtbl1q_u8(bits, vandq_u8(text, vdupq_n_u8(3))));\n  return vaddq_u8(text, vqtbl2q_u8(offsets, bucket));\n}",
         "comment" : "Each character's sextet, garbage outside the alphabet, and through `valid` nonzero exactly where\nthe character is in the alphabet.",
-        "endLine" : 609,
+        "endLine" : 625,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_base64_sextets_neon",
-        "startLine" : 591,
+        "startLine" : 607,
         "symbol" : "stream_parsing_base64_sextets_neon"
       }
     ],
@@ -28544,16 +28544,16 @@
         "attributes" : [
           "static inline always_inline"
         ],
-        "code" : "STREAM_PARSING_SIMD_SHIM stream_parsing_skip_classes\nstream_parsing_classify_skip_block(\n  const uint8_t *p, uint64_t in_string_carry, uint64_t ends_odd_carry\n) {\n  // Deinterleaved: every class here is a function of one byte, so the lanes may hold the block in\n  // any order, and `movemask4_deinterleaved` puts the bits back in sequence. The loop that calls\n  // this advances by 64 whatever the masks say, so it runs at the kernel's throughput, which is\n  // what `ld4` buys; its extra latency (~4 cycles to the first mask) is hidden here.\n  // Measured (ns/block, kernel alone): Twitter 8.56 -> 7.61, CITM 8.03 -> 6.75, GSoC 6.73 -> 6.74;\n  // typed Twitter +2.2%. The structural classifier below keeps four plain loads: its walk waits\n  // on `starts`, and the same change there cost raw Twitter/CITM/GitHub 4.3-4.8%.\n  const uint8x16x4_t block = vld4q_u8(p);\n  uint8x16_t v0 = block.val[0];\n  uint8x16_t v1 = block.val[1];\n  uint8x16_t v2 = block.val[2];\n  uint8x16_t v3 = block.val[3];\n\n  const uint8x16_t backslash_byte = vdupq_n_u8('\\\\');\n  const uint8x16_t quote_byte = vdupq_n_u8('\"');\n  uint64_t backslash = stream_parsing_movemask4_deinterleaved(\n    vceqq_u8(v0, backslash_byte), vceqq_u8(v1, backslash_byte),\n    vceqq_u8(v2, backslash_byte), vceqq_u8(v3, backslash_byte)\n  );\n  uint64_t quote = stream_parsing_movemask4_deinterleaved(\n    vceqq_u8(v0, quote_byte), vceqq_u8(v1, quote_byte),\n    vceqq_u8(v2, quote_byte), vceqq_u8(v3, quote_byte)\n  );\n  quote &= ~stream_parsing_find_escaped(backslash, &ends_odd_carry);\n  uint64_t in_string = stream_parsing_prefix_xor(quote) ^ in_string_carry;\n\n  stream_parsing_skip_classes out;\n  out.in_string = (uint64_t)((int64_t)in_string >> 63);\n  out.ends_odd = ends_odd_carry;\n  out.non_ascii = vmaxvq_u8(vmaxq_u8(vmaxq_u8(v0, v1), vmaxq_u8(v2, v3))) >= 0x80;\n\n  // A block lying edge to edge inside a string -- most of every block on a payload with long\n  // strings -- has no brackets by construction and needs only its two flags, which are reduces\n  // rather than three more movemasks. The quote test is not redundant: an opening quote at bit 0\n  // alone also makes the parity all ones.\n  if (quote == 0 && in_string == ~(uint64_t)0) {\n    out.brackets = 0;\n    out.needs_scalar = vminvq_u8(vminq_u8(vminq_u8(v0, v1), vminq_u8(v2, v3))) < 0x20;\n    return out;\n  }\n\n  // A byte is in a class iff (lo_table[b & 0xF] & hi_table[b >> 4]) has the class bit set. Bits\n  // 0...6 spell \"the scalar switch accepts this byte outside a string\", one bit per high nibble\n  // row; bit 7 is the bracket class, {B,D} x {5,7} == {'[', ']', '{', '}'} -- a rectangle, the one\n  // shape this form carries free. Kinds stay unmasked: the caller reads the bracket byte it hits.\n  const uint8x16_t lo_table = {\n    0x46, 0x64, 0x66, 0x64, 0x64, 0x6C, 0x64, 0x64,\n    0x64, 0x65, 0x65, 0xF2, 0x22, 0xF3, 0x22, 0x20\n  };\n  const uint8x16_t hi_table = {\n    0x01, 0x00, 0x02, 0x04, 0x08, 0x90, 0x20, 0xC0,\n    0, 0, 0, 0, 0, 0, 0, 0\n  };\n  const uint8x16_t low_nibble = vdupq_n_u8(0x0F);\n  const uint8x16_t accepted_bits = vdupq_n_u8(0x7F);\n  const uint8x16_t space = vdupq_n_u8(0x20);\n\n  uint8x16_t c0 = vandq_u8(\n    vqtbl1q_u8(lo_table, vandq_u8(v0, low_nibble)), vqtbl1q_u8(hi_table, vshrq_n_u8(v0, 4))\n  );\n  uint8x16_t c1 = vandq_u8(\n    vqtbl1q_u8(lo_table, vandq_u8(v1, low_nibble)), vqtbl1q_u8(hi_table, vshrq_n_u8(v1, 4))\n  );\n  uint8x16_t c2 = vandq_u8(\n    vqtbl1q_u8(lo_table, vandq_u8(v2, low_nibble)), vqtbl1q_u8(hi_table, vshrq_n_u8(v2, 4))\n  );\n  uint8x16_t c3 = vandq_u8(\n    vqtbl1q_u8(lo_table, vandq_u8(v3, low_nibble)), vqtbl1q_u8(hi_table, vshrq_n_u8(v3, 4))\n  );\n  uint64_t accepted = stream_parsing_movemask4_deinterleaved(\n    vtstq_u8(c0, accepted_bits), vtstq_u8(c1, accepted_bits),\n    vtstq_u8(c2, accepted_bits), vtstq_u8(c3, accepted_bits)\n  );\n  // The bracket class *is* bit 7 of the class byte, the only bit the movemask reads: no test.\n  uint64_t brackets = stream_parsing_movemask4_deinterleaved(c0, c1, c2, c3);\n  uint64_t control = stream_parsing_movemask4_deinterleaved(\n    vcltq_u8(v0, space), vcltq_u8(v1, space), vcltq_u8(v2, space), vcltq_u8(v3, space)\n  );\n\n  out.brackets = brackets & ~in_string;\n  // Inside a string every control byte is a grammar error; outside one, every byte the switch\n  // does not accept is. `in_string` covers the opening quote through the byte before the closing\n  // quote, so both quotes land on the side that accepts them.\n  out.needs_scalar = ((control & in_string) | (~accepted & ~in_string)) != 0;\n  return out;\n}",
+        "code" : "STREAM_PARSING_SIMD_SHIM stream_parsing_skip_classes\nstream_parsing_classify_skip_block(\n  const uint8_t *p, uint64_t in_string_carry, uint64_t ends_odd_carry\n) {\n  // Deinterleaved: every class here is a function of one byte, so the lanes may hold the block in\n  // any order, and `movemask4_deinterleaved` puts the bits back in sequence. The loop that calls\n  // this advances by 64 whatever the masks say, so it runs at the kernel's throughput, which is\n  // what `ld4` buys; its extra latency (~4 cycles to the first mask) is hidden here.\n  // Measured (ns/block, kernel alone): Twitter 8.56 -> 7.61, CITM 8.03 -> 6.75, GSoC 6.73 -> 6.74;\n  // typed Twitter +2.2%. The structural classifier below keeps four plain loads: its walk waits\n  // on `starts`, and the same change there cost raw Twitter/CITM/GitHub 4.3-4.8%.\n  const uint8x16x4_t block = vld4q_u8(p);\n  uint8x16_t v0 = block.val[0];\n  uint8x16_t v1 = block.val[1];\n  uint8x16_t v2 = block.val[2];\n  uint8x16_t v3 = block.val[3];\n\n  const uint8x16_t backslash_byte = vdupq_n_u8('\\\\');\n  const uint8x16_t quote_byte = vdupq_n_u8('\"');\n  uint64_t backslash = stream_parsing_movemask4_deinterleaved(\n    vceqq_u8(v0, backslash_byte), vceqq_u8(v1, backslash_byte),\n    vceqq_u8(v2, backslash_byte), vceqq_u8(v3, backslash_byte)\n  );\n  uint64_t quote = stream_parsing_movemask4_deinterleaved(\n    vceqq_u8(v0, quote_byte), vceqq_u8(v1, quote_byte),\n    vceqq_u8(v2, quote_byte), vceqq_u8(v3, quote_byte)\n  );\n  quote &= ~stream_parsing_find_escaped(backslash, &ends_odd_carry);\n\n  stream_parsing_skip_classes out;\n  out.ends_odd = ends_odd_carry;\n  out.non_ascii = vmaxvq_u8(vmaxq_u8(vmaxq_u8(v0, v1), vmaxq_u8(v2, v3))) >= 0x80;\n\n  // A block lying edge to edge inside a string -- most of every block on a payload with long\n  // strings -- has no brackets by construction and needs only its two flags, skipping `pmull`\n  // and the three table movemasks. Testing `in_string_carry` before `prefix_xor` is equivalent\n  // (`prefix_xor(0) == 0`) and takes the branch without waiting on `pmull`.\n  if (quote == 0 && in_string_carry == ~(uint64_t)0) {\n    out.in_string = ~(uint64_t)0;\n    out.brackets = 0;\n    out.needs_scalar = vminvq_u8(vminq_u8(vminq_u8(v0, v1), vminq_u8(v2, v3))) < 0x20;\n    return out;\n  }\n\n  uint64_t in_string = stream_parsing_prefix_xor(quote) ^ in_string_carry;\n  out.in_string = (uint64_t)((int64_t)in_string >> 63);\n\n  // A byte is in a class iff (lo_table[b & 0xF] & hi_table[b >> 4]) has the class bit set. Bits\n  // 0...6 spell \"the scalar switch accepts this byte outside a string\", one bit per high nibble\n  // row; bit 7 is the bracket class, {B,D} x {5,7} == {'[', ']', '{', '}'} -- a rectangle, the one\n  // shape this form carries free. Kinds stay unmasked: the caller reads the bracket byte it hits.\n  const uint8x16_t lo_table = {\n    0x46, 0x64, 0x66, 0x64, 0x64, 0x6C, 0x64, 0x64,\n    0x64, 0x65, 0x65, 0xF2, 0x22, 0xF3, 0x22, 0x20\n  };\n  const uint8x16_t hi_table = {\n    0x01, 0x00, 0x02, 0x04, 0x08, 0x90, 0x20, 0xC0,\n    0, 0, 0, 0, 0, 0, 0, 0\n  };\n  const uint8x16_t low_nibble = vdupq_n_u8(0x0F);\n  const uint8x16_t accepted_bits = vdupq_n_u8(0x7F);\n  const uint8x16_t space = vdupq_n_u8(0x20);\n\n  uint8x16_t c0 = vandq_u8(\n    vqtbl1q_u8(lo_table, vandq_u8(v0, low_nibble)), vqtbl1q_u8(hi_table, vshrq_n_u8(v0, 4))\n  );\n  uint8x16_t c1 = vandq_u8(\n    vqtbl1q_u8(lo_table, vandq_u8(v1, low_nibble)), vqtbl1q_u8(hi_table, vshrq_n_u8(v1, 4))\n  );\n  uint8x16_t c2 = vandq_u8(\n    vqtbl1q_u8(lo_table, vandq_u8(v2, low_nibble)), vqtbl1q_u8(hi_table, vshrq_n_u8(v2, 4))\n  );\n  uint8x16_t c3 = vandq_u8(\n    vqtbl1q_u8(lo_table, vandq_u8(v3, low_nibble)), vqtbl1q_u8(hi_table, vshrq_n_u8(v3, 4))\n  );\n  uint64_t accepted = stream_parsing_movemask4_deinterleaved(\n    vtstq_u8(c0, accepted_bits), vtstq_u8(c1, accepted_bits),\n    vtstq_u8(c2, accepted_bits), vtstq_u8(c3, accepted_bits)\n  );\n  // The bracket class *is* bit 7 of the class byte, the only bit the movemask reads: no test.\n  uint64_t brackets = stream_parsing_movemask4_deinterleaved(c0, c1, c2, c3);\n  uint64_t control = stream_parsing_movemask4_deinterleaved(\n    vcltq_u8(v0, space), vcltq_u8(v1, space), vcltq_u8(v2, space), vcltq_u8(v3, space)\n  );\n\n  out.brackets = brackets & ~in_string;\n  // Inside a string every control byte is a grammar error; outside one, every byte the switch\n  // does not accept is. `in_string` covers the opening quote through the byte before the closing\n  // quote, so both quotes land on the side that accepts them.\n  out.needs_scalar = ((control & in_string) | (~accepted & ~in_string)) != 0;\n  return out;\n}",
         "comment" : "What `consumeSkipRun` (JSONParserSkip.swift) asks of 64 bytes: the bracket bits outside strings,\nwhether the block holds anything the wide path refuses to judge, and the two carries.",
-        "endLine" : 451,
+        "endLine" : 464,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_classify_skip_block",
-        "startLine" : 362,
+        "startLine" : 373,
         "symbol" : "stream_parsing_classify_skip_block"
       },
       {
@@ -28562,14 +28562,14 @@
         ],
         "code" : "stream_parsing_skip_classes stream_parsing_classify_skip_block(\n    const uint8_t *p, uint64_t in_string_carry, uint64_t ends_odd_carry);",
         "comment" : "The two 64-byte block classifiers with the NEON kernels' names, signatures and results, so the\nSwift walks are one source on both architectures. Out of line where NEON's are inlined: a\n`target(\"avx2\")` body cannot be inlined into Swift built for baseline x86-64. AVX2.c documents\nthe encoding differences. Precondition: `stream_parsing_has_avx2_block_kernels()`.",
-        "endLine" : 785,
+        "endLine" : 801,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-decl",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_classify_skip_block",
-        "startLine" : 784,
+        "startLine" : 800,
         "symbol" : "stream_parsing_classify_skip_block"
       }
     ],
@@ -28578,16 +28578,16 @@
         "attributes" : [
           "static inline always_inline"
         ],
-        "code" : "STREAM_PARSING_SIMD_SHIM stream_parsing_structural_classes\nstream_parsing_classify_structural_block(\n  const uint8_t *p, uint64_t in_string_carry, uint64_t ends_odd_carry\n) {\n  // Plain loads and `movemask4`, not the skip classifier's `vld4q_u8` + shift-insert form: that is\n  // 14% cheaper per block (9.99 -> 8.57 ns) but ~1.1 ns longer from the load to `starts`, and this\n  // walk re-anchors on tokens, so it waits on that latency. Measured: raw Twitter -4.8%, CITM\n  // -4.3%, GitHub -4.3% against typed CITM +1.4%, Twitter full +0.9%.\n  uint8x16_t v0 = vld1q_u8(p);\n  uint8x16_t v1 = vld1q_u8(p + 16);\n  uint8x16_t v2 = vld1q_u8(p + 32);\n  uint8x16_t v3 = vld1q_u8(p + 48);\n\n  const uint8x16_t backslash_byte = vdupq_n_u8('\\\\');\n  const uint8x16_t quote_byte = vdupq_n_u8('\"');\n  uint64_t backslash = stream_parsing_movemask4(\n    vceqq_u8(v0, backslash_byte), vceqq_u8(v1, backslash_byte),\n    vceqq_u8(v2, backslash_byte), vceqq_u8(v3, backslash_byte)\n  );\n  uint64_t quote = stream_parsing_movemask4(\n    vceqq_u8(v0, quote_byte), vceqq_u8(v1, quote_byte),\n    vceqq_u8(v2, quote_byte), vceqq_u8(v3, quote_byte)\n  );\n  quote &= ~stream_parsing_find_escaped(backslash, &ends_odd_carry);\n  uint64_t in_string = stream_parsing_prefix_xor(quote) ^ in_string_carry;\n\n  stream_parsing_structural_classes out;\n  out.quote = quote;\n  out.backslash = backslash;\n  out.in_string = (uint64_t)((int64_t)in_string >> 63);\n  out.ends_odd = ends_odd_carry;\n  out.non_ascii = vmaxvq_u8(vmaxq_u8(vmaxq_u8(v0, v1), vmaxq_u8(v2, v3))) >= 0x80;\n\n  // A block lying edge to edge inside a string needs only its flags and carries: by construction it\n  // holds no token start. (Folds away for the structural walk, which always passes a zero carry in;\n  // kept for a carrying caller.)\n  if (quote == 0 && in_string == ~(uint64_t)0) {\n    // Edge to edge inside a string: no byte of it is whitespace outside one, by construction.\n    out.ladder_block = 1;\n    out.starts = 0;\n    out.scalar_end = 0;\n    out.needs_scalar = vminvq_u8(vminq_u8(vminq_u8(v0, v1), vminq_u8(v2, v3))) < 0x20;\n    return out;\n  }\n\n  // The same two-table trick the skip classifier documents above, re-encoded: a bit is a rectangle\n  // (high nibble rows) x (low nibbles), and eight bits is exactly full, so two are recovered by\n  // testing \"accepted\" as `c != 0` and by sharing one {3,7} x {0..A} rectangle; whitespace gets its\n  // own lookup off the low nibble. Measured (twitter ns/block): 9.43 here, 9.87 and 10.53 otherwise.\n  const uint8x16_t lo_table = {\n    0x12, 0x30, 0x32, 0x30, 0x30, 0x70, 0x30, 0x30,\n    0x30, 0x31, 0x39, 0xA2, 0x24, 0xA3, 0x22, 0x20\n  };\n  const uint8x16_t hi_table = {\n    0x01, 0x00, 0x06, 0x18, 0x40, 0x80, 0x20, 0x90,\n    0, 0, 0, 0, 0, 0, 0, 0\n  };\n  // The low nibbles of 09, 0A, 0D and 20 are distinct, so one table indexed by the low nibble\n  // holds \"the whitespace byte with this low nibble\" and one compare against the raw byte answers\n  // it. 0xFF is an impossible value in every row but F, which gets 0x00 (no byte 0x?F is zero).\n  const uint8x16_t ws_table = {\n    0x20, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,\n    0xFF, 0x09, 0x0A, 0xFF, 0xFF, 0x0D, 0xFF, 0x00\n  };\n  const uint8x16_t low_nibble = vdupq_n_u8(0x0F);\n  const uint8x16_t space = vdupq_n_u8(0x20);\n\n  uint8x16_t n0 = vandq_u8(v0, low_nibble);\n  uint8x16_t n1 = vandq_u8(v1, low_nibble);\n  uint8x16_t n2 = vandq_u8(v2, low_nibble);\n  uint8x16_t n3 = vandq_u8(v3, low_nibble);\n  uint8x16_t c0 = vandq_u8(vqtbl1q_u8(lo_table, n0), vqtbl1q_u8(hi_table, vshrq_n_u8(v0, 4)));\n  uint8x16_t c1 = vandq_u8(vqtbl1q_u8(lo_table, n1), vqtbl1q_u8(hi_table, vshrq_n_u8(v1, 4)));\n  uint8x16_t c2 = vandq_u8(vqtbl1q_u8(lo_table, n2), vqtbl1q_u8(hi_table, vshrq_n_u8(v2, 4)));\n  uint8x16_t c3 = vandq_u8(vqtbl1q_u8(lo_table, n3), vqtbl1q_u8(hi_table, vshrq_n_u8(v3, 4)));\n\n  uint64_t accepted = stream_parsing_movemask4(\n    vtstq_u8(c0, c0), vtstq_u8(c1, c1), vtstq_u8(c2, c2), vtstq_u8(c3, c3)\n  );\n  uint64_t whitespace = stream_parsing_movemask4(\n    vceqq_u8(v0, vqtbl1q_u8(ws_table, n0)), vceqq_u8(v1, vqtbl1q_u8(ws_table, n1)),\n    vceqq_u8(v2, vqtbl1q_u8(ws_table, n2)), vceqq_u8(v3, vqtbl1q_u8(ws_table, n3))\n  );\n  uint64_t control = stream_parsing_movemask4(\n    vcltq_u8(v0, space), vcltq_u8(v1, space), vcltq_u8(v2, space), vcltq_u8(v3, space)\n  );\n  // COMMA (0x04) and BRACK (0x80): a test of two class bits the lookups above already produced.\n  const uint8x16_t separator_bits = vdupq_n_u8(0x84);\n  uint64_t separator = stream_parsing_movemask4(\n    vtstq_u8(c0, separator_bits), vtstq_u8(c1, separator_bits),\n    vtstq_u8(c2, separator_bits), vtstq_u8(c3, separator_bits)\n  );\n\n  // Nothing here for the walk to buy: no string (whose extent it reads off `quote`) and no\n  // whitespace *run* outside one (the scan it replaces; a lone separator space the ladder takes in\n  // its stride). See the field's comment.\n  uint64_t outer_whitespace = whitespace & ~in_string;\n  out.ladder_block =\n    (outer_whitespace == 0) | ((quote == 0) & ((outer_whitespace & (outer_whitespace << 1)) == 0));\n  out.starts = (~(in_string | whitespace | quote)) | (quote & in_string);\n  out.scalar_end = whitespace | separator;\n  out.needs_scalar = ((control & in_string) | (~accepted & ~in_string)) != 0;\n  return out;\n}",
+        "code" : "STREAM_PARSING_SIMD_SHIM stream_parsing_structural_classes\nstream_parsing_classify_structural_block(\n  const uint8_t *p, uint64_t in_string_carry, uint64_t ends_odd_carry\n) {\n  // Plain loads and `movemask4`, not the skip classifier's `vld4q_u8` + shift-insert form: that is\n  // 14% cheaper per block (9.99 -> 8.57 ns) but ~1.1 ns longer from the load to `starts`, and this\n  // walk re-anchors on tokens, so it waits on that latency. Measured: raw Twitter -4.8%, CITM\n  // -4.3%, GitHub -4.3% against typed CITM +1.4%, Twitter full +0.9%.\n  uint8x16_t v0 = vld1q_u8(p);\n  uint8x16_t v1 = vld1q_u8(p + 16);\n  uint8x16_t v2 = vld1q_u8(p + 32);\n  uint8x16_t v3 = vld1q_u8(p + 48);\n\n  const uint8x16_t backslash_byte = vdupq_n_u8('\\\\');\n  const uint8x16_t quote_byte = vdupq_n_u8('\"');\n  uint64_t backslash = stream_parsing_movemask4(\n    vceqq_u8(v0, backslash_byte), vceqq_u8(v1, backslash_byte),\n    vceqq_u8(v2, backslash_byte), vceqq_u8(v3, backslash_byte)\n  );\n  uint64_t quote = stream_parsing_movemask4(\n    vceqq_u8(v0, quote_byte), vceqq_u8(v1, quote_byte),\n    vceqq_u8(v2, quote_byte), vceqq_u8(v3, quote_byte)\n  );\n  quote &= ~stream_parsing_find_escaped(backslash, &ends_odd_carry);\n\n  stream_parsing_structural_classes out;\n  out.quote = quote;\n  out.backslash = backslash;\n  out.ends_odd = ends_odd_carry;\n  out.non_ascii = vmaxvq_u8(vmaxq_u8(vmaxq_u8(v0, v1), vmaxq_u8(v2, v3))) >= 0x80;\n\n  // A block lying edge to edge inside a string needs only its flags and carries: by construction it\n  // holds no token start. Testing `in_string_carry` before `prefix_xor` folds the whole branch away\n  // at compile time for the structural walk, which always passes a zero carry in (previously LLVM\n  // could not fold `vmull_p64(0, ~0) == ~0`).\n  if (quote == 0 && in_string_carry == ~(uint64_t)0) {\n    // Edge to edge inside a string: no byte of it is whitespace outside one, by construction.\n    out.in_string = ~(uint64_t)0;\n    out.ladder_block = 1;\n    out.starts = 0;\n    out.scalar_end = 0;\n    out.needs_scalar = vminvq_u8(vminq_u8(vminq_u8(v0, v1), vminq_u8(v2, v3))) < 0x20;\n    return out;\n  }\n\n  uint64_t in_string = stream_parsing_prefix_xor(quote) ^ in_string_carry;\n  out.in_string = (uint64_t)((int64_t)in_string >> 63);\n\n  // The same two-table trick the skip classifier documents above, re-encoded: a bit is a rectangle\n  // (high nibble rows) x (low nibbles), and eight bits is exactly full, so two are recovered by\n  // testing \"accepted\" as `c != 0` and by sharing one {3,7} x {0..A} rectangle; whitespace gets its\n  // own lookup off the low nibble. Measured (twitter ns/block): 9.43 here, 9.87 and 10.53 otherwise.\n  const uint8x16_t lo_table = {\n    0x12, 0x30, 0x32, 0x30, 0x30, 0x70, 0x30, 0x30,\n    0x30, 0x31, 0x39, 0xA2, 0x24, 0xA3, 0x22, 0x20\n  };\n  const uint8x16_t hi_table = {\n    0x01, 0x00, 0x06, 0x18, 0x40, 0x80, 0x20, 0x90,\n    0, 0, 0, 0, 0, 0, 0, 0\n  };\n  // The low nibbles of 09, 0A, 0D and 20 are distinct, so one table indexed by the low nibble\n  // holds \"the whitespace byte with this low nibble\" and one compare against the raw byte answers\n  // it. 0xFF is an impossible value in every row but F, which gets 0x00 (no byte 0x?F is zero).\n  const uint8x16_t ws_table = {\n    0x20, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,\n    0xFF, 0x09, 0x0A, 0xFF, 0xFF, 0x0D, 0xFF, 0x00\n  };\n  const uint8x16_t low_nibble = vdupq_n_u8(0x0F);\n  const uint8x16_t space = vdupq_n_u8(0x20);\n\n  uint8x16_t n0 = vandq_u8(v0, low_nibble);\n  uint8x16_t n1 = vandq_u8(v1, low_nibble);\n  uint8x16_t n2 = vandq_u8(v2, low_nibble);\n  uint8x16_t n3 = vandq_u8(v3, low_nibble);\n  uint8x16_t c0 = vandq_u8(vqtbl1q_u8(lo_table, n0), vqtbl1q_u8(hi_table, vshrq_n_u8(v0, 4)));\n  uint8x16_t c1 = vandq_u8(vqtbl1q_u8(lo_table, n1), vqtbl1q_u8(hi_table, vshrq_n_u8(v1, 4)));\n  uint8x16_t c2 = vandq_u8(vqtbl1q_u8(lo_table, n2), vqtbl1q_u8(hi_table, vshrq_n_u8(v2, 4)));\n  uint8x16_t c3 = vandq_u8(vqtbl1q_u8(lo_table, n3), vqtbl1q_u8(hi_table, vshrq_n_u8(v3, 4)));\n\n  uint64_t accepted = stream_parsing_movemask4(\n    vtstq_u8(c0, c0), vtstq_u8(c1, c1), vtstq_u8(c2, c2), vtstq_u8(c3, c3)\n  );\n  uint64_t whitespace = stream_parsing_movemask4(\n    vceqq_u8(v0, vqtbl1q_u8(ws_table, n0)), vceqq_u8(v1, vqtbl1q_u8(ws_table, n1)),\n    vceqq_u8(v2, vqtbl1q_u8(ws_table, n2)), vceqq_u8(v3, vqtbl1q_u8(ws_table, n3))\n  );\n  uint64_t control = stream_parsing_movemask4(\n    vcltq_u8(v0, space), vcltq_u8(v1, space), vcltq_u8(v2, space), vcltq_u8(v3, space)\n  );\n  // COMMA (0x04) and BRACK (0x80): a test of two class bits the lookups above already produced.\n  const uint8x16_t separator_bits = vdupq_n_u8(0x84);\n  uint64_t separator = stream_parsing_movemask4(\n    vtstq_u8(c0, separator_bits), vtstq_u8(c1, separator_bits),\n    vtstq_u8(c2, separator_bits), vtstq_u8(c3, separator_bits)\n  );\n\n  // Nothing here for the walk to buy: no string (whose extent it reads off `quote`) and no\n  // whitespace *run* outside one (the scan it replaces; a lone separator space the ladder takes in\n  // its stride). See the field's comment.\n  uint64_t outer_whitespace = whitespace & ~in_string;\n  out.ladder_block =\n    (outer_whitespace == 0) | ((quote == 0) & ((outer_whitespace & (outer_whitespace << 1)) == 0));\n  out.starts = (~(in_string | whitespace | quote)) | (quote & in_string);\n  out.scalar_end = whitespace | separator;\n  out.needs_scalar = ((control & in_string) | (~accepted & ~in_string)) != 0;\n  return out;\n}",
         "comment" : "`starts` is one word: `(~in_string & ~ws & ~quote) | (quote & in_string)`. Outside a string every\nnon-whitespace non-quote byte is a candidate, token interiors included (the walk clears them as\nits cursor advances). The opening quote is the one byte that is both, so it is added back; the\nclosing quote drops out, its extent already consumed by whoever visited the opener.",
-        "endLine" : 565,
+        "endLine" : 581,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_classify_structural_block",
-        "startLine" : 462,
+        "startLine" : 475,
         "symbol" : "stream_parsing_classify_structural_block"
       },
       {
@@ -28595,14 +28595,14 @@
 
         ],
         "code" : "stream_parsing_structural_classes stream_parsing_classify_structural_block(\n    const uint8_t *p, uint64_t in_string_carry, uint64_t ends_odd_carry);",
-        "endLine" : 787,
+        "endLine" : 803,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-decl",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_classify_structural_block",
-        "startLine" : 786,
+        "startLine" : 802,
         "symbol" : "stream_parsing_classify_structural_block"
       }
     ],
@@ -28611,16 +28611,16 @@
         "attributes" : [
 
         ],
-        "code" : "static inline uint64_t stream_parsing_find_escaped(uint64_t bs_bits, uint64_t *prev_ends_odd) {\n  const uint64_t even_bits = 0x5555555555555555ULL;\n  const uint64_t odd_bits = ~even_bits;\n  uint64_t start_edges = bs_bits & ~(bs_bits << 1);\n  uint64_t even_start_mask = even_bits ^ *prev_ends_odd;\n  uint64_t even_starts = start_edges & even_start_mask;\n  uint64_t odd_starts = start_edges & ~even_start_mask;\n  uint64_t even_carries = bs_bits + even_starts;\n  uint64_t odd_carries;\n  int ends_odd = __builtin_add_overflow(bs_bits, odd_starts, &odd_carries);\n  odd_carries |= *prev_ends_odd;\n  *prev_ends_odd = (uint64_t)ends_odd;\n  uint64_t even_carry_ends = even_carries & ~bs_bits;\n  uint64_t odd_carry_ends = odd_carries & ~bs_bits;\n  return (even_carry_ends & odd_bits) | (odd_carry_ends & even_bits);\n}",
-        "comment" : "Escaped positions: bit i set iff byte i follows an odd-length backslash run. `prev_ends_odd`\ncarries \"the previous block ended inside an odd run\" in and out.\nMeasured: NEON shapes cost +7..+31% per block and a `bs_bits == 0` early-out +0.7..+17.6%;\nkeep it scalar (PROGRESSION.md, \"find_escaped stays scalar\").",
-        "endLine" : 32,
+        "code" : "static inline uint64_t stream_parsing_find_escaped(uint64_t bs_bits, uint64_t *prev_ends_odd) {\n  const uint64_t odd_bits = 0xAAAAAAAAAAAAAAAAULL;\n  uint64_t prev = *prev_ends_odd;\n  uint64_t potential = bs_bits & ~prev;\n  uint64_t code = (((potential << 1) | odd_bits) - potential) ^ odd_bits;\n  *prev_ends_odd = (code & potential) >> 63;\n  return code | prev;\n}",
+        "comment" : "Escaped non-backslash positions: for every bit where `bs_bits` is 0, bit i is set iff byte i\nfollows an odd-length backslash run. `prev_ends_odd` carries \"the previous block ended inside\nan odd run\" in and out. Callers only mask disjoint characters (`quote &= ~...`), so backslash\npositions in the returned word need not be cleared (saves one `bic` / `eor`).\n\nUses simdjson's `code`-based subtraction mask: for each contiguous run `[k, k+L)` in\n`potential = bs_bits & ~prev`, `(((potential << 1) | odd_bits) - potential) ^ odd_bits` sets\nbit `k+L` iff `L` is odd (and marks unescaped backslashes inside the run, so bit 63 of\n`code & potential` is the next block's `ends_odd` carry). Four GP instructions when\n`prev_ends_odd == 0` (the structural block classifier) and eight when live (skip classifier),\ndown from twelve and fifteen.",
+        "endLine" : 31,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_find_escaped",
-        "startLine" : 17,
+        "startLine" : 24,
         "symbol" : "stream_parsing_find_escaped"
       }
     ],
@@ -28631,14 +28631,14 @@
         ],
         "code" : "int stream_parsing_has_avx2(void);",
         "comment" : "Whether the two kernels below may be called at all. Resolved on first use and cached. Read\nonce per process from an out-of-line Swift function, never from an inlined scan loop.",
-        "endLine" : 761,
+        "endLine" : 777,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-decl",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_has_avx2",
-        "startLine" : 761,
+        "startLine" : 777,
         "symbol" : "stream_parsing_has_avx2"
       }
     ],
@@ -28649,15 +28649,33 @@
         ],
         "code" : "int stream_parsing_has_avx2_block_kernels(void);",
         "comment" : "Whether the two block classifiers below may be called: AVX2 plus PCLMULQDQ (the quote parity)\nand POPCNT (no longer used by either kernel; every AVX2 part has it). A separate question from\n`stream_parsing_has_avx2` so a (hypothetical) AVX2 part without either keeps the validator and\nthe string scanner. Resolved on first use and cached with the same probe.",
-        "endLine" : 778,
+        "endLine" : 794,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-decl",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_has_avx2_block_kernels",
-        "startLine" : 778,
+        "startLine" : 794,
         "symbol" : "stream_parsing_has_avx2_block_kernels"
+      }
+    ],
+    "StreamParsingShims.h:stream_parsing_high_movemask_u8" : [
+      {
+        "attributes" : [
+          "static inline always_inline"
+        ],
+        "code" : "STREAM_PARSING_SIMD_SHIM uint64_t\nstream_parsing_high_movemask_u8(stream_parsing_u8x16 value) {\n  uint8x16_t high = vreinterpretq_u8_s8(\n      vcltq_s8(vreinterpretq_s8_u8((uint8x16_t)value), vdupq_n_s8(0)));\n  return vget_lane_u64(\n      vreinterpret_u64_u8(vshrn_n_u16(vreinterpretq_u16_u8(high), 4)), 0);\n}",
+        "comment" : "High-bit nibble mask for a 16-byte vector: nibble n is 0xF where byte n >= 0x80, else 0x0.\nMatches `stream_parsing_movemask_u8`'s nibble layout so prefix non-ASCII checks stay in GP\nregisters (`highMask & ((mask - 1) & ~mask)`) without a GP -> NEON -> GP round trip or a lane\nindex vector.",
+        "endLine" : 303,
+        "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
+        "kind" : "c-func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "stream_parsing_high_movemask_u8",
+        "startLine" : 297,
+        "symbol" : "stream_parsing_high_movemask_u8"
       }
     ],
     "StreamParsingShims.h:stream_parsing_load_short_u8" : [
@@ -28667,14 +28685,14 @@
         ],
         "code" : "STREAM_PARSING_SIMD_SHIM uint8x16_t\nstream_parsing_load_short_u8(const uint8_t *s, ptrdiff_t n) {\n  uint64_t low;\n  uint64_t high = 0;\n  if (n >= 8) {\n    uint64_t last;\n    __builtin_memcpy(&low, s, 8);\n    __builtin_memcpy(&last, s + n - 8, 8);\n    // `last` holds s[n-8, n); s[8 + j] is its lane 16 - n + j.\n    if (n > 8) high = last >> (8 * (16 - n));\n  } else if (n >= 4) {\n    uint32_t first4, last4;\n    __builtin_memcpy(&first4, s, 4);\n    __builtin_memcpy(&last4, s + n - 4, 4);\n    // The two words overlap on the lanes both hold, where they hold the same byte.\n    low = (uint64_t)first4 | ((uint64_t)last4 << (8 * (n - 4)));\n  } else {\n    low = (uint64_t)s[0] | ((uint64_t)s[n >> 1] << (8 * (n >> 1))) |\n          ((uint64_t)s[n - 1] << (8 * (n - 1)));\n  }\n  return vreinterpretq_u8_u64(vcombine_u64(vcreate_u64(low), vcreate_u64(high)));\n}",
         "comment" : "The bytes `s[0, n)`, 0 < n < 16, in the low lanes of a vector with every other lane zero, read\nwithout touching a byte outside them: two overlapping 8-byte loads, two 4-byte loads, or the\nfirst, middle and last byte. Only a run that sits within the first sixteen bytes of its buffer\ncomes here (see `stream_parsing_utf8_validate_neon`), so the size-class branches stay cold.",
-        "endLine" : 193,
+        "endLine" : 192,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_load_short_u8",
-        "startLine" : 172,
+        "startLine" : 171,
         "symbol" : "stream_parsing_load_short_u8"
       }
     ],
@@ -28685,14 +28703,14 @@
         ],
         "code" : "static inline uint64_t stream_parsing_movemask4(\n  uint8x16_t m0, uint8x16_t m1, uint8x16_t m2, uint8x16_t m3\n) {\n  const uint8x16_t bit_mask = {\n    0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80,\n    0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80\n  };\n  uint8x16_t sum0 = vpaddq_u8(vandq_u8(m0, bit_mask), vandq_u8(m1, bit_mask));\n  uint8x16_t sum1 = vpaddq_u8(vandq_u8(m2, bit_mask), vandq_u8(m3, bit_mask));\n  sum0 = vpaddq_u8(sum0, sum1);\n  sum0 = vpaddq_u8(sum0, sum0);\n  return vgetq_lane_u64(vreinterpretq_u64_u8(sum0), 0);\n}",
         "comment" : "One bit per byte of a 64-byte block, ascending. `vshrn` folds a 16-lane vector to a nibble per\nlane and is the right tool for \"which lane\"; this is the other question -- four vectors down to\none word -- and the bit-weight-plus-pairwise-add form is what NEON has for it.",
-        "endLine" : 318,
+        "endLine" : 329,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_movemask4",
-        "startLine" : 306,
+        "startLine" : 317,
         "symbol" : "stream_parsing_movemask4"
       }
     ],
@@ -28703,14 +28721,14 @@
         ],
         "code" : "static inline uint64_t stream_parsing_movemask4_deinterleaved(\n  uint8x16_t m0, uint8x16_t m1, uint8x16_t m2, uint8x16_t m3\n) {\n  uint8x16_t t0 = vsriq_n_u8(m1, m0, 1);\n  uint8x16_t t1 = vsriq_n_u8(m3, m2, 1);\n  uint8x16_t t2 = vsriq_n_u8(t1, t0, 2);\n  uint8x16_t t3 = vsriq_n_u8(t2, t2, 4);\n  return vget_lane_u64(vreinterpret_u64_u8(vshrn_n_u16(vreinterpretq_u16_u8(t3), 4)), 0);\n}",
         "comment" : "The same word from a block loaded with `vld4q_u8`, where vector j lane i holds byte 4i + j: three\nshift-right-inserts stack the four vectors' top bits into one lane's high nibble (byte 4i + 3 at\nbit 7 down to 4i at bit 4), a fourth copies that nibble into the low half, and `shrn #4` packs\nlane pairs into bytes -- byte k of the word is bits 8k ... 8k + 7, in order. Five vector\ninstructions against `movemask4`'s seven, and only bit 7 of each lane is read, so a class the\nlookup already leaves in bit 7 needs no compare at all. Measured: see the skip classifier.",
-        "endLine" : 334,
+        "endLine" : 345,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_movemask4_deinterleaved",
-        "startLine" : 326,
+        "startLine" : 337,
         "symbol" : "stream_parsing_movemask4_deinterleaved"
       }
     ],
@@ -28721,14 +28739,14 @@
         ],
         "code" : "STREAM_PARSING_SIMD_SHIM uint64_t\nstream_parsing_movemask_u8(stream_parsing_u8x16 value) {\n  return vget_lane_u64(\n      vreinterpret_u64_u8(vshrn_n_u16(vreinterpretq_u16_u8((uint8x16_t)value), 4)), 0);\n}",
         "comment" : "The arm64 movemask Swift cannot spell: `vshrn_n_u16` takes an immediate, so it does not import\nand no portable SIMD operator lowers to it. Lane n of the input lands in nibble n of the result,\n0xF where the byte was 0xFF. Measured: one `shrn` + `fmov` answers both \"any hit\" and \"which\nlane\" against a `uminv` chain or a `umov` ladder; keep it a leaf returning a scalar, not a struct.",
-        "endLine" : 292,
+        "endLine" : 291,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_movemask_u8",
-        "startLine" : 288,
+        "startLine" : 287,
         "symbol" : "stream_parsing_movemask_u8"
       }
     ],
@@ -28738,14 +28756,14 @@
           "static inline always_inline"
         ],
         "code" : "STREAM_PARSING_SIMD_SHIM const uint64_t *stream_parsing_pow10_128(void) {\n  return stream_parsing_pow10_128_storage;\n}",
-        "endLine" : 811,
+        "endLine" : 827,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_pow10_128",
-        "startLine" : 809,
+        "startLine" : 825,
         "symbol" : "stream_parsing_pow10_128"
       }
     ],
@@ -28755,14 +28773,14 @@
           "static inline always_inline"
         ],
         "code" : "STREAM_PARSING_SIMD_SHIM const double *stream_parsing_pow10_double(void) {\n  return stream_parsing_pow10_double_storage;\n}",
-        "endLine" : 826,
+        "endLine" : 842,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_pow10_double",
-        "startLine" : 824,
+        "startLine" : 840,
         "symbol" : "stream_parsing_pow10_double"
       }
     ],
@@ -28773,14 +28791,14 @@
         ],
         "code" : "STREAM_PARSING_SIMD_SHIM uint64_t stream_parsing_pow10_u64(uint32_t k) {\n  static const uint64_t table[17] = {\n    1ULL, 10ULL, 100ULL, 1000ULL, 10000ULL, 100000ULL, 1000000ULL, 10000000ULL, 100000000ULL,\n    1000000000ULL, 10000000000ULL, 100000000000ULL, 1000000000000ULL, 10000000000000ULL,\n    100000000000000ULL, 1000000000000000ULL, 10000000000000000ULL\n  };\n  return table[k];\n}",
         "comment" : "10^k as an integer for k in 0 ... 16: `streamAccumulateLeadingDigits` scales the magnitude by\n10^count for the 0...7 numerals it takes from a partial word. A function-local table rather\nthan a Swift array, which would be a lazily initialised global.",
-        "endLine" : 851,
+        "endLine" : 867,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_pow10_u64",
-        "startLine" : 844,
+        "startLine" : 860,
         "symbol" : "stream_parsing_pow10_u64"
       }
     ],
@@ -28791,14 +28809,14 @@
         ],
         "code" : "static inline uint64_t stream_parsing_prefix_xor(uint64_t bitmask) {\n#if defined(__ARM_FEATURE_AES) || defined(__ARM_FEATURE_CRYPTO)\n  return vgetq_lane_u64(\n    vreinterpretq_u64_p128(vmull_p64((poly64_t)bitmask, (poly64_t)~0ULL)), 0\n  );\n#else\n  bitmask ^= bitmask << 1;\n  bitmask ^= bitmask << 2;\n  bitmask ^= bitmask << 4;\n  bitmask ^= bitmask << 8;\n  bitmask ^= bitmask << 16;\n  bitmask ^= bitmask << 32;\n  return bitmask;\n#endif\n}",
         "comment" : "Quote parity: bit i becomes the XOR of bits 0...i, which turns a mask of unescaped quotes into\n\"is byte i inside a string\" -- the opening quote included, the closing one not. One carryless\nmultiply by all ones where the target has it, six shift-xors where it does not.",
-        "endLine" : 353,
+        "endLine" : 364,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_prefix_xor",
-        "startLine" : 339,
+        "startLine" : 350,
         "symbol" : "stream_parsing_prefix_xor"
       }
     ],
@@ -28809,14 +28827,14 @@
         ],
         "code" : "ptrdiff_t stream_parsing_string_run_avx2(const void *base, ptrdiff_t from, ptrdiff_t to,\n                                         int *out_non_ascii);",
         "comment" : "The escalation tier behind `streamStringRun`: returns the index of the first quote, backslash\nor control byte in `[from, to)`, or `to`, and reports through `out_non_ascii` whether any byte\nbefore it had its high bit set. Precondition: `stream_parsing_has_avx2()`.",
-        "endLine" : 772,
+        "endLine" : 788,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-decl",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_string_run_avx2",
-        "startLine" : 771,
+        "startLine" : 787,
         "symbol" : "stream_parsing_string_run_avx2"
       }
     ],
@@ -28826,14 +28844,14 @@
           "static inline always_inline"
         ],
         "code" : "STREAM_PARSING_SIMD_SHIM stream_parsing_u8x16\nstream_parsing_tbl1q_u8(stream_parsing_u8x16 table, stream_parsing_u8x16 indices) {\n  return (stream_parsing_u8x16)vqtbl1q_u8((uint8x16_t)table, (uint8x16_t)indices);\n}",
-        "endLine" : 122,
+        "endLine" : 121,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_tbl1q_u8",
-        "startLine" : 119,
+        "startLine" : 118,
         "symbol" : "stream_parsing_tbl1q_u8"
       }
     ],
@@ -28844,14 +28862,14 @@
         ],
         "code" : "stream_parsing_unescape_result stream_parsing_unescape_blocks(\n    const uint8_t *source, ptrdiff_t count, uint8_t *target, ptrdiff_t room);",
         "comment" : "Copies string content from `source` to `target` in whole 64-byte blocks, decoding escapes\n(`\\uXXXX` and surrogate pairs included) and validating UTF-8 (with\n`stream_parsing_utf8_block_errors` and the kernel's own copy of the three tables). Nothing past\n`count` is read and nothing past `room` written; bytes past `produced` in the target are junk.\nEverything up to `consumed` is valid UTF-8 ending on a sequence boundary.",
-        "endLine" : 697,
+        "endLine" : 713,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-decl",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_unescape_blocks",
-        "startLine" : 696,
+        "startLine" : 712,
         "symbol" : "stream_parsing_unescape_blocks"
       }
     ],
@@ -28862,14 +28880,14 @@
         ],
         "code" : "uint8_t stream_parsing_unescape_utf8_table(int table, int nibble);",
         "comment" : "Byte `nibble` of the kernel's copy of UTF-8 table `table` (0: previous byte's high nibble,\n1: its low nibble, 2: the current byte's high nibble), for the test that holds it to the\nSwift tables.",
-        "endLine" : 702,
+        "endLine" : 718,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-decl",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_unescape_utf8_table",
-        "startLine" : 702,
+        "startLine" : 718,
         "symbol" : "stream_parsing_unescape_utf8_table"
       }
     ],
@@ -28880,14 +28898,14 @@
         ],
         "code" : "STREAM_PARSING_SIMD_SHIM stream_parsing_u8x16\nstream_parsing_utf8_block_errors(stream_parsing_u8x16 current_block,\n                                 stream_parsing_u8x16 previous1_block,\n                                 stream_parsing_u8x16 previous2_block,\n                                 stream_parsing_u8x16 previous3_block,\n                                 stream_parsing_u8x16 previous_high_table,\n                                 stream_parsing_u8x16 previous_low_table,\n                                 stream_parsing_u8x16 current_high_table) {\n  uint8x16_t current = (uint8x16_t)current_block;\n  uint8x16_t previous1 = (uint8x16_t)previous1_block;\n  uint8x16_t previous2 = (uint8x16_t)previous2_block;\n  uint8x16_t previous3 = (uint8x16_t)previous3_block;\n  uint8x16_t special = vandq_u8(\n      vandq_u8(vqtbl1q_u8((uint8x16_t)previous_high_table, vshrq_n_u8(previous1, 4)),\n               vqtbl1q_u8((uint8x16_t)previous_low_table, vandq_u8(previous1, vdupq_n_u8(0x0F)))),\n      vqtbl1q_u8((uint8x16_t)current_high_table, vshrq_n_u8(current, 4)));\n  uint8x16_t third = vqsubq_u8(previous2, vdupq_n_u8(0xE0 - 0x80));\n  uint8x16_t fourth = vqsubq_u8(previous3, vdupq_n_u8(0xF0 - 0x80));\n  uint8x16_t must_continue = vandq_u8(vorrq_u8(third, fourth), vdupq_n_u8(0x80));\n  return (stream_parsing_u8x16)veorq_u8(special, must_continue);\n}",
         "comment" : "The UTF-8 validator's block kernel, whole: three nibble table lookups ANDed (Keiser and Lemire's\nspecial cases), XORed with 0x80 where a three or four byte lead requires a continuation; nonzero\nlanes are errors. The three \"previous byte\" views are the caller's: in the run loop, unaligned\nloads at i-1/2/3; for a block with nothing before it, `ext` against zero (below).\nMeasured: composed in Swift 2.6x slower, `ext`-shifted views in the run loop 10% slower; keep\nthe C kernel.",
-        "endLine" : 150,
+        "endLine" : 149,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_utf8_block_errors",
-        "startLine" : 130,
+        "startLine" : 129,
         "symbol" : "stream_parsing_utf8_block_errors"
       }
     ],
@@ -28898,14 +28916,14 @@
         ],
         "code" : "STREAM_PARSING_SIMD_SHIM uint8x16_t\nstream_parsing_utf8_first_block_errors(uint8x16_t current, uint8x16_t previous_high_table,\n                                       uint8x16_t previous_low_table,\n                                       uint8x16_t current_high_table) {\n  const uint8x16_t zero = vdupq_n_u8(0);\n  return (uint8x16_t)stream_parsing_utf8_block_errors(\n      (stream_parsing_u8x16)current, (stream_parsing_u8x16)vextq_u8(zero, current, 15),\n      (stream_parsing_u8x16)vextq_u8(zero, current, 14),\n      (stream_parsing_u8x16)vextq_u8(zero, current, 13),\n      (stream_parsing_u8x16)previous_high_table, (stream_parsing_u8x16)previous_low_table,\n      (stream_parsing_u8x16)current_high_table);\n}",
         "comment" : "The block kernel for a block with nothing before it: the three \"previous byte\" views are the\nblock itself shifted in from a zero vector (`ext`), so lanes ahead of the block read as ASCII --\nthe same thing a zero-padded scratch said, without the bytes going through memory.",
-        "endLine" : 166,
+        "endLine" : 165,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_utf8_first_block_errors",
-        "startLine" : 155,
+        "startLine" : 154,
         "symbol" : "stream_parsing_utf8_first_block_errors"
       }
     ],
@@ -28916,14 +28934,14 @@
         ],
         "code" : "int stream_parsing_utf8_validate(const void *base, ptrdiff_t from, ptrdiff_t to);",
         "comment" : "1 = valid, 0 = invalid. `from`/`to` bound the run; nothing before `from` is part of a sequence\nand no sequence may run past `to`, matching `streamValidateUTF8Scalar`.\nPrecondition: `stream_parsing_has_avx2()`.",
-        "endLine" : 766,
+        "endLine" : 782,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-decl",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_utf8_validate",
-        "startLine" : 766,
+        "startLine" : 782,
         "symbol" : "stream_parsing_utf8_validate"
       }
     ],
@@ -28934,14 +28952,14 @@
         ],
         "code" : "STREAM_PARSING_SIMD_SHIM int\nstream_parsing_utf8_validate_neon(const void *base_pointer, ptrdiff_t from, ptrdiff_t to,\n                                  stream_parsing_u8x16 previous_high_table_vector,\n                                  stream_parsing_u8x16 previous_low_table_vector,\n                                  stream_parsing_u8x16 current_high_table_vector) {\n  const uint8_t *p = (const uint8_t *)base_pointer;\n  const uint8x16_t ph = (uint8x16_t)previous_high_table_vector;\n  const uint8x16_t pl = (uint8x16_t)previous_low_table_vector;\n  const uint8x16_t ch = (uint8x16_t)current_high_table_vector;\n  ptrdiff_t count = to - from;\n  if (count <= 0) return 1;\n  // A sequence cut by the end of the run. The block test sees the lead and never the missing\n  // continuation, so the last three bytes are checked against what may legally sit there.\n  if (p[to - 1] >= 0xC0) return 0;\n  if (count >= 2 && p[to - 2] >= 0xE0) return 0;\n  if (count >= 3 && p[to - 3] >= 0xF0) return 0;\n\n  uint8x16_t errors;\n  if (count < 16) {\n    uint8x16_t block;\n    if (to >= 16) {\n      // The sixteen bytes ending at `to`, the lanes ahead of `from` cleared to read as ASCII.\n      const uint8x16_t lane = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};\n      block = vandq_u8(vld1q_u8(p + to - 16), vcgeq_u8(lane, vdupq_n_u8((uint8_t)(16 - count))));\n    } else {\n      // Fewer than sixteen bytes exist before `to` at all: assemble the run in the low lanes. The\n      // zero lanes after it are ASCII, and the end check above has cleared every lead there.\n      block = stream_parsing_load_short_u8(p + from, count);\n    }\n    errors = stream_parsing_utf8_first_block_errors(block, ph, pl, ch);\n  } else {\n    const uint8x16_t first = vld1q_u8(p + from);\n    errors = stream_parsing_utf8_first_block_errors(first, ph, pl, ch);\n    ptrdiff_t i = from + 16;\n    // Every block ORs into one accumulator and the run pays one reduction at the end: the\n    // validator answers only valid or not. The views are overlapping loads, all at or after `from`.\n    for (; i + 16 <= to; i += 16) {\n      const uint8_t *q = p + i;\n      errors = vorrq_u8(errors, (uint8x16_t)stream_parsing_utf8_block_errors(\n                                    (stream_parsing_u8x16)vld1q_u8(q),\n                                    (stream_parsing_u8x16)vld1q_u8(q - 1),\n                                    (stream_parsing_u8x16)vld1q_u8(q - 2),\n                                    (stream_parsing_u8x16)vld1q_u8(q - 3),\n                                    previous_high_table_vector, previous_low_table_vector,\n                                    current_high_table_vector));\n    }\n    if (i < to) {\n      // The sixteen bytes ending at `to`. Its views are loads too, except where they would reach\n      // ahead of `from`: only a 17- or 18-byte run, whose tail starts one or two bytes after\n      // `first`, and there they are `first` shifted in from zero.\n      const uint8_t *q = p + to - 16;\n      uint8x16_t previous2, previous3;\n      if (count >= 19) {\n        previous2 = vld1q_u8(q - 2);\n        previous3 = vld1q_u8(q - 3);\n      } else if (count == 18) {\n        previous2 = first;\n        previous3 = vextq_u8(vdupq_n_u8(0), first, 15);\n      } else {\n        previous2 = vextq_u8(vdupq_n_u8(0), first, 15);\n        previous3 = vextq_u8(vdupq_n_u8(0), first, 14);\n      }\n      errors = vorrq_u8(errors, (uint8x16_t)stream_parsing_utf8_block_errors(\n                                    (stream_parsing_u8x16)vld1q_u8(q),\n                                    (stream_parsing_u8x16)vld1q_u8(q - 1),\n                                    (stream_parsing_u8x16)previous2,\n                                    (stream_parsing_u8x16)previous3,\n                                    previous_high_table_vector, previous_low_table_vector,\n                                    current_high_table_vector));\n    }\n  }\n  const uint64x2_t words = vreinterpretq_u64_u8(errors);\n  return (vgetq_lane_u64(words, 0) | vgetq_lane_u64(words, 1)) == 0;\n}",
         "comment" : "The arm64 validator's whole run loop: 1 when `[from, to)` is well formed UTF-8 in full, 0 when\nnot. Nothing before `from` is part of a sequence and no sequence may run past `to`.\n\nContract on memory: every byte in `[0, to)` of `base` is readable, and nothing past `to` is read.\nEvery caller passes the start of the chunk, of the parser's own buffer, or of the one-byte\n`parse(byte:)` scalar as `base`, so this holds at all of them.\n\nNo byte goes through memory. The first block's \"previous byte\" views come from `ext` against\nzero; a run shorter than a block is the sixteen bytes ending at `to` with the lanes before `from`\ncleared; the tail is the sixteen bytes ending at `to` again, overlapping bytes already checked,\nwhich is harmless because each lane's views are still the bytes truly before it. Measured\nagainst a 32-byte zero-padded stack scratch, which compiled to `memcpy` calls whose byte stores\nthen fed 16-byte reloads, spilled four vector registers around the calls, and armed the stack\nprotector.",
-        "endLine" : 282,
+        "endLine" : 281,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_utf8_validate_neon",
-        "startLine" : 209,
+        "startLine" : 208,
         "symbol" : "stream_parsing_utf8_validate_neon"
       }
     ],
@@ -28952,14 +28970,14 @@
         ],
         "code" : "stream_parsing_uuid_words stream_parsing_uuid_decode_avx2(const void *source);",
         "comment" : "The UUID decoder's AVX2 twin of `stream_parsing_uuid_decode_neon`: a whole 36-character UUID\nstring to its sixteen bytes, reading exactly 36 bytes. Precondition: `stream_parsing_has_avx2()`.",
-        "endLine" : 799,
+        "endLine" : 815,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-decl",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_uuid_decode_avx2",
-        "startLine" : 799,
+        "startLine" : 815,
         "symbol" : "stream_parsing_uuid_decode_avx2"
       }
     ],
@@ -28970,14 +28988,14 @@
         ],
         "code" : "STREAM_PARSING_SIMD_SHIM stream_parsing_uuid_words\nstream_parsing_uuid_decode_neon(const void *source) {\n  const uint8_t *text = (const uint8_t *)source;\n  const uint8x16_t high_positions = {0, 2, 4, 6, 9, 11, 14, 16, 19, 21, 24, 26, 28, 30, 32, 34};\n  const uint8x16_t low_positions = {1, 3, 5, 7, 10, 12, 15, 17, 20, 22, 25, 27, 29, 31, 33, 35};\n  const uint8x16_t hyphen_positions = {\n    8, 13, 18, 23, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF\n  };\n  // Out-of-range `tbl` lanes read 0, so the twelve unused lanes compare equal to these zeros.\n  const uint8x16_t hyphens = {'-', '-', '-', '-', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};\n  const uint8x16x4_t values = {{\n    {0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0, 0, 0, 0, 0, 0},\n    {0, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0, 0, 0, 0, 0, 0, 0, 0, 0},\n    {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},\n    {0, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0, 0, 0, 0, 0, 0, 0, 0, 0}\n  }};\n\n  uint32_t tail;\n  __builtin_memcpy(&tail, text + 32, 4);\n  const uint8x16x3_t characters = {{\n    vld1q_u8(text), vld1q_u8(text + 16),\n    vreinterpretq_u8_u32(vsetq_lane_u32(tail, vdupq_n_u32(0), 0))\n  }};\n  const uint8x16x2_t first_32 = {{characters.val[0], characters.val[1]}};\n  const uint8x16_t valid = vceqq_u8(vqtbl2q_u8(first_32, hyphen_positions), hyphens);\n  const uint8x16_t zero = vdupq_n_u8('0');\n  const uint8x16_t high = vqtbl4q_u8(values, vsubq_u8(vqtbl3q_u8(characters, high_positions), zero));\n  const uint8x16_t low = vqtbl4q_u8(values, vsubq_u8(vqtbl3q_u8(characters, low_positions), zero));\n\n  // `sli` keeps the low digit's bottom four bits, dropping its 0x10 marker; the high digit's\n  // marker shifts out.\n  const uint64x2_t words = vreinterpretq_u64_u8(vsliq_n_u8(low, high, 4));\n  stream_parsing_uuid_words result;\n  result.first = vgetq_lane_u64(words, 0);\n  result.second = vgetq_lane_u64(words, 1);\n  result.valid = vminvq_u8(vandq_u8(valid, vandq_u8(high, low))) != 0;\n  return result;\n}",
         "comment" : "MARK: - The UUID decoder (`StreamUUIDPartial`)\n\nA whole 36-character UUID string, `8-4-4-4-12` hex digits of either case, to its sixteen bytes;\nadapted from swift-uuidv7's `uuidv7_decode`. Three `tbl`s gather each byte's high digit, its low\ndigit and the four hyphens; one four-register `tbl` over `c - '0'` both converts and validates\n(`0x10 | value` for a hex digit, 0 for anything else, an index past 63 included); `sli` packs the\npairs. Reads exactly 36 bytes.",
-        "endLine" : 748,
+        "endLine" : 764,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_uuid_decode_neon",
-        "startLine" : 711,
+        "startLine" : 727,
         "symbol" : "stream_parsing_uuid_decode_neon"
       }
     ],
@@ -29293,7 +29311,7 @@
 
         ],
         "code" : "extension Span where Element == UInt8 {\n  …\n}",
-        "endLine" : 488,
+        "endLine" : 513,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "extension",
         "members" : [
@@ -29301,7 +29319,7 @@
           "_streamPaddedWord"
         ],
         "qualifiedName" : "Span",
-        "startLine" : 458,
+        "startLine" : 483,
         "symbol" : "Span"
       }
     ],
@@ -29331,7 +29349,7 @@
         ],
         "code" : "@usableFromInline\npackage enum StreamUTF8ErrorClass {\n  @usableFromInline package static let tooShort: UInt8 = 1 << 0\n  @usableFromInline package static let tooLong: UInt8 = 1 << 1\n  @usableFromInline package static let overlong3: UInt8 = 1 << 2\n  @usableFromInline package static let tooLarge: UInt8 = 1 << 3\n  @usableFromInline package static let surrogate: UInt8 = 1 << 4\n  @usableFromInline package static let overlong2: UInt8 = 1 << 5\n  @usableFromInline package static let tooLarge1000: UInt8 = 1 << 6\n  @usableFromInline package static let overlong4: UInt8 = 1 << 6\n  @usableFromInline package static let twoContinuations: UInt8 = 1 << 7\n  @usableFromInline package static let carry: UInt8 = tooShort | tooLong | twoContinuations\n}",
         "comment" : "Keiser and Lemire's lookup validator (\"Validating UTF-8 In Less Than One Instruction Per Byte\"):\nevery error is visible in two adjacent bytes plus one structural fact, so three nibble-indexed\nerror-class tables ANDed and XORed validate a sixteen byte block at once. It answers only valid or\nnot; the scalar walk locates the byte, keeping error offsets where `ErrorOffsetTests` pins them.",
-        "endLine" : 965,
+        "endLine" : 990,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "enum",
         "members" : [
@@ -29347,7 +29365,7 @@
           "carry"
         ],
         "qualifiedName" : "StreamUTF8ErrorClass",
-        "startLine" : 953,
+        "startLine" : 978,
         "symbol" : "StreamUTF8ErrorClass"
       }
     ],
@@ -29359,14 +29377,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  public func _streamPaddedLeadingWord() -> UInt64 {\n    self._streamPaddedWord(at: 0)\n  }",
         "comment" : "A generated matcher switches on the leading word, then checks the count and any remaining\nwords. The count is load bearing even below eight bytes: JSON keys can contain a decoded NUL,\nwhich is otherwise indistinguishable from the zero padding.",
-        "endLine" : 466,
+        "endLine" : 491,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "Span._streamPaddedLeadingWord",
-        "startLine" : 462,
+        "startLine" : 487,
         "symbol" : "_streamPaddedLeadingWord"
       }
     ],
@@ -29377,14 +29395,14 @@
           "@inline(__always)"
         ],
         "code" : "@inlinable\n  @inline(__always)\n  public func _streamPaddedWord(at start: Int) -> UInt64 {\n    // A negative start loads from before the span: `streamPaddedWord` sizes its load from\n    // `count - start`, so a start of -6 on `\"id\"` is a full eight-byte load six bytes early.\n    // A start past the end is fine: nothing is left, and the word is zero. Generated matchers pass\n    // constants, so the check folds wherever this inlines; the large Twitter matchers call it out\n    // of line instead, where it is one never-taken test per long-key match. (Moving the check into\n    // a `@_transparent` wrapper folds it there too, but reshuffles the matchers' inlining: some\n    // stopped calling this at all, the string-storage ones started calling `Span.count` out of\n    // line. A separate question from this bound.)\n    precondition(start >= 0, \"_streamPaddedWord(at:) start is negative\")\n    return self.withUnsafeBufferPointer { buffer in\n      streamPaddedWord(\n        base: UnsafeRawPointer(buffer.baseAddress.unsafelyUnwrapped),\n        from: start,\n        to: buffer.count\n      )\n    }\n  }",
-        "endLine" : 487,
+        "endLine" : 512,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "Span._streamPaddedWord",
-        "startLine" : 468,
+        "startLine" : 493,
         "symbol" : "_streamPaddedWord"
       }
     ],
@@ -29394,14 +29412,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline package static let carry: UInt8 = tooShort | tooLong | twoContinuations",
-        "endLine" : 964,
+        "endLine" : 989,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamUTF8ErrorClass.carry",
-        "startLine" : 964,
+        "startLine" : 989,
         "symbol" : "carry"
       }
     ],
@@ -29462,14 +29480,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline package static let overlong2: UInt8 = 1 << 5",
-        "endLine" : 960,
+        "endLine" : 985,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamUTF8ErrorClass.overlong2",
-        "startLine" : 960,
+        "startLine" : 985,
         "symbol" : "overlong2"
       }
     ],
@@ -29479,14 +29497,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline package static let overlong3: UInt8 = 1 << 2",
-        "endLine" : 957,
+        "endLine" : 982,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamUTF8ErrorClass.overlong3",
-        "startLine" : 957,
+        "startLine" : 982,
         "symbol" : "overlong3"
       }
     ],
@@ -29496,14 +29514,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline package static let overlong4: UInt8 = 1 << 6",
-        "endLine" : 962,
+        "endLine" : 987,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamUTF8ErrorClass.overlong4",
-        "startLine" : 962,
+        "startLine" : 987,
         "symbol" : "overlong4"
       }
     ],
@@ -29515,14 +29533,14 @@
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamAccumulateDigits(\n  base: UnsafeRawPointer, from: Int, to: Int, into magnitude: inout UInt64,\n  oneByteStep: Bool = false\n) -> Int {\n  var index = from\n  while index &+ 8 <= to {\n    let word = UInt64(littleEndian: base.loadUnaligned(fromByteOffset: index, as: UInt64.self))\n    let (biased, nonDigit) = streamDigitClass(word)\n    guard nonDigit == 0 else {\n      return index &+ streamAccumulateLeadingDigits(\n        biased: biased, nonDigit: nonDigit, into: &magnitude)\n    }\n    magnitude = magnitude &* 100_000_000 &+ streamEightDigitValue(biased)\n    index &+= 8\n  }\n  guard index < to else { return index }\n  // One byte left -- CITM's nine-digit ids -- is one step, cheaper than the word's shift,\n  // class test and conversion. Only where the caller asks: the integer segment, which is where\n  // an id's ninth digit lands; a fraction's tail is longer.\n  if oneByteStep, to &- index == 1 {\n    let digit = base.load(fromByteOffset: index, as: UInt8.self) &- .asciiZero\n    guard digit < 10 else { return index }\n    magnitude = magnitude &* 10 &+ UInt64(digit)\n    return to\n  }\n  if to >= 8 {\n    let word =\n      UInt64(littleEndian: base.loadUnaligned(fromByteOffset: to &- 8, as: UInt64.self))\n      &>> UInt64(truncatingIfNeeded: 8 &* (8 &- (to &- index)))\n    let (biased, nonDigit) = streamDigitClass(word)\n    return index &+ streamAccumulateLeadingDigits(\n      biased: biased, nonDigit: nonDigit, into: &magnitude)\n  }\n  while index < to {\n    let digit = base.load(fromByteOffset: index, as: UInt8.self) &- .asciiZero\n    guard digit < 10 else { break }\n    magnitude = magnitude &* 10 &+ UInt64(digit)\n    index &+= 1\n  }\n  return index\n}",
         "comment" : "Accumulates a digit run into `magnitude`, returning the run's end, with no per-digit loop when\n`to >= 8`. Each eight bytes before `to` get one SWAR class test that serves both outcomes: all\nnumerals is a full block, converted from the same subtraction; otherwise the run ends inside the\nword and its leading numerals are the last step. With fewer than eight bytes left, the eight\n*ending* at `to` are shifted down so the remaining bytes are the low ones (the zeros shifted in\nend the run) -- already consumed input, as in the short integer kernel -- and only a buffer\nshorter than eight bytes takes the byte loop. Replaces a byte loop of dependent multiplies with\na data-dependent exit per segment, and the SIMD block whose class test could not be reused.",
-        "endLine" : 890,
+        "endLine" : 915,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamAccumulateDigits",
-        "startLine" : 848,
+        "startLine" : 873,
         "symbol" : "streamAccumulateDigits"
       }
     ],
@@ -29534,14 +29552,14 @@
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamAccumulateLeadingDigits(\n  biased: UInt64, nonDigit: UInt64, into magnitude: inout UInt64\n) -> Int {\n  let bits = nonDigit.trailingZeroBitCount & 0x38\n  let value = streamEightDigitValue((biased &<< UInt64(truncatingIfNeeded: 63 &- bits)) &<< 1)\n  magnitude =\n    magnitude &* stream_parsing_pow10_u64(UInt32(truncatingIfNeeded: bits &>> 3)) &+ value\n  return bits &>> 3\n}",
         "comment" : "The numerals at the start of an eight-byte word (its low bytes, in memory order), up to the\nfirst byte that is not one, accumulated into `magnitude` with one multiply; returns how many.\n`biased` and `nonDigit` are `streamDigitClass(word)`; the caller guarantees `nonDigit != 0`, so\nthe count is 0...7.\n\nThe numerals' own lanes of the class test's subtraction are their digit values, so they are\nshifted to the top of the word (the right alignment the eight-digit conversion wants, zeros\nbelow) rather than masked; the shift is split in two so a count of zero shifts everything out\ninstead of masking to a shift of nothing.",
-        "endLine" : 817,
+        "endLine" : 842,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamAccumulateLeadingDigits",
-        "startLine" : 807,
+        "startLine" : 832,
         "symbol" : "streamAccumulateLeadingDigits"
       }
     ],
@@ -29553,14 +29571,14 @@
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamBytesAreASCII(_ base: UnsafeRawPointer, count: Int) -> Bool {\n  var i = 0\n  var lanes = SIMD16<UInt8>.zero\n  while i &+ 16 <= count {\n    lanes |= base.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)\n    i &+= 16\n  }\n  var tail: UInt64 = 0\n  while i < count {\n    let width = Swift.min(count &- i, 8)\n    tail |= streamPaddedWord(base: base, from: i, to: i &+ width)\n    i &+= width\n  }\n  let words = unsafeBitCast(lanes, to: SIMD2<UInt64>.self)\n  return (words[0] | words[1] | tail) & 0x8080_8080_8080_8080 == 0\n}",
         "comment" : "Whether no byte has its high bit set. Ored sixteen at a time and tested once at the end: a\ncaller that finds a non-ASCII byte decodes the whole text anyway, so stopping early saves little.",
-        "endLine" : 644,
+        "endLine" : 669,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamBytesAreASCII",
-        "startLine" : 627,
+        "startLine" : 652,
         "symbol" : "streamBytesAreASCII"
       },
       {
@@ -29569,14 +29587,14 @@
           "@inline(__always)"
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamBytesAreASCII(_ buffer: UnsafeBufferPointer<UInt8>, from offset: Int) -> Bool {\n  guard offset < buffer.count, let base = buffer.baseAddress else { return true }\n  return streamBytesAreASCII(UnsafeRawPointer(base + offset), count: buffer.count &- offset)\n}",
-        "endLine" : 651,
+        "endLine" : 676,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamBytesAreASCII",
-        "startLine" : 646,
+        "startLine" : 671,
         "symbol" : "streamBytesAreASCII"
       }
     ],
@@ -29588,14 +29606,14 @@
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamBytesEqual(\n  _ lhs: UnsafeRawPointer, _ rhs: UnsafeRawPointer, count: Int\n) -> Bool {\n  var i = 0\n  while i &+ 16 <= count {\n    let left = lhs.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)\n    let right = rhs.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)\n    let difference = unsafeBitCast(left ^ right, to: SIMD2<UInt64>.self)\n    guard difference[0] | difference[1] == 0 else { return false }\n    i &+= 16\n  }\n  while i < count {\n    let width = Swift.min(count &- i, 8)\n    guard streamPaddedWord(base: lhs, from: i, to: i &+ width)\n      == streamPaddedWord(base: rhs, from: i, to: i &+ width)\n    else { return false }\n    i &+= width\n  }\n  return true\n}",
         "comment" : "Byte equality, sixteen bytes at a time. The lanes are xored and the difference read as two words\nrather than compared into a mask: `any(mask)` lowers to an out-of-line reduction call, which is\nthe same reason `streamIsEightDigits` spells its all-lanes test by hand.",
-        "endLine" : 557,
+        "endLine" : 582,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamBytesEqual",
-        "startLine" : 536,
+        "startLine" : 561,
         "symbol" : "streamBytesEqual"
       }
     ],
@@ -29607,14 +29625,14 @@
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamCompareBytes(\n  _ lhs: UnsafeRawPointer, _ rhs: UnsafeRawPointer, count: Int\n) -> Int {\n  var i = 0\n  while i &+ 16 <= count {\n    let left = lhs.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)\n    let right = rhs.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)\n    let difference = unsafeBitCast(left ^ right, to: SIMD2<UInt64>.self)\n    if difference[0] | difference[1] != 0 {\n      let half = difference[0] == 0 ? 1 : 0\n      let bits = UInt64(littleEndian: difference[half])\n      let lane = half &* 8 &+ bits.trailingZeroBitCount / 8\n      return left[lane] < right[lane] ? -1 : 1\n    }\n    i &+= 16\n  }\n  while i < count {\n    let width = Swift.min(count &- i, 8)\n    let left = streamPaddedWord(base: lhs, from: i, to: i &+ width)\n    let right = streamPaddedWord(base: rhs, from: i, to: i &+ width)\n    let difference = left ^ right\n    if difference != 0 {\n      let shift = difference.trailingZeroBitCount & ~7\n      let leftByte = UInt8(truncatingIfNeeded: left >> shift)\n      let rightByte = UInt8(truncatingIfNeeded: right >> shift)\n      return leftByte < rightByte ? -1 : 1\n    }\n    i &+= width\n  }\n  return 0\n}",
         "comment" : "Lexicographic byte ordering, sixteen bytes at a time. The return follows `memcmp`: negative,\nzero or positive according to the first unequal byte. Locating that byte from the xor keeps\nthe agreeing prefix in registers rather than walking the underlying memory a second time.",
-        "endLine" : 594,
+        "endLine" : 619,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamCompareBytes",
-        "startLine" : 562,
+        "startLine" : 587,
         "symbol" : "streamCompareBytes"
       }
     ],
@@ -29625,14 +29643,14 @@
           "@inline(__always)"
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamDecodeSimpleEscape(_ byte: UInt8) -> UInt8? {\n  guard byte < 128 else { return nil }\n  let decoded = streamSimpleEscapeTable.utf8Start[Int(byte)]\n  return decoded == 0 ? nil : decoded\n}",
-        "endLine" : 944,
+        "endLine" : 969,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamDecodeSimpleEscape",
-        "startLine" : 938,
+        "startLine" : 963,
         "symbol" : "streamDecodeSimpleEscape"
       }
     ],
@@ -29644,14 +29662,14 @@
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamDigitClass(_ word: UInt64) -> (biased: UInt64, nonDigit: UInt64) {\n  let biased = word &- 0x3030_3030_3030_3030\n  return (biased, ((biased &+ 0x7676_7676_7676_7676) | biased) & 0x8080_8080_8080_8080)\n}",
         "comment" : "One subtraction per word: `biased` is every byte minus `'0'`, `nonDigit` has bit 7 set in the\nfirst byte that is not a numeral -- exactly, because a byte below `'0'` borrows, and a lane at or\nabove `0x8A` carries, only into the bytes *above* it. Bytes above the first non-numeral may be\nflagged spuriously, which nothing here reads.",
-        "endLine" : 828,
+        "endLine" : 853,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamDigitClass",
-        "startLine" : 823,
+        "startLine" : 848,
         "symbol" : "streamDigitClass"
       }
     ],
@@ -29663,14 +29681,14 @@
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamEightDigitValue(_ digits: UInt64) -> UInt64 {\n  var value = (digits &* 2561) >> 8\n  value = ((value & 0x00FF_00FF_00FF_00FF) &* 6_553_601) >> 16\n  return ((value & 0x0000_FFFF_0000_FFFF) &* 42_949_672_960_001) >> 32\n}",
         "comment" : "Eight digit values, most significant in the lowest byte, as one integer: the short integer\nkernel's three multiply-shift stages.",
-        "endLine" : 838,
+        "endLine" : 863,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamEightDigitValue",
-        "startLine" : 832,
+        "startLine" : 857,
         "symbol" : "streamEightDigitValue"
       }
     ],
@@ -29682,14 +29700,14 @@
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamFirstDifference(\n  _ lhs: UnsafeRawPointer, _ rhs: UnsafeRawPointer, count: Int\n) -> Int {\n  var i = 0\n  while i &+ 16 <= count {\n    let left = lhs.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)\n    let right = rhs.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)\n    let difference = unsafeBitCast(left ^ right, to: SIMD2<UInt64>.self)\n    if difference[0] | difference[1] != 0 {\n      let half = difference[0] == 0 ? 1 : 0\n      let bits = UInt64(littleEndian: difference[half])\n      return i &+ half &* 8 &+ bits.trailingZeroBitCount &>> 3\n    }\n    i &+= 16\n  }\n  while i < count {\n    let width = Swift.min(count &- i, 8)\n    let difference = streamPaddedWord(base: lhs, from: i, to: i &+ width)\n      ^ streamPaddedWord(base: rhs, from: i, to: i &+ width)\n    if difference != 0 { return i &+ difference.trailingZeroBitCount &>> 3 }\n    i &+= width\n  }\n  return count\n}",
         "comment" : "The offset of the first unequal byte, or `count` when every byte agrees: `streamCompareBytes`'s\nwalk, answering where rather than which way.",
-        "endLine" : 623,
+        "endLine" : 648,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamFirstDifference",
-        "startLine" : 598,
+        "startLine" : 623,
         "symbol" : "streamFirstDifference"
       }
     ],
@@ -29739,14 +29757,14 @@
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamHashBytes(base: UnsafeRawPointer, count: Int) -> UInt64 {\n  let prime0: UInt64 = 0x9E37_79B9_7F4A_7C15\n  let prime1: UInt64 = 0xC2B2_AE3D_27D4_EB4F\n\n  var a = prime0 ^ UInt64(UInt(bitPattern: count))\n  var b = prime1\n\n  var i = 0\n  while i &+ 16 <= count {\n    let block = unsafeBitCast(\n      base.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self), to: SIMD2<UInt64>.self\n    )\n    a = (a ^ block[0]) &* prime0\n    b = (b ^ block[1]) &* prime1\n    i &+= 16\n  }\n\n  if i < count {\n    let width = Swift.min(count &- i, 8)\n    a = (a ^ streamPaddedWord(base: base, from: i, to: i &+ width)) &* prime0\n    i &+= width\n    if i < count {\n      b = (b ^ streamPaddedWord(base: base, from: i, to: count)) &* prime1\n    }\n  }\n\n  // Avalanche, so that keys differing in one byte land in different buckets rather than in\n  // adjacent ones: the table masks the low bits and linear probing punishes clustering.\n  var hash = a ^ b\n  hash ^= hash >> 33\n  hash = hash &* 0xFF51_AFD7_ED55_8CCD\n  hash ^= hash >> 29\n  return hash\n}",
         "comment" : "A key's hash, vectored where the length allows it. Two accumulators fed from one SIMD16 load,\nreplacing FNV-1a's per-byte multiply chain; the tail is a bounded word ladder for the reason\n`streamPaddedWord` documents. Nothing here is serialised, so the word order only has to agree\nwith itself — a key of a given length always takes the same path.",
-        "endLine" : 531,
+        "endLine" : 556,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamHashBytes",
-        "startLine" : 496,
+        "startLine" : 521,
         "symbol" : "streamHashBytes"
       }
     ],
@@ -29758,14 +29776,14 @@
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamHexQuad(base: UnsafeRawPointer, from: Int) -> UInt32? {\n  let bytes = UInt32(littleEndian: base.loadUnaligned(fromByteOffset: from, as: UInt32.self))\n  let tops: UInt32 = 0x8080_8080\n  let folded = bytes | 0x2020_2020\n  // `b + 0x50` reaches 0x80 at '0'; `b + 0x46` at ':'. `f + 0x1F` at 'a'; `f + 0x19` at 'g'.\n  let digit = (bytes &+ 0x5050_5050) & ~(bytes &+ 0x4646_4646)\n  let letter = (folded &+ 0x1F1F_1F1F) & ~(folded &+ 0x1919_1919)\n  guard (digit | letter) & ~bytes & tops == tops else { return nil }\n  let nibbles = (bytes & 0x0F0F_0F0F) &+ ((bytes >> 6) & 0x0101_0101) &* 9\n  // First character is the low byte and the most significant digit: pair each even byte with\n  // the odd byte above it, then put the two pairs in order.\n  let pairs = (nibbles << 4) | (nibbles >> 8)\n  return ((pairs & 0xFF) << 8) | ((pairs >> 16) & 0xFF)\n}",
         "comment" : "Four hex digits in one general-purpose register, so the result never crosses from a vector\nregister. Each byte's range is tested by adding a bias that carries into its top bit exactly when\nthe byte is at or past a bound -- no carry leaves a byte below 0x80, and a byte at or above 0x80\nfails on its own top bit whatever it carried into its neighbour. The 0x20 bit folds case for the\nletter test only (digits already carry it, and folding them would admit 0x10...0x19). A digit's\nnibble is its low four bits; a letter's is its low four bits plus nine, and bit 6 is set on\nletters only. Returns nil unless all four are hex, so the caller can fall back rather than having\nto report which one was not.",
-        "endLine" : 924,
+        "endLine" : 949,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamHexQuad",
-        "startLine" : 909,
+        "startLine" : 934,
         "symbol" : "streamHexQuad"
       }
     ],
@@ -29777,14 +29795,14 @@
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamIsEightDigits(_ chunk: SIMD8<UInt8>) -> Bool {\n  let over = (chunk &- SIMD8<UInt8>(repeating: .asciiZero)) .>= SIMD8<UInt8>(repeating: 10)\n  let lanes = SIMD8<UInt8>(repeating: 1).replacing(with: 0, where: over)\n  return unsafeBitCast(lanes, to: UInt64.self) == 0x0101_0101_0101_0101\n}",
         "comment" : "`all(mask)` lowers to an out-of-line `SIMD.max()` call, which also forces a stack frame onto\nthe accumulate loop below, so the all-lanes test is spelled as one 64-bit compare over a 0/1\nlane vector. The comparand is byte-symmetric, so the bitcast is endian-independent.",
-        "endLine" : 796,
+        "endLine" : 821,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamIsEightDigits",
-        "startLine" : 790,
+        "startLine" : 815,
         "symbol" : "streamIsEightDigits"
       }
     ],
@@ -29814,14 +29832,14 @@
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamMaskBytes(_ mask: SIMDMask<SIMD16<Int8>>) -> SIMD16<UInt8> {\n  unsafeBitCast(mask, to: SIMD16<UInt8>.self)\n}",
         "comment" : "A mask as bytes, 0xFF where set: the mask's own storage, read as unsigned.",
-        "endLine" : 1030,
+        "endLine" : 1055,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamMaskBytes",
-        "startLine" : 1026,
+        "startLine" : 1051,
         "symbol" : "streamMaskBytes"
       }
     ],
@@ -29832,14 +29850,14 @@
         ],
         "code" : "@inlinable\npackage var streamNumberClassHighTable: SIMD16<UInt8> {\n  SIMD16<UInt8>(0, 0, 0b0_1110, 0b0_0001, 0b1_0000, 0, 0b1_0000, 0, 0, 0, 0, 0, 0, 0, 0, 0)\n}",
         "comment" : "bit0 digit-possible, bit1 dot-possible, bit2 plus-possible, bit3 dash-possible, bit4\nE/e-possible. Indexed by a byte's high nibble.",
-        "endLine" : 682,
+        "endLine" : 707,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "streamNumberClassHighTable",
-        "startLine" : 679,
+        "startLine" : 704,
         "symbol" : "streamNumberClassHighTable"
       }
     ],
@@ -29850,14 +29868,14 @@
         ],
         "code" : "@inlinable\npackage var streamNumberClassLowTable: SIMD16<UInt8> {\n  SIMD16<UInt8>(\n    0b0_0001, 0b0_0001, 0b0_0001, 0b0_0001, 0b0_0001, 0b1_0001, 0b0_0001, 0b0_0001,\n    0b0_0001, 0b0_0001, 0, 0b0_0100, 0, 0b0_1000, 0b0_0010, 0\n  )\n}",
         "comment" : "Indexed by a byte's low nibble. Low nibble 5 carries both digit ('5' is 0x35) and E/e ('E' is\n0x45, 'e' is 0x65) bits; the high nibble table resolves which one applies, or neither — '%' is\n0x25, whose high nibble carries none of the bits low nibble 5 offers.",
-        "endLine" : 693,
+        "endLine" : 718,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "streamNumberClassLowTable",
-        "startLine" : 687,
+        "startLine" : 712,
         "symbol" : "streamNumberClassLowTable"
       }
     ],
@@ -29869,14 +29887,14 @@
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamNumberRunEnd(base: UnsafeRawPointer, from: Int, to: Int) -> Int {\n  #if arch(arm64)\n    return streamNumberRunEndShimmed(base: base, from: from, to: to)\n  #else\n    return streamNumberRunEndScalar(base: base, from: from, to: to)\n  #endif\n}",
         "comment" : "Finds the first byte outside the number token class: the ten numerals, '.', 'e', 'E', '+', '-'.\nThe scan is greedy -- placement is the whole-token parse's business -- which keeps it stateless\nand lets one vector test all six conditions per lane. On arm64 that is two nibble-indexed table\nlookups (`ldr, ushr, tbl, and, tbl, cmtst`); trap: on a bitcast mask `all()` silently deoptimises.",
-        "endLine" : 667,
+        "endLine" : 692,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamNumberRunEnd",
-        "startLine" : 659,
+        "startLine" : 684,
         "symbol" : "streamNumberRunEnd"
       }
     ],
@@ -29888,14 +29906,14 @@
         ],
         "code" : "@inlinable\n@inline(never)\npackage func streamNumberRunEndPortable(base: UnsafeRawPointer, from: Int, to: Int) -> Int {\n  streamNumberRunEndScalar(base: base, from: from, to: to)\n}",
         "comment" : "Reachable with the arm64 fast path forced off, so tests can hold it to the same oracle as the\nvector path on a machine that has both.",
-        "endLine" : 675,
+        "endLine" : 700,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamNumberRunEndPortable",
-        "startLine" : 671,
+        "startLine" : 696,
         "symbol" : "streamNumberRunEndPortable"
       }
     ],
@@ -29906,14 +29924,14 @@
           "@inline(__always)"
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamNumberRunEndScalar(base: UnsafeRawPointer, from: Int, to: Int) -> Int {\n  var i = from\n  let zero = SIMD16<UInt8>(repeating: .asciiZero)\n  let ten = SIMD16<UInt8>(repeating: 10)\n  let dot = SIMD16<UInt8>(repeating: .asciiDot)\n  let lowerE = SIMD16<UInt8>(repeating: .asciiLowerE)\n  let caseBit = SIMD16<UInt8>(repeating: 0x20)\n  let plus = SIMD16<UInt8>(repeating: .asciiPlus)\n  let dash = SIMD16<UInt8>(repeating: .asciiDash)\n  while i &+ streamScannerVectorWidth <= to {\n    let chunk = base.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)\n    var hit = (chunk &- zero) .< ten .| chunk .== dot\n    hit .|= (chunk | caseBit) .== lowerE\n    hit .|= chunk .== plus\n    hit .|= chunk .== dash\n    if !all(hit) {\n      // Measured: a `uminv` reduction here lost (`citm_catalog` +10.5%, nested arrays +11% for the\n      // non-reduction form) — its `bsl`/`uminv`/`fmov` chain is dependent latency a short number\n      // pays in full. The mask-word form answers out of two general registers, no vector reduction\n      // and no per-lane ladder.\n      return i &+ streamFirstHitLane(.!hit)\n    }\n    i &+= streamScannerVectorWidth\n  }\n  return streamNumberRunEndTail(base: base, from: i, to: to)\n}",
-        "endLine" : 747,
+        "endLine" : 772,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamNumberRunEndScalar",
-        "startLine" : 720,
+        "startLine" : 745,
         "symbol" : "streamNumberRunEndScalar"
       }
     ],
@@ -29924,14 +29942,14 @@
           "@inline(__always)"
         ],
         "code" : "@inlinable\n  @inline(__always)\n  package func streamNumberRunEndShimmed(base: UnsafeRawPointer, from: Int, to: Int) -> Int {\n    var i = from\n    let highTable = streamNumberClassHighTable\n    let lowTable = streamNumberClassLowTable\n    let nibbleMask = SIMD16<UInt8>(repeating: 0x0F)\n    while i &+ streamScannerVectorWidth <= to {\n      let chunk = base.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)\n      let high = stream_parsing_tbl1q_u8(highTable, chunk &>> 4)\n      let low = stream_parsing_tbl1q_u8(lowTable, chunk & nibbleMask)\n      let hitBytes = vtstq_u8(high, low)\n      // The bound check *is* the terminator test: an all-ones mask has no terminator, its\n      // complement is zero, and `trailingZeroBitCount` of zero is 64 — lane 16, one past the block.\n      // So `lane` and the branch condition are ready in the same cycle. Measured: testing the mask\n      // first leaves `mvn`/`rbit`/`clz` after the branch and a short token pays the chain in full.\n      let lane = (~stream_parsing_movemask_u8(hitBytes)).trailingZeroBitCount &>> 2\n      if lane < streamScannerVectorWidth { return i &+ lane }\n      i &+= streamScannerVectorWidth\n    }\n    return streamNumberRunEndTail(base: base, from: i, to: to)\n  }",
-        "endLine" : 717,
+        "endLine" : 742,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamNumberRunEndShimmed",
-        "startLine" : 696,
+        "startLine" : 721,
         "symbol" : "streamNumberRunEndShimmed"
       }
     ],
@@ -29942,14 +29960,14 @@
           "@inline(__always)"
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamNumberRunEndTail(base: UnsafeRawPointer, from: Int, to: Int) -> Int {\n  var i = from\n  while i < to {\n    let byte = base.load(fromByteOffset: i, as: UInt8.self)\n    let isNumber =\n      byte &- .asciiZero < 10 || byte == .asciiDot || byte == .asciiDash || byte == .asciiPlus\n      || (byte | 0x20) == .asciiLowerE\n    if !isNumber { return i }\n    i &+= 1\n  }\n  return to\n}",
-        "endLine" : 762,
+        "endLine" : 787,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamNumberRunEndTail",
-        "startLine" : 749,
+        "startLine" : 774,
         "symbol" : "streamNumberRunEndTail"
       }
     ],
@@ -29961,14 +29979,14 @@
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamPaddedWord(base: UnsafeRawPointer, from: Int, to: Int) -> UInt64 {\n  let available = to &- from\n  if available >= 8 {\n    return UInt64(littleEndian: base.loadUnaligned(fromByteOffset: from, as: UInt64.self))\n  }\n  guard available > 0 else { return 0 }\n\n  var word: UInt64 = 0\n  var offset = from\n  if available & 4 != 0 {\n    word = UInt64(UInt32(littleEndian: base.loadUnaligned(fromByteOffset: offset, as: UInt32.self)))\n    offset &+= 4\n  }\n  if available & 2 != 0 {\n    let half = UInt64(UInt16(littleEndian: base.loadUnaligned(fromByteOffset: offset, as: UInt16.self)))\n    word |= half << UInt64((offset &- from) &* 8)\n    offset &+= 2\n  }\n  if available & 1 != 0 {\n    let byte = UInt64(base.load(fromByteOffset: offset, as: UInt8.self))\n    word |= byte << UInt64((offset &- from) &* 8)\n  }\n  return word\n}",
         "comment" : "Eight key bytes as one little-endian word -- the first thing a generated matcher does to a key.\nThe load must stay bounded by the span: a key span is a borrow into the parser's input and there\nis no padding behind a key to overread into. Under eight bytes it is a halving ladder, not a\nvector: NEON has no masked load, and most JSON keys (`id`, `text`, `user`) land in that tail.",
-        "endLine" : 456,
+        "endLine" : 481,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamPaddedWord",
-        "startLine" : 431,
+        "startLine" : 456,
         "symbol" : "streamPaddedWord"
       }
     ],
@@ -29980,14 +29998,14 @@
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamParseEightDigitValues(_ digits: SIMD8<UInt8>) -> UInt64 {\n  let pairs = SIMD4<UInt16>(truncatingIfNeeded: digits.evenHalf &* 10 &+ digits.oddHalf)\n  let quads = pairs.evenHalf &* 100 &+ pairs.oddHalf\n  return UInt64(quads[0]) &* 10_000 &+ UInt64(quads[1])\n}",
         "comment" : "The same tree over digits that are already biased. The short integer kernel below masks its\njunk lanes to zero before converting, and zero is the digit it wants them to be, so it cannot\nhand this function ASCII.",
-        "endLine" : 785,
+        "endLine" : 810,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamParseEightDigitValues",
-        "startLine" : 779,
+        "startLine" : 804,
         "symbol" : "streamParseEightDigitValues"
       }
     ],
@@ -29999,14 +30017,14 @@
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamParseEightDigits(_ chunk: SIMD8<UInt8>) -> UInt64 {\n  streamParseEightDigitValues(chunk &- SIMD8<UInt8>(repeating: .asciiZero))\n}",
         "comment" : "The classic eight-byte conversion as a SIMD lane tree: '0'-biased bytes combine pairwise, the lane\ncount halving each stage and widening only where the next place value needs it. Every stage is\nexact, so the block agrees with the scalar loop and only the accumulate wraps, keeping\noverflowed magnitudes congruent mod 2^64. Measured: 7-13% over the SWAR form it replaced.\n`streamAccumulateDigits` no longer calls it: its SWAR class test per word is also the\nconversion's input (PROGRESSION.md, \"Landed: a number's digit runs finish in one SWAR word\").",
-        "endLine" : 774,
+        "endLine" : 799,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamParseEightDigits",
-        "startLine" : 770,
+        "startLine" : 795,
         "symbol" : "streamParseEightDigits"
       }
     ],
@@ -30036,14 +30054,14 @@
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamShortInteger(base: UnsafeRawPointer, from: Int, end: Int) -> UInt64? {\n  let word = UInt64(littleEndian: base.loadUnaligned(fromByteOffset: end &- 8, as: UInt64.self))\n  let shift = UInt64(truncatingIfNeeded: 8 &* (8 &- (end &- from)))\n  // Masking shift (`&<<`), not the smart one: `shift` is 0...56 but the compiler cannot see that from\n  // here and emits the over-shift defence in front of the `and` everything waits on. Measured: removing\n  // it is `Canada` +9.7%. The bounds are asserted, not guarded -- hoisting the lower bound into the\n  // callers cost `Mesh` -2.8% / `Qwen` -3.3%; `end >= 8` lives in their entry guards.\n  assert(end >= 8 && end > from && end &- from <= 8)\n  let keep = UInt64.max &<< shift\n  let biased = (word & keep) &- (0x3030_3030_3030_3030 & keep)\n  let bad = ((biased &+ 0x7676_7676_7676_7676) | biased) & 0x8080_8080_8080_8080\n  guard bad == 0 else { return nil }\n  var value = (biased &* 2561) >> 8\n  value = ((value & 0x00FF_00FF_00FF_00FF) &* 6_553_601) >> 16\n  value = ((value & 0x0000_FFFF_0000_FFFF) &* 42_949_672_960_001) >> 32\n  return value & 0xFFFF_FFFF\n}",
         "comment" : "An unsigned integer of one to eight numerals, parsed whole with no loop and no data dependent\nbranch, or `nil` if the token is not that shape; the class test doubles as the shape test. The load\nis the eight bytes *ending* at the token -- already consumed input, so `end >= 8` makes it safe, and\nright alignment makes the masked-off bytes leading zeros. Mask before bias, or `0x30` borrows in.",
-        "endLine" : 1126,
+        "endLine" : 1151,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamShortInteger",
-        "startLine" : 1108,
+        "startLine" : 1133,
         "symbol" : "streamShortInteger"
       }
     ],
@@ -30054,14 +30072,14 @@
         ],
         "code" : "@usableFromInline\nlet streamSimpleEscapeTable: StaticString = \"\"\"\n\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\\"\\0\\0\\0\\0\\0\\\n\\0\\0\\0\\0\\0\\0\\0/\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\\n\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\\\\\0\\0\\0\\0\\0\\u{8}\\0\\0\\0\\u{c}\\0\\0\\0\\0\\0\\0\\0\\u{a}\\0\\0\\0\\\n\\u{d}\\0\\u{9}\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\n\"\"\"",
         "comment" : "A direct byte-to-byte map for JSON's eight simple escapes; the parser handles `u` first. Zero means\n\"not a simple escape\", and no valid one decodes to NUL, so the sentinel needs no validity table.\nA `StaticString` puts the 128 bytes in read-only storage, as the one-allocation path and Embedded need.\nswift-format-ignore",
-        "endLine" : 936,
+        "endLine" : 961,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "streamSimpleEscapeTable",
-        "startLine" : 930,
+        "startLine" : 955,
         "symbol" : "streamSimpleEscapeTable"
       }
     ],
@@ -30071,8 +30089,8 @@
           "@inlinable",
           "@inline(__always)"
         ],
-        "code" : "@inlinable\n@inline(__always)\npackage func streamStringRun(base: UnsafeRawPointer, from: Int, to: Int) -> StreamStringRun {\n  if from < to {\n    let first = base.load(fromByteOffset: from, as: UInt8.self)\n    if first == .asciiQuote || first == .asciiBackslash || first < .asciiSpace {\n      return StreamStringRun(end: from, containsNonASCII: false)\n    }\n  }\n\n  let quote = SIMD16<UInt8>(repeating: .asciiQuote)\n  let backslash = SIMD16<UInt8>(repeating: .asciiBackslash)\n  let space = SIMD16<UInt8>(repeating: .asciiSpace)\n  let lanes = SIMD16<UInt8>(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)\n\n  var scanned = SIMD16<UInt8>.zero\n  var i = from\n  // The AVX2 escalation bound, folded into the loop bound so nothing is counted per iteration.\n  // Measured: a per-iteration counter cost CITM -2.6% / Qwen -5.0%, and reading `streamHasAVX2`\n  // here (a lazy-init accessor call inside an `@inline(__always)` body) cost CITM -9.9% /\n  // Twitter -6.1%; keep the availability check behind `@inline(never)`.\n#if arch(x86_64)\n  let narrowLimit = Swift.min(to, from &+ 2 &* streamScannerVectorWidth)\n#else\n  let narrowLimit = to\n#endif\n  while i &+ streamScannerVectorWidth <= narrowLimit {\n    let chunk = base.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)\n    let hit = chunk .== quote .| chunk .== backslash .| chunk .< space\n    // Measured: inlined into `consumeStructuralRun` through the transparent step, the library's\n    // `any` on a composed mask loses its specialisation and becomes a `bl` to the generic\n    // `SIMD.min` per sixteen bytes. A hit lane is 0xFF, so \"any high bit\" is the same test.\n#if arch(arm64)\n    let anyHit = streamVectorContainsNonASCII(streamMaskBytes(hit))\n#else\n    let anyHit = any(hit)\n#endif\n    if anyHit {\n#if arch(arm64)\n      let lane = streamFirstHitLaneNEON(hit)\n#else\n      let lane = streamFirstHitLane(hit)\n#endif\n      let beforeHit = lanes .< SIMD16<UInt8>(repeating: UInt8(truncatingIfNeeded: lane))\n      let prefix = SIMD16<UInt8>.zero.replacing(with: chunk, where: beforeHit)\n      return StreamStringRun(\n        end: i &+ lane,\n        containsNonASCII: streamVectorContainsNonASCII(scanned | prefix)\n      )\n    }\n    scanned |= chunk\n    i &+= streamScannerVectorWidth\n  }\n#if arch(x86_64)\n  // Reaching `narrowLimit` with a full block still ahead means the run survived two blocks without\n  // a terminator, which is the only evidence it is long: `to` is the chunk end, not the run end,\n  // so no entry-width test could tell a short run from a long one. Everything past this point is\n  // behind `@inline(never)`, so this loop's register pressure does not move.\n  if i &+ streamScannerVectorWidth <= to {\n    return streamStringRunWide(base: base, from: i, to: to, scanned: scanned)\n  }\n#endif\n  var containsNonASCII = streamVectorContainsNonASCII(scanned)\n  while i < to {\n    let byte = base.load(fromByteOffset: i, as: UInt8.self)\n    if byte == .asciiQuote || byte == .asciiBackslash || byte < .asciiSpace {\n      return StreamStringRun(end: i, containsNonASCII: containsNonASCII)\n    }\n    containsNonASCII = containsNonASCII || byte >= .utf8ContinuationFloor\n    i &+= 1\n  }\n  return StreamStringRun(end: to, containsNonASCII: containsNonASCII)\n}",
-        "endLine" : 152,
+        "code" : "@inlinable\n@inline(__always)\npackage func streamStringRun(base: UnsafeRawPointer, from: Int, to: Int) -> StreamStringRun {\n  if from < to {\n    let first = base.load(fromByteOffset: from, as: UInt8.self)\n    if first == .asciiQuote || first == .asciiBackslash || first < .asciiSpace {\n      return StreamStringRun(end: from, containsNonASCII: false)\n    }\n  }\n\n#if arch(arm64)\n  let two = SIMD16<UInt8>(repeating: 2)\n  let backslash = SIMD16<UInt8>(repeating: .asciiBackslash)\n  let space = SIMD16<UInt8>(repeating: .asciiSpace)\n#else\n  let quote = SIMD16<UInt8>(repeating: .asciiQuote)\n  let backslash = SIMD16<UInt8>(repeating: .asciiBackslash)\n  let space = SIMD16<UInt8>(repeating: .asciiSpace)\n  let lanes = SIMD16<UInt8>(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)\n#endif\n\n  var scanned = SIMD16<UInt8>.zero\n  var i = from\n  // The AVX2 escalation bound, folded into the loop bound so nothing is counted per iteration.\n  // Measured: a per-iteration counter cost CITM -2.6% / Qwen -5.0%, and reading `streamHasAVX2`\n  // here (a lazy-init accessor call inside an `@inline(__always)` body) cost CITM -9.9% /\n  // Twitter -6.1%; keep the availability check behind `@inline(never)`.\n#if arch(x86_64)\n  let narrowLimit = Swift.min(to, from &+ 2 &* streamScannerVectorWidth)\n#else\n  let narrowLimit = to\n#endif\n  while i &+ streamScannerVectorWidth <= narrowLimit {\n    let chunk = base.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)\n#if arch(arm64)\n    // `(chunk ^ 2) <= 0x20` matches `0x00...0x1F` and `\"` (0x22) in two ops instead of three,\n    // and one `shrn` movemask answers both \"any hit\" and \"which lane\" in one V->GP transfer\n    // while prefix non-ASCII stays in GP (`(mask - 1) & ~mask`) with no `lanes` vector.\n    let hit = (chunk ^ two) .<= space .| chunk .== backslash\n    let mask = stream_parsing_movemask_u8(streamMaskBytes(hit))\n    if mask != 0 {\n      let lane = mask.trailingZeroBitCount &>> 2\n      let prefixMask = (mask &- 1) & ~mask\n      let nonASCII =\n        ((stream_parsing_high_movemask_u8(chunk) & prefixMask)\n          | stream_parsing_high_movemask_u8(scanned)) != 0\n      return StreamStringRun(end: i &+ lane, containsNonASCII: nonASCII)\n    }\n#else\n    let hit = chunk .== quote .| chunk .== backslash .| chunk .< space\n    if any(hit) {\n      let lane = streamFirstHitLane(hit)\n      let beforeHit = lanes .< SIMD16<UInt8>(repeating: UInt8(truncatingIfNeeded: lane))\n      let prefix = SIMD16<UInt8>.zero.replacing(with: chunk, where: beforeHit)\n      return StreamStringRun(\n        end: i &+ lane,\n        containsNonASCII: streamVectorContainsNonASCII(scanned | prefix)\n      )\n    }\n#endif\n    scanned |= chunk\n    i &+= streamScannerVectorWidth\n  }\n#if arch(x86_64)\n  // Reaching `narrowLimit` with a full block still ahead means the run survived two blocks without\n  // a terminator, which is the only evidence it is long: `to` is the chunk end, not the run end,\n  // so no entry-width test could tell a short run from a long one. Everything past this point is\n  // behind `@inline(never)`, so this loop's register pressure does not move.\n  if i &+ streamScannerVectorWidth <= to {\n    return streamStringRunWide(base: base, from: i, to: to, scanned: scanned)\n  }\n#endif\n  var containsNonASCII = streamVectorContainsNonASCII(scanned)\n  while i < to {\n    let byte = base.load(fromByteOffset: i, as: UInt8.self)\n    if byte == .asciiQuote || byte == .asciiBackslash || byte < .asciiSpace {\n      return StreamStringRun(end: i, containsNonASCII: containsNonASCII)\n    }\n    containsNonASCII = containsNonASCII || byte >= .utf8ContinuationFloor\n    i &+= 1\n  }\n  return StreamStringRun(end: to, containsNonASCII: containsNonASCII)\n}",
+        "endLine" : 162,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
@@ -30091,14 +30109,14 @@
         ],
         "code" : "@inlinable\n@inline(never)\npackage func streamStringRunNarrow(\n  base: UnsafeRawPointer, from: Int, to: Int, nonASCIISoFar: Bool\n) -> StreamStringRun {\n  let quote = SIMD16<UInt8>(repeating: .asciiQuote)\n  let backslash = SIMD16<UInt8>(repeating: .asciiBackslash)\n  let space = SIMD16<UInt8>(repeating: .asciiSpace)\n  let lanes = SIMD16<UInt8>(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)\n\n  var scanned = SIMD16<UInt8>.zero\n  var i = from\n  while i &+ streamScannerVectorWidth <= to {\n    let chunk = base.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)\n    let hit = chunk .== quote .| chunk .== backslash .| chunk .< space\n    if any(hit) {\n      let lane = streamFirstHitLane(hit)\n      let beforeHit = lanes .< SIMD16<UInt8>(repeating: UInt8(truncatingIfNeeded: lane))\n      let prefix = SIMD16<UInt8>.zero.replacing(with: chunk, where: beforeHit)\n      return StreamStringRun(\n        end: i &+ lane,\n        containsNonASCII: nonASCIISoFar || streamVectorContainsNonASCII(scanned | prefix)\n      )\n    }\n    scanned |= chunk\n    i &+= streamScannerVectorWidth\n  }\n  var containsNonASCII = nonASCIISoFar || streamVectorContainsNonASCII(scanned)\n  while i < to {\n    let byte = base.load(fromByteOffset: i, as: UInt8.self)\n    if byte == .asciiQuote || byte == .asciiBackslash || byte < .asciiSpace {\n      return StreamStringRun(end: i, containsNonASCII: containsNonASCII)\n    }\n    containsNonASCII = containsNonASCII || byte >= .utf8ContinuationFloor\n    i &+= 1\n  }\n  return StreamStringRun(end: to, containsNonASCII: containsNonASCII)\n}",
         "comment" : "The SIMD16 continuation, reachable when AVX2 is absent. A second copy of the loop above rather\nthan a shared body, for the reason the UTF-8 validator's two variants already document.",
-        "endLine" : 422,
+        "endLine" : 447,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamStringRunNarrow",
-        "startLine" : 385,
+        "startLine" : 410,
         "symbol" : "streamStringRunNarrow"
       }
     ],
@@ -30108,16 +30126,16 @@
           "@inlinable",
           "@inline(__always)"
         ],
-        "code" : "@inlinable\n@inline(__always)\npackage func streamStringRunStaging(\n  base: UnsafeRawPointer, from: Int, to: Int, staging: UnsafeMutableRawPointer, room: Int\n) -> (run: StreamStringRun, staged: Int) {\n  if from < to {\n    let first = base.load(fromByteOffset: from, as: UInt8.self)\n    if first == .asciiQuote || first == .asciiBackslash || first < .asciiSpace {\n      return (StreamStringRun(end: from, containsNonASCII: false), 0)\n    }\n  }\n\n  let quote = SIMD16<UInt8>(repeating: .asciiQuote)\n  let backslash = SIMD16<UInt8>(repeating: .asciiBackslash)\n  let space = SIMD16<UInt8>(repeating: .asciiSpace)\n  let lanes = SIMD16<UInt8>(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)\n\n  var scanned = SIMD16<UInt8>.zero\n  var i = from\n#if arch(x86_64)\n  // Two blocks, then `streamStringRun` below escalates a long run to the wide scanner as before.\n  let limit = Swift.min(to, from &+ Swift.min(room, 2 &* streamScannerVectorWidth))\n#else\n  let limit = Swift.min(to, from &+ room)\n#endif\n  while i &+ streamScannerVectorWidth <= limit {\n    let chunk = base.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)\n    staging.storeBytes(of: chunk, toByteOffset: i &- from, as: SIMD16<UInt8>.self)\n    let hit = chunk .== quote .| chunk .== backslash .| chunk .< space\n#if arch(arm64)\n    let anyHit = streamVectorContainsNonASCII(streamMaskBytes(hit))\n#else\n    let anyHit = any(hit)\n#endif\n    if anyHit {\n#if arch(arm64)\n      let lane = streamFirstHitLaneNEON(hit)\n#else\n      let lane = streamFirstHitLane(hit)\n#endif\n      let beforeHit = lanes .< SIMD16<UInt8>(repeating: UInt8(truncatingIfNeeded: lane))\n      let prefix = SIMD16<UInt8>.zero.replacing(with: chunk, where: beforeHit)\n      return (\n        StreamStringRun(\n          end: i &+ lane,\n          containsNonASCII: streamVectorContainsNonASCII(scanned | prefix)\n        ),\n        i &+ lane &- from\n      )\n    }\n    scanned |= chunk\n    i &+= streamScannerVectorWidth\n  }\n  let rest = streamStringRun(base: base, from: i, to: to)\n  return (\n    StreamStringRun(\n      end: rest.end,\n      containsNonASCII: rest.containsNonASCII || streamVectorContainsNonASCII(scanned)\n    ),\n    i &- from\n  )\n}",
+        "code" : "@inlinable\n@inline(__always)\npackage func streamStringRunStaging(\n  base: UnsafeRawPointer, from: Int, to: Int, staging: UnsafeMutableRawPointer, room: Int\n) -> (run: StreamStringRun, staged: Int) {\n  if from < to {\n    let first = base.load(fromByteOffset: from, as: UInt8.self)\n    if first == .asciiQuote || first == .asciiBackslash || first < .asciiSpace {\n      return (StreamStringRun(end: from, containsNonASCII: false), 0)\n    }\n  }\n\n#if arch(arm64)\n  let two = SIMD16<UInt8>(repeating: 2)\n  let backslash = SIMD16<UInt8>(repeating: .asciiBackslash)\n  let space = SIMD16<UInt8>(repeating: .asciiSpace)\n#else\n  let quote = SIMD16<UInt8>(repeating: .asciiQuote)\n  let backslash = SIMD16<UInt8>(repeating: .asciiBackslash)\n  let space = SIMD16<UInt8>(repeating: .asciiSpace)\n  let lanes = SIMD16<UInt8>(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)\n#endif\n\n  var scanned = SIMD16<UInt8>.zero\n  var i = from\n#if arch(x86_64)\n  // Two blocks, then `streamStringRun` below escalates a long run to the wide scanner as before.\n  let limit = Swift.min(to, from &+ Swift.min(room, 2 &* streamScannerVectorWidth))\n#else\n  let limit = Swift.min(to, from &+ room)\n#endif\n  while i &+ streamScannerVectorWidth <= limit {\n    let chunk = base.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)\n    staging.storeBytes(of: chunk, toByteOffset: i &- from, as: SIMD16<UInt8>.self)\n#if arch(arm64)\n    let hit = (chunk ^ two) .<= space .| chunk .== backslash\n    let mask = stream_parsing_movemask_u8(streamMaskBytes(hit))\n    if mask != 0 {\n      let lane = mask.trailingZeroBitCount &>> 2\n      let prefixMask = (mask &- 1) & ~mask\n      let nonASCII =\n        ((stream_parsing_high_movemask_u8(chunk) & prefixMask)\n          | stream_parsing_high_movemask_u8(scanned)) != 0\n      return (\n        StreamStringRun(end: i &+ lane, containsNonASCII: nonASCII),\n        i &+ lane &- from\n      )\n    }\n#else\n    let hit = chunk .== quote .| chunk .== backslash .| chunk .< space\n    if any(hit) {\n      let lane = streamFirstHitLane(hit)\n      let beforeHit = lanes .< SIMD16<UInt8>(repeating: UInt8(truncatingIfNeeded: lane))\n      let prefix = SIMD16<UInt8>.zero.replacing(with: chunk, where: beforeHit)\n      return (\n        StreamStringRun(\n          end: i &+ lane,\n          containsNonASCII: streamVectorContainsNonASCII(scanned | prefix)\n        ),\n        i &+ lane &- from\n      )\n    }\n#endif\n    scanned |= chunk\n    i &+= streamScannerVectorWidth\n  }\n  let rest = streamStringRun(base: base, from: i, to: to)\n  return (\n    StreamStringRun(\n      end: rest.end,\n      containsNonASCII: rest.containsNonASCII || streamVectorContainsNonASCII(scanned)\n    ),\n    i &- from\n  )\n}",
         "comment" : "`streamStringRun` that also copies what it scans: each block is stored to `staging` from the\nregister the terminator test reads, so string content bound for a buffer is read once and never\ngoes through a variable-length `memmove`. Whole blocks are stored, so the bytes after a\nterminator's lane are junk the caller does not count: `staged` is how many bytes from `from` on\nare good. `room` is how many bytes `staging` can take; a block is staged only while all sixteen\nof its bytes fit and lie before `to`, and the rest of the run is scanned without a copy, for the\ncaller to move however it moved runs before.",
-        "endLine" : 222,
+        "endLine" : 245,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamStringRunStaging",
-        "startLine" : 161,
+        "startLine" : 171,
         "symbol" : "streamStringRunStaging"
       }
     ],
@@ -30129,14 +30147,14 @@
         ],
         "code" : "@inlinable\n@inline(never)\npackage func streamStringRunWide(\n  base: UnsafeRawPointer, from: Int, to: Int, scanned: SIMD16<UInt8>\n) -> StreamStringRun {\n  let soFar = streamVectorContainsNonASCII(scanned)\n  if streamHasAVX2 {\n    var high: Int32 = 0\n    let end = stream_parsing_string_run_avx2(base, from, to, &high)\n    return StreamStringRun(end: end, containsNonASCII: soFar || high != 0)\n  }\n  return streamStringRunNarrow(base: base, from: from, to: to, nonASCIISoFar: soFar)\n}",
         "comment" : "Out of line on purpose, and this is where the availability check belongs: reading `streamHasAVX2`\nis a lazy-init accessor call, affordable once per escalated run and ruinous at the entry of the\ninlined scanner (measured `CITM catalog` -9.9%). Without AVX2 the scan continues at SIMD16 rather\nthan failing, which is what the narrow twin below is for.",
-        "endLine" : 381,
+        "endLine" : 406,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamStringRunWide",
-        "startLine" : 369,
+        "startLine" : 394,
         "symbol" : "streamStringRunWide"
       }
     ],
@@ -30147,14 +30165,14 @@
           "@inline(__always)"
         ],
         "code" : "@inlinable\n  @inline(__always)\n  package func streamUTF8BlockErrorsShimmed(\n    current: SIMD16<UInt8>,\n    previous1: SIMD16<UInt8>,\n    previous2: SIMD16<UInt8>,\n    previous3: SIMD16<UInt8>\n  ) -> SIMD16<UInt8> {\n    stream_parsing_utf8_block_errors(\n      current, previous1, previous2, previous3,\n      streamUTF8PreviousHighTable, streamUTF8PreviousLowTable, streamUTF8CurrentHighTable\n    )\n  }",
-        "endLine" : 1048,
+        "endLine" : 1073,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamUTF8BlockErrorsShimmed",
-        "startLine" : 1036,
+        "startLine" : 1061,
         "symbol" : "streamUTF8BlockErrorsShimmed"
       }
     ],
@@ -30165,14 +30183,14 @@
           "@inline(__always)"
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamUTF8BlockIsInvalidPortable(\n  current: SIMD16<UInt8>,\n  previous1: SIMD16<UInt8>,\n  previous2: SIMD16<UInt8>,\n  previous3: SIMD16<UInt8>\n) -> Bool {\n  let mustContinue =\n    previous2 .>= SIMD16<UInt8>(repeating: .utf8ThreeByteFloor)\n    .| previous3 .>= SIMD16<UInt8>(repeating: .utf8FourByteFloor)\n  let isContinuation =\n    current .>= SIMD16<UInt8>(repeating: .utf8ContinuationFloor)\n    .& current .< SIMD16<UInt8>(repeating: .utf8TwoByteFloor)\n  let needsContinuation =\n    previous1 .>= SIMD16<UInt8>(repeating: .utf8TwoByteFloor) .| mustContinue\n  var invalid = isContinuation .^ needsContinuation\n  // Leads that exist in no valid sequence: C0, C1 (overlong two byte) and F5 and above.\n  invalid .|= (current &- SIMD16<UInt8>(repeating: .utf8TwoByteFloor)) .< SIMD16<UInt8>(repeating: 2)\n  invalid .|= current .> SIMD16<UInt8>(repeating: .utf8MaximumLead)\n  // The four second byte constraints: overlong three and four byte forms, encoded surrogates,\n  // and scalars past U+10FFFF. Each fires only where the lead is that exact byte, and where the\n  // following byte is not a continuation the continuation test above has fired already.\n  invalid .|= previous1 .== SIMD16<UInt8>(repeating: .utf8ThreeByteFloor)\n    .& current .< SIMD16<UInt8>(repeating: .utf8ThreeByteLowerBound)\n  invalid .|= previous1 .== SIMD16<UInt8>(repeating: .utf8SurrogateLead)\n    .& current .> SIMD16<UInt8>(repeating: .utf8SurrogateCeiling)\n  invalid .|= previous1 .== SIMD16<UInt8>(repeating: .utf8FourByteFloor)\n    .& current .< SIMD16<UInt8>(repeating: .utf8FourByteLowerBound)\n  invalid .|= previous1 .== SIMD16<UInt8>(repeating: .utf8MaximumLead)\n    .& current .> SIMD16<UInt8>(repeating: .utf8MaximumSecond)\n  return streamVectorIsNonZero(streamMaskBytes(invalid))\n}",
-        "endLine" : 1084,
+        "endLine" : 1109,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamUTF8BlockIsInvalidPortable",
-        "startLine" : 1052,
+        "startLine" : 1077,
         "symbol" : "streamUTF8BlockIsInvalidPortable"
       }
     ],
@@ -30183,14 +30201,14 @@
         ],
         "code" : "@inlinable\npackage var streamUTF8CurrentHighTable: SIMD16<UInt8> {\n  typealias C = StreamUTF8ErrorClass\n  return SIMD16<UInt8>(\n    C.tooShort, C.tooShort, C.tooShort, C.tooShort, C.tooShort, C.tooShort, C.tooShort, C.tooShort,\n    C.tooLong | C.overlong2 | C.twoContinuations | C.overlong3 | C.tooLarge1000 | C.overlong4,\n    C.tooLong | C.overlong2 | C.twoContinuations | C.overlong3 | C.tooLarge,\n    C.tooLong | C.overlong2 | C.twoContinuations | C.surrogate | C.tooLarge,\n    C.tooLong | C.overlong2 | C.twoContinuations | C.surrogate | C.tooLarge,\n    C.tooShort, C.tooShort, C.tooShort, C.tooShort\n  )\n}",
         "comment" : "Indexed by the high nibble of the current byte.",
-        "endLine" : 1016,
+        "endLine" : 1041,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "streamUTF8CurrentHighTable",
-        "startLine" : 1005,
+        "startLine" : 1030,
         "symbol" : "streamUTF8CurrentHighTable"
       }
     ],
@@ -30201,14 +30219,14 @@
         ],
         "code" : "@inlinable\npackage var streamUTF8PreviousHighTable: SIMD16<UInt8> {\n  typealias C = StreamUTF8ErrorClass\n  return SIMD16<UInt8>(\n    C.tooLong, C.tooLong, C.tooLong, C.tooLong, C.tooLong, C.tooLong, C.tooLong, C.tooLong,\n    C.twoContinuations, C.twoContinuations, C.twoContinuations, C.twoContinuations,\n    C.tooShort | C.overlong2,\n    C.tooShort,\n    C.tooShort | C.overlong3 | C.surrogate,\n    C.tooShort | C.tooLarge | C.tooLarge1000 | C.overlong4\n  )\n}",
         "comment" : "Indexed by the high nibble of the previous byte.",
-        "endLine" : 979,
+        "endLine" : 1004,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "streamUTF8PreviousHighTable",
-        "startLine" : 968,
+        "startLine" : 993,
         "symbol" : "streamUTF8PreviousHighTable"
       }
     ],
@@ -30219,14 +30237,14 @@
         ],
         "code" : "@inlinable\npackage var streamUTF8PreviousLowTable: SIMD16<UInt8> {\n  typealias C = StreamUTF8ErrorClass\n  return SIMD16<UInt8>(\n    C.carry | C.overlong3 | C.overlong2 | C.overlong4,\n    C.carry | C.overlong2,\n    C.carry, C.carry,\n    C.carry | C.tooLarge,\n    C.carry | C.tooLarge | C.tooLarge1000,\n    C.carry | C.tooLarge | C.tooLarge1000,\n    C.carry | C.tooLarge | C.tooLarge1000,\n    C.carry | C.tooLarge | C.tooLarge1000,\n    C.carry | C.tooLarge | C.tooLarge1000,\n    C.carry | C.tooLarge | C.tooLarge1000,\n    C.carry | C.tooLarge | C.tooLarge1000,\n    C.carry | C.tooLarge | C.tooLarge1000,\n    C.carry | C.tooLarge | C.tooLarge1000 | C.surrogate,\n    C.carry | C.tooLarge | C.tooLarge1000,\n    C.carry | C.tooLarge | C.tooLarge1000\n  )\n}",
         "comment" : "Indexed by the low nibble of the previous byte.",
-        "endLine" : 1002,
+        "endLine" : 1027,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "streamUTF8PreviousLowTable",
-        "startLine" : 982,
+        "startLine" : 1007,
         "symbol" : "streamUTF8PreviousLowTable"
       }
     ],
@@ -30237,14 +30255,14 @@
         ],
         "code" : "@inlinable\npackage var streamUnicodeEscapePrefix: UInt16 {\n  UInt16(UInt8.asciiBackslash) | (UInt16(UInt8.asciiLowerU) << 8)\n}",
         "comment" : "`\\u` as one little-endian halfword. The second escape of a surrogate pair is the one place two\nknown adjacent bytes are tested, so it is one load and one compare rather than two of each.\nBuilt from the byte constants rather than written as a literal, and read back through\n`UInt16(littleEndian:)`, so it does not depend on the host's byte order.",
-        "endLine" : 899,
+        "endLine" : 924,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "streamUnicodeEscapePrefix",
-        "startLine" : 896,
+        "startLine" : 921,
         "symbol" : "streamUnicodeEscapePrefix"
       }
     ],
@@ -30255,14 +30273,14 @@
           "@inline(__always)"
         ],
         "code" : "@inlinable\n  @inline(__always)\n  package func streamValidateUTF8Shimmed(base: UnsafeRawPointer, from: Int, to: Int) -> Bool {\n    stream_parsing_utf8_validate_neon(\n      base, from, to,\n      streamUTF8PreviousHighTable, streamUTF8PreviousLowTable, streamUTF8CurrentHighTable\n    ) != 0\n  }",
-        "endLine" : 1098,
+        "endLine" : 1123,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamValidateUTF8Shimmed",
-        "startLine" : 1091,
+        "startLine" : 1116,
         "symbol" : "streamValidateUTF8Shimmed"
       }
     ],
@@ -30291,14 +30309,14 @@
           "@inline(__always)"
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamVectorIsNonZero(_ bytes: SIMD16<UInt8>) -> Bool {\n  let words = unsafeBitCast(bytes, to: SIMD2<UInt64>.self)\n  return words[0] | words[1] != 0\n}",
-        "endLine" : 1023,
+        "endLine" : 1048,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamVectorIsNonZero",
-        "startLine" : 1018,
+        "startLine" : 1043,
         "symbol" : "streamVectorIsNonZero"
       }
     ],
@@ -30328,14 +30346,14 @@
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamWhitespaceEnd(base: UnsafeRawPointer, from: Int, to: Int) -> Int {\n  if from < to, base.load(fromByteOffset: from, as: UInt8.self) > .asciiSpace { return from }\n  if to &- from < streamScannerVectorWidth {\n    return streamWhitespaceScalarEnd(base: base, from: from, to: to)\n  }\n  return streamWhitespaceRunEnd(base: base, from: from, to: to)\n}",
         "comment" : "One compare in front, scans out of line: every JSON whitespace byte is <= 0x20 and every byte that\nmay legally follow one is > 0x20. The inlined body must stay this small. Measured: inlining the\nvector body or peeling a one-byte run here cost -18%/-34% on whitespace-free escape-dense\ndocuments, and routing the byte-fed path (`to &- from == 1`) through the vector cost twitter -20%.",
-        "endLine" : 236,
+        "endLine" : 259,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamWhitespaceEnd",
-        "startLine" : 228,
+        "startLine" : 251,
         "symbol" : "streamWhitespaceEnd"
       }
     ],
@@ -30347,14 +30365,14 @@
         ],
         "code" : "@inlinable\n@_transparent\npackage func streamWhitespaceEndByte(\n  base: UnsafeRawPointer, from: Int, to: Int\n) -> (end: Int, byte: UInt8) {\n  if from < to {\n    let byte = base.load(fromByteOffset: from, as: UInt8.self)\n    if byte > .asciiSpace { return (from, byte) }\n  }\n  // Spelled out rather than delegating to `streamWhitespaceEnd`, so the reload below stays on the\n  // cold side of the early return rather than becoming a second exit from a shared tail.\n  let end =\n    to &- from < streamScannerVectorWidth\n    ? streamWhitespaceScalarEnd(base: base, from: from, to: to)\n    : streamWhitespaceRunEndInline(base: base, from: from, to: to)\n  return (end, end < to ? base.load(fromByteOffset: end, as: UInt8.self) : 0)\n}",
         "comment" : "The run end and the byte that ends it, for callers that dispatch on that byte: `streamWhitespaceEnd`\nwould load it, test it and throw it away, and every caller would reload the same address.\nThe byte is meaningless when `end == to` and is reported as zero there; every caller must test\nthat first.",
-        "endLine" : 258,
+        "endLine" : 281,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamWhitespaceEndByte",
-        "startLine" : 242,
+        "startLine" : 265,
         "symbol" : "streamWhitespaceEndByte"
       }
     ],
@@ -30366,14 +30384,14 @@
         ],
         "code" : "@inlinable\n@_transparent\npackage func streamWhitespaceMissMask(_ chunk: SIMD16<UInt8>) -> SIMDMask<SIMD16<Int8>> {\n  #if arch(arm64)\n    let table = SIMD16<UInt8>(\n      0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x09, 0x0A, 0x00, 0x00, 0x0D, 0x00, 0x00\n    )\n    return chunk .!= stream_parsing_tbl1q_u8(table, chunk & SIMD16<UInt8>(repeating: 0x0F))\n  #else\n    let space = SIMD16<UInt8>(repeating: .asciiSpace)\n    let tab = SIMD16<UInt8>(repeating: .asciiTab)\n    let lineFeed = SIMD16<UInt8>(repeating: .asciiLineFeed)\n    let carriageReturn = SIMD16<UInt8>(repeating: .asciiCarriageReturn)\n    return .!(chunk .== space .| chunk .== tab .| chunk .== lineFeed .| chunk .== carriageReturn)\n  #endif\n}",
         "comment" : "Which lanes of a block are not whitespace. On arm64 one table lookup and a compare rather than four\ncompares ORed: 0x20, 0x09, 0x0A and 0x0D have distinct low nibbles, so a nibble-indexed table hands\nback the one whitespace byte a lane could be. The filler must be 0x00, not 0xFF -- a filler must\ndiffer from every byte that indexes it, and 0xFF's low nibble matches itself at entry fifteen.",
-        "endLine" : 295,
+        "endLine" : 318,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamWhitespaceMissMask",
-        "startLine" : 280,
+        "startLine" : 303,
         "symbol" : "streamWhitespaceMissMask"
       }
     ],
@@ -30383,16 +30401,16 @@
           "@inlinable",
           "@inline(never)"
         ],
-        "code" : "@inlinable\n@inline(never)\npackage func streamWhitespaceRunEnd(base: UnsafeRawPointer, from: Int, to: Int) -> Int {\n  var i = from\n  // Two bytes of bitmap test in front of the vector setup: roughly half of every whitespace-bearing\n  // document's runs are one byte. Measured: +6..13% across the corpus with no row regressing, and\n  // the bound must stay two written as two straight-line tests -- four cost `citm_catalog` -3.3%,\n  // eight -10.0%, and a loop form did not unroll.\n  if i < to {\n    guard streamIsWhitespace(base.load(fromByteOffset: i, as: UInt8.self)) else { return i }\n    i &+= 1\n    if i < to {\n      guard streamIsWhitespace(base.load(fromByteOffset: i, as: UInt8.self)) else { return i }\n      i &+= 1\n    }\n  }\n  while i &+ streamScannerVectorWidth <= to {\n    let chunk = base.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)\n    let miss = streamWhitespaceMissMask(chunk)\n#if arch(arm64)\n    if streamVectorContainsNonASCII(streamMaskBytes(miss)) {\n      return i &+ streamFirstHitLaneNEON(miss)\n    }\n#else\n    if any(miss) { return i &+ streamFirstHitLane(miss) }\n#endif\n    i &+= streamScannerVectorWidth\n  }\n  return streamWhitespaceScalarEnd(base: base, from: i, to: to)\n}",
+        "code" : "@inlinable\n@inline(never)\npackage func streamWhitespaceRunEnd(base: UnsafeRawPointer, from: Int, to: Int) -> Int {\n  var i = from\n  // Two bytes of bitmap test in front of the vector setup: roughly half of every whitespace-bearing\n  // document's runs are one byte. Measured: +6..13% across the corpus with no row regressing, and\n  // the bound must stay two written as two straight-line tests -- four cost `citm_catalog` -3.3%,\n  // eight -10.0%, and a loop form did not unroll.\n  if i < to {\n    guard streamIsWhitespace(base.load(fromByteOffset: i, as: UInt8.self)) else { return i }\n    i &+= 1\n    if i < to {\n      guard streamIsWhitespace(base.load(fromByteOffset: i, as: UInt8.self)) else { return i }\n      i &+= 1\n    }\n  }\n  while i &+ streamScannerVectorWidth <= to {\n    let chunk = base.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)\n    let miss = streamWhitespaceMissMask(chunk)\n#if arch(arm64)\n    let mask = stream_parsing_movemask_u8(streamMaskBytes(miss))\n    if mask != 0 {\n      return i &+ (mask.trailingZeroBitCount &>> 2)\n    }\n#else\n    if any(miss) { return i &+ streamFirstHitLane(miss) }\n#endif\n    i &+= streamScannerVectorWidth\n  }\n  return streamWhitespaceScalarEnd(base: base, from: i, to: to)\n}",
         "comment" : "Kept out of line deliberately: measured, inlining the vector body into the parse loop cost 18-35%\non whitespace-free escape-dense documents -- the loop's register pressure, not the scan. The\nstructural and skip runs take the inline twin below. LOCKSTEP: `streamWhitespaceRunEndInline` is\nthis body character for character, and only `StreamScannerTests` exercises this one.",
-        "endLine" : 330,
+        "endLine" : 354,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamWhitespaceRunEnd",
-        "startLine" : 301,
+        "startLine" : 324,
         "symbol" : "streamWhitespaceRunEnd"
       }
     ],
@@ -30402,16 +30420,16 @@
           "@inlinable",
           "@_transparent"
         ],
-        "code" : "@inlinable\n@_transparent\npackage func streamWhitespaceRunEndInline(base: UnsafeRawPointer, from: Int, to: Int) -> Int {\n  var i = from\n  if i < to {\n    guard streamIsWhitespace(base.load(fromByteOffset: i, as: UInt8.self)) else { return i }\n    i &+= 1\n    if i < to {\n      guard streamIsWhitespace(base.load(fromByteOffset: i, as: UInt8.self)) else { return i }\n      i &+= 1\n    }\n  }\n  while i &+ streamScannerVectorWidth <= to {\n    let chunk = base.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)\n    let miss = streamWhitespaceMissMask(chunk)\n#if arch(arm64)\n    if streamVectorContainsNonASCII(streamMaskBytes(miss)) {\n      return i &+ streamFirstHitLaneNEON(miss)\n    }\n#else\n    if any(miss) { return i &+ streamFirstHitLane(miss) }\n#endif\n    i &+= streamScannerVectorWidth\n  }\n  return streamWhitespaceScalarEnd(base: base, from: i, to: to)\n}",
+        "code" : "@inlinable\n@_transparent\npackage func streamWhitespaceRunEndInline(base: UnsafeRawPointer, from: Int, to: Int) -> Int {\n  var i = from\n  if i < to {\n    guard streamIsWhitespace(base.load(fromByteOffset: i, as: UInt8.self)) else { return i }\n    i &+= 1\n    if i < to {\n      guard streamIsWhitespace(base.load(fromByteOffset: i, as: UInt8.self)) else { return i }\n      i &+= 1\n    }\n  }\n  while i &+ streamScannerVectorWidth <= to {\n    let chunk = base.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)\n    let miss = streamWhitespaceMissMask(chunk)\n#if arch(arm64)\n    let mask = stream_parsing_movemask_u8(streamMaskBytes(miss))\n    if mask != 0 {\n      return i &+ (mask.trailingZeroBitCount &>> 2)\n    }\n#else\n    if any(miss) { return i &+ streamFirstHitLane(miss) }\n#endif\n    i &+= streamScannerVectorWidth\n  }\n  return streamWhitespaceScalarEnd(base: base, from: i, to: to)\n}",
         "comment" : "The same body as `streamWhitespaceRunEnd`, forced inline for `consumeStructuralRun`, where the call\nwas 16% of `twitter`. LOCKSTEP: a fix to either body belongs in both. Measured: `@_transparent`\nmust stay on the whole chain (the step, `streamWhitespaceEndByte`, this) because it inlines before\nthe size heuristic votes; the hit test is the shim because `any`/`all` on a composed mask deopts.",
-        "endLine" : 361,
+        "endLine" : 386,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamWhitespaceRunEndInline",
-        "startLine" : 336,
+        "startLine" : 360,
         "symbol" : "streamWhitespaceRunEndInline"
       }
     ],
@@ -30422,14 +30440,14 @@
           "@inline(__always)"
         ],
         "code" : "@inlinable\n@inline(__always)\npackage func streamWhitespaceScalarEnd(base: UnsafeRawPointer, from: Int, to: Int) -> Int {\n  var i = from\n  while i < to {\n    let byte = base.load(fromByteOffset: i, as: UInt8.self)\n    if byte != .asciiSpace, byte != .asciiTab, byte != .asciiLineFeed,\n      byte != .asciiCarriageReturn\n    {\n      return i\n    }\n    i &+= 1\n  }\n  return i\n}",
-        "endLine" : 274,
+        "endLine" : 297,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "streamWhitespaceScalarEnd",
-        "startLine" : 260,
+        "startLine" : 283,
         "symbol" : "streamWhitespaceScalarEnd"
       }
     ],
@@ -30439,14 +30457,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline package static let surrogate: UInt8 = 1 << 4",
-        "endLine" : 959,
+        "endLine" : 984,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamUTF8ErrorClass.surrogate",
-        "startLine" : 959,
+        "startLine" : 984,
         "symbol" : "surrogate"
       }
     ],
@@ -30456,14 +30474,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline package static let tooLarge: UInt8 = 1 << 3",
-        "endLine" : 958,
+        "endLine" : 983,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamUTF8ErrorClass.tooLarge",
-        "startLine" : 958,
+        "startLine" : 983,
         "symbol" : "tooLarge"
       }
     ],
@@ -30473,14 +30491,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline package static let tooLarge1000: UInt8 = 1 << 6",
-        "endLine" : 961,
+        "endLine" : 986,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamUTF8ErrorClass.tooLarge1000",
-        "startLine" : 961,
+        "startLine" : 986,
         "symbol" : "tooLarge1000"
       }
     ],
@@ -30490,14 +30508,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline package static let tooLong: UInt8 = 1 << 1",
-        "endLine" : 956,
+        "endLine" : 981,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamUTF8ErrorClass.tooLong",
-        "startLine" : 956,
+        "startLine" : 981,
         "symbol" : "tooLong"
       }
     ],
@@ -30507,14 +30525,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline package static let tooShort: UInt8 = 1 << 0",
-        "endLine" : 955,
+        "endLine" : 980,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamUTF8ErrorClass.tooShort",
-        "startLine" : 955,
+        "startLine" : 980,
         "symbol" : "tooShort"
       }
     ],
@@ -30524,14 +30542,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline package static let twoContinuations: UInt8 = 1 << 7",
-        "endLine" : 963,
+        "endLine" : 988,
         "file" : "Sources/StreamParsingCore/Fast/StreamScanners.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamUTF8ErrorClass.twoContinuations",
-        "startLine" : 963,
+        "startLine" : 988,
         "symbol" : "twoContinuations"
       }
     ],
