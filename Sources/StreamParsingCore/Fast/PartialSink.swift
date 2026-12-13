@@ -1556,13 +1556,13 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     if _fastPath(self.dynamicState >= 0), let top = self.topFrame {
       if let int = streamParseIntExact(info) {
         if top.pointee.storage.assumingMemoryBound(to: StreamArray<StreamValue>.self).pointee
-          .appendClosedIfReady(.int(int), knownUniqueTail: self.knownUniqueTail)
+          .appendTrivialClosedIfReady(.int(int), knownUniqueTail: self.knownUniqueTail)
         {
           return
         }
       } else if let double = streamParseDoubleExact(info) ?? streamParseDoubleKernel(info) {
         if top.pointee.storage.assumingMemoryBound(to: StreamArray<StreamValue>.self).pointee
-          .appendClosedIfReady(.double(double), knownUniqueTail: self.knownUniqueTail)
+          .appendTrivialClosedIfReady(.double(double), knownUniqueTail: self.knownUniqueTail)
         {
           return
         }
@@ -1575,8 +1575,8 @@ public struct PartialSink: ~Copyable, StreamParseSink {
   // Whole-value scalar routes for `StreamArray<StreamValue>` and `StreamDictionary<StreamValue>`:
   // bypass `resolveScalarTarget`, schema closures, `pending` round-trips (arrays append directly
   // via `knownUniqueTail`), and the `stringBegin`/`stringChunk`/`stringEnd` triple. Obtaining one
-  // slot and initialising the chosen trivial case directly avoids both duplicating `nextSlot` and
-  // emitting a `StreamValue` destroy witness.
+  // trivial slot and initialising the chosen trivial case directly avoids both duplicating
+  // `nextSlot` and marking the block non-trivial, so number-only blocks skip `swift_arrayDestroy`.
   @inline(never)
   private mutating func appendDynamicArrayNumber(_ bytes: Span<UInt8>, info: NumberInfo) {
     if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
@@ -1587,14 +1587,15 @@ public struct PartialSink: ~Copyable, StreamParseSink {
         let pendingSlot = array.pointee.nextSlot(knownUniqueTail: &self.knownUniqueTail)
         array.pointee.movePending(to: pendingSlot)
       }
-      array.pointee.nextSlot(knownUniqueTail: &self.knownUniqueTail).initialize(to: .int(int))
+      array.pointee.nextTrivialSlot(knownUniqueTail: &self.knownUniqueTail).initialize(to: .int(int))
       array.pointee.advance()
     } else if let double = streamParseDoubleInline(bytes, info: info) {
       if array.pointee.pending != nil {
         let pendingSlot = array.pointee.nextSlot(knownUniqueTail: &self.knownUniqueTail)
         array.pointee.movePending(to: pendingSlot)
       }
-      array.pointee.nextSlot(knownUniqueTail: &self.knownUniqueTail).initialize(to: .double(double))
+      array.pointee.nextTrivialSlot(knownUniqueTail: &self.knownUniqueTail)
+        .initialize(to: .double(double))
       array.pointee.advance()
     } else {
       self.recordFailure(.typeMismatch)
@@ -1646,12 +1647,18 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     }
   }
 
+  // Called only with trivial `StreamValue` cases (`.bool`, `.null`), so trivial blocks stay trivial.
   @inline(never)
   private mutating func appendDynamicArrayScalar(_ value: StreamValue) {
     if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
     guard let top = self.topFrame else { return }
-    top.pointee.storage.assumingMemoryBound(to: StreamArray<StreamValue>.self).pointee
-      .appendClosed(value, knownUniqueTail: &self.knownUniqueTail)
+    let array = top.pointee.storage.assumingMemoryBound(to: StreamArray<StreamValue>.self)
+    if array.pointee.pending != nil {
+      let pendingSlot = array.pointee.nextSlot(knownUniqueTail: &self.knownUniqueTail)
+      array.pointee.movePending(to: pendingSlot)
+    }
+    array.pointee.nextTrivialSlot(knownUniqueTail: &self.knownUniqueTail).initialize(to: value)
+    array.pointee.advance()
   }
 
   @inline(never)
