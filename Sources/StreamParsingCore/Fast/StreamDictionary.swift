@@ -10,7 +10,7 @@ struct StreamDictionaryEntry: Sendable {
   @usableFromInline var key: String
 
   @usableFromInline
-  init(hash: UInt64, key: String) {
+  init(hash: UInt64, key: consuming String) {
     self.hash = hash
     self.key = key
   }
@@ -217,7 +217,7 @@ public struct StreamDictionary<Value> {
   @discardableResult
   @inlinable
   mutating func appendEntry(
-    forKey key: String,
+    forKey key: consuming String,
     hash: UInt64,
     vacantBucket: Int = -1
   ) -> Int32 {
@@ -227,7 +227,7 @@ public struct StreamDictionary<Value> {
     if _slowPath(slot == 0 && self.entries.capacity == 0) {
       self.entries.reserveCapacity(4)
     }
-    self.entries.append(StreamDictionaryEntry(hash: hash, key: key))
+    self.entries.append(StreamDictionaryEntry(hash: hash, key: consume key))
     guard !self.table.isEmpty else {
       if self.entries.count > Self.indexThreshold { self.rebuildTable() }
       return slot
@@ -300,6 +300,63 @@ extension StreamDictionary {
     return key.withUTF8 { Self.hash($0) }
   }
 
+  @inlinable
+  @inline(__always)
+  static func slotLinear(
+    entries: UnsafeBufferPointer<StreamDictionaryEntry>,
+    keyBase: UnsafeRawPointer,
+    keyCount: Int,
+    hash: UInt64
+  ) -> Int32? {
+    guard let base = entries.baseAddress else { return nil }
+    let count = entries.count
+    var slot = 0
+    while slot < count {
+      if base[slot].hash == hash,
+        _streamEntryKeyMatches(
+          base + slot,
+          UnsafeBufferPointer(
+            start: keyCount == 0 ? nil : keyBase.assumingMemoryBound(to: UInt8.self),
+            count: keyCount
+          )
+        )
+      {
+        return Int32(slot)
+      }
+      slot &+= 1
+    }
+    return nil
+  }
+
+  // Outlined so borrowing `entries` and `table` outside this call keeps both `withUnsafeBufferPointer`
+  // closures tiny enough to inline into `_openValue` with zero retains on `entries` or `table`.
+  @inlinable
+  @inline(never)
+  static func slotIndexed(
+    entries: UnsafeBufferPointer<StreamDictionaryEntry>,
+    table: UnsafeBufferPointer<Int32>,
+    forKey key: UnsafeBufferPointer<UInt8>,
+    hash: UInt64,
+    vacantBucket: inout Int
+  ) -> Int32? {
+    guard let base = entries.baseAddress, !entries.isEmpty else { return nil }
+    let index = table.baseAddress.unsafelyUnwrapped
+    let mask = table.count - 1
+    var probe = Int(hash & UInt64(mask))
+    while true {
+      let slot = index[probe]
+      guard slot >= 0 else {
+        vacantBucket = probe
+        return nil
+      }
+      let position = Int(slot)
+      if base[position].hash == hash, _streamEntryKeyMatches(base + position, key) {
+        return slot
+      }
+      probe = (probe &+ 1) & mask
+    }
+  }
+
   // On an indexed miss, hands the empty bucket back so insertion does not walk the same probe chain
   // again. Forced inline, which is worth more than the code it costs: this is a *non-mutating*
   // method called from inside `_openValue`'s `inout self`, and `Self` is loadable but large.
@@ -316,32 +373,18 @@ extension StreamDictionary {
     // Tested on the counts, not the base addresses: an empty `ContiguousArray` still yields a
     // non-nil base (the empty singleton's first element address), so a `baseAddress == nil` test
     // sends an unindexed dictionary down the table path with `mask == -1`.
-    guard let base = entries.baseAddress, !entries.isEmpty else { return nil }
+    guard !entries.isEmpty else { return nil }
     guard !table.isEmpty else {
-      var slot = 0
-      while slot < entries.count {
-        if base[slot].hash == hash, _streamEntryKeyMatches(base + slot, key) {
-          return Int32(slot)
-        }
-        slot &+= 1
-      }
-      return nil
+      return Self.slotLinear(
+        entries: entries,
+        keyBase: key.baseAddress.map(UnsafeRawPointer.init) ?? emptyKeyAddress,
+        keyCount: key.count,
+        hash: hash
+      )
     }
-    let index = table.baseAddress.unsafelyUnwrapped
-    let mask = table.count - 1
-    var probe = Int(hash & UInt64(mask))
-    while true {
-      let slot = index[probe]
-      guard slot >= 0 else {
-        vacantBucket = probe
-        return nil
-      }
-      let position = Int(slot)
-      if base[position].hash == hash, _streamEntryKeyMatches(base + position, key) {
-        return slot
-      }
-      probe = (probe &+ 1) & mask
-    }
+    return Self.slotIndexed(
+      entries: entries, table: table, forKey: key, hash: hash, vacantBucket: &vacantBucket
+    )
   }
 
   // The instance spelling, for the callers that are not on the parse path.
@@ -596,41 +639,54 @@ extension StreamDictionary {
   ) -> UnsafeMutableRawPointer {
     if self.pendingSlot >= 0 { self.drainPending(knownUniqueTail: &known) }
     assert(self.pendingValue == nil)
-    // Hash outside the `self`-mutating closure so the hash helper can inline its ARM64 CRC32
-    // instructions without pushing the inner closure over Swift's inline budget (which would outline
-    // it and add retain/release pairs on `entries` and `table`).
+    // Hash, probe and key-string construction are kept in separate read-only `Span` borrows so
+    // none of them capture `inout self`: the ARM64 CRC32 hash and the hash-only probe loop both
+    // inline directly into `_openValue` with zero ARC traffic on `entries`/`table`, and the
+    // newly constructed key string is consumed directly into `appendEntry` without a retain/release
+    // pair.
     let hash = key.withUnsafeBufferPointer { buffer in
       guard let base = buffer.baseAddress else { return streamHashBytes(base: emptyKeyAddress, count: 0) }
       return streamHashBytes(base: UnsafeRawPointer(base), count: buffer.count)
     }
-    var isNew = false
-    key.withUnsafeBufferPointer { buffer in
-      var vacantBucket = -1
-      let existing: Int32? =
-        self.entries.isEmpty
-        ? nil
-        : self.entries.withUnsafeBufferPointer { entries in
-          self.table.withUnsafeBufferPointer { table in
-            Self.slot(
-              entries: entries, table: table, forKey: buffer, hash: hash, vacantBucket: &vacantBucket
+    var vacantBucket = -1
+    var existing: Int32? = nil
+    if !self.entries.isEmpty {
+      // Borrow `entries`/`table` outside `key.withUnsafeBufferPointer` so the inner closure only
+      // touches raw pointers and never retains `ContiguousArray` buffers.
+      if self.table.isEmpty {
+        existing = self.entries.withUnsafeBufferPointer { entries in
+          key.withUnsafeBufferPointer { buffer in
+            Self.slotLinear(
+              entries: entries,
+              keyBase: buffer.baseAddress.map(UnsafeRawPointer.init) ?? emptyKeyAddress,
+              keyCount: buffer.count,
+              hash: hash
             )
           }
         }
-      if let existing {
-        self.pendingSlot = existing
-        self.pendingValue = self.storedValues[Int(existing)]
       } else {
-        self.pendingSlot = self.appendEntry(
-          forKey: String(decoding: buffer, as: UTF8.self),
-          hash: hash,
-          vacantBucket: vacantBucket
-        )
-        isNew = true
+        existing = self.entries.withUnsafeBufferPointer { entries in
+          self.table.withUnsafeBufferPointer { table in
+            key.withUnsafeBufferPointer { buffer in
+              Self.slotIndexed(
+                entries: entries, table: table, forKey: buffer, hash: hash, vacantBucket: &vacantBucket
+              )
+            }
+          }
+        }
       }
     }
-    guard isNew else {
+    if let existing {
+      self.pendingSlot = existing
+      self.pendingValue = self.storedValues[Int(existing)]
       return withUnsafeMutablePointer(to: &self.pendingValue) { UnsafeMutableRawPointer($0) }
     }
+    let keyString = key.withUnsafeBufferPointer { String(decoding: $0, as: UTF8.self) }
+    self.pendingSlot = self.appendEntry(
+      forKey: consume keyString,
+      hash: hash,
+      vacantBucket: vacantBucket
+    )
     return withUnsafeMutablePointer(to: &self.pendingValue) { box in
       box.initialize(to: initial())
       return UnsafeMutableRawPointer(box)
@@ -779,11 +835,11 @@ extension StreamDictionary: StreamParseable where Value: StreamPartial {
 }
 
 // Compares a stored entry's key against a key span, reached through the entry's address so that
-// nothing copies the `ContiguousArray` the entry lives in. Sixteen bytes per compare through
-// `streamBytesEqual`, which is what a resumed key and every colliding probe walk. Must stay
-// inlined: outlining it forced ARC retains/releases on both `entries` and `table` per key.
+// nothing copies the `ContiguousArray` the entry lives in. Outlined so the hash-only probe loops
+// stay tiny and inline directly into `_openValue`; it only runs on a 64-bit hash match (repeated
+// keys or collisions).
 @usableFromInline
-@inline(__always)
+@inline(never)
 func _streamEntryKeyMatches(
   _ entry: UnsafePointer<StreamDictionaryEntry>,
   _ key: UnsafeBufferPointer<UInt8>
