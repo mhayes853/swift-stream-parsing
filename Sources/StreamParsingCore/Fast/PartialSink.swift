@@ -1747,9 +1747,9 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       let destination = Self.dynamicStringDestPointer(base).pointee
         .assumingMemoryBound(to: StreamValue.self)
       if cell.pointee.tail == nil && cell.pointee.inlineCount == 0 {
-        destination.pointee = _streamValueEmptyString
+        Self.assignDynamicValue(destination, _streamValueEmptyString)
       } else {
-        destination.pointee = .string(cell.pointee)
+        Self.assignDynamicValue(destination, .string(cell.pointee))
       }
       self.homogeneousStringStorage = nil
     }
@@ -1762,16 +1762,16 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       if record.pointee.isArray {
         let arrayCell = record.pointee.cell.assumingMemoryBound(to: StreamArray<StreamValue>.self)
         if arrayCell.pointee.tail == nil && arrayCell.pointee.pending == nil {
-          value.pointee = _streamValueEmptyArray
+          Self.assignDynamicValue(value, _streamValueEmptyArray)
         } else {
-          value.pointee = .array(arrayCell.pointee)
+          Self.assignDynamicValue(value, .array(arrayCell.pointee))
         }
       } else {
         let dictCell = record.pointee.cell.assumingMemoryBound(to: StreamDictionary<StreamValue>.self)
         if dictCell.pointee.entries.isEmpty {
-          value.pointee = _streamValueEmptyObject
+          Self.assignDynamicValue(value, _streamValueEmptyObject)
         } else {
-          value.pointee = .object(dictCell.pointee)
+          Self.assignDynamicValue(value, .object(dictCell.pointee))
         }
       }
     }
