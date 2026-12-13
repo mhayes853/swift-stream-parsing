@@ -1546,24 +1546,31 @@ public struct PartialSink: ~Copyable, StreamParseSink {
   }
 
   #if arch(arm64)
-  // Frameless fast path for `StreamArray<StreamValue>` numbers on arm64: handles exact integers,
-  // Clinger-exact doubles (Mesh's floats) and Eisel-Lemire doubles (Canada's coordinates) directly
-  // into a unique tail with room, avoiding `numberRouted` and `streamParseDoubleInline`. Everything
-  // else (sealed dynamic state, pending element, full/new tail, fallback float) tail-calls
+  // Frameless fast path for `StreamArray<StreamValue>` numbers on arm64: checks that a unique tail
+  // with room is already live *before* parsing the number (so element 0 of a fresh array, like
+  // half of Canada's coordinate pairs, does not parse twice), then stores exact ints, Clinger
+  // doubles or Eisel-Lemire doubles directly into the slot. Everything else tail-calls
   // `appendDynamicArrayNumber`.
   @inline(never)
   private mutating func appendDynamicArrayNumberFast(_ bytes: Span<UInt8>, info: NumberInfo) {
     if _fastPath(self.dynamicState >= 0), let top = self.topFrame {
-      if let int = streamParseIntExact(info) {
-        if top.pointee.storage.assumingMemoryBound(to: StreamArray<StreamValue>.self).pointee
-          .appendTrivialClosedIfReady(.int(int), knownUniqueTail: self.knownUniqueTail)
-        {
+      let array = top.pointee.storage.assumingMemoryBound(to: StreamArray<StreamValue>.self)
+      if array.pointee.pending == nil,
+        array.pointee.tailBits == self.knownUniqueTail,
+        array.pointee.tailCount < array.pointee.tail.unsafelyUnwrapped.slotCapacity
+      {
+        assert(
+          isKnownUniquelyReferenced(&array.pointee.tail), "A remembered unique tail is shared"
+        )
+        let slot = array.pointee.tail.unsafelyUnwrapped.base + array.pointee.tailCount
+        if let int = streamParseIntExact(info) {
+          slot.initialize(to: .int(int))
+          array.pointee.advance()
           return
         }
-      } else if let double = streamParseDoubleExact(info) ?? streamParseDoubleKernel(info) {
-        if top.pointee.storage.assumingMemoryBound(to: StreamArray<StreamValue>.self).pointee
-          .appendTrivialClosedIfReady(.double(double), knownUniqueTail: self.knownUniqueTail)
-        {
+        if let double = streamParseDoubleExact(info) ?? streamParseDoubleKernel(info) {
+          slot.initialize(to: .double(double))
+          array.pointee.advance()
           return
         }
       }
@@ -1589,7 +1596,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       }
       array.pointee.nextTrivialSlot(knownUniqueTail: &self.knownUniqueTail).initialize(to: .int(int))
       array.pointee.advance()
-    } else if let double = streamParseDoubleInline(bytes, info: info) {
+    } else if let double = streamParseDoubleExact(info) ?? streamParseDoubleSlow(bytes, info: info) {
       if array.pointee.pending != nil {
         let pendingSlot = array.pointee.nextSlot(knownUniqueTail: &self.knownUniqueTail)
         array.pointee.movePending(to: pendingSlot)

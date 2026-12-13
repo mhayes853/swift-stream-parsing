@@ -70,6 +70,16 @@ extension StreamValue {
     return false
   }
 
+  // Whether this case carries no heap reference (the four inline scalar cases).
+  @usableFromInline
+  @inline(__always)
+  var isTrivial: Bool {
+    switch self {
+    case .null, .bool, .int, .double: return true
+    case .string, .array, .object: return false
+    }
+  }
+
   /// The payload of ``bool(_:)``, or `nil` for any other case.
   public var boolValue: Bool? {
     if case .bool(let value) = self { return value }

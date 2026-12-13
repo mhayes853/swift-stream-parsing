@@ -169,17 +169,32 @@ public struct StreamDictionary<Value> {
   }
 
   // Same drain, using the sink's remembered unique tail to skip `swift_isUniquelyReferenced_native`
-  // per key when appending into the same block within a parse call.
+  // per key when appending into the same block within a parse call. For `StreamValue`, trivial
+  // scalar cases preserve `allTrivial` on `storedValues`'s blocks so scalar-only objects skip
+  // `swift_arrayDestroy` on deinit.
   @inlinable
   mutating func drainPending(knownUniqueTail known: inout UInt) {
     guard self.pendingSlot >= 0 else { return }
     let slot = Int(self.pendingSlot)
     self.pendingSlot = -1
     let isAppend = slot >= self.storedValues.closedCount
-    let destination =
-      isAppend
-      ? UnsafeMutableRawPointer(self.storedValues.nextSlot(knownUniqueTail: &known))
-      : self.storedValues.uniqueSlotAddress(slot)
+    let destination: UnsafeMutableRawPointer
+    if isAppend {
+      if Value.self == StreamValue.self {
+        let trivial = withUnsafePointer(to: &self.pendingValue) { box in
+          UnsafeRawPointer(box).assumingMemoryBound(to: StreamValue.self).pointee.isTrivial
+        }
+        let slotPtr = self.storedValues.nextTrivialSlot(knownUniqueTail: &known)
+        if !trivial {
+          self.storedValues.tail.unsafelyUnwrapped.headerPointer.pointee.allTrivial = 0
+        }
+        destination = UnsafeMutableRawPointer(slotPtr)
+      } else {
+        destination = UnsafeMutableRawPointer(self.storedValues.nextSlot(knownUniqueTail: &known))
+      }
+    } else {
+      destination = self.storedValues.uniqueSlotAddress(slot)
+    }
     withUnsafeMutablePointer(to: &self.pendingValue) { box in
       let payload = UnsafeMutableRawPointer(box).assumingMemoryBound(to: Value.self)
       let typed = destination.assumingMemoryBound(to: Value.self)
@@ -591,13 +606,16 @@ extension StreamDictionary {
     var isNew = false
     key.withUnsafeBufferPointer { buffer in
       var vacantBucket = -1
-      let existing = self.entries.withUnsafeBufferPointer { entries in
-        self.table.withUnsafeBufferPointer { table in
-          Self.slot(
-            entries: entries, table: table, forKey: buffer, hash: hash, vacantBucket: &vacantBucket
-          )
+      let existing: Int32? =
+        self.entries.isEmpty
+        ? nil
+        : self.entries.withUnsafeBufferPointer { entries in
+          self.table.withUnsafeBufferPointer { table in
+            Self.slot(
+              entries: entries, table: table, forKey: buffer, hash: hash, vacantBucket: &vacantBucket
+            )
+          }
         }
-      }
       if let existing {
         self.pendingSlot = existing
         self.pendingValue = self.storedValues[Int(existing)]

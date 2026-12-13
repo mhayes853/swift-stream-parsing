@@ -93,9 +93,10 @@ public struct StreamArray<Element> {
 
   @inlinable var currentBlockCapacity: Int { Int(self.blockCapacityBits) }
 
-  // `@inlinable`, not `@usableFromInline`: `StreamDictionary.drainPending` specialises in the
-  // client module, and otherwise called this generic getter once per key through runtime metadata.
+  // `@inline(__always)` as well as `@inlinable`: otherwise `StreamDictionary.drainPending` called
+  // this out of line on every dictionary key just to shift `blocks.count`.
   @inlinable
+  @inline(__always)
   var sealedCount: Int {
     // Against the *default* shift: a per-element-type constant, carried by every unhinted array.
     if _fastPath(self.blockShiftBits == UInt8(Self.defaultBlockShift)) {
@@ -106,6 +107,7 @@ public struct StreamArray<Element> {
 
   // The elements in blocks; the open one is not among them.
   @inlinable
+  @inline(__always)
   var closedCount: Int { self.sealedCount &+ self.tailCount }
 
   @usableFromInline

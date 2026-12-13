@@ -38,12 +38,24 @@ final class StreamBlock<Element>: ManagedBuffer<StreamBlockHeader, Element> {
   }
 
   deinit {
-    // Exit ahead of `withUnsafeMutablePointers`: calling it invokes
-    // `ManagedBuffer.firstElementAddress` (a runtime metadata lookup) even when there is nothing
-    // to destroy. Measured: skipping both the lookup and `swift_arrayDestroy` on all-trivial
-    // `StreamValue` number blocks removes ~10% of Canada/Mesh CPU time.
+    // Exit ahead of `withUnsafeMutablePointers`: calling it (or `headerPointer`, which lowers
+    // through `withUnsafeMutablePointers`) invokes `ManagedBuffer.firstElementAddress`, while
+    // `self.header` pays `swift_beginAccess`. Reading `allTrivial` directly from the header slot
+    // immediately after the 16-byte HeapObject header takes one load and zero runtime calls on
+    // every all-trivial `StreamValue` block.
     guard !_isPOD(Element.self) else { return }
-    if self.headerPointer.pointee.allTrivial != 0 { return }
+    #if arch(arm64) || arch(x86_64)
+      assert(
+        UnsafeRawPointer(self.headerPointer)
+          == UnsafeRawPointer(Unmanaged.passUnretained(self).toOpaque()) + 16
+      )
+      let allTrivialOffset = 16 + MemoryLayout<StreamBlockHeader>.offset(of: \.allTrivial)!
+      let allTrivial = UnsafeRawPointer(Unmanaged.passUnretained(self).toOpaque())
+        .load(fromByteOffset: allTrivialOffset, as: UInt32.self)
+      if allTrivial != 0 { return }
+    #else
+      if self.headerPointer.pointee.allTrivial != 0 { return }
+    #endif
     _ = self.withUnsafeMutablePointers { header, elements in
       elements.deinitialize(count: header.pointee.count)
     }
