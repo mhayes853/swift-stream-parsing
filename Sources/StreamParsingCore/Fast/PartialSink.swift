@@ -80,24 +80,26 @@ struct ScalarTarget {
 }
 
 // One open `StreamValue` container on the sink's dynamic stack: where the container will be written
-// back, which cell holds it while open, its frame depth, and whether it is an array or an object.
+// back, which cell holds it while open, its frame's byte offset from `frames` (so closing compares
+// a single pointer difference rather than dividing by the 24-byte frame stride), and whether it is
+// an array or an object.
 @usableFromInline
 struct DynamicContainerRecord {
   @usableFromInline var destination: UnsafeMutableRawPointer
   @usableFromInline var cell: UnsafeMutableRawPointer
-  @usableFromInline var depth: Int32
+  @usableFromInline var frameByteOffset: Int32
   @usableFromInline var isArray: Bool
 
   @usableFromInline
   init(
     destination: UnsafeMutableRawPointer,
     cell: UnsafeMutableRawPointer,
-    depth: Int32,
+    frameByteOffset: Int32,
     isArray: Bool
   ) {
     self.destination = destination
     self.cell = cell
-    self.depth = depth
+    self.frameByteOffset = frameByteOffset
     self.isArray = isArray
   }
 }
@@ -427,6 +429,12 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       self.activeRouteBits = top == self.frames ? 0 : (top - 1).pointee.routeBits
       return
     }
+    #if arch(arm64)
+      if self.activeLeafRoute == .arrayStreamValue {
+        self.closeTopDynamicContainer()
+        return
+      }
+    #endif
     self.endArrayRouted()
   }
 
@@ -1018,6 +1026,15 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       self.storeSIMDDoubleLaneByKernel(bytes, info: info)
       return
     }
+    #if arch(arm64)
+      // On arm64, `StreamArray<StreamValue>` numbers tail-call a frameless Eisel-Lemire/exact-int
+      // fast path instead of bouncing through `numberRouted` and `streamParseDoubleInline`. Kept
+      // off x86-64 where adding a branch to `PartialSink.number` shifted loop alignment on Canada.
+      if route == .arrayStreamValue {
+        self.appendDynamicArrayNumberFast(bytes, info: info)
+        return
+      }
+    #endif
     // SIMD lanes included: the frame carries the lane kind and the schema the lane stride.
     if self.activeElementKindBits != 0 {
       self.applyKnownNumber(bytes, info: info)
@@ -1316,6 +1333,20 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     base + (Self.dynamicCellsOffset &+ index &* Self.dynamicCellStride)
   }
 
+  // Writes `newValue` into a `StreamValue` slot without calling the out-of-line destroy witness
+  // when the slot currently holds `.null` (every fresh dictionary value, array element, and open
+  // container destination on the non-repeated path).
+  @inline(__always)
+  private static func assignDynamicValue(
+    _ slot: UnsafeMutablePointer<StreamValue>, _ newValue: consuming StreamValue
+  ) {
+    if _fastPath(slot.pointee.isNull) {
+      slot.initialize(to: newValue)
+    } else {
+      slot.pointee = newValue
+    }
+  }
+
   @inline(__always)
   private mutating func pushDynamicContainerFrame(
     destination: UnsafeMutableRawPointer, shape: StreamSchema.Shape
@@ -1339,9 +1370,13 @@ public struct PartialSink: ~Copyable, StreamParseSink {
         leafRoute: .dictionaryStreamValue, elementKind: .custom, elementOptional: false
       )
     }
-    let depth = Int32(truncatingIfNeeded: self.frameCount &+ 1)
+    let frameByteOffset = Int32(
+      truncatingIfNeeded: UnsafeRawPointer(self.frameEnd) - UnsafeRawPointer(self.frames)
+    )
     (Self.dynamicRecordsBase(base) + count).initialize(
-      to: DynamicContainerRecord(destination: destination, cell: cell, depth: depth, isArray: isArray)
+      to: DynamicContainerRecord(
+        destination: destination, cell: cell, frameByteOffset: frameByteOffset, isArray: isArray
+      )
     )
     self.dynamicState &+= 1
     var frame = BorrowedFrame(storage: cell, schemaBits: schemaBits)
@@ -1411,24 +1446,35 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       self.popFrame()
       return
     }
+    let top = self.frameEnd - 1
     let record = Self.dynamicRecordsBase(base) + (count &- 1)
-    guard Int(record.pointee.depth) == self.frameCount else {
+    let topOffset = Int32(
+      truncatingIfNeeded: UnsafeRawPointer(top) - UnsafeRawPointer(self.frames)
+    )
+    guard record.pointee.frameByteOffset == topOffset else {
       self.popFrame()
       return
     }
     if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
     let value = record.pointee.destination.assumingMemoryBound(to: StreamValue.self)
     if record.pointee.isArray {
-      value.pointee = .array(
-        record.pointee.cell.assumingMemoryBound(to: StreamArray<StreamValue>.self).move()
-      )
+      let arrayCell = record.pointee.cell.assumingMemoryBound(to: StreamArray<StreamValue>.self)
+      if arrayCell.pointee.tail == nil && arrayCell.pointee.pending == nil {
+        arrayCell.deinitialize(count: 1)
+        Self.assignDynamicValue(value, _streamValueEmptyArray)
+      } else {
+        Self.assignDynamicValue(value, .array(arrayCell.move()))
+      }
     } else {
-      value.pointee = .object(
-        record.pointee.cell.assumingMemoryBound(to: StreamDictionary<StreamValue>.self).move()
-      )
+      let dictCell = record.pointee.cell.assumingMemoryBound(to: StreamDictionary<StreamValue>.self)
+      if dictCell.pointee.entries.isEmpty {
+        dictCell.deinitialize(count: 1)
+        Self.assignDynamicValue(value, _streamValueEmptyObject)
+      } else {
+        Self.assignDynamicValue(value, .object(dictCell.move()))
+      }
     }
     self.dynamicState &-= 1
-    let top = self.frameEnd - 1
     top.deinitialize(count: 1)
     self.frameEnd = top
     self.activeRouteBits = top == self.frames ? 0 : (top - 1).pointee.routeBits
@@ -1490,30 +1536,66 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       .assumingMemoryBound(to: StreamValue.self)
     if cell.pointee.tail == nil && cell.pointee.inlineCount == 0 {
       cell.deinitialize(count: 1)
-      destination.pointee = _streamValueEmptyString
+      Self.assignDynamicValue(destination, _streamValueEmptyString)
     } else {
-      destination.pointee = .string(cell.move())
+      Self.assignDynamicValue(destination, .string(cell.move()))
     }
     self.homogeneousStringStorage = nil
     self.dynamicState &= ~Self.dynamicStringFlag
     return true
   }
 
+  #if arch(arm64)
+  // Frameless fast path for `StreamArray<StreamValue>` numbers on arm64: handles exact integers,
+  // Clinger-exact doubles (Mesh's floats) and Eisel-Lemire doubles (Canada's coordinates) directly
+  // into a unique tail with room, avoiding `numberRouted` and `streamParseDoubleInline`. Everything
+  // else (sealed dynamic state, pending element, full/new tail, fallback float) tail-calls
+  // `appendDynamicArrayNumber`.
+  @inline(never)
+  private mutating func appendDynamicArrayNumberFast(_ bytes: Span<UInt8>, info: NumberInfo) {
+    if _fastPath(self.dynamicState >= 0), let top = self.topFrame {
+      if let int = streamParseIntExact(info) {
+        if top.pointee.storage.assumingMemoryBound(to: StreamArray<StreamValue>.self).pointee
+          .appendClosedIfReady(.int(int), knownUniqueTail: self.knownUniqueTail)
+        {
+          return
+        }
+      } else if let double = streamParseDoubleExact(info) ?? streamParseDoubleKernel(info) {
+        if top.pointee.storage.assumingMemoryBound(to: StreamArray<StreamValue>.self).pointee
+          .appendClosedIfReady(.double(double), knownUniqueTail: self.knownUniqueTail)
+        {
+          return
+        }
+      }
+    }
+    self.appendDynamicArrayNumber(bytes, info: info)
+  }
+  #endif
+
   // Whole-value scalar routes for `StreamArray<StreamValue>` and `StreamDictionary<StreamValue>`:
   // bypass `resolveScalarTarget`, schema closures, `pending` round-trips (arrays append directly
-  // via `knownUniqueTail`), and the `stringBegin`/`stringChunk`/`stringEnd` triple. Each case is
-  // constructed directly at the `appendClosed` call so the compiler sees the trivial payload tag
-  // and emits no `StreamValue` destroy witness.
+  // via `knownUniqueTail`), and the `stringBegin`/`stringChunk`/`stringEnd` triple. Obtaining one
+  // slot and initialising the chosen trivial case directly avoids both duplicating `nextSlot` and
+  // emitting a `StreamValue` destroy witness.
   @inline(never)
   private mutating func appendDynamicArrayNumber(_ bytes: Span<UInt8>, info: NumberInfo) {
     if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
     guard let top = self.topFrame else { return }
+    let array = top.pointee.storage.assumingMemoryBound(to: StreamArray<StreamValue>.self)
     if let int = streamParseIntExact(info) {
-      top.pointee.storage.assumingMemoryBound(to: StreamArray<StreamValue>.self).pointee
-        .appendClosed(.int(int), knownUniqueTail: &self.knownUniqueTail)
+      if array.pointee.pending != nil {
+        let pendingSlot = array.pointee.nextSlot(knownUniqueTail: &self.knownUniqueTail)
+        array.pointee.movePending(to: pendingSlot)
+      }
+      array.pointee.nextSlot(knownUniqueTail: &self.knownUniqueTail).initialize(to: .int(int))
+      array.pointee.advance()
     } else if let double = streamParseDoubleInline(bytes, info: info) {
-      top.pointee.storage.assumingMemoryBound(to: StreamArray<StreamValue>.self).pointee
-        .appendClosed(.double(double), knownUniqueTail: &self.knownUniqueTail)
+      if array.pointee.pending != nil {
+        let pendingSlot = array.pointee.nextSlot(knownUniqueTail: &self.knownUniqueTail)
+        array.pointee.movePending(to: pendingSlot)
+      }
+      array.pointee.nextSlot(knownUniqueTail: &self.knownUniqueTail).initialize(to: .double(double))
+      array.pointee.advance()
     } else {
       self.recordFailure(.typeMismatch)
     }
@@ -1524,10 +1606,11 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
     guard let slot = self.pendingDictionaryStorage else { return }
     self.pendingDictionaryStorage = nil
+    let typed = slot.assumingMemoryBound(to: StreamValue.self)
     if let int = streamParseIntExact(info) {
-      slot.assumingMemoryBound(to: StreamValue.self).pointee = .int(int)
+      Self.assignDynamicValue(typed, .int(int))
     } else if let double = streamParseDoubleInline(bytes, info: info) {
-      slot.assumingMemoryBound(to: StreamValue.self).pointee = .double(double)
+      Self.assignDynamicValue(typed, .double(double))
     } else {
       self.recordFailure(.typeMismatch)
     }
@@ -1544,7 +1627,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       var string = StreamString()
       string.appendWhole(utf8: bytes)
       top.pointee.storage.assumingMemoryBound(to: StreamArray<StreamValue>.self).pointee
-        .appendClosed(.string(string), knownUniqueTail: &self.knownUniqueTail)
+        .appendClosed(.string(consume string), knownUniqueTail: &self.knownUniqueTail)
     }
   }
 
@@ -1553,12 +1636,13 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
     guard let slot = self.pendingDictionaryStorage else { return }
     self.pendingDictionaryStorage = nil
+    let typed = slot.assumingMemoryBound(to: StreamValue.self)
     if bytes.count == 0 {
-      slot.assumingMemoryBound(to: StreamValue.self).pointee = _streamValueEmptyString
+      Self.assignDynamicValue(typed, _streamValueEmptyString)
     } else {
       var string = StreamString()
       string.appendWhole(utf8: bytes)
-      slot.assumingMemoryBound(to: StreamValue.self).pointee = .string(string)
+      Self.assignDynamicValue(typed, .string(consume string))
     }
   }
 
@@ -1575,7 +1659,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
     guard let slot = self.pendingDictionaryStorage else { return }
     self.pendingDictionaryStorage = nil
-    slot.assumingMemoryBound(to: StreamValue.self).pointee = value
+    Self.assignDynamicValue(slot.assumingMemoryBound(to: StreamValue.self), value)
   }
 
   // Innermost first: the open string (if any) into its destination, then each open container into
@@ -1604,13 +1688,19 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       let record = records + index
       let value = record.pointee.destination.assumingMemoryBound(to: StreamValue.self)
       if record.pointee.isArray {
-        value.pointee = .array(
-          record.pointee.cell.assumingMemoryBound(to: StreamArray<StreamValue>.self).pointee
-        )
+        let arrayCell = record.pointee.cell.assumingMemoryBound(to: StreamArray<StreamValue>.self)
+        if arrayCell.pointee.tail == nil && arrayCell.pointee.pending == nil {
+          value.pointee = _streamValueEmptyArray
+        } else {
+          value.pointee = .array(arrayCell.pointee)
+        }
       } else {
-        value.pointee = .object(
-          record.pointee.cell.assumingMemoryBound(to: StreamDictionary<StreamValue>.self).pointee
-        )
+        let dictCell = record.pointee.cell.assumingMemoryBound(to: StreamDictionary<StreamValue>.self)
+        if dictCell.pointee.entries.isEmpty {
+          value.pointee = _streamValueEmptyObject
+        } else {
+          value.pointee = .object(dictCell.pointee)
+        }
       }
     }
     self.dynamicState = -state

@@ -810,7 +810,12 @@ extension StreamArray {
     _ initial: Element, knownUniqueTail known: inout UInt
   ) -> UnsafeMutableRawPointer {
     if self.pending != nil { self.movePending(to: self.nextSlot(knownUniqueTail: &known)) }
-    self.pending = initial
-    return withUnsafeMutablePointer(to: &self.pending) { UnsafeMutableRawPointer($0) }
+    // `pending` is `nil` here (already `nil` or just re-marked `nil` by `movePending`), so
+    // initialising directly skips an `assign` destroy witness on non-trivial elements like
+    // `StreamValue`.
+    return withUnsafeMutablePointer(to: &self.pending) { box in
+      box.initialize(to: initial)
+      return UnsafeMutableRawPointer(box)
+    }
   }
 }

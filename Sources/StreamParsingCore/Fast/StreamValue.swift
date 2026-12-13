@@ -262,17 +262,17 @@ extension StreamValue {
       var string = StreamString()
       if info.flags.contains(.end) {
         string.appendWhole(utf8: bytes)
-        value.pointee = .string(string)
+        value.pointee = .string(consume string)
         return .applied
       }
       let result = string.streamAppend(utf8: bytes, info: info)
-      value.pointee = .string(string)
+      value.pointee = .string(consume string)
       return result
     }
     guard bytes.count > 0 else { return .applied }
     var string = Self.takeString(value)
     let result = string.streamAppend(utf8: bytes, info: info)
-    value.pointee = .string(string)
+    value.pointee = .string(consume string)
     return result
   }
 
@@ -328,3 +328,5 @@ nonisolated(unsafe) let _streamValueObjectSchemaBits = UnsafeRawPointer(
 )
 
 let _streamValueEmptyString = StreamValue.string(StreamString())
+let _streamValueEmptyArray = StreamValue.array(StreamArray<StreamValue>())
+let _streamValueEmptyObject = StreamValue.object(StreamDictionary<StreamValue>())
