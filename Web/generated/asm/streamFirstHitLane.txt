@@ -3,14 +3,14 @@
 ; 11 instructions
 ; llvm-objdump -d, release benchmark binary
 
-1002f5288:     	mov.d	x8, v0[1]
-1002f528c:     	fmov	x9, d0
-1002f5290:     	rbit	x10, x9
-1002f5294:     	clz	x10, x10
-1002f5298:     	rbit	x8, x8
-1002f529c:     	clz	x8, x8
-1002f52a0:     	lsr	x8, x8, #3
-1002f52a4:     	cmp	x9, #0x0
-1002f52a8:     	csel	x8, x8, xzr, eq
-1002f52ac:     	add	x0, x8, x10, lsr #3
-1002f52b0:     	ret
+10037820c:     	mov.d	x8, v0[1]
+100378210:     	fmov	x9, d0
+100378214:     	rbit	x10, x9
+100378218:     	clz	x10, x10
+10037821c:     	rbit	x8, x8
+100378220:     	clz	x8, x8
+100378224:     	lsr	x8, x8, #3
+100378228:     	cmp	x9, #0x0
+10037822c:     	csel	x8, x8, xzr, eq
+100378230:     	add	x0, x8, x10, lsr #3
+100378234:     	ret

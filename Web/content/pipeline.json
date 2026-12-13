@@ -4872,7 +4872,9 @@
           "landed-streamvalue-a-value-whose-shape-the-document-decides",
           "landed-streamvalue-a-value-whose-shape-the-document-decides/measured",
           "landed-x86-pmovmskb-lazy-dynamic-unseal-streamvalue-leaf-routes-and-streamdictionary-growth",
-          "landed-x86-pmovmskb-lazy-dynamic-unseal-streamvalue-leaf-routes-and-streamdictionary-growth/measured"
+          "landed-x86-pmovmskb-lazy-dynamic-unseal-streamvalue-leaf-routes-and-streamdictionary-growth/measured",
+          "landed-arm64-streamvalue-fast-paths-hardware-crc-32c-hashing-trivial-block-destruction-and-dictionary-key-ownership",
+          "landed-arm64-streamvalue-fast-paths-hardware-crc-32c-hashing-trivial-block-destruction-and-dictionary-key-ownership/measured"
         ],
         "source": [
           "PartialSink.swift:PartialSink",
@@ -5348,7 +5350,9 @@
           "landed-a-frameless-partialsink-key-string-opens-constructed-in-place-mid-size-template-copies-through-one-witness-call",
           "landed-typed-array-numbers-and-simd-lanes-finish-in-a-frameless-partialsink-number",
           "landed-streamvalue-a-value-whose-shape-the-document-decides",
-          "landed-x86-pmovmskb-lazy-dynamic-unseal-streamvalue-leaf-routes-and-streamdictionary-growth"
+          "landed-x86-pmovmskb-lazy-dynamic-unseal-streamvalue-leaf-routes-and-streamdictionary-growth",
+          "landed-arm64-streamvalue-fast-paths-hardware-crc-32c-hashing-trivial-block-destruction-and-dictionary-key-ownership",
+          "landed-arm64-streamvalue-fast-paths-hardware-crc-32c-hashing-trivial-block-destruction-and-dictionary-key-ownership/measured"
         ],
         "source": [
           "StreamArray.swift:StreamArray",

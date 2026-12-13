@@ -56,9 +56,20 @@ final class StreamBlock<Element>: ManagedBuffer<StreamBlockHeader, Element> {
     #else
       if self.headerPointer.pointee.allTrivial != 0 { return }
     #endif
-    _ = self.withUnsafeMutablePointers { header, elements in
-      elements.deinitialize(count: header.pointee.count)
+    self.withUnsafeMutablePointers { header, elements in
+      Self.destroy(elements, count: header.pointee.count)
     }
+  }
+
+  // Destroys the elements in place. A generic class's `deinit` is emitted once, generically, so
+  // this runs through value witnesses however it is written. Measured: a `move()` loop lowered to
+  // an alloca + take + destroy per element, 1.19 MB of memmove per Twitter full parse; keep the
+  // counted form (one `swift_arrayDestroy`). See PROGRESSION.md.
+  @inlinable
+  static func destroy(_ elements: UnsafeMutablePointer<Element>, count: Int) {
+    // Measured: destroying unconditionally cost the homogeneous double array 10%.
+    guard !_isPOD(Element.self) else { return }
+    elements.deinitialize(count: count)
   }
 
   // The element storage: a fixed offset from the object for its lifetime, as the frames require.
