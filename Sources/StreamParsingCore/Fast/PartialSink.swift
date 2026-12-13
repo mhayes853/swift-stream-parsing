@@ -87,6 +87,10 @@ struct ScalarTarget {
 struct DynamicContainerRecord {
   @usableFromInline var destination: UnsafeMutableRawPointer
   @usableFromInline var cell: UnsafeMutableRawPointer
+  // The parent container's `knownUniqueTail` before this child opened, restored on close so
+  // nested containers (Canada's 56K coordinate pairs, CITM's arrays of objects) do not force
+  // `swift_isUniquelyReferenced` on every enclosing element. Cleared by `unsealDynamicState()`.
+  @usableFromInline var savedKnownUniqueTail: UInt
   @usableFromInline var frameByteOffset: Int32
   @usableFromInline var isArray: Bool
 
@@ -94,11 +98,13 @@ struct DynamicContainerRecord {
   init(
     destination: UnsafeMutableRawPointer,
     cell: UnsafeMutableRawPointer,
+    savedKnownUniqueTail: UInt,
     frameByteOffset: Int32,
     isArray: Bool
   ) {
     self.destination = destination
     self.cell = cell
+    self.savedKnownUniqueTail = savedKnownUniqueTail
     self.frameByteOffset = frameByteOffset
     self.isArray = isArray
   }
@@ -946,6 +952,18 @@ public struct PartialSink: ~Copyable, StreamParseSink {
   // string in one call carrying both `.begin` and `.end`. Elements, dictionary values and roots
   // unroll into the chunked triple.
   public mutating func string(_ bytes: Span<UInt8>) {
+    #if arch(arm64)
+      if self.activeRouteBits != 0 {
+        if self.activeLeafRoute == .dictionaryStreamValue {
+          self.storeDynamicDictionaryString(bytes)
+          return
+        }
+        if self.activeLeafRoute == .arrayStreamValue {
+          self.appendDynamicArrayString(bytes)
+          return
+        }
+      }
+    #endif
     if self.activeElementKindBits == 0, let top = self.topFrame,
       top.pointee.schema.shape == .object
     {
@@ -971,14 +989,16 @@ public struct PartialSink: ~Copyable, StreamParseSink {
         break
       }
     }
-    if self.activeLeafRoute == .arrayStreamValue {
-      self.appendDynamicArrayString(bytes)
-      return
-    }
-    if self.activeLeafRoute == .dictionaryStreamValue {
-      self.storeDynamicDictionaryString(bytes)
-      return
-    }
+    #if !arch(arm64)
+      if self.activeLeafRoute == .arrayStreamValue {
+        self.appendDynamicArrayString(bytes)
+        return
+      }
+      if self.activeLeafRoute == .dictionaryStreamValue {
+        self.storeDynamicDictionaryString(bytes)
+        return
+      }
+    #endif
     self.stringBegin()
     if self.streamFailure != nil {
       // Clear what `stringBegin` set, as `stringEnd` would minus the report: left live, a driver
@@ -1027,11 +1047,15 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       return
     }
     #if arch(arm64)
-      // On arm64, `StreamArray<StreamValue>` numbers tail-call a frameless Eisel-Lemire/exact-int
-      // fast path instead of bouncing through `numberRouted` and `streamParseDoubleInline`. Kept
-      // off x86-64 where adding a branch to `PartialSink.number` shifted loop alignment on Canada.
+      // On arm64, `StreamArray<StreamValue>` and `StreamDictionary<StreamValue>` numbers tail-call
+      // directly instead of bouncing through `numberRouted`. Kept off x86-64 where adding a branch
+      // to `PartialSink.number` shifted loop alignment on Canada.
       if route == .arrayStreamValue {
         self.appendDynamicArrayNumberFast(bytes, info: info)
+        return
+      }
+      if route == .dictionaryStreamValue {
+        self.storeDynamicDictionaryNumber(bytes, info: info)
         return
       }
     #endif
@@ -1116,6 +1140,14 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     case .arrayBool, .arrayOptionalBool, .dictionaryBool, .dictionaryOptionalBool:
       self.applyKnownBoolean(value, route: self.activeLeafRoute)
       return
+    #if arch(arm64)
+    case .arrayStreamValue:
+      self.appendDynamicArrayScalar(.bool(value))
+      return
+    case .dictionaryStreamValue:
+      self.storeDynamicDictionaryScalar(.bool(value))
+      return
+    #endif
     case .simd2Number, .simd3Number, .simd4Number,
       .simd2Double, .simd3Double, .simd4Double,
       .optionalSIMD2Double, .optionalSIMD3Double, .optionalSIMD4Double:
@@ -1174,6 +1206,14 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       .dictionaryOptionalStreamString, .dictionaryOptionalBool:
       self.applyKnownNull(self.activeLeafRoute)
       return
+    #if arch(arm64)
+    case .arrayStreamValue:
+      self.appendDynamicArrayScalar(.null)
+      return
+    case .dictionaryStreamValue:
+      self.storeDynamicDictionaryNull()
+      return
+    #endif
     case .simd2Number, .simd3Number, .simd4Number,
       .simd2Double, .simd3Double, .simd4Double,
       .optionalSIMD2Double, .optionalSIMD3Double, .optionalSIMD4Double:
@@ -1375,7 +1415,11 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     )
     (Self.dynamicRecordsBase(base) + count).initialize(
       to: DynamicContainerRecord(
-        destination: destination, cell: cell, frameByteOffset: frameByteOffset, isArray: isArray
+        destination: destination,
+        cell: cell,
+        savedKnownUniqueTail: self.knownUniqueTail,
+        frameByteOffset: frameByteOffset,
+        isArray: isArray
       )
     )
     self.dynamicState &+= 1
@@ -1474,6 +1518,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
         Self.assignDynamicValue(value, .object(dictCell.move()))
       }
     }
+    self.knownUniqueTail = record.pointee.savedKnownUniqueTail
     self.dynamicState &-= 1
     top.deinitialize(count: 1)
     self.frameEnd = top
@@ -1656,7 +1701,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
 
   // Called only with trivial `StreamValue` cases (`.bool`, `.null`), so trivial blocks stay trivial.
   @inline(never)
-  private mutating func appendDynamicArrayScalar(_ value: StreamValue) {
+  private mutating func appendDynamicArrayScalar(_ value: consuming StreamValue) {
     if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
     guard let top = self.topFrame else { return }
     let array = top.pointee.storage.assumingMemoryBound(to: StreamArray<StreamValue>.self)
@@ -1669,11 +1714,24 @@ public struct PartialSink: ~Copyable, StreamParseSink {
   }
 
   @inline(never)
-  private mutating func storeDynamicDictionaryScalar(_ value: StreamValue) {
+  private mutating func storeDynamicDictionaryScalar(_ value: consuming StreamValue) {
     if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
     guard let slot = self.pendingDictionaryStorage else { return }
     self.pendingDictionaryStorage = nil
-    Self.assignDynamicValue(slot.assumingMemoryBound(to: StreamValue.self), value)
+    Self.assignDynamicValue(slot.assumingMemoryBound(to: StreamValue.self), consume value)
+  }
+
+  // A fresh dictionary entry already starts at `.null`, so a non-repeated `null` value only clears
+  // `pendingDictionaryStorage` without writing or destroying the slot.
+  @inline(never)
+  private mutating func storeDynamicDictionaryNull() {
+    if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
+    guard let slot = self.pendingDictionaryStorage else { return }
+    self.pendingDictionaryStorage = nil
+    let typed = slot.assumingMemoryBound(to: StreamValue.self)
+    if _slowPath(!typed.pointee.isNull) {
+      typed.pointee = .null
+    }
   }
 
   // Innermost first: the open string (if any) into its destination, then each open container into
@@ -1734,6 +1792,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     var index = 0
     while index < count {
       records[index].destination.assumingMemoryBound(to: StreamValue.self).pointee = .null
+      records[index].savedKnownUniqueTail = Self.noKnownUniqueTail
       index &+= 1
     }
     if (state & Self.dynamicStringFlag) != 0 {

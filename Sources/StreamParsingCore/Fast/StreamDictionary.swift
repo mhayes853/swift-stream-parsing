@@ -681,7 +681,7 @@ extension StreamDictionary {
       self.pendingValue = self.storedValues[Int(existing)]
       return withUnsafeMutablePointer(to: &self.pendingValue) { UnsafeMutableRawPointer($0) }
     }
-    let keyString = key.withUnsafeBufferPointer { String(decoding: $0, as: UTF8.self) }
+    let keyString = key.withUnsafeBufferPointer { _streamMakeKeyString($0) }
     self.pendingSlot = self.appendEntry(
       forKey: consume keyString,
       hash: hash,
@@ -864,6 +864,75 @@ func _streamEntryKeyMatches(
 @usableFromInline
 func _streamForeignKeyMatches(_ stored: String, _ key: UnsafeBufferPointer<UInt8>) -> Bool {
   stored.utf8.elementsEqual(key)
+}
+
+// Constructs a dictionary key `String` from borrowed UTF-8 bytes. On arm64 (non-Embedded), short
+// pure-ASCII keys (<= 15 bytes — 96.5% of CITM, 93.3% of GSoC, 69.5% of Twitter) are verified
+// ASCII via overlapping word loads and copied straight into `String(unsafeUninitializedCapacity:)`,
+// bypassing `String(decoding:as:)`'s UTF-8 repair path.
+@inline(never)
+@usableFromInline
+func _streamMakeKeyString(_ buffer: UnsafeBufferPointer<UInt8>) -> String {
+  #if arch(arm64) && !hasFeature(Embedded)
+    if #available(macOS 11.0, iOS 14.0, tvOS 14.0, watchOS 7.0, *) {
+      let count = buffer.count
+      guard count > 0, let base = buffer.baseAddress else { return "" }
+      if count <= 15 {
+        let source = UnsafeRawPointer(base)
+        let highBits: UInt64
+        if count >= 8 {
+          highBits =
+            source.loadUnaligned(as: UInt64.self)
+            | source.loadUnaligned(fromByteOffset: count &- 8, as: UInt64.self)
+        } else if count >= 4 {
+          highBits = UInt64(
+            source.loadUnaligned(as: UInt32.self)
+              | source.loadUnaligned(fromByteOffset: count &- 4, as: UInt32.self)
+          )
+        } else {
+          highBits = UInt64(
+            source.load(as: UInt8.self)
+              | source.load(fromByteOffset: count &>> 1, as: UInt8.self)
+              | source.load(fromByteOffset: count &- 1, as: UInt8.self)
+          )
+        }
+        if (highBits & 0x8080_8080_8080_8080) == 0 {
+          return String(unsafeUninitializedCapacity: count) { dst in
+            let target = UnsafeMutableRawPointer(dst.baseAddress.unsafelyUnwrapped)
+            if count >= 8 {
+              target.storeBytes(of: source.loadUnaligned(as: UInt64.self), as: UInt64.self)
+              target.storeBytes(
+                of: source.loadUnaligned(fromByteOffset: count &- 8, as: UInt64.self),
+                toByteOffset: count &- 8, as: UInt64.self
+              )
+            } else if count >= 4 {
+              target.storeBytes(of: source.loadUnaligned(as: UInt32.self), as: UInt32.self)
+              target.storeBytes(
+                of: source.loadUnaligned(fromByteOffset: count &- 4, as: UInt32.self),
+                toByteOffset: count &- 4, as: UInt32.self
+              )
+            } else {
+              target.storeBytes(of: source.load(as: UInt8.self), as: UInt8.self)
+              if count > 1 {
+                target.storeBytes(
+                  of: source.load(fromByteOffset: count &>> 1, as: UInt8.self),
+                  toByteOffset: count &>> 1, as: UInt8.self
+                )
+              }
+              if count > 2 {
+                target.storeBytes(
+                  of: source.load(fromByteOffset: count &- 1, as: UInt8.self),
+                  toByteOffset: count &- 1, as: UInt8.self
+                )
+              }
+            }
+            return count
+          }
+        }
+      }
+    }
+  #endif
+  return String(decoding: buffer, as: UTF8.self)
 }
 
 // An empty buffer has no base address, and hashing zero bytes never reads one; this gives the
