@@ -4868,7 +4868,13 @@
           "landed-typed-array-numbers-and-simd-lanes-finish-in-a-frameless-partialsink-number",
           "landed-typed-array-numbers-and-simd-lanes-finish-in-a-frameless-partialsink-number/measured",
           "landed-typed-array-numbers-and-simd-lanes-finish-in-a-frameless-partialsink-number/rejected-one-count-store-in-streamarray-advance",
-          "landed-typed-array-numbers-and-simd-lanes-finish-in-a-frameless-partialsink-number/measured-the-gate"
+          "landed-typed-array-numbers-and-simd-lanes-finish-in-a-frameless-partialsink-number/measured-the-gate",
+          "landed-streamvalue-a-value-whose-shape-the-document-decides",
+          "landed-streamvalue-a-value-whose-shape-the-document-decides/measured",
+          "landed-x86-pmovmskb-lazy-dynamic-unseal-streamvalue-leaf-routes-and-streamdictionary-growth",
+          "landed-x86-pmovmskb-lazy-dynamic-unseal-streamvalue-leaf-routes-and-streamdictionary-growth/measured",
+          "landed-arm64-streamvalue-fast-paths-hardware-crc-32c-hashing-trivial-block-destruction-and-dictionary-key-ownership",
+          "landed-arm64-streamvalue-fast-paths-hardware-crc-32c-hashing-trivial-block-destruction-and-dictionary-key-ownership/measured"
         ],
         "source": [
           "PartialSink.swift:PartialSink",
@@ -4879,7 +4885,13 @@
           "PartialSink.swift:numberRouted",
           "PartialSink.swift:storeSIMDDoubleLaneByKernel",
           "PartialSink.swift:openSIMDDoubleElementIfReady",
-          "PartialSink.swift:endArray"
+          "PartialSink.swift:endArray",
+          "StreamValue.swift:StreamValue",
+          "PartialSink.swift:openDynamicContainer",
+          "PartialSink.swift:openNestedDynamicContainer",
+          "PartialSink.swift:sealDynamicState",
+          "PartialSink.swift:unsealDynamicState",
+          "PartialSink.swift:closeTopDynamicContainer"
         ],
         "asm": [
           "PartialSink.key",
@@ -4928,6 +4940,61 @@
               "kind": "branch",
               "label": "a number in an array or a SIMD element",
               "when": "The frame's route word says `[Double]`, `[Int]` or a `SIMD2/3/4<Double>` lane, so there is no key and the value goes straight to the next slot."
+            },
+            {
+              "to": "dynamic",
+              "kind": "branch",
+              "label": "a container arrives for a `StreamValue`",
+              "when": "The destination's schema cannot hold the container's shape and is marked `isDynamicValue`, which is the branch that records a type mismatch for every other schema."
+            }
+          ]
+        },
+        {
+          "id": "dynamic",
+          "title": "openDynamicContainer",
+          "kicker": "built beside the value",
+          "detail": "A `StreamValue` is an enum whose string, array and object cases are `indirect`, so payloads live in compiler-owned boxes with no address for a frame to hold. Open containers and an open chunked string therefore live in one lazily allocated `dynamicStorage` buffer (`DynamicContainerRecord` stack, container cells and a `StreamString` cell), and container frames carry `.arrayStreamValue` or `.dictionaryStreamValue` routes so scalars, keys and nested containers take closed fast paths.",
+          "source": "PartialSink.swift:openDynamicContainer",
+          "ordering": "unordered",
+          "next": [
+            {
+              "to": "seal",
+              "kind": "branch",
+              "label": "the parse call ends with dirty dynamic state",
+              "when": "`commit()` finds `dynamicState > 0`."
+            },
+            {
+              "to": "pop",
+              "kind": "step",
+              "label": "the container closes: moved into the value"
+            }
+          ]
+        },
+        {
+          "id": "seal",
+          "title": "sealDynamicState",
+          "kicker": "one box per open level",
+          "detail": "An open dynamic string and every container still open are copied into their `StreamValue` destinations, innermost first, so the destination reads as the document so far between calls; `dynamicState` is negated to mark it sealed, and `homogeneousStringStorage` is cleared so the next chunk unseals lazily.",
+          "source": "PartialSink.swift:sealDynamicState",
+          "next": [
+            {
+              "to": "unseal",
+              "kind": "step",
+              "label": "a dynamic route mutates state in a later call"
+            }
+          ]
+        },
+        {
+          "id": "unseal",
+          "title": "unsealDynamicState",
+          "kicker": "lazy unseal on dynamic routes",
+          "detail": "Each destination goes back to `null` (outermost first), dropping the copies the last commit wrote so the live cells stay uniquely referenced and append in place. Non-mutating calls (whitespace, keys, digits) leave `dynamicState < 0` and skip both unseal and commit sealing.",
+          "source": "PartialSink.swift:unsealDynamicState",
+          "next": [
+            {
+              "to": "dynamic",
+              "kind": "return",
+              "label": "the call appends to the cell"
             }
           ]
         },
@@ -5281,7 +5348,11 @@
           "landed-the-sink-s-array-appends-prove-the-tail-unique-once-per-parse-call",
           "landed-the-sink-s-array-appends-prove-the-tail-unique-once-per-parse-call/measured",
           "landed-a-frameless-partialsink-key-string-opens-constructed-in-place-mid-size-template-copies-through-one-witness-call",
-          "landed-typed-array-numbers-and-simd-lanes-finish-in-a-frameless-partialsink-number"
+          "landed-typed-array-numbers-and-simd-lanes-finish-in-a-frameless-partialsink-number",
+          "landed-streamvalue-a-value-whose-shape-the-document-decides",
+          "landed-x86-pmovmskb-lazy-dynamic-unseal-streamvalue-leaf-routes-and-streamdictionary-growth",
+          "landed-arm64-streamvalue-fast-paths-hardware-crc-32c-hashing-trivial-block-destruction-and-dictionary-key-ownership",
+          "landed-arm64-streamvalue-fast-paths-hardware-crc-32c-hashing-trivial-block-destruction-and-dictionary-key-ownership/measured"
         ],
         "source": [
           "StreamArray.swift:StreamArray",

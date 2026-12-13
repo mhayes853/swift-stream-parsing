@@ -304,11 +304,15 @@ public func _streamDelegatedFieldRoute<T: StreamPartial>(
 /// offset-zero payload, materialised before each write. A whole-value null is `T`'s to resolve
 /// (`_streamNullValue`), not simply a clear as it is for `Optional`'s root schema, so a nullable
 /// `T` keeps a present null apart from an absent member.
+///
+/// A `StreamValue` base stays one through the wrapper: the sink enters its containers at the same
+/// address, after `prepareRoot` materialises the optional, which is the only case that reads it.
 @inlinable
 public func _streamDelegatedMemberSchema<T: StreamPartial>(_ type: T.Type) -> StreamSchema {
   let base = T.streamSchema
   return StreamSchema(
     shape: .scalar,
+    prepareRoot: { storage in _streamMaterializeOptional(storage, as: T.self) },
     applyString: { storage, field, bytes, info in
       _streamMaterializeOptional(storage, as: T.self)
       return base.applyString(storage, field, bytes, info)
@@ -323,7 +327,8 @@ public func _streamDelegatedMemberSchema<T: StreamPartial>(_ type: T.Type) -> St
     },
     applyNull: { storage, _ in
       _streamDelegatedApplyNull(&storage.assumingMemoryBound(to: T?.self).pointee)
-    }
+    },
+    dynamicValue: base.isDynamicValue
   )
 }
 

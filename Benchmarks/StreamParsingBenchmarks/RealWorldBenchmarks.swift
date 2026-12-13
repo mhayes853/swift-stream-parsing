@@ -1,4 +1,5 @@
 import Benchmark
+import Foundation
 import StreamParsing
 import StreamParsingCore
 
@@ -228,6 +229,11 @@ private func validateRealWorldModels() {
   }
   precondition(qwenStructured.findings?.count == 36)
   precondition(qwenStructured.recommendation?.steps?.count == 5)
+  let twitterValue = expectParses {
+    try streamBulkDiscarding(Payloads.twitter, as: StreamValue.self)
+  }
+  precondition(twitterValue["statuses"]?.arrayValue?.count == 100)
+  precondition(twitterValue["statuses"]?[0]?["user"]?["screen_name"]?.stringValue == "ayuu0123")
 }
 
 private func addRealWorldFastRows() {
@@ -266,6 +272,41 @@ private func addAllRealWorldConvenienceRows() {
   addRealWorldBaselineConvenienceRows()
   addRealWorldCapacityConvenienceRows()
   addRealWorldStringStorageRows()
+  addRealWorldStreamValueRows()
+}
+
+// The same corpora with no model: every value in the document is retained in a `StreamValue` tree.
+// These are not comparable to the matched-model rows above, which skip what the model does not
+// declare — the comparator is a parser that also builds the whole tree, which is the
+// `JSONSerialization` row registered beside each one. Byte by byte is on the LLM message because
+// that is the feed a dynamic value is most likely to see (tool arguments of unknown shape), and it
+// is the worst case for the per-call write-back of the open containers.
+private func addRealWorldStreamValueRows() {
+  for (name, payload, byteByByte) in [
+    ("Twitter", Payloads.twitter, false),
+    ("Canada", Payloads.canada, false),
+    ("CITM catalog", Payloads.citmCatalog, false),
+    ("GSoC 2018", Payloads.gsoc2018, false),
+    ("GitHub events", Payloads.githubEvents, false),
+    ("LLM message", Payloads.llmMessage, true),
+    ("Qwen 3 workspace edit tool call", Payloads.qwen3WorkspaceEditToolCall, true),
+    ("Mesh", Payloads.mesh, false)
+  ] {
+    addRealWorldConvenienceRows(
+      "\(name) StreamValue",
+      payload: payload,
+      as: StreamValue.self,
+      includeByteByByte: byteByByte
+    )
+
+    let data = Data(payload)
+    Benchmark("Real \(name) StreamValue - JSONSerialization", configuration: payloadConfiguration) {
+      benchmark in
+      measurePayloadThroughput(benchmark, payload: payload) {
+        blackHole(expectParses { try JSONSerialization.jsonObject(with: data) })
+      }
+    }
+  }
 }
 
 private func addRealWorldBaselineConvenienceRows() {

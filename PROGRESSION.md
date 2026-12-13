@@ -6907,3 +6907,343 @@ Restoring the phase restores the Twitter and Canada times; the one-line pad leav
 both swings in place. Pads linked after the hot functions (three sizes) never changed the phase and
 left Twitter at +1.6…+2.2%. On the Twitter row the build after takes 27% more DSB-to-MITE switch
 penalty cycles (352M against 277M of 14.3G).
+
+## Landed: `StreamValue`, a value whose shape the document decides
+
+*Recorded 2026-12-12.*
+
+`StreamValue` is a public enum that is its own `Partial`: `null`, `bool`, `int`, `double`, and
+indirect `string(StreamString)`, `array(StreamArray<StreamValue>)` and
+`object(StreamDictionary<StreamValue>)`. It parses as a root, as a `@StreamParseable` member
+(plain, optional or initialised) and as the element of a typed array or dictionary. An integer
+token that fits `Int` is `.int` and every other number is `.double`; a key whose value has not
+arrived reads `.null`; a `null` written to a `StreamValue?` member is `nil`.
+
+A schema has one static shape and an `indirect` payload has no address to point a frame at, so an
+open container lives beside the value. `StreamValue`'s schema is a scalar with `isDynamicValue`
+set, and the branch of `PartialSink.enterContainer` that recorded a type mismatch calls
+`openDynamicContainer` for it: the container starts in a sink-owned cell under the ordinary
+`StreamArray<StreamValue>` or `StreamDictionary<StreamValue>` schema, so every token inside takes
+the routes those containers already take. `closeDynamicContainer` moves the cell into the value
+when the container ends. `commit()` copies each container still open into its value
+(`sealDynamicContainers`), and `resume()` drops those copies at the start of the next parse call
+(`unsealDynamicContainers`) so the call appends in place. `resume()` is a new `StreamParseSink`
+requirement with an empty default; the parser calls it from `deliverStringByte`, from the closure
+of `parse(byte:into:)` and from the bulk `parse`.
+
+Outside `StreamValue` the cost is one test of a sink word in `commit()` and one in `resume()` per
+parse call. Bulk and 16 KB rows are level with the parent (Twitter −0.1%). The byte-fed typed rows
+are 1.0…2.7% under it; a control build without the two tests puts 0…2.4% of that on the tests.
+Where the tests sit and how they are laid out mattered more than their count: three earlier
+placements cost those rows 3…11%.
+
+Parsing into a `StreamValue` runs at 118…796 MB/s in bulk on the real documents, 2.4…13 times
+`JSONSerialization` on the same bytes. Byte by byte it runs at about 2 MB/s: each call allocates
+one box per open level, and re-boxes the open string.
+
+The Embedded smoke test covers the literals and readers only. Parsing a number into a
+`StreamValue` ends in the `strtod` fallback, which that SDK does not link.
+
+### Measured
+
+*Recorded 2026-12-12.*
+
+x86 (i7-10710U), pinned-layout builds, not timed on ARM. Typed rows, discarding, 5 interleaved
+passes, best p50 in payload MB/s and the change in time at p50 and p0:
+
+| row | parent | after | p50 | p0 |
+| --- | ---: | ---: | ---: | ---: |
+| Twitter - bulk | 1485 | 1484 | −0.1% | −0.2% |
+| Twitter - 16KB chunks | 1417 | 1424 | +0.5% | +1.2% |
+| Twitter escaped - bulk | 1184 | 1181 | −0.2% | −0.6% |
+| Twitter escaped - 16KB chunks | 1146 | 1138 | −0.6% | −0.7% |
+| Twitter full - bulk | 557 | 557 | +0.0% | −0.4% |
+| Twitter full - 16KB chunks | 537 | 539 | +0.3% | +0.2% |
+| Canada - bulk | 432 | 433 | +0.1% | +0.1% |
+| Canada - 16KB chunks | 431 | 431 | −0.1% | −0.0% |
+| CITM catalog - bulk | 722 | 722 | +0.1% | +0.1% |
+| CITM catalog - 16KB chunks | 707 | 708 | +0.2% | +0.0% |
+| GSoC 2018 - bulk | 1077 | 1076 | −0.1% | −0.1% |
+| GSoC 2018 - 16KB chunks | 1043 | 1044 | +0.1% | +0.2% |
+| GitHub events - bulk | 1148 | 1147 | −0.1% | −0.2% |
+| GitHub events - 16KB chunks | 1136 | 1122 | −1.4% | −1.3% |
+| Mesh - bulk | 485 | 485 | +0.0% | −0.3% |
+| Mesh - 16KB chunks | 482 | 483 | +0.3% | +0.7% |
+| LLM message - bulk | 1457 | 1469 | +0.8% | +0.4% |
+| LLM message - 16KB chunks | 1386 | 1396 | +0.7% | +0.5% |
+| Qwen 3 search tool call - bulk | 152 | 147 | −1.1% | −2.6% |
+| Qwen 3 structured response - bulk | 403 | 405 | +0.7% | +0.5% |
+| LLM message - byte by byte | 84 | 82 | −2.3% | −2.3% |
+| Twitter escaped - byte by byte | 77 | 75 | −2.7% | −2.7% |
+| Qwen 3 search tool call - byte by byte | 59 | 58 | −1.6% | −1.2% |
+| Qwen 3 structured response - byte by byte | 79 | 78 | −1.0% | −1.1% |
+
+The byte-fed rows against a control: the same build without the test in `commit()` and with an
+empty `resume()`, which leaves its `deliverStringByte` identical to the parent's. A separate
+5-pass sweep, change in time at p50 against the parent:
+
+| row, byte by byte | control | after | the two tests |
+| --- | ---: | ---: | ---: |
+| LLM message | −2.3% | −2.3% | 0.0% |
+| Twitter escaped | −0.3% | −2.7% | −2.4% |
+| Qwen 3 search tool call | +0.4% | −1.7% | −2.1% |
+| Qwen 3 structured response | +0.2% | −1.1% | −1.3% |
+
+The placements tried, same rows, p50 against the parent:
+
+| build | LLM message | Twitter escaped | Qwen 3 search | Qwen 3 structured |
+| --- | ---: | ---: | ---: | ---: |
+| `commit()` not inlinable into the client (a private callee) | −10.7% | −9.1% | −5.1% | −8.9% |
+| `commit()` inlinable, `resume()` called by the stream ahead of each byte | −8.3% | −9.1% | −6.6% | −3.8% |
+| `resume()` called by the parser, tests unhinted | −3.6% | −10.4% | −3.4% | −3.8% |
+| the same with `_slowPath` on both tests (landed) | −2.3% | −2.7% | −1.6% | −1.0% |
+
+In the first, 23 call sites in the client called `commit()` where the parent has one. In the
+second, the possible call in the inlined byte loop spilled its counters (139 → 153 instructions in
+`streamDiscarding`). In the third, the write-back was laid out as the fall-through and the
+ordinary call jumped around it.
+
+Instructions, `PartialSink` specialisations in the benchmark binary, parent → after:
+`deliverStringByte` 35 → 45 (three on the ordinary path: a `mov`, and `cmpq $0, 0x88(%rsi)` with
+a `jne` that is not taken), the closure of `parse(byte:into:)` 270 → 300, bulk `parse` 283 → 311,
+`finish` 142 → 151. In the core: `commit()` 5 → 9, `valueTarget()` 137 → 141, `enterContainer`
+116 → 137 (a byte test of `isDynamicValue` on the mismatch branches and a tail call),
+`finishCompletedValues` 93 → 114, `reset()` 43 → 49. `consumeStructuralBlocks`, the string, key
+and number run consumers, `stringChunk`, `key`, `popFrame` and `endObject` are
+instruction-identical. Core text grows 961,375 → 1,011,358 bytes.
+
+`StreamValue` rows, discarding, best p50 of 2 passes in payload MB/s. `JSONSerialization` is
+`jsonObject(with:)` over the same bytes, and the last column is the ratio of the two times:
+
+| document | bulk | 16KB chunks | `parse` | `JSONSerialization` | bulk / `JSONSerialization` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Twitter | 172 | 168 | 171 | 62 | 2.7× |
+| Canada | 118 | 119 | 119 | 9 | 12× |
+| CITM catalog | 200 | 197 | 199 | 54 | 3.7× |
+| GSoC 2018 | 416 | 407 | 418 | 135 | 3.1× |
+| GitHub events | 175 | 172 | 175 | 72 | 2.4× |
+| LLM message | 796 | 749 | 795 | 136 | 5.8× |
+| Mesh | 188 | 188 | 188 | 14 | 13× |
+| Qwen 3 workspace edit tool call | 137 | 137 | 137 | 50 | 2.7× |
+
+Byte by byte into a `StreamValue`:
+
+| document | time | allocations | without `resume()` |
+| --- | ---: | ---: | ---: |
+| LLM message | 392 ms | 4,247K | 516 ms, 5,228K |
+| Qwen 3 workspace edit tool call | 10.2 ms | 109K | 10.6 ms, 110K |
+
+## Landed: x86 `pmovmskb`, lazy dynamic unseal, `StreamValue` leaf routes and `StreamDictionary` growth
+
+*Recorded 2026-12-12.*
+
+Four follow-up optimisations measured on x86 (i7-10710U, pinned-layout builds) against the initial
+`StreamValue` pass above:
+
+1. **Baseline SSE2 movemask (`stream_parsing_movemask_x86`).** On x86-64, Swift lowered `any(mask)`
+   and `all(mask)` in `streamStringRun`, `streamStringRunStaging`, `streamStringRunNarrow`,
+   `streamWhitespaceRunEnd`, `streamWhitespaceRunEndInline` and `streamNumberRunEndScalar` to stack
+   spills and out-of-line `SIMD16<Int8>.min()` / `.max()` calls (SSE2 has no `pminsb`/`pmaxsb`).
+   Replacing them and `streamVectorContainsNonASCII` with `__builtin_ia32_pmovmskb128` (one baseline
+   SSE2 instruction) eliminates every out-of-line `SIMD16` min/max call and drops the prefix-mask
+   blend in the string scanners. Standalone win on typed bulk rows: LLM message −18.1%, Twitter
+   escaped −11.3%, GSoC −6.7%, Canada −5.4%, Twitter −4.4%, Mesh −4.3% (CITM +2.5% from loop
+   alignment shift as `consumeStructuralBlocks` shrank 1,311 → 1,199 lines).
+2. **Lazy dynamic unseal and compact `dynamicStorage` (removes `StreamParseSink.resume()`).** Open
+   dynamic containers and an open chunked `StreamValue` string now share one lazily allocated
+   `dynamicStorage` buffer (`DynamicContainerRecord` stack + container cells + one `StreamString`
+   cell) instead of piggybacking on `completedValues`, and `dynamicState` encodes the count and
+   open-string bit with its sign recording sealed (`< 0`) vs dirty (`> 0`). `commit()` seals only
+   when `dynamicState > 0`; dynamic routes unseal lazily when `dynamicState < 0`. `resume()` is
+   removed from `StreamParseSink` and all three `JSONParser` call sites, recovering the byte-fed
+   typed rows and skipping seal/unseal on whitespace, key, number-digit and literal bytes in
+   byte-fed `StreamValue` parses.
+3. **`StreamValue` closed leaf routes and open string cell.** `_StreamLeafRoute` adds
+   `.valueStreamValue`, `.arrayStreamValue` and `.dictionaryStreamValue`. Whole strings, numbers,
+   booleans, nulls, keys and nested containers inside `StreamArray<StreamValue>` and
+   `StreamDictionary<StreamValue>` bypass `resolveScalarTarget`, schema closures, `pending`
+   round-trips (using `appendClosed` with `knownUniqueTail`), `_streamValueEmptyString`
+   retain/release and `takeString`. Chunked/escaped `StreamValue` strings stream through the
+   sink's `StreamString` cell via `homogeneousStringStorage` and box once on `stringEnd()` (empty
+   strings reuse `_streamValueEmptyString`). Putting `.arrayStreamValue` in `PartialSink.number`
+   cost typed Canada +2.0% and was kept in `numberRouted` instead so `PartialSink.number` stays
+   instruction-identical.
+4. **`StreamDictionary` growth, `knownUniqueTail` drain and short-key hash.** `StreamDictionary`
+   reserves capacity 4 on its first entry (eliminating 1 → 2 → 4 reallocations on every object with
+   3+ keys while empty objects still allocate nothing), adds `drainPending(knownUniqueTail:)` /
+   `_openValue(..., knownUniqueTail:)` for `PartialSink`'s closed dictionary routes, and adds a
+   `count <= 8` fast path in `streamHashBytes`.
+
+### Measured
+
+*Recorded 2026-12-12.*
+
+x86 (i7-10710U), pinned-layout builds, 3 interleaved passes against the initial `StreamValue`
+build (`base`). Best p50 in payload MB/s, wall-clock time Δ at p50 and p0, and total mallocs:
+
+| row | base MB/s | after MB/s | p50 Δ | p0 Δ | mallocs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Twitter StreamValue - bulk | 172 | 198 | −12.8% | −12.8% | 19K → 17K |
+| Twitter StreamValue - 16KB | 168 | 194 | −13.1% | −13.2% | 19K → 17K |
+| Canada StreamValue - bulk | 119 | 137 | −13.3% | −12.8% | 114K → 114K |
+| Canada StreamValue - 16KB | 119 | 137 | −12.8% | −12.8% | 115K → 115K |
+| CITM catalog StreamValue - bulk | 198 | 235 | −15.6% | −15.6% | 60K → 48K |
+| CITM catalog StreamValue - 16KB | 197 | 231 | −14.7% | −14.9% | 61K → 49K |
+| GSoC 2018 StreamValue - bulk | 419 | 513 | −18.3% | −18.4% | 47K → 39K |
+| GSoC 2018 StreamValue - 16KB | 405 | 498 | −18.5% | −18.9% | 48K → 40K |
+| GitHub events StreamValue - bulk | 174 | 212 | −17.9% | −17.6% | 2.0K → 1.7K |
+| GitHub events StreamValue - 16KB | 173 | 207 | −16.5% | −16.8% | 2.0K → 1.7K |
+| LLM message StreamValue - bulk | 795 | 1049 | −24.2% | −24.0% | 5.7K → 4.2K |
+| LLM message StreamValue - 16KB | 752 | 982 | −23.4% | −23.5% | 6.1K → 4.6K |
+| Mesh StreamValue - bulk | 188 | 254 | −25.7% | −25.7% | 9.5K → 9.5K |
+| Mesh StreamValue - 16KB | 188 | 252 | −25.5% | −25.6% | 9.6K → 9.6K |
+| Qwen 3 workspace edit StreamValue - bulk | 136 | 184 | −25.7% | −25.2% | 1,112 → 818 |
+| LLM message StreamValue - byte by byte | 2 | 2 | −6.9% | −7.2% | 4.2M → 4.1M |
+| Qwen 3 workspace edit StreamValue - byte by byte | 2 | 2 | −23.7% | −24.1% | 109K → 87K |
+| Twitter - bulk | 1484 | 1523 | −2.5% | −2.6% | 132 → 132 |
+| Twitter escaped - bulk | 1181 | 1332 | −11.3% | −11.1% | 125 → 125 |
+| Twitter full - bulk | 550 | 567 | −3.0% | −3.4% | 1.1K → 1.1K |
+| Canada - bulk | 433 | 467 | −7.3% | −7.2% | 1.4K → 1.4K |
+| CITM catalog - bulk | 722 | 707 | +2.1% | +1.9% | 2.3K → 2.3K |
+| GSoC 2018 - bulk | 1073 | 1144 | −6.2% | −6.3% | 8.6K → 8.6K |
+| GitHub events - bulk | 1147 | 1158 | −1.0% | −1.3% | 80 → 80 |
+| Mesh - bulk | 485 | 509 | −4.7% | −4.8% | 352 → 352 |
+| LLM message - bulk | 1468 | 1801 | −18.5% | −18.4% | 593 → 593 |
+| Qwen 3 search tool call - bulk | 151 | 160 | −5.8% | −6.5% | 23 → 23 |
+| Qwen 3 structured response - bulk | 403 | 436 | −7.5% | −7.7% | 99 → 99 |
+| LLM message - byte by byte | 82 | 82 | −0.8% | −0.8% | 2.1K → 2.1K |
+| Twitter escaped - byte by byte | 75 | 76 | −1.7% | −1.6% | 125 → 125 |
+| Qwen 3 search tool call - byte by byte | 58 | 59 | −1.3% | −1.4% | 23 → 23 |
+| Qwen 3 structured response - byte by byte | 78 | 76 | +2.8% | +2.9% | 99 → 99 |
+
+Assembly (`StreamParsingBenchmarks`, base → after): out-of-line `SIMD16<Int8>.min` / `.max` calls
+drop to 0; `consumeStructuralBlocks` 1,311 → 1,199 objdump lines, `consumeStructuralRunBlocks`
+1,150 → 1,080, `consumeStructuralRun` 1,092 → 1,015, `deliverStringByte` 45 → 38 instructions
+(drops `%r15` spill and `unseal` cold path), `parse(byte:)` closure 319 → 303, `PartialSink.stringChunk`
+106 → 92, `PartialSink.endObject` 54 → 45; `PartialSink.number`, `popFrame` and `commit` keep the
+same line counts.
+
+## Landed: arm64 `StreamValue` fast paths, hardware CRC-32C hashing, trivial block destruction and dictionary key ownership
+
+*Recorded 2026-12-13.*
+
+Follow-up arm64-focused optimisations measured on arm64 (M1 Pro, Swift 6.4.2) against the post-x86
+`StreamValue` baseline (`95ca5a4e`, which also fixed a Swift 6.4.2 `-O` SIL `CopyPropagation` crash
+in `openDynamicContainer` by passing raw `storage`/`schemaBits` instead of a by-value
+`BorrowedFrame`):
+
+1. **Empty container singletons, move-boxing strings and direct dynamic dispatch.**
+   `_streamValueEmptyArray` and `_streamValueEmptyObject` reuse immortal boxes when closing or
+   sealing empty `[]` / `{}` containers (eliminating 8,695 empty-array allocations in CITM and 746 in
+   Twitter). Boxing whole strings uses `.string(consume string)`, replacing `outlined init with copy
+   of StreamString` + `outlined destroy of StreamString` with 3 NEON `ldp`/`stp` pairs (dropping
+   retains on GSoC 16K → 2,819, Twitter 8,692 → 5,139, GitHub 805 → 66, LLM 938 → 27).
+   `assignDynamicValue` initializes directly when a destination holds `.null` (used across dynamic
+   writes, `closeTopDynamicContainer`, and `sealDynamicState`); `storeDynamicDictionaryNull` skips
+   writing fresh `.null` dictionary slots altogether; and `appendDynamicArrayScalar` /
+   `storeDynamicDictionaryScalar` take `consuming StreamValue`. `DynamicContainerRecord` replaces
+   `depth` (which emitted two 64-bit signed divisions by 24 per open/close) with `frameByteOffset`
+   and saves/restores `savedKnownUniqueTail` (32-byte stride, cleared on `unsealDynamicState`) so
+   nested containers stop invalidating the enclosing array's uniqueness proof. Under `#if arch(arm64)`,
+   `PartialSink.endArray` tail-calls `closeTopDynamicContainer` directly, and `PartialSink.number`
+   tail-calls a frameless `appendDynamicArrayNumberFast` (checking `tailBits == knownUniqueTail`
+   before parsing so element 0 of a fresh array never parses twice, then trying exact `Int`, Clinger
+   exact `Double`, and Eisel-Lemire) and `storeDynamicDictionaryNumber`.
+2. **Hardware CRC-32C key hashing, `consuming String` keys and hash-only probe loops.**
+   `stream_parsing_hash_bytes_arm64` hashes dictionary keys with dual-lane `__crc32cd`/`w`/`h`/`b`
+   under `#if defined(__ARM_FEATURE_CRC32)` (no trailing 64-bit multiply). `StreamDictionary._openValue`
+   guards `drainPending` on `pendingSlot >= 0`, skips probing when `entries.isEmpty`, inlines
+   `streamHashBytes` in a non-capturing `Span` borrow ahead of the probe, outlines
+   `_streamEntryKeyMatches` and `slotIndexed` (dropping the 579-instruction merged probe closure to
+   48 instructions with zero `entries`/`table` retains), consumes the key `String` into `appendEntry`
+   (eliminating one `swift_bridgeObjectRetain`/`Release` pair per key; Twitter retains 5,139 → 1,070,
+   GitHub 66 → 18), and constructs short ASCII keys (`<= 15` bytes) through `_streamMakeKeyString`
+   using `String(unsafeUninitializedCapacity:initializingUTF8With:)`.
+3. **All-trivial `StreamBlock` destruction skip.** `StreamBlockHeader` packs `capacity: Int32` and
+   `allTrivial: UInt32` into the existing 16-byte header. `StreamBlock.deinit` loads `allTrivial`
+   directly at offset `0x1c` (avoiding `ManagedBuffer.firstElementAddress` and `swift_beginAccess`)
+   and skips `swift_arrayDestroy` when all elements are trivial `StreamValue` scalars (`.null`,
+   `.bool`, `.int`, `.double`), wired through `nextTrivialSlot` / `prepareTrivialSlot` for dynamic
+   array scalars and `StreamDictionary.drainPending`.
+
+Rejected along the way:
+- Skipping `streamParseDoubleExact` before `streamParseDoubleKernel` in `appendDynamicArrayNumberFast`
+  regressed Mesh `StreamValue` by +2.0%; keeping Clinger before Eisel-Lemire flipped Mesh to a win.
+- Placing `.arrayStreamValue`/`.dictionaryStreamValue` ahead of the `.object` check in
+  `PartialSink.string` or adding cases `>= 32` to `PartialSink.boolean`/`null` regressed typed
+  GSoC (+2.5%), GitHub (+1.8%), Twitter full (+1.8%), and Twitter (+1.1%) by breaking `.object`
+  fall-through and LLVM's 32-bit bitmask switch lowering; reverting those restored typed parity.
+- Borrowing `self.table` inside `self.entries.withUnsafeBufferPointer` retained `table` on every
+  indexed probe (+3,816 retains on Twitter); outlining `slotIndexed` on raw buffer pointers kept both
+  borrows inline with zero retains.
+
+### Measured
+
+*Recorded 2026-12-13.*
+
+arm64 (M1 Pro), 3 interleaved passes against the post-x86 `StreamValue` baseline (`base`, `95ca5a4e`).
+Best p50 in payload MB/s, wall-clock time Δ at p50 and p0, total mallocs, and retains:
+
+| row | base MB/s | after MB/s | p50 Δ | p0 Δ | mallocs | retains |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Twitter StreamValue - bulk | 252 | 284 | −11.1% | −11.1% | 17K → 16K | 8,692 → 1,070 |
+| Twitter StreamValue - 16KB | 248 | 281 | −11.6% | −11.6% | 17K | 9,421 → 1,805 |
+| Canada StreamValue - bulk | 182 | 204 | −11.3% | −10.6% | 114K | 1,477 → 1,473 |
+| Canada StreamValue - 16KB | 180 | 202 | −11.2% | −10.5% | 115K | 5,023 → 4,957 |
+| CITM catalog StreamValue - bulk | 290 | 329 | −11.9% | −11.9% | 48K → 39K | 1,661 → 8,715 |
+| CITM catalog StreamValue - 16KB | 285 | 322 | −11.5% | −11.7% | 49K → 40K | 4,290 → 11K |
+| GSoC 2018 StreamValue - bulk | 622 | 677 | −8.1% | −8.2% | 39K | 16K → 1,555 |
+| GSoC 2018 StreamValue - 16KB | 606 | 657 | −7.8% | −7.7% | 40K | 19K → 4,444 |
+| GitHub events StreamValue - bulk | 281 | 315 | −10.9% | −10.9% | 1,668 → 1,665 | 805 → 18 |
+| GitHub events StreamValue - 16KB | 277 | 313 | −11.5% | −11.4% | 1,681 → 1,678 | 854 → 69 |
+| LLM message StreamValue - bulk | 1604 | 1689 | −5.1% | −5.3% | 4,223 | 938 → 25 |
+| LLM message StreamValue - 16KB | 1488 | 1564 | −4.8% | −4.9% | 4,593 | 1,909 → 996 |
+| Mesh StreamValue - bulk | 375 | 439 | −14.5% | −14.6% | 9,451 → 9,450 | 2,170 → 2,171 |
+| Mesh StreamValue - 16KB | 373 | 436 | −14.5% | −14.6% | 9,541 → 9,539 | 2,484 |
+| Qwen 3 workspace edit StreamValue - bulk | 233 | 256 | −8.9% | −8.8% | 801 | 206 → 7 |
+| Qwen 3 workspace edit StreamValue - 16KB | 231 | 254 | −8.9% | −9.0% | 806 | 225 → 26 |
+| LLM message StreamValue - byte by byte | 2 | 2 | −2.4% | −2.6% | 4,125K | 14M |
+| Qwen 3 workspace edit StreamValue - byte by byte | 2 | 2 | −2.7% | −1.8% | 87K | 331K → 330K |
+| Twitter - bulk | 2823 | 2805 | +0.6% | +0.4% | 116 | 9 |
+| Twitter escaped - bulk | 2403 | 2415 | −0.5% | −0.3% | 109 | 9 |
+| Twitter full - bulk | 998 | 1005 | −0.6% | +0.7% | 1,129 | 55 |
+| Canada - bulk | 872 | 875 | −0.3% | −0.3% | 1,375 | 344 |
+| CITM catalog - bulk | 1150 | 1157 | −0.6% | +0.3% | 2,269 | 547 → 385 |
+| GSoC 2018 - bulk | 1634 | 1588 | +2.9% | +3.3% | 8,563 | 4,125 |
+| GitHub events - bulk | 1892 | 1847 | +2.4% | +1.7% | 64 | 11 |
+| Mesh - bulk | 825 | 827 | −0.2% | −0.1% | 333 | 290 |
+| LLM message - bulk | 3397 | 3435 | −1.1% | −0.0% | 577 | 26 |
+| Qwen 3 search tool call - bulk | 276 | 282 | −3.7% | +0.0% | 7 | 6 |
+| Qwen 3 structured response - bulk | 564 | 570 | −1.0% | −1.0% | 82 | 8 |
+| LLM message - byte by byte | 124 | 124 | −0.2% | −0.1% | 2,069 | 973 |
+| Twitter escaped - byte by byte | 103 | 103 | +0.5% | +0.0% | 109 | 9 |
+| Qwen 3 search tool call - byte by byte | 103 | 103 | +0.0% | +0.0% | 7 | 6 |
+| Qwen 3 structured response - byte by byte | 122 | 124 | −1.5% | +0.0% | 82 | 8 |
+
+(CITM's retain count rises 1,661 → 8,715 because 8,695 empty `[]` arrays now copy the immortal
+`_streamValueEmptyArray` singleton instead of calling `malloc` + `free`.)
+
+`StreamValue` vs `JSONSerialization` on arm64 (M1 Pro, p50 payload MB/s):
+
+| document | bulk | `parse` | `JSONSerialization` | bulk / `JSONSerialization` |
+| --- | ---: | ---: | ---: | ---: |
+| Twitter | 284 | 285 | 170 | 1.7× |
+| Canada | 204 | 202 | 93 | 2.2× |
+| CITM catalog | 329 | 329 | 283 | 1.2× |
+| GSoC 2018 | 677 | 672 | 217 | 3.1× |
+| GitHub events | 315 | 314 | 173 | 1.8× |
+| LLM message | 1689 | 1690 | 143 | 11.8× |
+| Mesh | 439 | 438 | 93 | 4.7× |
+| Qwen 3 workspace edit | 256 | 248 | 146 | 1.8× |
+
+Assembly (`StreamParsingBenchmarks`, arm64, base → after): `consumeStructuralBlocks` stays
+instruction-identical (2,631 and 2,454 instructions), as do `PartialSink.string` (163),
+`PartialSink.boolean` (131), and `PartialSink.null` (132). `PartialSink.number` grows 96 → 102 and
+`PartialSink.endArray` 28 → 31 (both still frameless, 0 `bl` calls); `appendDynamicArrayNumberFast`
+is 162 instructions with 0 `bl` calls; `storeDynamicDictionaryNull` is 23 instructions (1 cold
+`bl`). `appendDynamicArrayString` drops 319 → 308 instructions (22 → 17 `bl`) and
+`storeDynamicDictionaryString` 9 → 6 `bl`. `StreamBlock.deinit` is 21 → 24 instructions (one
+`ldr w8, [x20, #0x1c]` + `cbnz` skips `swift_arrayDestroy`). `StreamDictionary<StreamValue>._openValue`
+runs 11 inline `crc32c*` instructions (103 → 151 insns, 10 → 8 `bl`), `appendEntry` drops
+99 → 97 instructions (10 → 9 `bl`, zero key retain), and `slotIndexed` replaces the 579-instruction
+merged probe closure with 48 instructions (1 `bl`).

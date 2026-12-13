@@ -187,6 +187,38 @@ for try await profilePartial in partials {
 }
 ```
 
+## Values of unknown shape
+
+``StreamValue`` holds whatever the document contains. Use it for a member whose shape is not known
+when the model is written (tool arguments, metadata, a payload passed through), or as the root to
+read a document with no model at all:
+
+```swift
+@StreamParseable
+struct ToolCall {
+  var name: String
+  var arguments: StreamValue
+}
+
+var stream = PartialsStream<ToolCall>(from: .json())
+try stream.next(Array(#"{"name":"search","arguments":{"query":"swi"#.utf8))
+stream.current.arguments?["query"]?.stringValue  // "swi"
+
+let document = try bytes.parse(StreamValue.self, from: .json())
+```
+
+It is an enum of `null`, `bool`, `int`, `double`, `string`, `array` and `object`, whose string,
+array and object cases hold a ``StreamString``, a ``StreamArray`` and a
+``StreamDictionary`` of `StreamValue`. Like those, it is its own partial: mid-stream it reads as the
+document so far, and an object member whose value has not arrived reads as `null`. A number
+without a fraction or exponent that fits `Int` is an `int`, and every other number is a `double`.
+
+Read it by switching over the cases, or with the two subscripts and the typed accessors
+(`boolValue`, `intValue`, `doubleValue`, `stringValue`, `arrayValue`, `objectValue`), which return
+`nil` for any other case. It is built from literals, and it is `Hashable`, `Sendable` and
+`Codable`. A `null` in the document leaves a `StreamValue?` member `nil`, and sets a
+non-optional one to `.null`.
+
 ## Parsers
 
 JSON is the only format, and the JSON parser accepts only strict JSON. Pass the format to each

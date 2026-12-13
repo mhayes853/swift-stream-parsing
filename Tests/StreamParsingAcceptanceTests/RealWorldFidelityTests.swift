@@ -90,4 +90,45 @@ struct `Real-world fidelity` {
     #expect(actual.allSatisfy { !$0.createdAt.isEmpty && !$0.actor.avatarUrl.isEmpty })
     expectNoDifference(actual, expected)
   }
+
+  // RW-8
+  // No model at all: the document's own shape decides every value's case.
+  @Test(arguments: Corpus.allCases)
+  func `A StreamValue parse of every corpus equals JSONDecoder's tree`(corpus: Corpus) throws {
+    let actual = JSONValue(try streamValue(try corpus.bytes, as: StreamValue.self))
+    let expected = try foundationTree(corpus)
+    if actual != expected {
+      Issue.record("\(corpus):\n\(diff(actual, expected) ?? "")")
+    }
+  }
+
+  // RW-9
+  // The same ids RW-5 reads through a model, read through `StreamValue`: an integer that fits
+  // `Int` is `.int`, so it never passes through a `Double` either.
+  @Test
+  func `Integers past 2^53 survive exactly in a StreamValue`() throws {
+    let expected = try foundationValue(.twitter, as: CorpusTwitterFull.self)
+    let actual = try streamValue(try Corpus.twitter.bytes, as: StreamValue.self)
+    let expectedIDs = expected.statuses.flatMap { [$0.id, $0.user.id] }
+    let statuses = try #require(actual["statuses"]?.arrayValue)
+    let actualIDs = statuses.flatMap { [$0["id"]?.intValue, $0["user"]?["id"]?.intValue] }
+    #expect(expectedIDs.contains { Int(exactly: Double($0)) != $0 }, "the check has no teeth")
+    #expect(actualIDs == expectedIDs)
+  }
+
+  // RW-10
+  // An open container is written back into its value at the end of every parse call, so the
+  // chunking decides how often that happens: after every byte, mid-token, or once.
+  @Test(
+    arguments: [Corpus.twitter, .llmMessage, .citmCatalog],
+    [Chunking.fixed(1), .fixed(17), .variable(seed: 2, maximum: 4096)]
+  )
+  func `A StreamValue parse does not depend on chunking`(corpus: Corpus, chunking: Chunking) throws {
+    let whole = try streamValue(try corpus.bytes, as: StreamValue.self)
+    let chunked = try streamValue(try corpus.bytes, as: StreamValue.self, chunking: chunking)
+    // Equality first, as in `expectCorpusMatchesFoundation`.
+    if chunked != whole {
+      Issue.record("\(corpus) at \(chunking):\n\(diff(chunked, whole) ?? "")")
+    }
+  }
 }

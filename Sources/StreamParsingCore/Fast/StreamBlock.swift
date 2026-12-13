@@ -8,28 +8,54 @@ struct StreamBlockHeader {
   // block unique before changing either the elements or this header.
   @usableFromInline var count: Int
   // Stored rather than read back from `malloc_size` the way `ManagedBuffer.capacity` does.
-  @usableFromInline let capacity: Int
+  // `Int32` fits every block capacity (`maximumBlockShift` is 9, 512 slots) and leaves four bytes
+  // in the 16-byte header for `allTrivial` with zero object-size growth.
+  @usableFromInline let capacity: Int32
+  // Nonzero only when every initialised slot in this block is known to hold a trivial value
+  // (e.g., `.int`, `.double`, `.bool`, `.null` in `StreamBlock<StreamValue>`), so `deinit` can
+  // return without calling `ManagedBuffer.firstElementAddress` or `swift_arrayDestroy`. Any path
+  // that can store a non-trivial value clears this to 0.
+  @usableFromInline var allTrivial: UInt32
 
   @usableFromInline
-  init(count: Int, capacity: Int) {
+  init(count: Int, capacity: Int, allTrivial: Bool = false) {
     self.count = count
-    self.capacity = capacity
+    self.capacity = Int32(capacity)
+    self.allTrivial = allTrivial ? 1 : 0
   }
 }
 
 @usableFromInline
 final class StreamBlock<Element>: ManagedBuffer<StreamBlockHeader, Element> {
   @inlinable
-  static func make(capacity: Int) -> StreamBlock<Element> {
+  static func make(capacity: Int, allTrivial: Bool = false) -> StreamBlock<Element> {
     // At least one slot is allocated, so the header records what was allocated, not what was asked.
     let slots = Swift.max(capacity, 1)
     let buffer = Self.create(minimumCapacity: slots) { _ in
-      StreamBlockHeader(count: 0, capacity: slots)
+      StreamBlockHeader(count: 0, capacity: slots, allTrivial: allTrivial)
     }
     return unsafeDowncast(buffer, to: StreamBlock<Element>.self)
   }
 
   deinit {
+    // Exit ahead of `withUnsafeMutablePointers`: calling it (or `headerPointer`, which lowers
+    // through `withUnsafeMutablePointers`) invokes `ManagedBuffer.firstElementAddress`, while
+    // `self.header` pays `swift_beginAccess`. Reading `allTrivial` directly from the header slot
+    // immediately after the 16-byte HeapObject header takes one load and zero runtime calls on
+    // every all-trivial `StreamValue` block.
+    guard !_isPOD(Element.self) else { return }
+    #if arch(arm64) || arch(x86_64)
+      assert(
+        UnsafeRawPointer(self.headerPointer)
+          == UnsafeRawPointer(Unmanaged.passUnretained(self).toOpaque()) + 16
+      )
+      let allTrivialOffset = 16 + MemoryLayout<StreamBlockHeader>.offset(of: \.allTrivial)!
+      let allTrivial = UnsafeRawPointer(Unmanaged.passUnretained(self).toOpaque())
+        .load(fromByteOffset: allTrivialOffset, as: UInt32.self)
+      if allTrivial != 0 { return }
+    #else
+      if self.headerPointer.pointee.allTrivial != 0 { return }
+    #endif
     self.withUnsafeMutablePointers { header, elements in
       Self.destroy(elements, count: header.pointee.count)
     }
@@ -68,14 +94,21 @@ final class StreamBlock<Element>: ManagedBuffer<StreamBlockHeader, Element> {
 
   // Not `capacity`: `ManagedBuffer` owns that name for its `malloc_size` read.
   @inlinable
-  var slotCapacity: Int { self.headerPointer.pointee.capacity }
+  var slotCapacity: Int { Int(self.headerPointer.pointee.capacity) }
 
   /// A block holding copies of this block's first `count` elements, with room for `capacity`: the
   /// path a write into a shared block takes. The caller supplies its initialized element count.
   @inlinable
   func copy(count: Int, capacity: Int) -> StreamBlock<Element> {
-    let copied = StreamBlock<Element>.make(capacity: capacity)
-    copied.base.initialize(from: self.base, count: count)
+    let trivial = !_isPOD(Element.self) && self.headerPointer.pointee.allTrivial != 0
+    let copied = StreamBlock<Element>.make(capacity: capacity, allTrivial: trivial)
+    if trivial {
+      UnsafeMutableRawPointer(copied.base).copyMemory(
+        from: UnsafeRawPointer(self.base), byteCount: count &* MemoryLayout<Element>.stride
+      )
+    } else {
+      copied.base.initialize(from: self.base, count: count)
+    }
     copied.count = count
     return copied
   }
@@ -84,8 +117,15 @@ final class StreamBlock<Element>: ManagedBuffer<StreamBlockHeader, Element> {
   /// for a block nothing else references.
   @inlinable
   func moved(count: Int, capacity: Int) -> StreamBlock<Element> {
-    let moved = StreamBlock<Element>.make(capacity: capacity)
-    moved.base.moveInitialize(from: self.base, count: count)
+    let trivial = !_isPOD(Element.self) && self.headerPointer.pointee.allTrivial != 0
+    let moved = StreamBlock<Element>.make(capacity: capacity, allTrivial: trivial)
+    if trivial {
+      UnsafeMutableRawPointer(moved.base).copyMemory(
+        from: UnsafeRawPointer(self.base), byteCount: count &* MemoryLayout<Element>.stride
+      )
+    } else {
+      moved.base.moveInitialize(from: self.base, count: count)
+    }
     moved.count = count
     self.count = 0
     return moved
