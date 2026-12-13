@@ -746,6 +746,117 @@ stream_parsing_uuid_decode_neon(const void *source) {
   result.valid = vminvq_u8(vandq_u8(valid, vandq_u8(high, low))) != 0;
   return result;
 }
+
+// MARK: - Key hashing (ARM64 hardware CRC32)
+//
+// `streamHashBytes` on arm64: two independent CRC-32C lanes (`crc32cx`/`crc32cw`/`crc32ch`/`crc32cb`)
+// folded into a 64-bit hash with one avalanche multiply. Short keys (<= 8 bytes) take at most two
+// loads and two CRC instructions; longer keys process 16 bytes per iteration with an overlapping
+// 8-byte tail. Falls back to a two-lane multiply-xor when built for arm64 without CRC32.
+#if defined(__ARM_FEATURE_CRC32)
+#include <arm_acle.h>
+#endif
+
+STREAM_PARSING_SIMD_SHIM uint64_t
+stream_parsing_hash_bytes_arm64(const void *base, ptrdiff_t count) {
+  const uint8_t *p = (const uint8_t *)base;
+#if defined(__ARM_FEATURE_CRC32)
+  uint32_t h1 = (uint32_t)count;
+  uint32_t h2 = 0x9E3779B9u;
+  if (__builtin_expect(count <= 8, 1)) {
+    if (count == 8) {
+      uint64_t w;
+      __builtin_memcpy(&w, p, 8);
+      h1 = __crc32cd(h1, w);
+      h2 = __crc32cd(h2, (w >> 32) | (w << 32));
+    } else if (count >= 4) {
+      uint32_t a, b;
+      __builtin_memcpy(&a, p, 4);
+      __builtin_memcpy(&b, p + count - 4, 4);
+      h1 = __crc32cw(h1, a);
+      h2 = __crc32cw(h2, b);
+    } else if (count >= 2) {
+      uint16_t a;
+      __builtin_memcpy(&a, p, 2);
+      h1 = __crc32ch(h1, a);
+      h2 = __crc32cb(h2, p[count - 1]);
+    } else if (count == 1) {
+      h1 = __crc32cb(h1, p[0]);
+      h2 = __crc32cb(h2, p[0]);
+    }
+  } else {
+    ptrdiff_t i = 0;
+    for (; i + 16 <= count; i += 16) {
+      uint64_t w0, w1;
+      __builtin_memcpy(&w0, p + i, 8);
+      __builtin_memcpy(&w1, p + i + 8, 8);
+      h1 = __crc32cd(h1, w0);
+      h2 = __crc32cd(h2, w1);
+    }
+    if (i < count) {
+      if (count - i > 8) {
+        uint64_t w0;
+        __builtin_memcpy(&w0, p + i, 8);
+        h1 = __crc32cd(h1, w0);
+      }
+      uint64_t w1;
+      __builtin_memcpy(&w1, p + count - 8, 8);
+      h2 = __crc32cd(h2, w1);
+    }
+  }
+  // CRC-32C already avalanches all 32 bits of both lanes. Mixing `h1 ^ h2` into the low 32 bits
+  // ensures every input byte affects the low bucket-index bits while keeping all 64 bits of
+  // `(h1, h2)` entropy with no trailing 64-bit multiply.
+  return ((uint64_t)h1 << 32) | (uint64_t)(h1 ^ h2);
+#else
+  const uint64_t prime0 = 0x9E3779B97F4A7C15ULL;
+  const uint64_t prime1 = 0xC2B2AE3D27D4EB4FULL;
+  uint64_t a = prime0 ^ (uint64_t)count;
+  uint64_t b = prime1;
+  if (__builtin_expect(count <= 8, 1)) {
+    if (count == 8) {
+      uint64_t w;
+      __builtin_memcpy(&w, p, 8);
+      a = (a ^ w) * prime0;
+    } else if (count >= 4) {
+      uint32_t lo, hi;
+      __builtin_memcpy(&lo, p, 4);
+      __builtin_memcpy(&hi, p + count - 4, 4);
+      a = (a ^ ((uint64_t)lo | ((uint64_t)hi << 32))) * prime0;
+    } else if (count >= 2) {
+      uint16_t lo;
+      __builtin_memcpy(&lo, p, 2);
+      a = (a ^ ((uint64_t)lo | ((uint64_t)p[count - 1] << 16))) * prime0;
+    } else if (count == 1) {
+      a = (a ^ (uint64_t)p[0]) * prime0;
+    }
+  } else {
+    ptrdiff_t i = 0;
+    for (; i + 16 <= count; i += 16) {
+      uint64_t w0, w1;
+      __builtin_memcpy(&w0, p + i, 8);
+      __builtin_memcpy(&w1, p + i + 8, 8);
+      a = (a ^ w0) * prime0;
+      b = (b ^ w1) * prime1;
+    }
+    if (i < count) {
+      if (count - i > 8) {
+        uint64_t w0;
+        __builtin_memcpy(&w0, p + i, 8);
+        a = (a ^ w0) * prime0;
+      }
+      uint64_t w1;
+      __builtin_memcpy(&w1, p + count - 8, 8);
+      b = (b ^ w1) * prime1;
+    }
+  }
+  uint64_t hash = a ^ b;
+  hash ^= hash >> 33;
+  hash *= 0xFF51AFD7ED558CCDULL;
+  hash ^= hash >> 29;
+  return hash;
+#endif
+}
 #endif
 
 // MARK: - x86: the AVX2 tier

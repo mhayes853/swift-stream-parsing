@@ -534,6 +534,9 @@ extension Span where Element == UInt8 {
 @inlinable
 @inline(__always)
 package func streamHashBytes(base: UnsafeRawPointer, count: Int) -> UInt64 {
+  #if arch(arm64)
+    return stream_parsing_hash_bytes_arm64(base, count)
+  #else
   let prime0: UInt64 = 0x9E37_79B9_7F4A_7C15
   let prime1: UInt64 = 0xC2B2_AE3D_27D4_EB4F
 
@@ -572,6 +575,7 @@ package func streamHashBytes(base: UnsafeRawPointer, count: Int) -> UInt64 {
   hash = hash &* 0xFF51_AFD7_ED55_8CCD
   hash ^= hash >> 29
   return hash
+  #endif
 }
 
 // Byte equality, sixteen bytes at a time. The lanes are xored and the difference read as two words

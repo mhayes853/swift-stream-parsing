@@ -269,7 +269,11 @@ extension StreamDictionary {
   // A fixed basis rather than a seeded `Hasher`, which keeps this inside the Embedded subset.
   // Collided keys degrade to the scan the table replaces, since every step compares a `UInt64`
   // before bytes. `streamHashBytes` replaced FNV-1a, whose per byte multiply chain was the cost.
+  // Outlined on purpose: inlining the hash body into `_openValue`'s `key.withUnsafeBufferPointer`
+  // closure pushes that closure past the inline threshold, causing Swift to outline it with two
+  // `swift_bridgeObjectRetain`/`Release` pairs per key on `entries` and `table`.
   @inlinable
+  @inline(never)
   static func hash(_ key: UnsafeBufferPointer<UInt8>) -> UInt64 {
     guard let base = key.baseAddress else { return streamHashBytes(base: emptyKeyAddress, count: 0) }
     return streamHashBytes(base: UnsafeRawPointer(base), count: key.count)
@@ -575,11 +579,17 @@ extension StreamDictionary {
     constructingSome initial: @autoclosure () -> Value?,
     knownUniqueTail known: inout UInt
   ) -> UnsafeMutableRawPointer {
-    self.drainPending(knownUniqueTail: &known)
+    if self.pendingSlot >= 0 { self.drainPending(knownUniqueTail: &known) }
     assert(self.pendingValue == nil)
+    // Hash outside the `self`-mutating closure so the hash helper can inline its ARM64 CRC32
+    // instructions without pushing the inner closure over Swift's inline budget (which would outline
+    // it and add retain/release pairs on `entries` and `table`).
+    let hash = key.withUnsafeBufferPointer { buffer in
+      guard let base = buffer.baseAddress else { return streamHashBytes(base: emptyKeyAddress, count: 0) }
+      return streamHashBytes(base: UnsafeRawPointer(base), count: buffer.count)
+    }
     var isNew = false
     key.withUnsafeBufferPointer { buffer in
-      let hash = Self.hash(buffer)
       var vacantBucket = -1
       let existing = self.entries.withUnsafeBufferPointer { entries in
         self.table.withUnsafeBufferPointer { table in
@@ -752,7 +762,8 @@ extension StreamDictionary: StreamParseable where Value: StreamPartial {
 
 // Compares a stored entry's key against a key span, reached through the entry's address so that
 // nothing copies the `ContiguousArray` the entry lives in. Sixteen bytes per compare through
-// `streamBytesEqual`, which is what a resumed key and every colliding probe walk.
+// `streamBytesEqual`, which is what a resumed key and every colliding probe walk. Must stay
+// inlined: outlining it forced ARC retains/releases on both `entries` and `table` per key.
 @usableFromInline
 @inline(__always)
 func _streamEntryKeyMatches(
