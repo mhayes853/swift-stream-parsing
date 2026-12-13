@@ -168,6 +168,31 @@ public struct StreamDictionary<Value> {
     if isAppend { self.storedValues.advance() }
   }
 
+  // Same drain, using the sink's remembered unique tail to skip `swift_isUniquelyReferenced_native`
+  // per key when appending into the same block within a parse call.
+  @inlinable
+  mutating func drainPending(knownUniqueTail known: inout UInt) {
+    guard self.pendingSlot >= 0 else { return }
+    let slot = Int(self.pendingSlot)
+    self.pendingSlot = -1
+    let isAppend = slot >= self.storedValues.closedCount
+    let destination =
+      isAppend
+      ? UnsafeMutableRawPointer(self.storedValues.nextSlot(knownUniqueTail: &known))
+      : self.storedValues.uniqueSlotAddress(slot)
+    withUnsafeMutablePointer(to: &self.pendingValue) { box in
+      let payload = UnsafeMutableRawPointer(box).assumingMemoryBound(to: Value.self)
+      let typed = destination.assumingMemoryBound(to: Value.self)
+      if isAppend {
+        typed.moveInitialize(from: payload, count: 1)
+      } else {
+        typed.pointee = payload.move()
+      }
+      box.initialize(to: nil)
+    }
+    if isAppend { self.storedValues.advance() }
+  }
+
   @inlinable
   mutating func append(_ value: Value, forKey key: String, hash: UInt64) {
     self.appendEntry(forKey: key, hash: hash)
@@ -182,6 +207,11 @@ public struct StreamDictionary<Value> {
     vacantBucket: Int = -1
   ) -> Int32 {
     let slot = Int32(self.entries.count)
+    // Start at capacity 4 on the first key so small objects skip the 1 -> 2 -> 4 reallocations and
+    // entry copies; an empty object never allocates.
+    if _slowPath(slot == 0 && self.entries.capacity == 0) {
+      self.entries.reserveCapacity(4)
+    }
     self.entries.append(StreamDictionaryEntry(hash: hash, key: key))
     guard !self.table.isEmpty else {
       if self.entries.count > Self.indexThreshold { self.rebuildTable() }
@@ -539,6 +569,46 @@ extension StreamDictionary {
     }
   }
 
+  @inlinable
+  mutating func _openValue(
+    forKey key: Span<UInt8>,
+    constructingSome initial: @autoclosure () -> Value?,
+    knownUniqueTail known: inout UInt
+  ) -> UnsafeMutableRawPointer {
+    self.drainPending(knownUniqueTail: &known)
+    assert(self.pendingValue == nil)
+    var isNew = false
+    key.withUnsafeBufferPointer { buffer in
+      let hash = Self.hash(buffer)
+      var vacantBucket = -1
+      let existing = self.entries.withUnsafeBufferPointer { entries in
+        self.table.withUnsafeBufferPointer { table in
+          Self.slot(
+            entries: entries, table: table, forKey: buffer, hash: hash, vacantBucket: &vacantBucket
+          )
+        }
+      }
+      if let existing {
+        self.pendingSlot = existing
+        self.pendingValue = self.storedValues[Int(existing)]
+      } else {
+        self.pendingSlot = self.appendEntry(
+          forKey: String(decoding: buffer, as: UTF8.self),
+          hash: hash,
+          vacantBucket: vacantBucket
+        )
+        isNew = true
+      }
+    }
+    guard isNew else {
+      return withUnsafeMutablePointer(to: &self.pendingValue) { UnsafeMutableRawPointer($0) }
+    }
+    return withUnsafeMutablePointer(to: &self.pendingValue) { box in
+      box.initialize(to: initial())
+      return UnsafeMutableRawPointer(box)
+    }
+  }
+
   /// The same, for a value passed in by value: the scalar kinds the sink opens directly.
   @inlinable
   public mutating func _openValue(
@@ -550,6 +620,38 @@ extension StreamDictionary {
       let hash = Self.hash(buffer)
       var vacantBucket = -1
       if let existing = self.slot(forKey: buffer, hash: hash, vacantBucket: &vacantBucket) {
+        self.pendingSlot = existing
+        self.pendingValue = self.storedValues[Int(existing)]
+      } else {
+        self.pendingSlot = self.appendEntry(
+          forKey: String(decoding: buffer, as: UTF8.self),
+          hash: hash,
+          vacantBucket: vacantBucket
+        )
+        self.pendingValue = initial()
+      }
+    }
+    return withUnsafeMutablePointer(to: &self.pendingValue) { UnsafeMutableRawPointer($0) }
+  }
+
+  @inlinable
+  mutating func _openValue(
+    forKey key: Span<UInt8>,
+    initial: @autoclosure () -> Value,
+    knownUniqueTail known: inout UInt
+  ) -> UnsafeMutableRawPointer {
+    self.drainPending(knownUniqueTail: &known)
+    key.withUnsafeBufferPointer { buffer in
+      let hash = Self.hash(buffer)
+      var vacantBucket = -1
+      let existing = self.entries.withUnsafeBufferPointer { entries in
+        self.table.withUnsafeBufferPointer { table in
+          Self.slot(
+            entries: entries, table: table, forKey: buffer, hash: hash, vacantBucket: &vacantBucket
+          )
+        }
+      }
+      if let existing {
         self.pendingSlot = existing
         self.pendingValue = self.storedValues[Int(existing)]
       } else {

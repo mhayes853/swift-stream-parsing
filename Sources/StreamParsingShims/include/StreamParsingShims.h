@@ -756,6 +756,17 @@ stream_parsing_uuid_decode_neon(const void *source) {
 
 #include <stddef.h>
 
+typedef int8_t stream_parsing_i8x16 __attribute__((ext_vector_type(16)));
+typedef uint8_t stream_parsing_u8x16 __attribute__((ext_vector_type(16)));
+
+// Baseline SSE2 movemask (`pmovmskb`): extracts the high bit of each lane into the low 16 bits.
+// Avoids Swift lowering `any(mask)` / `all(mask)` to out-of-line `SIMD16<Int8>.min()` / `.max()`
+// calls (which spill XMM to the stack on x86-64 because SSE2 has no `pminsb`/`pmaxsb`).
+STREAM_PARSING_SIMD_SHIM uint32_t
+stream_parsing_movemask_x86(stream_parsing_u8x16 v) {
+  return (uint32_t)__builtin_ia32_pmovmskb128((stream_parsing_i8x16)v);
+}
+
 // Whether the two kernels below may be called at all. Resolved on first use and cached. Read
 // once per process from an out-of-line Swift function, never from an inlined scan loop.
 int stream_parsing_has_avx2(void);

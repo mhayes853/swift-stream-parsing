@@ -79,6 +79,29 @@ struct ScalarTarget {
   var entry: UnsafePointer<StreamFieldEntry>?
 }
 
+// One open `StreamValue` container on the sink's dynamic stack: where the container will be written
+// back, which cell holds it while open, its frame depth, and whether it is an array or an object.
+@usableFromInline
+struct DynamicContainerRecord {
+  @usableFromInline var destination: UnsafeMutableRawPointer
+  @usableFromInline var cell: UnsafeMutableRawPointer
+  @usableFromInline var depth: Int32
+  @usableFromInline var isArray: Bool
+
+  @usableFromInline
+  init(
+    destination: UnsafeMutableRawPointer,
+    cell: UnsafeMutableRawPointer,
+    depth: Int32,
+    isArray: Bool
+  ) {
+    self.destination = destination
+    self.cell = cell
+    self.depth = depth
+    self.isArray = isArray
+  }
+}
+
 // Routes parse events into a value described by a `StreamSchema`. Frames point into the value:
 // only the innermost open container is mutated, and each holds its open element inline at a fixed
 // offset, so neither an outer append nor a copy between parse calls invalidates a frame. Not
@@ -174,6 +197,10 @@ public struct PartialSink: ~Copyable, StreamParseSink {
   }
 
   deinit {
+    if self.dynamicState != 0 {
+      Self.destroyDynamicState(self.dynamicStorage, state: self.dynamicState)
+    }
+    self.dynamicStorage?.deallocate()
     self.frames.deinitialize(count: self.frameCount)
     self.frames.deallocate()
   }
@@ -188,6 +215,11 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     self.started = false
     self.activeRouteBits = 0
     self.pendingDictionaryStorage = nil
+    // Before the frames go: a `StreamValue` container or string still open lives in `dynamicStorage`.
+    if self.dynamicState != 0 {
+      Self.destroyDynamicState(self.dynamicStorage, state: self.dynamicState)
+      self.dynamicState = 0
+    }
     // Frames are trivially destroyable, so this is bookkeeping rather than work — kept in the
     // same shape as `deinit` so a frame that ever grows a non-trivial field is still correct.
     self.frames.deinitialize(count: self.frameCount)
@@ -202,8 +234,19 @@ public struct PartialSink: ~Copyable, StreamParseSink {
 
   /// Marks the end of a parse call. The sink forgets the storage it proved unique during the call,
   /// so a copy of the destination taken after this is never written into.
+  ///
+  /// A `StreamValue` container or string still open is written back into its value here, so the
+  /// destination reads whole between calls.
+  //
+  // `@inlinable`, and the write-back behind a `@usableFromInline` call: the parser commits after
+  // every byte of a byte-fed string, and a body the client cannot see is a call there.
+  // `dynamicState > 0` holds only when dynamic state is open and unsealed (dirty): a typed parse
+  // leaves it 0, and a sealed dynamic parse leaves it negative so whitespace/key/number-digit
+  // bytes skip sealing altogether.
+  @inlinable
   public mutating func commit() {
     self.knownUniqueTail = Self.noKnownUniqueTail
+    if _slowPath(self.dynamicState > 0) { self.sealDynamicState() }
   }
 
   // MARK: Frame stack
@@ -297,7 +340,12 @@ public struct PartialSink: ~Copyable, StreamParseSink {
   // MARK: Containers
 
   public mutating func beginObject() -> StreamContainerDisposition {
-    self.enterContainer(shape: .object)
+    if _slowPath(
+      self.activeLeafRoute == .arrayStreamValue || self.activeLeafRoute == .dictionaryStreamValue
+    ) {
+      return self.openNestedDynamicContainer(shape: .object)
+    }
+    return self.enterContainer(shape: .object)
   }
 
   public mutating func beginArray() -> StreamContainerDisposition {
@@ -321,6 +369,8 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       return self.openKnownSIMDDoubleElement(.arraySIMD4Double)
     case .arrayOptionalSIMD2Double, .arrayOptionalSIMD3Double, .arrayOptionalSIMD4Double:
       return self.openKnownSIMDDoubleElement(self.activeLeafRoute)
+    case .arrayStreamValue, .dictionaryStreamValue:
+      return self.openNestedDynamicContainer(shape: .array)
     default:
       break
     }
@@ -355,6 +405,10 @@ public struct PartialSink: ~Copyable, StreamParseSink {
   }
 
   public mutating func endObject() {
+    if _slowPath(self.activeLeafRoute == .dictionaryStreamValue) {
+      self.closeTopDynamicContainer()
+      return
+    }
     self.popFrame()
   }
 
@@ -378,6 +432,10 @@ public struct PartialSink: ~Copyable, StreamParseSink {
 
   @inline(never)
   private mutating func endArrayRouted() {
+    if self.activeLeafRoute == .arrayStreamValue {
+      self.closeTopDynamicContainer()
+      return
+    }
     if self.droppedFrameCount == 0, self.activeLeafRoute.usesFrameElementIndex,
       let top = self.topFrame, top.pointee.pendingField != top.pointee.schema.fixedElementCount
     {
@@ -391,7 +449,14 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     guard self.started else {
       self.started = true
       let canHoldContainer = self.rootSchema.shape.canHold(container: shape)
-      if !canHoldContainer { self.recordFailure(.typeMismatch) }
+      if !canHoldContainer {
+        if self.rootSchema.isDynamicValue {
+          return self.openDynamicContainer(
+            BorrowedFrame(storage: self.root, schema: self.rootSchema), shape: shape
+          )
+        }
+        self.recordFailure(.typeMismatch)
+      }
       if canHoldContainer { self.rootSchema.prepareRoot(self.root) }
       self.pushFrame(
         canHoldContainer
@@ -418,6 +483,9 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       return .skip
     }
     guard target.schema.shape.canHold(container: shape) else {
+      // A `StreamValue` holds whichever container arrives; every other schema that gets here
+      // has just been handed a shape it cannot hold.
+      if target.schema.isDynamicValue { return self.openDynamicContainer(target, shape: shape) }
       self.recordFailure(.typeMismatch)
       self.pushFrame(self.ignoredFrame)
       return .stream
@@ -502,8 +570,9 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       if top.pointee.schema.keyRouting == .table {
         let entry = top.pointee.schema.fieldEntries.unsafelyUnwrapped + Int(field)
         // A scalar member cannot hold a container; the caller reads nil against a known
-        // destination as the mismatch it is.
-        guard entry.pointee.kind == .container else { return nil }
+        // destination as the mismatch it is. The exception is a `StreamValue` member, which is
+        // `delegated` for its scalars and entered here for its containers.
+        guard entry.pointee.kind == .container else { return Self.dynamicMemberTarget(top, entry) }
         // The entry names the child's schema: the frame is the member's address and that schema,
         // once the member is prepared -- an optional materialised, a capacity reserved. No
         // closure for a member that needs neither, and never a `StreamFrame` to lower.
@@ -700,6 +769,14 @@ public struct PartialSink: ~Copyable, StreamParseSink {
         top.pointee.storage, route: self.activeLeafRoute, forKey: bytes
       )
       return
+    case .dictionaryStreamValue:
+      if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
+      self.pendingDictionaryStorage = top.pointee.storage
+        .assumingMemoryBound(to: StreamDictionary<StreamValue>.self).pointee
+        ._openValue(
+          forKey: bytes, constructingSome: .some(.null), knownUniqueTail: &self.knownUniqueTail
+        )
+      return
     default:
       break
     }
@@ -751,6 +828,9 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       self.homogeneousStringStorage = self.openKnownStreamStringTarget(self.activeLeafRoute)
       self.scalarTarget = nil
       return
+    case .arrayStreamValue, .dictionaryStreamValue:
+      self.openDynamicContainerString(self.activeLeafRoute)
+      return
     case .simd2Number, .simd3Number, .simd4Number,
       .simd2Double, .simd3Double, .simd4Double,
       .optionalSIMD2Double, .optionalSIMD3Double, .optionalSIMD4Double:
@@ -774,6 +854,11 @@ public struct PartialSink: ~Copyable, StreamParseSink {
         self.scalarTarget = nil
         self.recordFailure(Self.failureReason(for: result))
       }
+      return
+    }
+    if target.withSchema({ $0.isDynamicValue }) {
+      self.scalarTarget = nil
+      self.openDynamicString(target.storage)
       return
     }
     // The empty span both materializes the destination and settles whether it accepts strings at
@@ -806,6 +891,10 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       storage.assumingMemoryBound(to: StreamString.self).pointee.streamAppend(utf8: bytes, info: StringInfo())
       return
     }
+    if _slowPath(self.dynamicState < 0) {
+      self.appendSealedDynamicStringChunk(bytes)
+      return
+    }
     guard let target = self.scalarTarget else { return }
     // Deliberately not a branch. Measured: checking the result here cost Twitter discarding 8.7%
     // (the compare kept the schema live and broke the tail call); the `max` fold is at parity, and
@@ -817,6 +906,9 @@ public struct PartialSink: ~Copyable, StreamParseSink {
   }
 
   public mutating func stringEnd() {
+    if _slowPath(self.dynamicState != 0) {
+      if self.closeDynamicStringIfOpen() { return }
+    }
     // The closing quote's call, which a destination that already refused a chunk does not get.
     if self.stringResultRaw == 0, let target = self.scalarTarget {
       let info = StringInfo(flags: self.stringFlags.union(.end))
@@ -862,6 +954,14 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       default:
         break
       }
+    }
+    if self.activeLeafRoute == .arrayStreamValue {
+      self.appendDynamicArrayString(bytes)
+      return
+    }
+    if self.activeLeafRoute == .dictionaryStreamValue {
+      self.storeDynamicDictionaryString(bytes)
+      return
     }
     self.stringBegin()
     if self.streamFailure != nil {
@@ -974,6 +1074,14 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       default:
         break
       }
+    }
+    if self.activeLeafRoute == .arrayStreamValue {
+      self.appendDynamicArrayNumber(bytes, info: info)
+      return
+    }
+    if self.activeLeafRoute == .dictionaryStreamValue {
+      self.storeDynamicDictionaryNumber(bytes, info: info)
+      return
     }
     self.applyNumberNormally(bytes, info: info)
   }
@@ -1101,6 +1209,462 @@ public struct PartialSink: ~Copyable, StreamParseSink {
   // Kept after the existing hot fields. Ordinary parsing never allocates this stack.
   @usableFromInline var completedValues: [_StreamPendingCompletedValue] = []
 
+  // MARK: Dynamic values
+  //
+  // A `StreamValue` learns its shape from the token that arrives, and it is an enum: its string,
+  // array and object cases are `indirect`, so each payload lives in a compiler-owned box with no
+  // address to point a frame at. Open containers and an open chunked string therefore live beside
+  // the value in one sink-owned allocation (`dynamicStorage`), allocated on first dynamic use and
+  // kept across `reset()`:
+  //
+  //   [0]               destination pointer of the open dynamic string (`UnsafeMutableRawPointer`)
+  //   [16]              open dynamic `StreamString` cell
+  //   [recordsOffset]   `frameCapacity` `DynamicContainerRecord`s (stack indexed by `0..<count`)
+  //   [cellsOffset]     `frameCapacity` container cells (`StreamArray` / `StreamDictionary`)
+  //
+  // `dynamicState` packs the stack count (bits 0..7) and open-string flag (bit 8) into one signed
+  // word:
+  //   - `0`: nothing dynamic is open.
+  //   - `> 0`: unsealed (dirty) — `commit()` writes open string and containers back into their
+  //     `StreamValue` destinations (innermost first) and negates `dynamicState`.
+  //   - `< 0`: sealed — destinations already hold copies from the last `commit()`. `commit()` does
+  //     nothing until a dynamic route actually mutates state, which lazily unseals (`dynamicState =
+  //     -dynamicState` and drops the sealed copies so the live cells stay uniquely referenced).
+  //
+  // Because unsealing is lazy on dynamic routes only, `StreamParseSink` needs no `resume()` call
+  // and typed parses pay zero per-call checks outside `commit()`. Whitespace, key bytes, number
+  // digits and literal bytes in byte-fed `StreamValue` input also skip sealing/unsealing.
+
+  @usableFromInline var dynamicStorage: UnsafeMutableRawPointer?
+  @usableFromInline var dynamicState = 0
+
+  @usableFromInline static var dynamicStringFlag: Int { 0x100 }
+  @usableFromInline static var dynamicCountMask: Int { 0xFF }
+
+  @usableFromInline
+  static var dynamicCellStride: Int {
+    let stride = Swift.max(
+      MemoryLayout<StreamArray<StreamValue>>.stride,
+      MemoryLayout<StreamDictionary<StreamValue>>.stride
+    )
+    return (stride &+ 15) & ~15
+  }
+
+  @usableFromInline static var dynamicStringOffset: Int { 16 }
+
+  @usableFromInline
+  static var dynamicRecordsOffset: Int {
+    let end = Self.dynamicStringOffset &+ MemoryLayout<StreamString>.stride
+    return (end &+ 15) & ~15
+  }
+
+  @usableFromInline
+  static var dynamicCellsOffset: Int {
+    let end = Self.dynamicRecordsOffset
+      &+ Self.frameCapacity &* MemoryLayout<DynamicContainerRecord>.stride
+    return (end &+ 15) & ~15
+  }
+
+  @usableFromInline
+  static var dynamicStorageByteCount: Int {
+    Self.dynamicCellsOffset &+ Self.frameCapacity &* Self.dynamicCellStride
+  }
+
+  @inline(__always)
+  private mutating func ensureDynamicStorage() -> UnsafeMutableRawPointer {
+    if let existing = self.dynamicStorage { return existing }
+    let raw = UnsafeMutableRawPointer.allocate(
+      byteCount: Self.dynamicStorageByteCount, alignment: 16
+    )
+    self.dynamicStorage = raw
+    return raw
+  }
+
+  @inline(__always)
+  private static func dynamicStringDestPointer(
+    _ base: UnsafeMutableRawPointer
+  ) -> UnsafeMutablePointer<UnsafeMutableRawPointer> {
+    base.assumingMemoryBound(to: UnsafeMutableRawPointer.self)
+  }
+
+  @inline(__always)
+  private static func dynamicStringCell(
+    _ base: UnsafeMutableRawPointer
+  ) -> UnsafeMutablePointer<StreamString> {
+    (base + Self.dynamicStringOffset).assumingMemoryBound(to: StreamString.self)
+  }
+
+  @inline(__always)
+  private static func dynamicRecordsBase(
+    _ base: UnsafeMutableRawPointer
+  ) -> UnsafeMutablePointer<DynamicContainerRecord> {
+    (base + Self.dynamicRecordsOffset).assumingMemoryBound(to: DynamicContainerRecord.self)
+  }
+
+  @inline(__always)
+  private static func dynamicCellAddress(
+    _ base: UnsafeMutableRawPointer, at index: Int
+  ) -> UnsafeMutableRawPointer {
+    base + (Self.dynamicCellsOffset &+ index &* Self.dynamicCellStride)
+  }
+
+  @inline(__always)
+  private mutating func pushDynamicContainerFrame(
+    destination: UnsafeMutableRawPointer, shape: StreamSchema.Shape
+  ) {
+    let base = self.ensureDynamicStorage()
+    let count = self.dynamicState & Self.dynamicCountMask
+    let cell = Self.dynamicCellAddress(base, at: count)
+    let isArray = shape == .array
+    let schemaBits: UnsafeRawPointer
+    let routeBits: UInt32
+    if isArray {
+      cell.initializeMemory(as: StreamArray<StreamValue>.self, to: StreamArray())
+      schemaBits = _streamValueArraySchemaBits
+      routeBits = StreamRouteBits.pack(
+        leafRoute: .arrayStreamValue, elementKind: .custom, elementOptional: false
+      )
+    } else {
+      cell.initializeMemory(as: StreamDictionary<StreamValue>.self, to: StreamDictionary())
+      schemaBits = _streamValueObjectSchemaBits
+      routeBits = StreamRouteBits.pack(
+        leafRoute: .dictionaryStreamValue, elementKind: .custom, elementOptional: false
+      )
+    }
+    let depth = Int32(truncatingIfNeeded: self.frameCount &+ 1)
+    (Self.dynamicRecordsBase(base) + count).initialize(
+      to: DynamicContainerRecord(destination: destination, cell: cell, depth: depth, isArray: isArray)
+    )
+    self.dynamicState &+= 1
+    var frame = BorrowedFrame(storage: cell, schemaBits: schemaBits)
+    assert(frame.schema.routeBits == routeBits && frame.schema.completedValue == nil)
+    frame.routeBits = routeBits
+    self.frameEnd.initialize(to: frame)
+    self.frameEnd += 1
+    self.activeRouteBits = routeBits
+  }
+
+  // Opens a `StreamValue` container at root, on a typed struct member, or in an optional element.
+  @inline(never)
+  private mutating func openDynamicContainer(
+    _ target: BorrowedFrame, shape: StreamSchema.Shape
+  ) -> StreamContainerDisposition {
+    guard self.frameEnd < self.frames + Self.frameCapacity else {
+      self.pushOverflowFrame()
+      return .stream
+    }
+    if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
+    // An optional slot is materialised, so the write-back assigns over a value that is there.
+    target.withSchema { $0.prepareRoot(target.storage) }
+    self.pushDynamicContainerFrame(destination: target.storage, shape: shape)
+    return .stream
+  }
+
+  // Opens a nested `StreamValue` container directly from an enclosing `StreamArray<StreamValue>`
+  // or `StreamDictionary<StreamValue>` without `valueTarget` or schema closures.
+  @inline(never)
+  private mutating func openNestedDynamicContainer(
+    shape: StreamSchema.Shape
+  ) -> StreamContainerDisposition {
+    guard self.frameEnd < self.frames + Self.frameCapacity else {
+      self.pushOverflowFrame()
+      return .stream
+    }
+    if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
+    let slot: UnsafeMutableRawPointer
+    if self.activeLeafRoute == .arrayStreamValue {
+      let top = self.frameEnd - 1
+      slot = top.pointee.storage.assumingMemoryBound(to: StreamArray<StreamValue>.self).pointee
+        .openElement(.null, knownUniqueTail: &self.knownUniqueTail)
+    } else {
+      guard let pending = self.pendingDictionaryStorage else {
+        self.pushFrame(self.ignoredFrame)
+        return .skip
+      }
+      self.pendingDictionaryStorage = nil
+      slot = pending
+    }
+    self.pushDynamicContainerFrame(destination: slot, shape: shape)
+    return .stream
+  }
+
+  // Closes the top frame when its route is `.arrayStreamValue` or `.dictionaryStreamValue`.
+  // Falls through to `popFrame()` when the container is a typed `[StreamValue]` /
+  // `[String: StreamValue]` rather than an open dynamic container cell.
+  @inline(never)
+  private mutating func closeTopDynamicContainer() {
+    let active = self.dynamicState < 0 ? -self.dynamicState : self.dynamicState
+    let count = active & Self.dynamicCountMask
+    guard count > 0, let base = self.dynamicStorage else {
+      self.popFrame()
+      return
+    }
+    let record = Self.dynamicRecordsBase(base) + (count &- 1)
+    guard Int(record.pointee.depth) == self.frameCount else {
+      self.popFrame()
+      return
+    }
+    if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
+    let value = record.pointee.destination.assumingMemoryBound(to: StreamValue.self)
+    if record.pointee.isArray {
+      value.pointee = .array(
+        record.pointee.cell.assumingMemoryBound(to: StreamArray<StreamValue>.self).move()
+      )
+    } else {
+      value.pointee = .object(
+        record.pointee.cell.assumingMemoryBound(to: StreamDictionary<StreamValue>.self).move()
+      )
+    }
+    self.dynamicState &-= 1
+    let top = self.frameEnd - 1
+    top.deinitialize(count: 1)
+    self.frameEnd = top
+    self.activeRouteBits = top == self.frames ? 0 : (top - 1).pointee.routeBits
+  }
+
+  // Opens a chunked `StreamValue` string in the sink's string cell and points
+  // `homogeneousStringStorage` at it so every chunk appends in place without re-boxing.
+  @inline(never)
+  private mutating func openDynamicString(_ destination: UnsafeMutableRawPointer) {
+    if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
+    let base = self.ensureDynamicStorage()
+    Self.dynamicStringDestPointer(base).pointee = destination
+    let cell = Self.dynamicStringCell(base)
+    cell.initialize(to: StreamString())
+    self.homogeneousStringStorage = UnsafeMutableRawPointer(cell)
+    self.dynamicState |= Self.dynamicStringFlag
+  }
+
+  @inline(never)
+  private mutating func openDynamicContainerString(_ route: _StreamLeafRoute) {
+    self.scalarTarget = nil
+    if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
+    let slot: UnsafeMutableRawPointer
+    if route == .arrayStreamValue {
+      let top = self.frameEnd - 1
+      slot = top.pointee.storage.assumingMemoryBound(to: StreamArray<StreamValue>.self).pointee
+        .openElement(.null, knownUniqueTail: &self.knownUniqueTail)
+    } else {
+      guard let pending = self.pendingDictionaryStorage else { return }
+      self.pendingDictionaryStorage = nil
+      slot = pending
+    }
+    self.openDynamicString(slot)
+  }
+
+  // Reached when a byte-fed or cross-chunk dynamic string was sealed by the prior `commit()`
+  // (which cleared `homogeneousStringStorage` so typed strings stay untouched). Unseals and
+  // appends in place.
+  @inline(never)
+  private mutating func appendSealedDynamicStringChunk(_ bytes: Span<UInt8>) {
+    self.unsealDynamicState()
+    if let storage = self.homogeneousStringStorage {
+      storage.assumingMemoryBound(to: StreamString.self).pointee
+        .streamAppend(utf8: bytes, info: StringInfo())
+    }
+  }
+
+  // Moves an open dynamic string out of its cell into its `StreamValue` destination. Returns true
+  // when a dynamic string was closed.
+  @inline(never)
+  private mutating func closeDynamicStringIfOpen() -> Bool {
+    let active = self.dynamicState < 0 ? -self.dynamicState : self.dynamicState
+    guard (active & Self.dynamicStringFlag) != 0, let base = self.dynamicStorage else {
+      return false
+    }
+    if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
+    let cell = Self.dynamicStringCell(base)
+    let destination = Self.dynamicStringDestPointer(base).pointee
+      .assumingMemoryBound(to: StreamValue.self)
+    if cell.pointee.tail == nil && cell.pointee.inlineCount == 0 {
+      cell.deinitialize(count: 1)
+      destination.pointee = _streamValueEmptyString
+    } else {
+      destination.pointee = .string(cell.move())
+    }
+    self.homogeneousStringStorage = nil
+    self.dynamicState &= ~Self.dynamicStringFlag
+    return true
+  }
+
+  // Whole-value scalar routes for `StreamArray<StreamValue>` and `StreamDictionary<StreamValue>`:
+  // bypass `resolveScalarTarget`, schema closures, `pending` round-trips (arrays append directly
+  // via `knownUniqueTail`), and the `stringBegin`/`stringChunk`/`stringEnd` triple. Each case is
+  // constructed directly at the `appendClosed` call so the compiler sees the trivial payload tag
+  // and emits no `StreamValue` destroy witness.
+  @inline(never)
+  private mutating func appendDynamicArrayNumber(_ bytes: Span<UInt8>, info: NumberInfo) {
+    if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
+    guard let top = self.topFrame else { return }
+    if let int = streamParseIntExact(info) {
+      top.pointee.storage.assumingMemoryBound(to: StreamArray<StreamValue>.self).pointee
+        .appendClosed(.int(int), knownUniqueTail: &self.knownUniqueTail)
+    } else if let double = streamParseDoubleInline(bytes, info: info) {
+      top.pointee.storage.assumingMemoryBound(to: StreamArray<StreamValue>.self).pointee
+        .appendClosed(.double(double), knownUniqueTail: &self.knownUniqueTail)
+    } else {
+      self.recordFailure(.typeMismatch)
+    }
+  }
+
+  @inline(never)
+  private mutating func storeDynamicDictionaryNumber(_ bytes: Span<UInt8>, info: NumberInfo) {
+    if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
+    guard let slot = self.pendingDictionaryStorage else { return }
+    self.pendingDictionaryStorage = nil
+    if let int = streamParseIntExact(info) {
+      slot.assumingMemoryBound(to: StreamValue.self).pointee = .int(int)
+    } else if let double = streamParseDoubleInline(bytes, info: info) {
+      slot.assumingMemoryBound(to: StreamValue.self).pointee = .double(double)
+    } else {
+      self.recordFailure(.typeMismatch)
+    }
+  }
+
+  @inline(never)
+  private mutating func appendDynamicArrayString(_ bytes: Span<UInt8>) {
+    if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
+    guard let top = self.topFrame else { return }
+    if bytes.count == 0 {
+      top.pointee.storage.assumingMemoryBound(to: StreamArray<StreamValue>.self).pointee
+        .appendClosed(_streamValueEmptyString, knownUniqueTail: &self.knownUniqueTail)
+    } else {
+      var string = StreamString()
+      string.appendWhole(utf8: bytes)
+      top.pointee.storage.assumingMemoryBound(to: StreamArray<StreamValue>.self).pointee
+        .appendClosed(.string(string), knownUniqueTail: &self.knownUniqueTail)
+    }
+  }
+
+  @inline(never)
+  private mutating func storeDynamicDictionaryString(_ bytes: Span<UInt8>) {
+    if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
+    guard let slot = self.pendingDictionaryStorage else { return }
+    self.pendingDictionaryStorage = nil
+    if bytes.count == 0 {
+      slot.assumingMemoryBound(to: StreamValue.self).pointee = _streamValueEmptyString
+    } else {
+      var string = StreamString()
+      string.appendWhole(utf8: bytes)
+      slot.assumingMemoryBound(to: StreamValue.self).pointee = .string(string)
+    }
+  }
+
+  @inline(never)
+  private mutating func appendDynamicArrayScalar(_ value: StreamValue) {
+    if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
+    guard let top = self.topFrame else { return }
+    top.pointee.storage.assumingMemoryBound(to: StreamArray<StreamValue>.self).pointee
+      .appendClosed(value, knownUniqueTail: &self.knownUniqueTail)
+  }
+
+  @inline(never)
+  private mutating func storeDynamicDictionaryScalar(_ value: StreamValue) {
+    if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
+    guard let slot = self.pendingDictionaryStorage else { return }
+    self.pendingDictionaryStorage = nil
+    slot.assumingMemoryBound(to: StreamValue.self).pointee = value
+  }
+
+  // Innermost first: the open string (if any) into its destination, then each open container into
+  // its destination. Clears `homogeneousStringStorage` when an open string is sealed so the next
+  // `stringChunk` lazily unseals before appending.
+  @usableFromInline
+  @inline(never)
+  mutating func sealDynamicState() {
+    guard let base = self.dynamicStorage else { return }
+    let state = self.dynamicState
+    if (state & Self.dynamicStringFlag) != 0 {
+      let cell = Self.dynamicStringCell(base)
+      let destination = Self.dynamicStringDestPointer(base).pointee
+        .assumingMemoryBound(to: StreamValue.self)
+      if cell.pointee.tail == nil && cell.pointee.inlineCount == 0 {
+        destination.pointee = _streamValueEmptyString
+      } else {
+        destination.pointee = .string(cell.pointee)
+      }
+      self.homogeneousStringStorage = nil
+    }
+    var index = state & Self.dynamicCountMask
+    let records = Self.dynamicRecordsBase(base)
+    while index > 0 {
+      index &-= 1
+      let record = records + index
+      let value = record.pointee.destination.assumingMemoryBound(to: StreamValue.self)
+      if record.pointee.isArray {
+        value.pointee = .array(
+          record.pointee.cell.assumingMemoryBound(to: StreamArray<StreamValue>.self).pointee
+        )
+      } else {
+        value.pointee = .object(
+          record.pointee.cell.assumingMemoryBound(to: StreamDictionary<StreamValue>.self).pointee
+        )
+      }
+    }
+    self.dynamicState = -state
+  }
+
+  // Drops the copies `sealDynamicState` left in every open destination (outermost first) so each
+  // live cell is uniquely referenced again, and restores `homogeneousStringStorage` for an open
+  // string.
+  @usableFromInline
+  @inline(never)
+  mutating func unsealDynamicState() {
+    guard let base = self.dynamicStorage else { return }
+    let state = -self.dynamicState
+    self.dynamicState = state
+    let count = state & Self.dynamicCountMask
+    let records = Self.dynamicRecordsBase(base)
+    var index = 0
+    while index < count {
+      records[index].destination.assumingMemoryBound(to: StreamValue.self).pointee = .null
+      index &+= 1
+    }
+    if (state & Self.dynamicStringFlag) != 0 {
+      Self.dynamicStringDestPointer(base).pointee.assumingMemoryBound(to: StreamValue.self)
+        .pointee = .null
+      self.homogeneousStringStorage = UnsafeMutableRawPointer(Self.dynamicStringCell(base))
+    }
+  }
+
+  // For `reset()` and `deinit`: drops any open string and open containers left in `dynamicStorage`.
+  @usableFromInline
+  @inline(never)
+  static func destroyDynamicState(_ storage: UnsafeMutableRawPointer?, state: Int) {
+    guard let base = storage else { return }
+    let active = state < 0 ? -state : state
+    if (active & Self.dynamicStringFlag) != 0 {
+      Self.dynamicStringCell(base).deinitialize(count: 1)
+    }
+    let count = active & Self.dynamicCountMask
+    let records = Self.dynamicRecordsBase(base)
+    var index = 0
+    while index < count {
+      if records[index].isArray {
+        records[index].cell.assumingMemoryBound(to: StreamArray<StreamValue>.self)
+          .deinitialize(count: 1)
+      } else {
+        records[index].cell.assumingMemoryBound(to: StreamDictionary<StreamValue>.self)
+          .deinitialize(count: 1)
+      }
+      index &+= 1
+    }
+  }
+
+  // A `delegated` member whose schema is a `StreamValue`'s, as a frame over the member: the one
+  // scalar-kinded entry a container can enter. Nil for every other entry, which is the mismatch
+  // `valueTarget` answered here before.
+  @inline(never)
+  private static func dynamicMemberTarget(
+    _ top: UnsafeMutablePointer<BorrowedFrame>, _ entry: UnsafePointer<StreamFieldEntry>
+  ) -> BorrowedFrame? {
+    guard entry.pointee.kind == .delegated, let bits = entry.pointee.schemaBits else { return nil }
+    let target = BorrowedFrame(
+      storage: top.pointee.storage + Int(entry.pointee.offset), schemaBits: bits
+    )
+    return target.schema.isDynamicValue ? target : nil
+  }
+
   @inline(never)
   private mutating func openKnownStreamStringTarget(
     _ route: _StreamLeafRoute
@@ -1197,16 +1761,22 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     // element: assigning destroyed that `nil` out of line through the optional's metadata.
     case .dictionaryStreamString:
       return storage.assumingMemoryBound(to: StreamDictionary<StreamString>.self).pointee
-        ._openValue(forKey: key, constructingSome: .some(StreamString()))
+        ._openValue(
+          forKey: key, constructingSome: .some(StreamString()),
+          knownUniqueTail: &self.knownUniqueTail
+        )
     case .dictionaryOptionalStreamString:
       return storage.assumingMemoryBound(to: StreamDictionary<StreamString?>.self).pointee
-        ._openValue(forKey: key, constructingSome: .some(.some(StreamString())))
+        ._openValue(
+          forKey: key, constructingSome: .some(.some(StreamString())),
+          knownUniqueTail: &self.knownUniqueTail
+        )
     case .dictionaryBool:
       return storage.assumingMemoryBound(to: StreamDictionary<Bool>.self).pointee
-        ._openValue(forKey: key, initial: false)
+        ._openValue(forKey: key, initial: false, knownUniqueTail: &self.knownUniqueTail)
     case .dictionaryOptionalBool:
       return storage.assumingMemoryBound(to: StreamDictionary<Bool?>.self).pointee
-        ._openValue(forKey: key, initial: .some(false))
+        ._openValue(forKey: key, initial: .some(false), knownUniqueTail: &self.knownUniqueTail)
     default:
       preconditionFailure("A generic dictionary route reached the closed leaf opener")
     }
@@ -1375,6 +1945,14 @@ public struct PartialSink: ~Copyable, StreamParseSink {
 
   @inline(never)
   private mutating func applyBooleanNormally(_ value: Bool) {
+    if self.activeLeafRoute == .arrayStreamValue {
+      self.appendDynamicArrayScalar(.bool(value))
+      return
+    }
+    if self.activeLeafRoute == .dictionaryStreamValue {
+      self.storeDynamicDictionaryScalar(.bool(value))
+      return
+    }
     self.withScalarTarget(
       table: { entry, storage, schema in
         switch entry.pointee.kind {
@@ -1390,6 +1968,14 @@ public struct PartialSink: ~Copyable, StreamParseSink {
 
   @inline(never)
   private mutating func applyNullNormally() {
+    if self.activeLeafRoute == .arrayStreamValue {
+      self.appendDynamicArrayScalar(.null)
+      return
+    }
+    if self.activeLeafRoute == .dictionaryStreamValue {
+      self.storeDynamicDictionaryScalar(.null)
+      return
+    }
     self.withScalarTarget(
       table: { entry, storage, schema in
         switch entry.pointee.kind {
@@ -1719,13 +2305,27 @@ public struct PartialSink: ~Copyable, StreamParseSink {
   }
 
   // Retargeted at the child with no entry, so the chunks and `stringEnd` take the closure route
-  // through `scalarTarget`, as an element or a dictionary value does.
+  // through `scalarTarget`, as an element or a dictionary value does. For a `StreamValue` member,
+  // materialise an optional and open the dynamic string cell directly.
   @inline(never)
   private mutating func openDelegatedString(
     _ entry: UnsafePointer<StreamFieldEntry>, _ member: UnsafeMutableRawPointer
   ) -> StreamApplyResult {
+    let schemaBits = entry.pointee.schemaBits.unsafelyUnwrapped
+    let isDynamic = Unmanaged<StreamSchema>.fromOpaque(schemaBits)._withUnsafeGuaranteedRef {
+      if $0.isDynamicValue {
+        $0.prepareRoot(member)
+        return true
+      }
+      return false
+    }
+    if isDynamic {
+      self.scalarTarget = nil
+      self.openDynamicString(member)
+      return .applied
+    }
     let target = ScalarTarget(
-      storage: member, schemaBits: entry.pointee.schemaBits.unsafelyUnwrapped,
+      storage: member, schemaBits: schemaBits,
       field: StreamSchema.wholeValueField, entry: nil
     )
     self.scalarTarget = target

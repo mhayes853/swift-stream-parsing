@@ -76,6 +76,9 @@ enum _StreamLeafRoute: UInt8, Sendable {
   case arrayOptionalSIMD3Double
   case arrayOptionalSIMD4Double
   case inlineArray
+  case valueStreamValue
+  case arrayStreamValue
+  case dictionaryStreamValue
 
   @usableFromInline
   var fixedSIMDLaneCount: Int32 {
@@ -138,6 +141,7 @@ enum _StreamLeafRoute: UInt8, Sendable {
     case .optionalSIMD2Double: .arrayOptionalSIMD2Double
     case .optionalSIMD3Double: .arrayOptionalSIMD3Double
     case .optionalSIMD4Double: .arrayOptionalSIMD4Double
+    case .valueStreamValue: .arrayStreamValue
     default: .generic
     }
   }
@@ -149,6 +153,7 @@ enum _StreamLeafRoute: UInt8, Sendable {
     case .valueOptionalStreamString: .dictionaryOptionalStreamString
     case .valueBool: .dictionaryBool
     case .valueOptionalBool: .dictionaryOptionalBool
+    case .valueStreamValue: .dictionaryStreamValue
     default: .generic
     }
   }
@@ -382,7 +387,12 @@ public final class StreamSchema: @unchecked Sendable {
   // so the wrapper owns everything its frames can name.
   @usableFromInline let enterFieldOwner: StreamSchema?
 
-
+  // Whether the value this schema writes is a `StreamValue`, which takes whichever container
+  // arrives. The shape stays `.scalar`, so every scalar reaches the apply closures as it does for
+  // any other scalar destination; the sink reads this only where a container has just failed
+  // `Shape.canHold`, which is the branch that used to do nothing but record a mismatch. Declared
+  // last for the reason `children` is.
+  @usableFromInline let isDynamicValue: Bool
 
   /// Describes how the parser writes into a value of one shape.
   ///
@@ -482,8 +492,10 @@ public final class StreamSchema: @unchecked Sendable {
     fixedElementCount: Int32 = -1,
     fields: StreamFieldTable? = nil,
     templateOwner: _StreamTemplateStorage? = nil,
-    completedValue: _StreamCompletedValueHooks? = nil
+    completedValue: _StreamCompletedValueHooks? = nil,
+    dynamicValue: Bool = false
   ) {
+    self.isDynamicValue = dynamicValue
     self.completedValue = completedValue
     self.templateOwner = templateOwner
     self.shape = shape
@@ -1000,7 +1012,9 @@ public func _streamOptionalElementSchema<Wrapped: StreamInitializable>(
     // box owns, and the base can outlive this schema, so the box has to be carried. Not carried:
     // `prepareRoot`, since an element schema is never a root.
     templateOwner: base.templateOwner,
-    completedValue: base.completedValue
+    completedValue: base.completedValue,
+    // The slot was opened `.some`, so a `StreamValue?` element is entered at its payload's address.
+    dynamicValue: base.isDynamicValue
   )
 }
 

@@ -84,6 +84,7 @@
         "JSONChunkBoundaryTests.swift:Flat objects parse identically at every split",
         "ChunkedContainerStateTests.swift:A document means the same at every chunk size and split",
         "PartialSinkTests.swift:Produces the same value at every chunk size",
+        "StreamValueTests.swift:Every chunk boundary produces the same value",
         "JSONParserTests.swift:Produces the same structure at every chunk size",
         "AdversarialConformanceTests.swift:Accepts valid UTF-8 at every split position"
       ],
@@ -222,6 +223,7 @@
         "StreamArrayTests.swift:A Copy Taken While An Element Is Open Is Not Written Through",
         "StreamArrayTests.swift:Every Snapshot Kept While Parsing Stays Right",
         "StreamViewTests.swift:A container read from a view does not change afterwards",
+        "StreamValueTests.swift:A state taken mid-stream does not change afterwards",
         "StreamCollectionCopyOnWriteTests.swift:mutatingASnapshotDoesNotChangeTheContinuingParser",
         "SinkTailUniquenessTests.swift:Snapshots of number arrays stay isolated at every cut"
       ],

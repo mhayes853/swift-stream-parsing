@@ -61,6 +61,26 @@ indirect enum JSONValue: Equatable, Decodable {
   }
 }
 
+extension JSONValue {
+  /// A `StreamValue` as the plain tree, for comparison with `JSONDecoder`'s. Both of its number
+  /// cases become the `Double` the oracle holds; an object's members lose their order, which the
+  /// oracle never had.
+  init(_ value: StreamValue) {
+    switch value {
+    case .null: self = .null
+    case .bool(let value): self = .bool(value)
+    case .int(let value): self = .number(Double(value))
+    case .double(let value): self = .number(value)
+    case .string(let value): self = .string(String(value))
+    case .array(let elements): self = .array(elements.map(JSONValue.init))
+    case .object(let members):
+      var object = [String: JSONValue](minimumCapacity: members.count)
+      for (key, value) in members { object[key] = JSONValue(value) }
+      self = .object(object)
+    }
+  }
+}
+
 /// Rebuilds a `JSONValue` from raw parse events. Strings are accumulated as bytes and decoded
 /// once at `stringEnd`, so a chunk boundary inside a UTF-8 sequence cannot be papered over by a
 /// per-chunk repairing decode: the parser must hand over exactly the right bytes.
