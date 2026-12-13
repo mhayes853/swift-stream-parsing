@@ -452,7 +452,9 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       if !canHoldContainer {
         if self.rootSchema.isDynamicValue {
           return self.openDynamicContainer(
-            BorrowedFrame(storage: self.root, schema: self.rootSchema), shape: shape
+            storage: self.root,
+            schemaBits: Unmanaged.passUnretained(self.rootSchema).toOpaque(),
+            shape: shape
           )
         }
         self.recordFailure(.typeMismatch)
@@ -485,7 +487,13 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     guard target.schema.shape.canHold(container: shape) else {
       // A `StreamValue` holds whichever container arrives; every other schema that gets here
       // has just been handed a shape it cannot hold.
-      if target.schema.isDynamicValue { return self.openDynamicContainer(target, shape: shape) }
+      if target.schema.isDynamicValue {
+        return self.openDynamicContainer(
+          storage: target.storage,
+          schemaBits: Unmanaged.passUnretained(target.schema).toOpaque(),
+          shape: shape
+        )
+      }
       self.recordFailure(.typeMismatch)
       self.pushFrame(self.ignoredFrame)
       return .stream
@@ -1347,7 +1355,9 @@ public struct PartialSink: ~Copyable, StreamParseSink {
   // Opens a `StreamValue` container at root, on a typed struct member, or in an optional element.
   @inline(never)
   private mutating func openDynamicContainer(
-    _ target: BorrowedFrame, shape: StreamSchema.Shape
+    storage: UnsafeMutableRawPointer,
+    schemaBits: UnsafeRawPointer,
+    shape: StreamSchema.Shape
   ) -> StreamContainerDisposition {
     guard self.frameEnd < self.frames + Self.frameCapacity else {
       self.pushOverflowFrame()
@@ -1355,8 +1365,10 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     }
     if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
     // An optional slot is materialised, so the write-back assigns over a value that is there.
-    target.withSchema { $0.prepareRoot(target.storage) }
-    self.pushDynamicContainerFrame(destination: target.storage, shape: shape)
+    Unmanaged<StreamSchema>.fromOpaque(schemaBits)._withUnsafeGuaranteedRef {
+      $0.prepareRoot(storage)
+    }
+    self.pushDynamicContainerFrame(destination: storage, shape: shape)
     return .stream
   }
 
