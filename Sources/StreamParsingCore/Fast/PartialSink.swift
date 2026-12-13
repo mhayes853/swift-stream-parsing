@@ -952,18 +952,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
   // string in one call carrying both `.begin` and `.end`. Elements, dictionary values and roots
   // unroll into the chunked triple.
   public mutating func string(_ bytes: Span<UInt8>) {
-    #if arch(arm64)
-      if self.activeRouteBits != 0 {
-        if self.activeLeafRoute == .dictionaryStreamValue {
-          self.storeDynamicDictionaryString(bytes)
-          return
-        }
-        if self.activeLeafRoute == .arrayStreamValue {
-          self.appendDynamicArrayString(bytes)
-          return
-        }
-      }
-    #endif
     if self.activeElementKindBits == 0, let top = self.topFrame,
       top.pointee.schema.shape == .object
     {
@@ -989,16 +977,14 @@ public struct PartialSink: ~Copyable, StreamParseSink {
         break
       }
     }
-    #if !arch(arm64)
-      if self.activeLeafRoute == .arrayStreamValue {
-        self.appendDynamicArrayString(bytes)
-        return
-      }
-      if self.activeLeafRoute == .dictionaryStreamValue {
-        self.storeDynamicDictionaryString(bytes)
-        return
-      }
-    #endif
+    if self.activeLeafRoute == .arrayStreamValue {
+      self.appendDynamicArrayString(bytes)
+      return
+    }
+    if self.activeLeafRoute == .dictionaryStreamValue {
+      self.storeDynamicDictionaryString(bytes)
+      return
+    }
     self.stringBegin()
     if self.streamFailure != nil {
       // Clear what `stringBegin` set, as `stringEnd` would minus the report: left live, a driver
@@ -1140,14 +1126,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     case .arrayBool, .arrayOptionalBool, .dictionaryBool, .dictionaryOptionalBool:
       self.applyKnownBoolean(value, route: self.activeLeafRoute)
       return
-    #if arch(arm64)
-    case .arrayStreamValue:
-      self.appendDynamicArrayScalar(.bool(value))
-      return
-    case .dictionaryStreamValue:
-      self.storeDynamicDictionaryScalar(.bool(value))
-      return
-    #endif
     case .simd2Number, .simd3Number, .simd4Number,
       .simd2Double, .simd3Double, .simd4Double,
       .optionalSIMD2Double, .optionalSIMD3Double, .optionalSIMD4Double:
@@ -1206,14 +1184,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       .dictionaryOptionalStreamString, .dictionaryOptionalBool:
       self.applyKnownNull(self.activeLeafRoute)
       return
-    #if arch(arm64)
-    case .arrayStreamValue:
-      self.appendDynamicArrayScalar(.null)
-      return
-    case .dictionaryStreamValue:
-      self.storeDynamicDictionaryNull()
-      return
-    #endif
     case .simd2Number, .simd3Number, .simd4Number,
       .simd2Double, .simd3Double, .simd4Double,
       .optionalSIMD2Double, .optionalSIMD3Double, .optionalSIMD4Double:
@@ -2148,7 +2118,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       return
     }
     if self.activeLeafRoute == .dictionaryStreamValue {
-      self.storeDynamicDictionaryScalar(.null)
+      self.storeDynamicDictionaryNull()
       return
     }
     self.withScalarTarget(

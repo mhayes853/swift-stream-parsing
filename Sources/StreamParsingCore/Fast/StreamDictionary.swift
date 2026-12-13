@@ -284,11 +284,7 @@ extension StreamDictionary {
   // A fixed basis rather than a seeded `Hasher`, which keeps this inside the Embedded subset.
   // Collided keys degrade to the scan the table replaces, since every step compares a `UInt64`
   // before bytes. `streamHashBytes` replaced FNV-1a, whose per byte multiply chain was the cost.
-  // Outlined on purpose: inlining the hash body into `_openValue`'s `key.withUnsafeBufferPointer`
-  // closure pushes that closure past the inline threshold, causing Swift to outline it with two
-  // `swift_bridgeObjectRetain`/`Release` pairs per key on `entries` and `table`.
   @inlinable
-  @inline(never)
   static func hash(_ key: UnsafeBufferPointer<UInt8>) -> UInt64 {
     guard let base = key.baseAddress else { return streamHashBytes(base: emptyKeyAddress, count: 0) }
     return streamHashBytes(base: UnsafeRawPointer(base), count: key.count)
@@ -569,7 +565,7 @@ extension StreamDictionary {
         self.pendingValue = self.storedValues[Int(existing)]
       } else {
         self.pendingSlot = self.appendEntry(
-          forKey: String(decoding: buffer, as: UTF8.self),
+          forKey: _streamMakeKeyString(buffer),
           hash: hash,
           vacantBucket: vacantBucket
         )
@@ -615,7 +611,7 @@ extension StreamDictionary {
         self.pendingValue = self.storedValues[Int(existing)]
       } else {
         self.pendingSlot = self.appendEntry(
-          forKey: String(decoding: buffer, as: UTF8.self),
+          forKey: _streamMakeKeyString(buffer),
           hash: hash,
           vacantBucket: vacantBucket
         )
@@ -708,7 +704,7 @@ extension StreamDictionary {
         self.pendingValue = self.storedValues[Int(existing)]
       } else {
         self.pendingSlot = self.appendEntry(
-          forKey: String(decoding: buffer, as: UTF8.self),
+          forKey: _streamMakeKeyString(buffer),
           hash: hash,
           vacantBucket: vacantBucket
         )
@@ -740,7 +736,7 @@ extension StreamDictionary {
         self.pendingValue = self.storedValues[Int(existing)]
       } else {
         self.pendingSlot = self.appendEntry(
-          forKey: String(decoding: buffer, as: UTF8.self),
+          forKey: _streamMakeKeyString(buffer),
           hash: hash,
           vacantBucket: vacantBucket
         )
