@@ -96164,10 +96164,10 @@
           "recorded" : "2026-12-14T08:19:56-08:00",
           "recordedCommit" : "1a9d2c500",
           "recordedSubject" : "Share key lists between StreamValue objects of the same shape",
-          "revised" : "2026-12-14T08:19:56-08:00",
-          "revisedCommit" : "1a9d2c500",
-          "revisedSubject" : "Share key lists between StreamValue objects of the same shape",
-          "revisions" : 1
+          "revised" : "2026-12-14T09:08:43-08:00",
+          "revisedCommit" : "089a4a73b",
+          "revisedSubject" : "Record what a StreamValue tree retains and the rejected entryCount move",
+          "revisions" : 2
         },
         "level" : 2,
         "line" : 7324,
@@ -100736,6 +100736,15 @@
         "codeBlocks" : [
 
         ],
+        "history" : {
+          "recorded" : "2026-12-14T09:08:43-08:00",
+          "recordedCommit" : "089a4a73b",
+          "recordedSubject" : "Record what a StreamValue tree retains and the rejected entryCount move",
+          "revised" : "2026-12-14T09:08:43-08:00",
+          "revisedCommit" : "089a4a73b",
+          "revisedSubject" : "Record what a StreamValue tree retains and the rejected entryCount move",
+          "revisions" : 1
+        },
         "level" : 2,
         "line" : 7482,
         "markdown" : "*Recorded 2026-12-14.*\n\n`entryCount` was declared after `pendingSlot`, which grows `StreamDictionary<StreamValue>` from 80\nto 84 bytes and moves the box of every `StreamValue` object from the 96-byte allocation class to\nthe 112. Declared after `storedValues` it takes the four bytes of padding a 44-byte\n`StreamArray<StreamValue>` leaves, and the dictionary is 80 bytes again.\n\nNot taken. The `StreamValue` rows do not move, the typed dictionary rows are up to 4.0% faster, and\nsix typed real-world rows that never touch the struct are 1.2–3.5% slower at both p50 and p0, with\nthe same instruction and `bl` counts in `consumeStructuralBlocks`, `consumeStringRun`,\n`validateNonASCIIRun` and `PartialSink.key`/`string`/`number` and different addresses for all of\nthem. The saving is 16 bytes per object.",
@@ -100756,6 +100765,15 @@
         "codeBlocks" : [
 
         ],
+        "history" : {
+          "recorded" : "2026-12-14T09:08:43-08:00",
+          "recordedCommit" : "089a4a73b",
+          "recordedSubject" : "Record what a StreamValue tree retains and the rejected entryCount move",
+          "revised" : "2026-12-14T09:08:43-08:00",
+          "revisedCommit" : "089a4a73b",
+          "revisedSubject" : "Record what a StreamValue tree retains and the rejected entryCount move",
+          "revisions" : 1
+        },
         "level" : 3,
         "line" : 7497,
         "markdown" : "*Recorded 2026-12-14.*\n\nBytes in use (`malloc_zone_statistics`) held by one parsed value after its stream is gone, and\nallocations, for `4b678254`, the key-sharing commit, and this move:\n\n| document | document B | `4b678254` B | key sharing B | field moved B | allocations |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| Twitter | 631,514 | 2,388,672 | 1,444,400 | 1,424,176 | 14,164 → 9,148 |\n| CITM catalog | 1,727,204 | 5,142,096 | 2,741,888 | 2,566,928 | 38,099 → 26,029 |\n| GSoC 2018 | 3,327,831 | 8,443,216 | 7,574,176 | 7,513,488 | 34,991 → 29,938 |\n| GitHub events | 65,132 | 217,296 | 191,760 | 188,880 | 1,496 → 1,337 |\n| LLM message | 1,070,317 | 2,314,496 | 2,250,272 | 2,238,624 | 4,213 → 3,669 |\n| Canada | 2,251,051 | 13,745,552 | 13,745,616 | 13,745,616 | 113,692 |\n| Mesh | 723,597 | 2,223,424 | 2,211,616 | 2,211,616 | 9,396 → 7,855 |\n\nA stream that has been reset and holds no value keeps 15,120 bytes before and 17,424 to 27,584\nafter: the cache's 64 slots and the key lists in them, at most 128 keys each. A value kept from\nthe tree keeps the whole key list it shares, the keys it does not have included.",
@@ -101304,6 +101322,15 @@
         "codeBlocks" : [
 
         ],
+        "history" : {
+          "recorded" : "2026-12-14T09:08:43-08:00",
+          "recordedCommit" : "089a4a73b",
+          "recordedSubject" : "Record what a StreamValue tree retains and the rejected entryCount move",
+          "revised" : "2026-12-14T09:08:43-08:00",
+          "revisedCommit" : "089a4a73b",
+          "revisedSubject" : "Record what a StreamValue tree retains and the rejected entryCount move",
+          "revisions" : 1
+        },
         "level" : 3,
         "line" : 7518,
         "markdown" : "*Recorded 2026-12-14.*\n\narm64 (M1 Pro), 3 interleaved passes, key-sharing commit against the moved field. Median-of-rounds\np50 in payload MB/s (ns where a row has no payload rate), wall-clock time Δ at p50 and p0:\n\n| row | before MB/s | after MB/s | p50 Δ | p0 Δ |\n| --- | ---: | ---: | ---: | ---: |\n| CITM catalog StreamValue - 16KB | 404 | 410 | −1.4% | −0.1% |\n| CITM catalog StreamValue - bulk | 415 | 416 | −0.0% | −0.0% |\n| Canada StreamValue - 16KB | 190 | 190 | +0.0% | +0.0% |\n| Canada StreamValue - bulk | 192 | 192 | +0.0% | −0.9% |\n| GSoC 2018 StreamValue - 16KB | 766 | 771 | −0.7% | +0.5% |\n| GSoC 2018 StreamValue - bulk | 795 | 800 | −0.5% | +0.6% |\n| GitHub events StreamValue - 16KB | 334 | 334 | −0.3% | +0.4% |\n| GitHub events StreamValue - bulk | 341 | 339 | +0.6% | −0.0% |\n| LLM message StreamValue - 16KB | 1542 | 1541 | +0.1% | +0.0% |\n| LLM message StreamValue - bulk | 1674 | 1680 | −0.3% | −0.2% |\n| Mesh StreamValue - 16KB | 466 | 472 | −1.1% | −0.2% |\n| Mesh StreamValue - bulk | 468 | 470 | −0.5% | −0.4% |\n| Qwen 3 workspace edit StreamValue - 16KB | 312 | 311 | +0.3% | +0.0% |\n| Qwen 3 workspace edit StreamValue - bulk | 315 | 317 | −0.5% | −0.5% |\n| Twitter StreamValue - 16KB | 429 | 429 | −0.1% | +0.1% |\n| Twitter StreamValue - bulk | 441 | 440 | +0.1% | −0.0% |\n| LLM message StreamValue - byte by byte | 532,000,000 ns | 527,000,000 ns | −0.9% | +0.0% |\n| Qwen 3 workspace edit StreamValue - byte by byte | 11,600,000 ns | 11,600,000 ns | +0.0% | −0.9% |\n| CITM catalog - bulk | 1154 | 1147 | +0.5% | +1.1% |\n| Canada - bulk | 858 | 860 | −0.3% | −0.1% |\n| Canada dynamic coordinates - bulk | 265 | 267 | −0.7% | +0.2% |\n| GSoC 2018 - bulk | 1546 | 1553 | −0.5% | +0.8% |\n| GitHub events - bulk | 1843 | 1813 | +1.8% | +3.0% |\n| LLM message - bulk | 3403 | 3369 | +1.1% | +0.5% |\n| Mesh - bulk | 815 | 822 | −0.9% | +0.1% |\n| Mesh dynamic influences - bulk | 579 | 577 | +0.5% | +0.8% |\n| Qwen 3 structured response - bulk | 554 | 544 | +1.8% | +1.8% |\n| Twitter - bulk | 2815 | 2767 | +1.7% | +1.6% |\n| Twitter escaped - bulk | 2365 | 2317 | +2.2% | +2.2% |\n| Twitter full - bulk | 999 | 982 | +1.7% | +1.2% |\n| LLM message - byte by byte | 124 | 119 | +3.5% | +3.5% |\n| Twitter escaped - byte by byte | 101 | 101 | +0.4% | +0.2% |\n| Dictionary 128 keys - discarding | 34,751 ns | 34,399 ns | −1.0% | +0.5% |\n| Dictionary 128 keys - keep all | 231,807 ns | 232,063 ns | +0.1% | +0.4% |\n| Dictionary 128 keys - window 16 | 272,639 ns | 270,591 ns | −0.8% | +0.6% |\n| Dictionary 128 long keys - discarding | 71,359 ns | 70,015 ns | −1.9% | −0.1% |\n| Dictionary 32 keys - discarding | 9,375 ns | 9,375 ns | +0.0% | +0.5% |\n| Dictionary 32 keys - keep all | 49,471 ns | 49,087 ns | −0.8% | +0.4% |\n| Dictionary 32 keys - window 16 | 60,639 ns | 60,031 ns | −1.0% | +0.6% |\n| Dictionary 512 keys - discarding | 139,263 ns | 137,343 ns | −1.4% | +0.2% |\n| Dictionary 512 keys - keep all | 1,390,591 ns | 1,400,831 ns | +0.7% | +0.6% |\n| Dictionary 512 keys - window 16 | 1,518,591 ns | 1,512,447 ns | −0.4% | +0.4% |\n| Dictionary 8 keys - discarding | 3,001 ns | 3,001 ns | +0.0% | +1.6% |\n| Dictionary 8 keys - keep all | 11,375 ns | 11,423 ns | +0.4% | +0.8% |\n| Dictionary 8 keys - window 16 | 14,215 ns | 14,167 ns | −0.3% | +0.6% |\n| Dictionary repeated long keys - span open value | 9,671 ns | 9,543 ns | −1.3% | +0.0% |\n| Fast Dictionary - 64B chunks | 720 | 744 | −2.9% | +0.0% |\n| Fast Dictionary - bulk | 1032 | 1056 | −4.0% | +0.0% |\n| Layer Dictionary bulk - partial sink | 195 | 197 | −0.9% | +0.0% |\n| Layer Dictionary bulk - stream | 191 | 194 | −1.3% | −0.4% |\n| Leaf Dictionary Bool - bulk | 218 | 222 | −1.6% | −0.0% |\n| Leaf Dictionary Double - bulk | 215 | 220 | −2.4% | −0.8% |\n| Leaf Dictionary Optional Int - bulk | 179 | 184 | −2.5% | −1.1% |\n| Leaf Dictionary String - bulk | 377 | 378 | +0.0% | +0.2% |\n| String values Dictionary short - bulk | 378 | 377 | +0.3% | +0.1% |\n| Fast Dictionary - byte by byte | 101 | 101 | −0.7% | +0.2% |",
@@ -104177,17 +104204,17 @@
     ],
     "title" : "Progression"
   },
-  "generatedAt" : "2026-12-14T17:07:54Z",
+  "generatedAt" : "2026-12-14T17:08:45Z",
   "sources" : {
 
   },
   "stats" : {
     "codeBlockCount" : 1,
-    "datedSections" : 456,
+    "datedSections" : 459,
     "declCount" : 2393,
     "fileCount" : 77,
     "firstRecorded" : "2026-08-11T21:38:05-07:00",
-    "lastRecorded" : "2026-12-14T08:19:56-08:00",
+    "lastRecorded" : "2026-12-14T09:08:43-08:00",
     "sectionCount" : 459,
     "tableCount" : 249,
     "verdictCounts" : {
