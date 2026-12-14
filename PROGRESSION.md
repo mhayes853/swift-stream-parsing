@@ -7332,8 +7332,8 @@ key, an entry buffer per object and a slot table past eight keys.
 1. **`StreamDictionary.entryCount`.** A dictionary's keys are the first `entryCount` entries of
    its `entries` buffer rather than all of it, so two dictionaries can hold one buffer by reference
    and differ in how much of it is theirs. Lookups, iteration, comparison and hashing read the
-   prefix, and `slotIndexed` rejects a table position past it. The field shares `pendingSlot`'s
-   word; the struct does not grow.
+   prefix, and `slotIndexed` rejects a table position past it. The field follows `pendingSlot` and
+   makes a `StreamDictionary<StreamValue>` 84 bytes where it was 80 (see the rejected move below).
 2. **Adoption.** The sink's `dynamicStorage` carries 32 sets of two `StreamDictionaryShape`s (the
    `entries` and `table` buffers of an object that closed), indexed by the hash of an object's
    first key. An object whose first key matches a cached shape takes both buffers by reference,
@@ -7478,3 +7478,105 @@ The last two columns differ in a function no typed dictionary calls, and the 62 
 symbols (`openKnownDictionaryValue`, `_openValue`, `appendEntry`, `slotIndexed`, `drainPending`)
 have the same instruction and `bl` counts in both; Leaf Dictionary Double still moves 2.2% between
 them. Net against `4b678254` it is 2.6% slower and the other five are within 1.3%.
+
+## Rejected: `StreamDictionary.entryCount` in the padding in front of `table`
+
+*Recorded 2026-12-14.*
+
+`entryCount` was declared after `pendingSlot`, which grows `StreamDictionary<StreamValue>` from 80
+to 84 bytes and moves the box of every `StreamValue` object from the 96-byte allocation class to
+the 112. Declared after `storedValues` it takes the four bytes of padding a 44-byte
+`StreamArray<StreamValue>` leaves, and the dictionary is 80 bytes again.
+
+Not taken. The `StreamValue` rows do not move, the typed dictionary rows are up to 4.0% faster, and
+six typed real-world rows that never touch the struct are 1.2–3.5% slower at both p50 and p0, with
+the same instruction and `bl` counts in `consumeStructuralBlocks`, `consumeStringRun`,
+`validateNonASCIIRun` and `PartialSink.key`/`string`/`number` and different addresses for all of
+them. The saving is 16 bytes per object.
+
+### What a `StreamValue` tree retains
+
+*Recorded 2026-12-14.*
+
+Bytes in use (`malloc_zone_statistics`) held by one parsed value after its stream is gone, and
+allocations, for `4b678254`, the key-sharing commit, and this move:
+
+| document | document B | `4b678254` B | key sharing B | field moved B | allocations |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Twitter | 631,514 | 2,388,672 | 1,444,400 | 1,424,176 | 14,164 → 9,148 |
+| CITM catalog | 1,727,204 | 5,142,096 | 2,741,888 | 2,566,928 | 38,099 → 26,029 |
+| GSoC 2018 | 3,327,831 | 8,443,216 | 7,574,176 | 7,513,488 | 34,991 → 29,938 |
+| GitHub events | 65,132 | 217,296 | 191,760 | 188,880 | 1,496 → 1,337 |
+| LLM message | 1,070,317 | 2,314,496 | 2,250,272 | 2,238,624 | 4,213 → 3,669 |
+| Canada | 2,251,051 | 13,745,552 | 13,745,616 | 13,745,616 | 113,692 |
+| Mesh | 723,597 | 2,223,424 | 2,211,616 | 2,211,616 | 9,396 → 7,855 |
+
+A stream that has been reset and holds no value keeps 15,120 bytes before and 17,424 to 27,584
+after: the cache's 64 slots and the key lists in them, at most 128 keys each. A value kept from
+the tree keeps the whole key list it shares, the keys it does not have included.
+
+### Measured
+
+*Recorded 2026-12-14.*
+
+arm64 (M1 Pro), 3 interleaved passes, key-sharing commit against the moved field. Median-of-rounds
+p50 in payload MB/s (ns where a row has no payload rate), wall-clock time Δ at p50 and p0:
+
+| row | before MB/s | after MB/s | p50 Δ | p0 Δ |
+| --- | ---: | ---: | ---: | ---: |
+| CITM catalog StreamValue - 16KB | 404 | 410 | −1.4% | −0.1% |
+| CITM catalog StreamValue - bulk | 415 | 416 | −0.0% | −0.0% |
+| Canada StreamValue - 16KB | 190 | 190 | +0.0% | +0.0% |
+| Canada StreamValue - bulk | 192 | 192 | +0.0% | −0.9% |
+| GSoC 2018 StreamValue - 16KB | 766 | 771 | −0.7% | +0.5% |
+| GSoC 2018 StreamValue - bulk | 795 | 800 | −0.5% | +0.6% |
+| GitHub events StreamValue - 16KB | 334 | 334 | −0.3% | +0.4% |
+| GitHub events StreamValue - bulk | 341 | 339 | +0.6% | −0.0% |
+| LLM message StreamValue - 16KB | 1542 | 1541 | +0.1% | +0.0% |
+| LLM message StreamValue - bulk | 1674 | 1680 | −0.3% | −0.2% |
+| Mesh StreamValue - 16KB | 466 | 472 | −1.1% | −0.2% |
+| Mesh StreamValue - bulk | 468 | 470 | −0.5% | −0.4% |
+| Qwen 3 workspace edit StreamValue - 16KB | 312 | 311 | +0.3% | +0.0% |
+| Qwen 3 workspace edit StreamValue - bulk | 315 | 317 | −0.5% | −0.5% |
+| Twitter StreamValue - 16KB | 429 | 429 | −0.1% | +0.1% |
+| Twitter StreamValue - bulk | 441 | 440 | +0.1% | −0.0% |
+| LLM message StreamValue - byte by byte | 532,000,000 ns | 527,000,000 ns | −0.9% | +0.0% |
+| Qwen 3 workspace edit StreamValue - byte by byte | 11,600,000 ns | 11,600,000 ns | +0.0% | −0.9% |
+| CITM catalog - bulk | 1154 | 1147 | +0.5% | +1.1% |
+| Canada - bulk | 858 | 860 | −0.3% | −0.1% |
+| Canada dynamic coordinates - bulk | 265 | 267 | −0.7% | +0.2% |
+| GSoC 2018 - bulk | 1546 | 1553 | −0.5% | +0.8% |
+| GitHub events - bulk | 1843 | 1813 | +1.8% | +3.0% |
+| LLM message - bulk | 3403 | 3369 | +1.1% | +0.5% |
+| Mesh - bulk | 815 | 822 | −0.9% | +0.1% |
+| Mesh dynamic influences - bulk | 579 | 577 | +0.5% | +0.8% |
+| Qwen 3 structured response - bulk | 554 | 544 | +1.8% | +1.8% |
+| Twitter - bulk | 2815 | 2767 | +1.7% | +1.6% |
+| Twitter escaped - bulk | 2365 | 2317 | +2.2% | +2.2% |
+| Twitter full - bulk | 999 | 982 | +1.7% | +1.2% |
+| LLM message - byte by byte | 124 | 119 | +3.5% | +3.5% |
+| Twitter escaped - byte by byte | 101 | 101 | +0.4% | +0.2% |
+| Dictionary 128 keys - discarding | 34,751 ns | 34,399 ns | −1.0% | +0.5% |
+| Dictionary 128 keys - keep all | 231,807 ns | 232,063 ns | +0.1% | +0.4% |
+| Dictionary 128 keys - window 16 | 272,639 ns | 270,591 ns | −0.8% | +0.6% |
+| Dictionary 128 long keys - discarding | 71,359 ns | 70,015 ns | −1.9% | −0.1% |
+| Dictionary 32 keys - discarding | 9,375 ns | 9,375 ns | +0.0% | +0.5% |
+| Dictionary 32 keys - keep all | 49,471 ns | 49,087 ns | −0.8% | +0.4% |
+| Dictionary 32 keys - window 16 | 60,639 ns | 60,031 ns | −1.0% | +0.6% |
+| Dictionary 512 keys - discarding | 139,263 ns | 137,343 ns | −1.4% | +0.2% |
+| Dictionary 512 keys - keep all | 1,390,591 ns | 1,400,831 ns | +0.7% | +0.6% |
+| Dictionary 512 keys - window 16 | 1,518,591 ns | 1,512,447 ns | −0.4% | +0.4% |
+| Dictionary 8 keys - discarding | 3,001 ns | 3,001 ns | +0.0% | +1.6% |
+| Dictionary 8 keys - keep all | 11,375 ns | 11,423 ns | +0.4% | +0.8% |
+| Dictionary 8 keys - window 16 | 14,215 ns | 14,167 ns | −0.3% | +0.6% |
+| Dictionary repeated long keys - span open value | 9,671 ns | 9,543 ns | −1.3% | +0.0% |
+| Fast Dictionary - 64B chunks | 720 | 744 | −2.9% | +0.0% |
+| Fast Dictionary - bulk | 1032 | 1056 | −4.0% | +0.0% |
+| Layer Dictionary bulk - partial sink | 195 | 197 | −0.9% | +0.0% |
+| Layer Dictionary bulk - stream | 191 | 194 | −1.3% | −0.4% |
+| Leaf Dictionary Bool - bulk | 218 | 222 | −1.6% | −0.0% |
+| Leaf Dictionary Double - bulk | 215 | 220 | −2.4% | −0.8% |
+| Leaf Dictionary Optional Int - bulk | 179 | 184 | −2.5% | −1.1% |
+| Leaf Dictionary String - bulk | 377 | 378 | +0.0% | +0.2% |
+| String values Dictionary short - bulk | 378 | 377 | +0.3% | +0.1% |
+| Fast Dictionary - byte by byte | 101 | 101 | −0.7% | +0.2% |

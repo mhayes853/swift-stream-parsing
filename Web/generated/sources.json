@@ -1,5 +1,5 @@
 {
-  "generatedAt" : "2026-12-14T16:19:58Z",
+  "generatedAt" : "2026-12-14T17:07:54Z",
   "sources" : {
     "AsyncFieldObservation.swift:AsyncFieldObservationSequence" : [
       {
@@ -18869,14 +18869,14 @@
         ],
         "code" : "public static func == (lhs: Self, rhs: Self) -> Bool {\n    guard lhs.count == rhs.count else { return false }\n    for position in lhs.startIndex..<lhs.endIndex {\n      let (left, right) = (lhs[position], rhs[position])\n      guard left.value == right.value, left.key.utf8.elementsEqual(right.key.utf8) else {\n        return false\n      }\n    }\n    return true\n  }",
         "comment" : "Order sensitive, because the whole point of this type is that it has one. Keys compare\nbyte-wise, as the table stores them: under `String ==`, `[\"é\": 1] == [\"e\\u{301}\": 1]` held\nwhile a lookup of `\"é\"` found a value in only one of them.",
-        "endLine" : 975,
+        "endLine" : 978,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.==",
-        "startLine" : 966,
+        "startLine" : 969,
         "symbol" : "=="
       }
     ],
@@ -18886,14 +18886,14 @@
 
         ],
         "code" : "extension Dictionary where Key == String {\n  …\n}",
-        "endLine" : 1011,
+        "endLine" : 1014,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "extension",
         "members" : [
 
         ],
         "qualifiedName" : "Dictionary",
-        "startLine" : 1006,
+        "startLine" : 1009,
         "symbol" : "Dictionary"
       }
     ],
@@ -18903,14 +18903,14 @@
 
         ],
         "code" : "public typealias Element = (key: String, value: Value)",
-        "endLine" : 944,
+        "endLine" : 947,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "typealias",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.Element",
-        "startLine" : 944,
+        "startLine" : 947,
         "symbol" : "Element"
       }
     ],
@@ -18920,14 +18920,14 @@
 
         ],
         "code" : "public typealias Partial = Self",
-        "endLine" : 1019,
+        "endLine" : 1022,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "typealias",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.Partial",
-        "startLine" : 1019,
+        "startLine" : 1022,
         "symbol" : "Partial"
       }
     ],
@@ -18938,7 +18938,7 @@
         ],
         "code" : "public struct StreamDictionary<Value> {\n  …\n}",
         "comment" : "An insertion-ordered dictionary with `String` keys, shaped for a parser to write into.\n\nEntries are appended and never removed, and a snapshot shares everything the parser has already\nsealed, so reading it after every byte is cheap. The differences from `Dictionary` follow from\nthat:\n\n- **Order matters.** Iteration is in insertion order, and `==` and `hash(into:)` are order\n  sensitive: `[\"a\": 1, \"b\": 2]` does not equal `[\"b\": 2, \"a\": 1]`.\n- **Keys are bytes.** Keys are matched and compared by their UTF-8 bytes, as they arrive in the\n  document, not by `String`'s canonical equivalence. `\"é\"` and `\"e\\u{301}\"` are two keys.\n- **There is no removal.** Assigning `nil` through the subscript does nothing.\n- **`keys` and `values` copy.** They are arrays built on each access, not views; iterate the\n  dictionary instead when that matters.\n- **A literal repeats last.** A dictionary literal with a repeated key keeps the last value,\n  where `Dictionary` traps. `Decodable` inserts keys sorted, since a keyed container promises\n  no order.",
-        "endLine" : 315,
+        "endLine" : 318,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "struct",
         "members" : [
@@ -18973,7 +18973,7 @@
 
         ],
         "code" : "extension StreamDictionary {\n  …\n}",
-        "endLine" : 456,
+        "endLine" : 459,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "extension",
         "members" : [
@@ -18987,7 +18987,7 @@
           "slot"
         ],
         "qualifiedName" : "StreamDictionary",
-        "startLine" : 319,
+        "startLine" : 322,
         "symbol" : "StreamDictionary"
       },
       {
@@ -18995,14 +18995,14 @@
 
         ],
         "code" : "extension StreamDictionary where Value: StreamPartial {\n  …\n}",
-        "endLine" : 571,
+        "endLine" : 574,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "extension",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary",
-        "startLine" : 460,
+        "startLine" : 463,
         "symbol" : "StreamDictionary"
       },
       {
@@ -19010,7 +19010,7 @@
 
         ],
         "code" : "extension StreamDictionary {\n  …\n}",
-        "endLine" : 937,
+        "endLine" : 940,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "extension",
         "members" : [
@@ -19024,7 +19024,7 @@
           "_openValue"
         ],
         "qualifiedName" : "StreamDictionary",
-        "startLine" : 575,
+        "startLine" : 578,
         "symbol" : "StreamDictionary"
       },
       {
@@ -19033,7 +19033,7 @@
         ],
         "code" : "extension StreamDictionary: Sequence, Collection {\n  …\n}",
         "comment" : "Inlinable so iterating specialises in the client: out of line, every step of a `for (key, value)`\nover a `StreamDictionary<V>` fetched its generic metadata (see `StreamArray`'s Collection).",
-        "endLine" : 960,
+        "endLine" : 963,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "extension",
         "members" : [
@@ -19042,7 +19042,7 @@
           "index"
         ],
         "qualifiedName" : "StreamDictionary",
-        "startLine" : 943,
+        "startLine" : 946,
         "symbol" : "StreamDictionary"
       },
       {
@@ -19050,14 +19050,14 @@
 
         ],
         "code" : "extension StreamDictionary: Equatable where Value: Equatable {\n  …\n}",
-        "endLine" : 976,
+        "endLine" : 979,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "extension",
         "members" : [
           "=="
         ],
         "qualifiedName" : "StreamDictionary",
-        "startLine" : 962,
+        "startLine" : 965,
         "symbol" : "StreamDictionary"
       },
       {
@@ -19066,14 +19066,14 @@
         ],
         "code" : "extension StreamDictionary: Sendable where Value: Sendable {\n  …\n}",
         "comment" : "Checked rather than `@unchecked`: every stored property is a value type that is itself `Sendable`\nwhen `Value` is, which is what dropping `Dictionary` for the flat index preserved.",
-        "endLine" : 980,
+        "endLine" : 983,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "extension",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary",
-        "startLine" : 980,
+        "startLine" : 983,
         "symbol" : "StreamDictionary"
       },
       {
@@ -19082,14 +19082,14 @@
         ],
         "code" : "extension StreamDictionary: CustomStringConvertible {\n  …\n}",
         "comment" : "Reflection, which is outside the embedded subset. Keys and values print as `Dictionary`\nprints them, debug form, and the empty dictionary is `[:]`.",
-        "endLine" : 993,
+        "endLine" : 996,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "extension",
         "members" : [
           "description"
         ],
         "qualifiedName" : "StreamDictionary",
-        "startLine" : 985,
+        "startLine" : 988,
         "symbol" : "StreamDictionary"
       },
       {
@@ -19097,14 +19097,14 @@
 
         ],
         "code" : "extension StreamDictionary: ExpressibleByDictionaryLiteral {\n  …\n}",
-        "endLine" : 1002,
+        "endLine" : 1005,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "extension",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary",
-        "startLine" : 997,
+        "startLine" : 1000,
         "symbol" : "StreamDictionary"
       },
       {
@@ -19112,14 +19112,14 @@
 
         ],
         "code" : "extension StreamDictionary: StreamInitializable {\n  …\n}",
-        "endLine" : 1016,
+        "endLine" : 1019,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "extension",
         "members" : [
           "streamInitialValue"
         ],
         "qualifiedName" : "StreamDictionary",
-        "startLine" : 1013,
+        "startLine" : 1016,
         "symbol" : "StreamDictionary"
       },
       {
@@ -19127,14 +19127,14 @@
 
         ],
         "code" : "extension StreamDictionary: StreamParseable where Value: StreamPartial {\n  …\n}",
-        "endLine" : 1020,
+        "endLine" : 1023,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "extension",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary",
-        "startLine" : 1018,
+        "startLine" : 1021,
         "symbol" : "StreamDictionary"
       },
       {
@@ -19143,14 +19143,14 @@
         ],
         "code" : "extension StreamDictionary {\n  …\n}",
         "comment" : "Underscored shims so the benchmark package, which is a separate package and cannot see\n`package` or `@usableFromInline` symbols, can time the pieces of `_openValue` against the whole.\nRemove with the measurement they support.",
-        "endLine" : 1216,
+        "endLine" : 1219,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "extension",
         "members" : [
           "_benchmarkStoredHashes"
         ],
         "qualifiedName" : "StreamDictionary",
-        "startLine" : 1210,
+        "startLine" : 1213,
         "symbol" : "StreamDictionary"
       }
     ],
@@ -19180,7 +19180,7 @@
         ],
         "code" : "@usableFromInline\nstruct StreamDictionaryShape {\n  …\n}",
         "comment" : "One dictionary's key list, kept for the dictionaries that follow it: the entries and the slot\ntable built over them, both shared by reference with every dictionary that adopts them and so\nnever written again (a write copies, as for any shared array). The sink holds `cacheCount` of\nthem: `setCount` sets indexed by the first key's hash, each holding the two lists most recently\nused under that first key, the more recent first. Two because objects under one first key often\ncome in two variants -- a content block that is text or a tool call, a record with or without\nits optional members -- and one shape then mispredicts every time the variant changes.\nSimulated over the corpora, predicted keys with one / two / four per set: Twitter 90.1 / 96.6 /\n98.9%, GitHub events 56.5 / 73.3 / 77.6%, the LLM message 79.3 / 98.8 / 98.8%.",
-        "endLine" : 1064,
+        "endLine" : 1067,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "struct",
         "members" : [
@@ -19193,7 +19193,7 @@
           "set"
         ],
         "qualifiedName" : "StreamDictionaryShape",
-        "startLine" : 1031,
+        "startLine" : 1034,
         "symbol" : "StreamDictionaryShape"
       }
     ],
@@ -19203,7 +19203,7 @@
 
         ],
         "code" : "public struct View: ~Copyable, ~Escapable {\n  …\n}",
-        "endLine" : 515,
+        "endLine" : 518,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "struct",
         "members" : [
@@ -19212,7 +19212,7 @@
           "value"
         ],
         "qualifiedName" : "StreamDictionary.View",
-        "startLine" : 468,
+        "startLine" : 471,
         "symbol" : "View"
       },
       {
@@ -19221,7 +19221,7 @@
         ],
         "code" : "@unsafe\n  public struct View: ~Copyable {\n  …\n}",
         "comment" : "An unsafe zero-copy window onto the dictionary.\n\nThe view may escape, so every access requires the caller to ensure that its originating\nstream is still alive and that parsing has not invalidated the addressed storage.",
-        "endLine" : 564,
+        "endLine" : 567,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "struct",
         "members" : [
@@ -19230,7 +19230,7 @@
           "value"
         ],
         "qualifiedName" : "StreamDictionary.View",
-        "startLine" : 526,
+        "startLine" : 529,
         "symbol" : "View"
       }
     ],
@@ -19240,14 +19240,14 @@
           "@_spi(Benchmarking)"
         ],
         "code" : "@_spi(Benchmarking)\n  public var _benchmarkStoredHashes: [UInt64] {\n    self.entries.prefix(Int(self.entryCount)).map(\\.hash)\n  }",
-        "endLine" : 1214,
+        "endLine" : 1217,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary._benchmarkStoredHashes",
-        "startLine" : 1211,
+        "startLine" : 1214,
         "symbol" : "_benchmarkStoredHashes"
       }
     ],
@@ -19258,14 +19258,14 @@
         ],
         "code" : "@inlinable\n  mutating func _installShape(into shapes: UnsafeMutablePointer<StreamDictionaryShape>) {\n    let count = Int(self.entryCount)\n    guard count != 0 else { return }\n    let cached = self.entries.withUnsafeBufferPointer { mine -> Bool in\n      let first = mine.baseAddress.unsafelyUnwrapped\n      let set = StreamDictionaryShape.set(shapes, forFirstKeyHash: first.pointee.hash)\n      if set.pointee.entries.withUnsafeBufferPointer({ $0.baseAddress == first }) { return true }\n      if (set + 1).pointee.entries.withUnsafeBufferPointer({ $0.baseAddress == first }) {\n        // Bitwise: the two shapes trade places and no reference count changes.\n        let front = set.move()\n        set.moveInitialize(from: set + 1, count: 1)\n        (set + 1).initialize(to: front)\n        return true\n      }\n      return false\n    }\n    guard !cached, count == self.entries.count, count <= StreamDictionaryShape.maximumCount\n    else { return }\n    let set = StreamDictionaryShape.set(shapes, forFirstKeyHash: self.entries[0].hash)\n    (set + 1).pointee = set.move()\n    set.initialize(to: StreamDictionaryShape(entries: self.entries, table: self.table))\n  }",
         "comment" : "Offers a closed dictionary's key list to the ones after it, most recent first. A dictionary\nthat adopted a shape still holds that shape's buffer, so it only moves it to the front; a key\nlist is cached when the dictionary owns it whole, which a prefix of an adopted shape does not.\n\n`mutating` only to be passed by address: a non-mutating method on a struct this size is handed\na copy, which is a retain of every buffer it holds.",
-        "endLine" : 877,
+        "endLine" : 880,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary._installShape",
-        "startLine" : 855,
+        "startLine" : 858,
         "symbol" : "_installShape"
       }
     ],
@@ -19276,14 +19276,14 @@
         ],
         "code" : "@inlinable\n  public mutating func _openValue(\n    forKey key: Span<UInt8>,\n    copyingSome template: UnsafePointer<Value?>\n  ) -> UnsafeMutableRawPointer {\n    self.drainPending()\n    // `pendingSlot < 0` and `pendingValue == nil` are the same state; `drainPending()` has just\n    // established it, and the copy-initialise below depends on it.\n    assert(self.pendingValue == nil)\n    var isNew = false\n    key.withUnsafeBufferPointer { buffer in\n      let hash = Self.hash(buffer)\n      var vacantBucket = -1\n      // Probed through the two buffers rather than through `self`: see `slot(entries:table:...)`.\n      let count = Int(self.entryCount)\n      let existing = self.entries.withUnsafeBufferPointer { entries in\n        self.table.withUnsafeBufferPointer { table in\n          Self.slot(\n            entries: UnsafeBufferPointer(start: entries.baseAddress, count: count),\n            table: table, forKey: buffer, hash: hash, vacantBucket: &vacantBucket\n          )\n        }\n      }\n      if let existing {\n        self.pendingSlot = existing\n        self.pendingValue = self.storedValues[Int(existing)]\n      } else {\n        self.pendingSlot = self.appendEntry(\n          forKey: _streamMakeKeyString(buffer),\n          hash: hash,\n          vacantBucket: vacantBucket\n        )\n        isNew = true\n      }\n    }\n    guard isNew else {\n      return withUnsafeMutablePointer(to: &self.pendingValue) { UnsafeMutableRawPointer($0) }\n    }\n    return withUnsafeMutablePointer(to: &self.pendingValue) { box in\n      _streamCopyInitializeSome(box, from: template)\n      return UnsafeMutableRawPointer(box)\n    }\n  }",
         "comment" : "Opens the entry for `key`, returning the address of its value slot, copy-initialised from\n`template` -- already the `.some` the slot must end up holding -- when the key is new. A\nrepeated key resumes from the value stored under it rather than resetting, never materialises\na `String`, and only the frame entry helpers call it.\n\nThree shapes are measured: do not fuse `drainPending()` into the open (-32%, and the same rule\nputs the projections below on mutually exclusive returns); do not fold the two overloads into\none helper (loses every `Value` specialisation, GSoC -20%); keep the template `Value?`.",
-        "endLine" : 626,
+        "endLine" : 629,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary._openValue",
-        "startLine" : 584,
+        "startLine" : 587,
         "symbol" : "_openValue"
       },
       {
@@ -19292,14 +19292,14 @@
         ],
         "code" : "@inlinable\n  public mutating func _openValue(\n    forKey key: Span<UInt8>,\n    constructingSome initial: @autoclosure () -> Value?\n  ) -> UnsafeMutableRawPointer {\n    self.drainPending()\n    // `pendingSlot < 0` and `pendingValue == nil` are the same state; `drainPending()` has just\n    // established it, and the initialise below depends on it.\n    assert(self.pendingValue == nil)\n    var isNew = false\n    key.withUnsafeBufferPointer { buffer in\n      let hash = Self.hash(buffer)\n      var vacantBucket = -1\n      // Probed through the two buffers rather than through `self`: see `slot(entries:table:...)`.\n      let count = Int(self.entryCount)\n      let existing = self.entries.withUnsafeBufferPointer { entries in\n        self.table.withUnsafeBufferPointer { table in\n          Self.slot(\n            entries: UnsafeBufferPointer(start: entries.baseAddress, count: count),\n            table: table, forKey: buffer, hash: hash, vacantBucket: &vacantBucket\n          )\n        }\n      }\n      if let existing {\n        self.pendingSlot = existing\n        self.pendingValue = self.storedValues[Int(existing)]\n      } else {\n        self.pendingSlot = self.appendEntry(\n          forKey: _streamMakeKeyString(buffer),\n          hash: hash,\n          vacantBucket: vacantBucket\n        )\n        isNew = true\n      }\n    }\n    guard isNew else {\n      return withUnsafeMutablePointer(to: &self.pendingValue) { UnsafeMutableRawPointer($0) }\n    }\n    return withUnsafeMutablePointer(to: &self.pendingValue) { box in\n      box.initialize(to: initial())\n      return UnsafeMutableRawPointer(box)\n    }\n  }",
         "comment" : "The same open, initialising a new key's slot with `initial` -- again already the `.some` --\nrather than a copy of a template: for a value whose copy costs more than its construction\n(`StreamPartial._streamOpensByConstruction`). A separate method rather than a flag on\nthe one above, for the reason given there.",
-        "endLine" : 674,
+        "endLine" : 677,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary._openValue",
-        "startLine" : 632,
+        "startLine" : 635,
         "symbol" : "_openValue"
       },
       {
@@ -19307,14 +19307,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  mutating func _openValue(\n    forKey key: Span<UInt8>,\n    constructingSome initial: @autoclosure () -> Value?,\n    knownUniqueTail known: inout UInt\n  ) -> UnsafeMutableRawPointer {\n    if self.pendingSlot >= 0 { self.drainPending(knownUniqueTail: &known) }\n    assert(self.pendingValue == nil)\n    // Hash, probe and key-string construction are kept in separate read-only `Span` borrows so\n    // none of them capture `inout self`: the ARM64 CRC32 hash and the hash-only probe loop both\n    // inline directly into `_openValue` with zero ARC traffic on `entries`/`table`, and the\n    // newly constructed key string is consumed directly into `appendEntry` without a retain/release\n    // pair.\n    let hash = key.withUnsafeBufferPointer { buffer in\n      guard let base = buffer.baseAddress else { return streamHashBytes(base: emptyKeyAddress, count: 0) }\n      return streamHashBytes(base: UnsafeRawPointer(base), count: buffer.count)\n    }\n    var vacantBucket = -1\n    var existing: Int32? = nil\n    let count = Int(self.entryCount)\n    if count != 0 {\n      // Borrow `entries`/`table` outside `key.withUnsafeBufferPointer` so the inner closure only\n      // touches raw pointers and never retains `ContiguousArray` buffers.\n      if self.table.isEmpty {\n        existing = self.entries.withUnsafeBufferPointer { entries in\n          key.withUnsafeBufferPointer { buffer in\n            Self.slotLinear(\n              entries: UnsafeBufferPointer(start: entries.baseAddress, count: count),\n              keyBase: buffer.baseAddress.map(UnsafeRawPointer.init) ?? emptyKeyAddress,\n              keyCount: buffer.count,\n              hash: hash\n            )\n          }\n        }\n      } else {\n        existing = self.entries.withUnsafeBufferPointer { entries in\n          self.table.withUnsafeBufferPointer { table in\n            key.withUnsafeBufferPointer { buffer in\n              Self.slotIndexed(\n                entries: UnsafeBufferPointer(start: entries.baseAddress, count: count),\n                table: table, forKey: buffer, hash: hash, vacantBucket: &vacantBucket\n              )\n            }\n          }\n        }\n      }\n    }\n    if let existing {\n      self.pendingSlot = existing\n      self.pendingValue = self.storedValues[Int(existing)]\n      return withUnsafeMutablePointer(to: &self.pendingValue) { UnsafeMutableRawPointer($0) }\n    }\n    let keyString = key.withUnsafeBufferPointer { _streamMakeKeyString($0) }\n    self.pendingSlot = self.appendEntry(\n      forKey: consume keyString,\n      hash: hash,\n      vacantBucket: vacantBucket\n    )\n    return withUnsafeMutablePointer(to: &self.pendingValue) { box in\n      box.initialize(to: initial())\n      return UnsafeMutableRawPointer(box)\n    }\n  }",
-        "endLine" : 738,
+        "endLine" : 741,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary._openValue",
-        "startLine" : 676,
+        "startLine" : 679,
         "symbol" : "_openValue"
       },
       {
@@ -19323,14 +19323,14 @@
         ],
         "code" : "@inlinable\n  mutating func _openValue(\n    forKey key: Span<UInt8>,\n    constructingSome initial: @autoclosure () -> Value?,\n    shapes: UnsafeMutablePointer<StreamDictionaryShape>,\n    knownUniqueTail known: inout UInt\n  ) -> UnsafeMutableRawPointer {\n    if self.pendingSlot >= 0 { self.drainPending(knownUniqueTail: &known) }\n    assert(self.pendingValue == nil)\n    let index = Int(self.entryCount)\n    if index < self.entries.count {\n      let predicted = self.entries.withUnsafeBufferPointer { entries in\n        key.withUnsafeBufferPointer { buffer in\n          _streamPredictedKeyMatches(entries.baseAddress.unsafelyUnwrapped + index, buffer)\n        }\n      }\n      if predicted || self.switchShape(at: index, forKey: key, shapes: shapes) {\n        self.entryCount = Int32(truncatingIfNeeded: index &+ 1)\n        self.pendingSlot = Int32(truncatingIfNeeded: index)\n        return withUnsafeMutablePointer(to: &self.pendingValue) { box in\n          box.initialize(to: initial())\n          return UnsafeMutableRawPointer(box)\n        }\n      }\n    } else if index == 0 {\n      // Nothing here yet, so `entries` is empty and there is no key this one could repeat.\n      let shape = key.withUnsafeBufferPointer { buffer -> UnsafeMutablePointer<StreamDictionaryShape>? in\n        let hash =\n          buffer.baseAddress.map { streamHashBytes(base: UnsafeRawPointer($0), count: buffer.count) }\n          ?? streamHashBytes(base: emptyKeyAddress, count: 0)\n        let set = StreamDictionaryShape.set(shapes, forFirstKeyHash: hash)\n        var way = 0\n        while way < StreamDictionaryShape.ways {\n          let matches = (set + way).pointee.entries.withUnsafeBufferPointer { entries in\n            // Tested on the count: an empty `ContiguousArray` still yields a base address.\n            entries.count != 0 && entries.baseAddress.unsafelyUnwrapped.pointee.hash == hash\n              && _streamPredictedKeyMatches(entries.baseAddress.unsafelyUnwrapped, buffer)\n          }\n          if matches { return set + way }\n          way &+= 1\n        }\n        return nil\n      }\n      if let shape {\n        self.entries = shape.pointee.entries\n        self.table = shape.pointee.table\n        self.storedValues.reserveFirstTail(self.entries.count)\n        self.entryCount = 1\n        self.pendingSlot = 0\n        return withUnsafeMutablePointer(to: &self.pendingValue) { box in\n          box.initialize(to: initial())\n          return UnsafeMutableRawPointer(box)\n        }\n      }\n    }\n    return self._openValue(forKey: key, constructingSome: initial(), knownUniqueTail: &known)\n  }",
         "comment" : "The same open, for a dictionary whose keys are likely to repeat an earlier dictionary's: the\nobjects of a `StreamValue` tree, where an array's elements mostly share one key list. `shapes`\nis the sink's cache of those lists (`StreamDictionaryShape`), two per first key.\n\nAn empty dictionary whose first key opens a cached shape adopts it: `entries` and `table`\nbecome that shape's buffers, by reference, and `entryCount` says how many of the keys have\narrived. Each later key is then compared with the one predicted at its position, and a match\ncosts that comparison -- no hash, no probe, no `String` and no append. A key that breaks the\nprediction first tries the other shape under the same first key (`switchShape`), which is what\ncarries objects that come in two variants; failing that it takes the ordinary open below,\nwhose append copies the prefix out.\n\nMeasured on the corpora this was built against: 98.8% of the LLM message's object keys arrive\nas predicted, 98.7% of CITM's, 96.6% of Twitter's, 93.3% of GSoC's (the rest are its root\nmap's unique keys) and 73.3% of GitHub events'. See PROGRESSION.md.",
-        "endLine" : 811,
+        "endLine" : 814,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary._openValue",
-        "startLine" : 755,
+        "startLine" : 758,
         "symbol" : "_openValue"
       },
       {
@@ -19339,14 +19339,14 @@
         ],
         "code" : "@inlinable\n  public mutating func _openValue(\n    forKey key: Span<UInt8>,\n    initial: @autoclosure () -> Value\n  ) -> UnsafeMutableRawPointer {\n    self.drainPending()\n    key.withUnsafeBufferPointer { buffer in\n      let hash = Self.hash(buffer)\n      var vacantBucket = -1\n      if let existing = self.slot(forKey: buffer, hash: hash, vacantBucket: &vacantBucket) {\n        self.pendingSlot = existing\n        self.pendingValue = self.storedValues[Int(existing)]\n      } else {\n        self.pendingSlot = self.appendEntry(\n          forKey: _streamMakeKeyString(buffer),\n          hash: hash,\n          vacantBucket: vacantBucket\n        )\n        self.pendingValue = initial()\n      }\n    }\n    return withUnsafeMutablePointer(to: &self.pendingValue) { UnsafeMutableRawPointer($0) }\n  }",
         "comment" : "The same, for a value passed in by value: the scalar kinds the sink opens directly.",
-        "endLine" : 902,
+        "endLine" : 905,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary._openValue",
-        "startLine" : 880,
+        "startLine" : 883,
         "symbol" : "_openValue"
       },
       {
@@ -19354,14 +19354,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  mutating func _openValue(\n    forKey key: Span<UInt8>,\n    initial: @autoclosure () -> Value,\n    knownUniqueTail known: inout UInt\n  ) -> UnsafeMutableRawPointer {\n    self.drainPending(knownUniqueTail: &known)\n    key.withUnsafeBufferPointer { buffer in\n      let hash = Self.hash(buffer)\n      var vacantBucket = -1\n      let count = Int(self.entryCount)\n      let existing = self.entries.withUnsafeBufferPointer { entries in\n        self.table.withUnsafeBufferPointer { table in\n          Self.slot(\n            entries: UnsafeBufferPointer(start: entries.baseAddress, count: count),\n            table: table, forKey: buffer, hash: hash, vacantBucket: &vacantBucket\n          )\n        }\n      }\n      if let existing {\n        self.pendingSlot = existing\n        self.pendingValue = self.storedValues[Int(existing)]\n      } else {\n        self.pendingSlot = self.appendEntry(\n          forKey: _streamMakeKeyString(buffer),\n          hash: hash,\n          vacantBucket: vacantBucket\n        )\n        self.pendingValue = initial()\n      }\n    }\n    return withUnsafeMutablePointer(to: &self.pendingValue) { UnsafeMutableRawPointer($0) }\n  }",
-        "endLine" : 936,
+        "endLine" : 939,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary._openValue",
-        "startLine" : 904,
+        "startLine" : 907,
         "symbol" : "_openValue"
       }
     ],
@@ -19373,14 +19373,14 @@
         ],
         "code" : "@usableFromInline\n@inline(never)\nfunc _streamEntryKeyMatches(\n  _ entry: UnsafePointer<StreamDictionaryEntry>,\n  _ key: UnsafeBufferPointer<UInt8>\n) -> Bool {\n  _streamPredictedKeyMatches(entry, key)\n}",
         "comment" : "Compares a stored entry's key against a key span, reached through the entry's address so that\nnothing copies the `ContiguousArray` the entry lives in. Outlined so the hash-only probe loops\nstay tiny and inline directly into `_openValue`; it only runs on a 64-bit hash match (repeated\nkeys or collisions).",
-        "endLine" : 1099,
+        "endLine" : 1102,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "_streamEntryKeyMatches",
-        "startLine" : 1092,
+        "startLine" : 1095,
         "symbol" : "_streamEntryKeyMatches"
       }
     ],
@@ -19392,14 +19392,14 @@
         ],
         "code" : "@inline(never)\n@usableFromInline\nfunc _streamForeignKeyMatches(_ stored: String, _ key: UnsafeBufferPointer<UInt8>) -> Bool {\n  stored.utf8.elementsEqual(key)\n}",
         "comment" : "A stored key with no contiguous UTF-8 -- a bridged or otherwise foreign `String`. Out of line\nand at file scope so `slot(forKey:hash:vacantBucket:)`, which is force-inlined into\n`_openValue`, does not carry `Sequence.elementsEqual`'s generic body into every caller.",
-        "endLine" : 1129,
+        "endLine" : 1132,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "_streamForeignKeyMatches",
-        "startLine" : 1125,
+        "startLine" : 1128,
         "symbol" : "_streamForeignKeyMatches"
       }
     ],
@@ -19411,14 +19411,14 @@
         ],
         "code" : "@inline(never)\n@usableFromInline\nfunc _streamMakeKeyString(_ buffer: UnsafeBufferPointer<UInt8>) -> String {\n  #if arch(arm64) && !hasFeature(Embedded)\n    if #available(macOS 11.0, iOS 14.0, tvOS 14.0, watchOS 7.0, *) {\n      let count = buffer.count\n      guard count > 0, let base = buffer.baseAddress else { return \"\" }\n      if count <= 15 {\n        let source = UnsafeRawPointer(base)\n        let highBits: UInt64\n        if count >= 8 {\n          highBits =\n            source.loadUnaligned(as: UInt64.self)\n            | source.loadUnaligned(fromByteOffset: count &- 8, as: UInt64.self)\n        } else if count >= 4 {\n          highBits = UInt64(\n            source.loadUnaligned(as: UInt32.self)\n              | source.loadUnaligned(fromByteOffset: count &- 4, as: UInt32.self)\n          )\n        } else {\n          highBits = UInt64(\n            source.load(as: UInt8.self)\n              | source.load(fromByteOffset: count &>> 1, as: UInt8.self)\n              | source.load(fromByteOffset: count &- 1, as: UInt8.self)\n          )\n        }\n        if (highBits & 0x8080_8080_8080_8080) == 0 {\n          return String(unsafeUninitializedCapacity: count) { dst in\n            let target = UnsafeMutableRawPointer(dst.baseAddress.unsafelyUnwrapped)\n            if count >= 8 {\n              target.storeBytes(of: source.loadUnaligned(as: UInt64.self), as: UInt64.self)\n              target.storeBytes(\n                of: source.loadUnaligned(fromByteOffset: count &- 8, as: UInt64.self),\n                toByteOffset: count &- 8, as: UInt64.self\n              )\n            } else if count >= 4 {\n              target.storeBytes(of: source.loadUnaligned(as: UInt32.self), as: UInt32.self)\n              target.storeBytes(\n                of: source.loadUnaligned(fromByteOffset: count &- 4, as: UInt32.self),\n                toByteOffset: count &- 4, as: UInt32.self\n              )\n            } else {\n              target.storeBytes(of: source.load(as: UInt8.self), as: UInt8.self)\n              if count > 1 {\n                target.storeBytes(\n                  of: source.load(fromByteOffset: count &>> 1, as: UInt8.self),\n                  toByteOffset: count &>> 1, as: UInt8.self\n                )\n              }\n              if count > 2 {\n                target.storeBytes(\n                  of: source.load(fromByteOffset: count &- 1, as: UInt8.self),\n                  toByteOffset: count &- 1, as: UInt8.self\n                )\n              }\n            }\n            return count\n          }\n        }\n      }\n    }\n  #endif\n  return String(decoding: buffer, as: UTF8.self)\n}",
         "comment" : "Constructs a dictionary key `String` from borrowed UTF-8 bytes. On arm64 (non-Embedded), short\npure-ASCII keys (<= 15 bytes — 96.5% of CITM, 93.3% of GSoC, 69.5% of Twitter) are verified\nASCII via overlapping word loads and copied straight into `String(unsafeUninitializedCapacity:)`,\nbypassing `String(decoding:as:)`'s UTF-8 repair path.",
-        "endLine" : 1198,
+        "endLine" : 1201,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "_streamMakeKeyString",
-        "startLine" : 1135,
+        "startLine" : 1138,
         "symbol" : "_streamMakeKeyString"
       }
     ],
@@ -19430,14 +19430,14 @@
         ],
         "code" : "@inlinable\n@inline(__always)\nfunc _streamPredictedKeyMatches(\n  _ entry: UnsafePointer<StreamDictionaryEntry>,\n  _ key: UnsafeBufferPointer<UInt8>\n) -> Bool {\n  let equal = entry.pointee.key.utf8.withContiguousStorageIfAvailable { storage in\n    storage.count == key.count\n      && (storage.baseAddress == nil || key.baseAddress == nil\n        || streamKeyBytesEqual(\n          UnsafeRawPointer(storage.baseAddress.unsafelyUnwrapped),\n          UnsafeRawPointer(key.baseAddress.unsafelyUnwrapped),\n          count: storage.count\n        ))\n  }\n  guard let equal else { return _streamForeignKeyMatches(entry.pointee.key, key) }\n  return equal\n}",
         "comment" : "The same comparison, inlined: for the one call per key that checks a shape's predicted key,\nwhere the answer is nearly always yes and the call would be most of the cost.",
-        "endLine" : 1120,
+        "endLine" : 1123,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "_streamPredictedKeyMatches",
-        "startLine" : 1103,
+        "startLine" : 1106,
         "symbol" : "_streamPredictedKeyMatches"
       }
     ],
@@ -19448,14 +19448,14 @@
         ],
         "code" : "@usableFromInline\nfunc _streamStoredKeysEqual(\n  _ lhs: UnsafePointer<StreamDictionaryEntry>, _ rhs: UnsafePointer<StreamDictionaryEntry>\n) -> Bool {\n  guard lhs.pointee.hash == rhs.pointee.hash else { return false }\n  let identical = withUnsafeBytes(of: lhs.pointee.key) { left in\n    withUnsafeBytes(of: rhs.pointee.key) { right in\n      var byte = 0\n      while byte < left.count {\n        if left[byte] != right[byte] { return false }\n        byte &+= 1\n      }\n      return true\n    }\n  }\n  return identical || lhs.pointee.key.utf8.elementsEqual(rhs.pointee.key.utf8)\n}",
         "comment" : "Whether two stored keys are the same bytes. Identical representations settle nearly all of\nthem -- a key copied from one shape to another is the same small string or the same storage\nobject -- and say nothing about `String`'s layout beyond that equal bits are an equal value. Not\n`==`, which is canonical equivalence where keys here are bytes.",
-        "endLine" : 1086,
+        "endLine" : 1089,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "_streamStoredKeysEqual",
-        "startLine" : 1070,
+        "startLine" : 1073,
         "symbol" : "_streamStoredKeysEqual"
       }
     ],
@@ -19466,14 +19466,14 @@
         ],
         "code" : "let address: UnsafeMutableRawPointer?",
         "comment" : "Resolve the address of the live slot in fully escapable terms first, then form the one\n`~Escapable` view at a single exit. A view per branch is equivalent but leaves several\n`Optional<Value.View>` stack slots for the optimizer to merge, which crashes\nPredictableDeadAllocationElimination on Swift 6.3 (fixed in 6.4).\nThe pending entry is found by slot, byte-wise, like every other (see `subscript(key:)`).",
-        "endLine" : 496,
+        "endLine" : 499,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.View.address",
-        "startLine" : 496,
+        "startLine" : 499,
         "symbol" : "address"
       },
       {
@@ -19482,14 +19482,14 @@
         ],
         "code" : "let address: UnsafeMutableRawPointer?",
         "comment" : "The pending entry is found by slot, byte-wise, like every other (see `subscript(key:)`).",
-        "endLine" : 546,
+        "endLine" : 549,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.View.address",
-        "startLine" : 546,
+        "startLine" : 549,
         "symbol" : "address"
       }
     ],
@@ -19499,14 +19499,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  mutating func append(_ value: Value, forKey key: String, hash: UInt64) {\n    self.appendEntry(forKey: key, hash: hash)\n    self.storedValues.append(value)\n  }",
-        "endLine" : 226,
+        "endLine" : 229,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.append",
-        "startLine" : 222,
+        "startLine" : 225,
         "symbol" : "append"
       }
     ],
@@ -19517,14 +19517,14 @@
           "@inlinable"
         ],
         "code" : "@discardableResult\n  @inlinable\n  mutating func appendEntry(\n    forKey key: consuming String,\n    hash: UInt64,\n    vacantBucket: Int = -1\n  ) -> Int32 {\n    var vacantBucket = vacantBucket\n    let slot = self.entryCount\n    // A shape with predicted keys left over: this key is not the next of them, so the dictionary\n    // takes its own copy of the keys it has. The table is rebuilt with it, which is what makes the\n    // caller's bucket stale.\n    if _slowPath(Int(slot) != self.entries.count) {\n      self.detachShape()\n      vacantBucket = -1\n    }\n    // Start at capacity 4 on the first key so small objects skip the 1 -> 2 -> 4 reallocations and\n    // entry copies; an empty object never allocates.\n    if _slowPath(slot == 0 && self.entries.capacity == 0) {\n      self.entries.reserveCapacity(4)\n    }\n    self.entries.append(StreamDictionaryEntry(hash: hash, key: consume key))\n    self.entryCount = slot &+ 1\n    guard !self.table.isEmpty else {\n      if self.entries.count > Self.indexThreshold { self.rebuildTable() }\n      return slot\n    }\n    guard self.entries.count * 2 <= self.table.count else {\n      self.rebuildTable()\n      return slot\n    }\n    if vacantBucket >= 0 {\n      // Positional promise: `vacantBucket` was found by the caller's own probe, so it is only\n      // valid while the table has not changed since. It holds because the entry above is appended\n      // before the load factor test and every arm that can rebuild the table has already returned.\n      assert(self.table[vacantBucket] < 0)\n      self.table[vacantBucket] = slot\n      return slot\n    }\n    self.claim(slot: slot, hash: hash)\n    return slot\n  }",
-        "endLine" : 269,
+        "endLine" : 272,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.appendEntry",
-        "startLine" : 228,
+        "startLine" : 231,
         "symbol" : "appendEntry"
       }
     ],
@@ -19534,14 +19534,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline static var cacheCount: Int { Self.setCount &* Self.ways }",
-        "endLine" : 1051,
+        "endLine" : 1054,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionaryShape.cacheCount",
-        "startLine" : 1051,
+        "startLine" : 1054,
         "symbol" : "cacheCount"
       }
     ],
@@ -19552,14 +19552,14 @@
         ],
         "code" : "@inlinable\n  mutating func claim(slot: Int32, hash: UInt64) {\n    let mask = self.table.count - 1\n    var probe = Int(hash & UInt64(mask))\n    while self.table[probe] >= 0 { probe = (probe &+ 1) & mask }\n    self.table[probe] = slot\n  }",
         "comment" : "Takes the first free probe for a key already known to be absent, which is what lets it stop at\nthe first empty rather than comparing anything.",
-        "endLine" : 295,
+        "endLine" : 298,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.claim",
-        "startLine" : 289,
+        "startLine" : 292,
         "symbol" : "claim"
       }
     ],
@@ -19569,14 +19569,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable public var count: Int { Int(self.entryCount) }",
-        "endLine" : 102,
+        "endLine" : 105,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.count",
-        "startLine" : 102,
+        "startLine" : 105,
         "symbol" : "count"
       },
       {
@@ -19585,14 +19585,14 @@
         ],
         "code" : "@inlinable\n    public var count: Int { self.storage.pointee.count }",
         "comment" : "The number of entries.",
-        "endLine" : 479,
+        "endLine" : 482,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.View.count",
-        "startLine" : 478,
+        "startLine" : 481,
         "symbol" : "count"
       },
       {
@@ -19601,14 +19601,14 @@
         ],
         "code" : "@inlinable\n    public var count: Int { self.storage.pointee.count }",
         "comment" : "The number of entries.",
-        "endLine" : 537,
+        "endLine" : 540,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.View.count",
-        "startLine" : 536,
+        "startLine" : 539,
         "symbol" : "count"
       }
     ],
@@ -19618,14 +19618,14 @@
 
         ],
         "code" : "public var description: String {\n      guard !self.isEmpty else { return \"[:]\" }\n      return \"[\"\n        + self.map { \"\\(String(reflecting: $0.key)): \\(String(reflecting: $0.value))\" }\n          .joined(separator: \", \")\n        + \"]\"\n    }",
-        "endLine" : 992,
+        "endLine" : 995,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.description",
-        "startLine" : 986,
+        "startLine" : 989,
         "symbol" : "description"
       }
     ],
@@ -19637,14 +19637,14 @@
         ],
         "code" : "@inlinable\n  @inline(never)\n  mutating func detachShape() {\n    let count = Int(self.entryCount)\n    var owned = ContiguousArray<StreamDictionaryEntry>()\n    owned.reserveCapacity(Swift.max(count &* 2, 4))\n    self.entries.withUnsafeBufferPointer { shared in\n      owned.append(contentsOf: UnsafeBufferPointer(start: shared.baseAddress, count: count))\n    }\n    self.entries = owned\n    self.table = []\n    if count > Self.indexThreshold { self.rebuildTable() }\n  }",
         "comment" : "Leaves a shared shape for a buffer of this dictionary's own, holding the keys it has. Only\n`appendEntry` and `reserveCapacity` need it: every reader stops at `entryCount`.",
-        "endLine" : 285,
+        "endLine" : 288,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.detachShape",
-        "startLine" : 273,
+        "startLine" : 276,
         "symbol" : "detachShape"
       }
     ],
@@ -19655,14 +19655,14 @@
         ],
         "code" : "@inlinable\n  mutating func drainPending() {\n    guard self.pendingSlot >= 0 else { return }\n    let slot = Int(self.pendingSlot)\n    self.pendingSlot = -1\n    let isAppend = slot >= self.storedValues.closedCount\n    // Resolved before the payload is projected: both of these mutate `storedValues`.\n    let destination =\n      isAppend\n      ? UnsafeMutableRawPointer(self.storedValues.nextSlot())\n      : self.storedValues.uniqueSlotAddress(slot)\n    withUnsafeMutablePointer(to: &self.pendingValue) { box in\n      // Moved out bitwise, not unwrapped: `unsafelyUnwrapped` is a read accessor, so it copies -- a\n      // retain per reference field and a release when the optional dies, once per key. The payload\n      // is at offset zero in a single-payload enum; the slot is re-marked nil after.\n      let payload = UnsafeMutableRawPointer(box).assumingMemoryBound(to: Value.self)\n      let typed = destination.assumingMemoryBound(to: Value.self)\n      if isAppend {\n        typed.moveInitialize(from: payload, count: 1)\n      } else {\n        typed.pointee = payload.move()\n      }\n      box.initialize(to: nil)\n    }\n    if isAppend { self.storedValues.advance() }\n  }",
         "comment" : "Writes the open entry into storage: an appended value moves into the slot it will live in, a\nrepeated key's value is assigned into the element it already occupies, that block made unique\nfirst. Both happen inside this call, so no state can be taken between the uniqueness check and\nthe write -- the whole reason the open value is held here.",
-        "endLine" : 180,
+        "endLine" : 183,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.drainPending",
-        "startLine" : 155,
+        "startLine" : 158,
         "symbol" : "drainPending"
       },
       {
@@ -19671,14 +19671,14 @@
         ],
         "code" : "@inlinable\n  mutating func drainPending(knownUniqueTail known: inout UInt) {\n    guard self.pendingSlot >= 0 else { return }\n    let slot = Int(self.pendingSlot)\n    self.pendingSlot = -1\n    let isAppend = slot >= self.storedValues.closedCount\n    let destination: UnsafeMutableRawPointer\n    if isAppend {\n      if Value.self == StreamValue.self {\n        let trivial = withUnsafePointer(to: &self.pendingValue) { box in\n          UnsafeRawPointer(box).assumingMemoryBound(to: StreamValue.self).pointee.isTrivial\n        }\n        let slotPtr = self.storedValues.nextTrivialSlot(knownUniqueTail: &known)\n        if !trivial {\n          self.storedValues.tail.unsafelyUnwrapped.headerPointer.pointee.allTrivial = 0\n        }\n        destination = UnsafeMutableRawPointer(slotPtr)\n      } else {\n        destination = UnsafeMutableRawPointer(self.storedValues.nextSlot(knownUniqueTail: &known))\n      }\n    } else {\n      destination = self.storedValues.uniqueSlotAddress(slot)\n    }\n    withUnsafeMutablePointer(to: &self.pendingValue) { box in\n      let payload = UnsafeMutableRawPointer(box).assumingMemoryBound(to: Value.self)\n      let typed = destination.assumingMemoryBound(to: Value.self)\n      if isAppend {\n        typed.moveInitialize(from: payload, count: 1)\n      } else {\n        typed.pointee = payload.move()\n      }\n      box.initialize(to: nil)\n    }\n    if isAppend { self.storedValues.advance() }\n  }",
         "comment" : "Same drain, using the sink's remembered unique tail to skip `swift_isUniquelyReferenced_native`\nper key when appending into the same block within a parse call. For `StreamValue`, trivial\nscalar cases preserve `allTrivial` on `storedValues`'s blocks so scalar-only objects skip\n`swift_arrayDestroy` on deinit.",
-        "endLine" : 220,
+        "endLine" : 223,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.drainPending",
-        "startLine" : 186,
+        "startLine" : 189,
         "symbol" : "drainPending"
       }
     ],
@@ -19689,14 +19689,14 @@
         ],
         "code" : "@usableFromInline\nnonisolated(unsafe) let emptyKeyAddress = UnsafeRawPointer(bitPattern: 0x1000).unsafelyUnwrapped",
         "comment" : "An empty buffer has no base address, and hashing zero bytes never reads one; this gives the\nhash a non-null address to be handed rather than a branch inside it.",
-        "endLine" : 1203,
+        "endLine" : 1206,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "emptyKeyAddress",
-        "startLine" : 1202,
+        "startLine" : 1205,
         "symbol" : "emptyKeyAddress"
       }
     ],
@@ -19706,14 +19706,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable public var endIndex: Int { self.count }",
-        "endLine" : 947,
+        "endLine" : 950,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.endIndex",
-        "startLine" : 947,
+        "startLine" : 950,
         "symbol" : "endIndex"
       }
     ],
@@ -19739,14 +19739,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline var entries: ContiguousArray<StreamDictionaryEntry>",
-        "endLine" : 1033,
+        "endLine" : 1036,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionaryShape.entries",
-        "startLine" : 1033,
+        "startLine" : 1036,
         "symbol" : "entries"
       }
     ],
@@ -19756,15 +19756,15 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline var entryCount: Int32",
-        "comment" : "The entries that are this dictionary's: a prefix of `entries`. The two counts are equal except\nwhile the buffer is a *shape* -- the key list of an earlier dictionary in the same document,\nadopted by reference because objects beside each other mostly repeat their keys in the same\norder (`_openValue(forKey:shapes:knownUniqueTail:)`). The entries past the prefix are then the\nkeys predicted to arrive next: nothing reads them but that prediction, and the first key that\nbreaks it copies the prefix out (`detachShape`). Shares `pendingSlot`'s word, so the struct is\nthe size it was.",
-        "endLine" : 65,
+        "comment" : "The entries that are this dictionary's: a prefix of `entries`. The two counts are equal except\nwhile the buffer is a *shape* -- the key list of an earlier dictionary in the same document,\nadopted by reference because objects beside each other mostly repeat their keys in the same\norder (`_openValue(forKey:shapes:knownUniqueTail:)`). The entries past the prefix are then the\nkeys predicted to arrive next: nothing reads them but that prediction, and the first key that\nbreaks it copies the prefix out (`detachShape`).\n\nFollowing `pendingSlot` it makes a `StreamDictionary<StreamValue>` 84 bytes where it was 80,\nand its box a 112-byte allocation where it was 96. Declared after `storedValues` it would take\nfour bytes of padding instead; that was built and not taken. See PROGRESSION.md.",
+        "endLine" : 68,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.entryCount",
-        "startLine" : 65,
+        "startLine" : 68,
         "symbol" : "entryCount"
       }
     ],
@@ -19790,14 +19790,14 @@
         ],
         "code" : "@inlinable\n  static func hash(_ key: UnsafeBufferPointer<UInt8>) -> UInt64 {\n    guard let base = key.baseAddress else { return streamHashBytes(base: emptyKeyAddress, count: 0) }\n    return streamHashBytes(base: UnsafeRawPointer(base), count: key.count)\n  }",
         "comment" : "A fixed basis rather than a seeded `Hasher`, which keeps this inside the Embedded subset.\nCollided keys degrade to the scan the table replaces, since every step compares a `UInt64`\nbefore bytes. `streamHashBytes` replaced FNV-1a, whose per byte multiply chain was the cost.",
-        "endLine" : 327,
+        "endLine" : 330,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.hash",
-        "startLine" : 323,
+        "startLine" : 326,
         "symbol" : "hash"
       },
       {
@@ -19805,14 +19805,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline\n  static func hash(_ key: String) -> UInt64 {\n    var key = key\n    return key.withUTF8 { Self.hash($0) }\n  }",
-        "endLine" : 333,
+        "endLine" : 336,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.hash",
-        "startLine" : 329,
+        "startLine" : 332,
         "symbol" : "hash"
       }
     ],
@@ -19822,14 +19822,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable public func index(after position: Int) -> Int { position + 1 }",
-        "endLine" : 948,
+        "endLine" : 951,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.index",
-        "startLine" : 948,
+        "startLine" : 951,
         "symbol" : "index"
       }
     ],
@@ -19839,14 +19839,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline static var indexThreshold: Int { 8 }",
-        "endLine" : 67,
+        "endLine" : 70,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.indexThreshold",
-        "startLine" : 67,
+        "startLine" : 70,
         "symbol" : "indexThreshold"
       }
     ],
@@ -19871,14 +19871,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  public init() {\n    self.entries = ContiguousArray<StreamDictionaryEntry>()\n    self.storedValues = StreamArray<Value>()\n    self.table = []\n    self.pendingValue = nil\n    self.pendingSlot = -1\n    self.entryCount = 0\n  }",
-        "endLine" : 77,
+        "endLine" : 80,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.init",
-        "startLine" : 69,
+        "startLine" : 72,
         "symbol" : "init"
       },
       {
@@ -19887,14 +19887,14 @@
         ],
         "code" : "public init(initialCapacity: Int) {\n    self.init()\n    self.reserveCapacity(initialCapacity)\n  }",
         "comment" : "Creates an empty streaming dictionary with storage reserved for at least the expected number\nof unique keys. Small dictionaries retain the table-free linear scan representation.",
-        "endLine" : 84,
+        "endLine" : 87,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.init",
-        "startLine" : 81,
+        "startLine" : 84,
         "symbol" : "init"
       },
       {
@@ -19902,14 +19902,14 @@
 
         ],
         "code" : "public init(_ elements: some Sequence<(key: String, value: Value)>) {\n    self.init()\n    for element in elements { self.updateValue(element.value, forKey: element.key) }\n  }",
-        "endLine" : 89,
+        "endLine" : 92,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.init",
-        "startLine" : 86,
+        "startLine" : 89,
         "symbol" : "init"
       },
       {
@@ -19917,14 +19917,14 @@
 
         ],
         "code" : "public init(_ dictionary: [String: Value]) {\n    self.init()\n    for key in dictionary.keys.sorted() { self.updateValue(dictionary[key]!, forKey: key) }\n  }",
-        "endLine" : 94,
+        "endLine" : 97,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.init",
-        "startLine" : 91,
+        "startLine" : 94,
         "symbol" : "init"
       },
       {
@@ -19933,14 +19933,14 @@
           "@usableFromInline"
         ],
         "code" : "@_lifetime(borrow storage)\n    @usableFromInline\n    init(_ storage: UnsafeMutableRawPointer) {\n      self.storage = storage.assumingMemoryBound(to: StreamDictionary<Value>.self)\n    }",
-        "endLine" : 475,
+        "endLine" : 478,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.View.init",
-        "startLine" : 471,
+        "startLine" : 474,
         "symbol" : "init"
       },
       {
@@ -19948,14 +19948,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline\n    init(_ storage: UnsafeMutableRawPointer) {\n      self.storage = storage.assumingMemoryBound(to: StreamDictionary<Value>.self)\n    }",
-        "endLine" : 533,
+        "endLine" : 536,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.View.init",
-        "startLine" : 530,
+        "startLine" : 533,
         "symbol" : "init"
       },
       {
@@ -19963,14 +19963,14 @@
 
         ],
         "code" : "public init(dictionaryLiteral elements: (String, Value)...) {\n    self.init()\n    for (key, value) in elements { self.updateValue(value, forKey: key) }\n  }",
-        "endLine" : 1001,
+        "endLine" : 1004,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.init",
-        "startLine" : 998,
+        "startLine" : 1001,
         "symbol" : "init"
       },
       {
@@ -19978,14 +19978,14 @@
 
         ],
         "code" : "public init(_ streamDictionary: StreamDictionary<Value>) {\n    self.init(minimumCapacity: streamDictionary.count)\n    for element in streamDictionary { self[element.key] = element.value }\n  }",
-        "endLine" : 1010,
+        "endLine" : 1013,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "Dictionary.init",
-        "startLine" : 1007,
+        "startLine" : 1010,
         "symbol" : "init"
       },
       {
@@ -19993,14 +19993,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline\n  init() {\n    self.entries = []\n    self.table = []\n  }",
-        "endLine" : 1040,
+        "endLine" : 1043,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionaryShape.init",
-        "startLine" : 1036,
+        "startLine" : 1039,
         "symbol" : "init"
       },
       {
@@ -20008,14 +20008,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline\n  init(entries: ContiguousArray<StreamDictionaryEntry>, table: ContiguousArray<Int32>) {\n    self.entries = entries\n    self.table = table\n  }",
-        "endLine" : 1046,
+        "endLine" : 1049,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "init",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionaryShape.init",
-        "startLine" : 1042,
+        "startLine" : 1045,
         "symbol" : "init"
       }
     ],
@@ -20025,14 +20025,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable public var isEmpty: Bool { self.count == 0 }",
-        "endLine" : 103,
+        "endLine" : 106,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.isEmpty",
-        "startLine" : 103,
+        "startLine" : 106,
         "symbol" : "isEmpty"
       }
     ],
@@ -20059,14 +20059,14 @@
 
         ],
         "code" : "public var keys: [String] { self.map(\\.key) }",
-        "endLine" : 105,
+        "endLine" : 108,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.keys",
-        "startLine" : 105,
+        "startLine" : 108,
         "symbol" : "keys"
       }
     ],
@@ -20077,14 +20077,14 @@
         ],
         "code" : "@usableFromInline static var maximumCount: Int { 128 }",
         "comment" : "Past this a key list is not kept: the cache outlives the dictionaries it was read from, and a\nlarge object with a repeated shape is rare where a large map with unique keys is not.",
-        "endLine" : 1055,
+        "endLine" : 1058,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionaryShape.maximumCount",
-        "startLine" : 1055,
+        "startLine" : 1058,
         "symbol" : "maximumCount"
       }
     ],
@@ -20094,14 +20094,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  var pendingEntryKey: String? {\n    guard self.pendingSlot >= 0 else { return nil }\n    return self.entries[Int(self.pendingSlot)].key\n  }",
-        "endLine" : 100,
+        "endLine" : 103,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.pendingEntryKey",
-        "startLine" : 96,
+        "startLine" : 99,
         "symbol" : "pendingEntryKey"
       }
     ],
@@ -20147,14 +20147,14 @@
         ],
         "code" : "@inlinable\n  mutating func rebuildTable(minimumEntryCapacity: Int = 0) {\n    var capacity = 16\n    let entryCapacity = Swift.max(self.entries.count, minimumEntryCapacity)\n    while capacity < entryCapacity * 2 { capacity &*= 2 }\n    if self.table.count >= capacity { return }\n    var built = ContiguousArray<Int32>(repeating: -1, count: capacity)\n    let mask = capacity - 1\n    var slot = 0\n    while slot < self.entries.count {\n      var probe = Int(self.entries[slot].hash & UInt64(mask))\n      while built[probe] >= 0 { probe = (probe &+ 1) & mask }\n      built[probe] = Int32(slot)\n      slot &+= 1\n    }\n    self.table = built\n  }",
         "comment" : "Rebuilt from the entries' stored hashes, so growth hashes nothing and never looks at a key.",
-        "endLine" : 314,
+        "endLine" : 317,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.rebuildTable",
-        "startLine" : 298,
+        "startLine" : 301,
         "symbol" : "rebuildTable"
       }
     ],
@@ -20165,14 +20165,14 @@
         ],
         "code" : "public mutating func reserveCapacity(_ minimumCapacity: Int) {\n    precondition(minimumCapacity >= 0, \"StreamDictionary capacity must not be negative\")\n    if Int(self.entryCount) != self.entries.count { self.detachShape() }\n    self.entries.reserveCapacity(minimumCapacity)\n    self.storedValues.reserveCapacity(minimumCapacity)\n    if minimumCapacity > Self.indexThreshold {\n      self.rebuildTable(minimumEntryCapacity: minimumCapacity)\n    }\n  }",
         "comment" : "Reserves storage for at least the expected total number of unique keys.",
-        "endLine" : 117,
+        "endLine" : 120,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.reserveCapacity",
-        "startLine" : 109,
+        "startLine" : 112,
         "symbol" : "reserveCapacity"
       }
     ],
@@ -20183,14 +20183,14 @@
           "@inline(__always)"
         ],
         "code" : "@inlinable\n  @inline(__always)\n  static func set(\n    _ shapes: UnsafeMutablePointer<StreamDictionaryShape>, forFirstKeyHash hash: UInt64\n  ) -> UnsafeMutablePointer<StreamDictionaryShape> {\n    shapes + Int(hash & UInt64(Self.setCount &- 1)) &* Self.ways\n  }",
-        "endLine" : 1063,
+        "endLine" : 1066,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionaryShape.set",
-        "startLine" : 1057,
+        "startLine" : 1060,
         "symbol" : "set"
       }
     ],
@@ -20201,14 +20201,14 @@
         ],
         "code" : "@usableFromInline static var setCount: Int { 32 }",
         "comment" : "A power of two: the sets are direct mapped.",
-        "endLine" : 1049,
+        "endLine" : 1052,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionaryShape.setCount",
-        "startLine" : 1049,
+        "startLine" : 1052,
         "symbol" : "setCount"
       }
     ],
@@ -20220,14 +20220,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  static func slot(\n    entries: UnsafeBufferPointer<StreamDictionaryEntry>,\n    table: UnsafeBufferPointer<Int32>,\n    forKey key: UnsafeBufferPointer<UInt8>,\n    hash: UInt64,\n    vacantBucket: inout Int\n  ) -> Int32? {\n    // Tested on the counts, not the base addresses: an empty `ContiguousArray` still yields a\n    // non-nil base (the empty singleton's first element address), so a `baseAddress == nil` test\n    // sends an unindexed dictionary down the table path with `mask == -1`.\n    guard !entries.isEmpty else { return nil }\n    guard !table.isEmpty else {\n      return Self.slotLinear(\n        entries: entries,\n        keyBase: key.baseAddress.map(UnsafeRawPointer.init) ?? emptyKeyAddress,\n        keyCount: key.count,\n        hash: hash\n      )\n    }\n    return Self.slotIndexed(\n      entries: entries, table: table, forKey: key, hash: hash, vacantBucket: &vacantBucket\n    )\n  }",
         "comment" : "On an indexed miss, hands the empty bucket back so insertion does not walk the same probe chain\nagain. Forced inline, which is worth more than the code it costs: this is a *non-mutating*\nmethod called from inside `_openValue`'s `inout self`, and `Self` is loadable but large.\nMeasured: out of line the caller stages the whole struct, `memcpy(sp, self, 2164)` per key.",
-        "endLine" : 424,
+        "endLine" : 427,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.slot",
-        "startLine" : 400,
+        "startLine" : 403,
         "symbol" : "slot"
       },
       {
@@ -20236,14 +20236,14 @@
         ],
         "code" : "@inlinable\n  func slot(\n    forKey key: UnsafeBufferPointer<UInt8>,\n    hash: UInt64,\n    vacantBucket: inout Int\n  ) -> Int32? {\n    let count = Int(self.entryCount)\n    return self.entries.withUnsafeBufferPointer { entries in\n      self.table.withUnsafeBufferPointer { table in\n        Self.slot(\n          entries: UnsafeBufferPointer(start: entries.baseAddress, count: count),\n          table: table, forKey: key, hash: hash, vacantBucket: &vacantBucket\n        )\n      }\n    }\n  }",
         "comment" : "The instance spelling, for the callers that are not on the parse path.",
-        "endLine" : 442,
+        "endLine" : 445,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.slot",
-        "startLine" : 427,
+        "startLine" : 430,
         "symbol" : "slot"
       },
       {
@@ -20251,14 +20251,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  func slot(forKey key: UnsafeBufferPointer<UInt8>, hash: UInt64) -> Int32? {\n    var vacantBucket = -1\n    return self.slot(forKey: key, hash: hash, vacantBucket: &vacantBucket)\n  }",
-        "endLine" : 448,
+        "endLine" : 451,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.slot",
-        "startLine" : 444,
+        "startLine" : 447,
         "symbol" : "slot"
       },
       {
@@ -20266,14 +20266,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline\n  func slot(forKey key: String) -> Int32? {\n    var key = key\n    return key.withUTF8 { buffer in self.slot(forKey: buffer, hash: Self.hash(buffer)) }\n  }",
-        "endLine" : 454,
+        "endLine" : 457,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.slot",
-        "startLine" : 450,
+        "startLine" : 453,
         "symbol" : "slot"
       }
     ],
@@ -20285,14 +20285,14 @@
         ],
         "code" : "@inlinable\n  @inline(never)\n  static func slotIndexed(\n    entries: UnsafeBufferPointer<StreamDictionaryEntry>,\n    table: UnsafeBufferPointer<Int32>,\n    forKey key: UnsafeBufferPointer<UInt8>,\n    hash: UInt64,\n    vacantBucket: inout Int\n  ) -> Int32? {\n    guard let base = entries.baseAddress, !entries.isEmpty else { return nil }\n    let index = table.baseAddress.unsafelyUnwrapped\n    let mask = table.count - 1\n    var probe = Int(hash & UInt64(mask))\n    while true {\n      let slot = index[probe]\n      guard slot >= 0 else {\n        vacantBucket = probe\n        return nil\n      }\n      // `entries` is the dictionary's prefix of the buffer the table indexes: a slot past it is a\n      // shape's predicted key, which is not an entry yet.\n      let position = Int(slot)\n      if position < entries.count, base[position].hash == hash,\n        _streamEntryKeyMatches(base + position, key)\n      {\n        return slot\n      }\n      probe = (probe &+ 1) & mask\n    }\n  }",
         "comment" : "Outlined so borrowing `entries` and `table` outside this call keeps both `withUnsafeBufferPointer`\nclosures tiny enough to inline into `_openValue` with zero retains on `entries` or `table`.",
-        "endLine" : 394,
+        "endLine" : 397,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.slotIndexed",
-        "startLine" : 365,
+        "startLine" : 368,
         "symbol" : "slotIndexed"
       }
     ],
@@ -20303,14 +20303,14 @@
           "@inline(__always)"
         ],
         "code" : "@inlinable\n  @inline(__always)\n  static func slotLinear(\n    entries: UnsafeBufferPointer<StreamDictionaryEntry>,\n    keyBase: UnsafeRawPointer,\n    keyCount: Int,\n    hash: UInt64\n  ) -> Int32? {\n    guard let base = entries.baseAddress else { return nil }\n    let count = entries.count\n    var slot = 0\n    while slot < count {\n      if base[slot].hash == hash,\n        _streamEntryKeyMatches(\n          base + slot,\n          UnsafeBufferPointer(\n            start: keyCount == 0 ? nil : keyBase.assumingMemoryBound(to: UInt8.self),\n            count: keyCount\n          )\n        )\n      {\n        return Int32(slot)\n      }\n      slot &+= 1\n    }\n    return nil\n  }",
-        "endLine" : 361,
+        "endLine" : 364,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.slotLinear",
-        "startLine" : 335,
+        "startLine" : 338,
         "symbol" : "slotLinear"
       }
     ],
@@ -20320,14 +20320,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable public var startIndex: Int { 0 }",
-        "endLine" : 946,
+        "endLine" : 949,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.startIndex",
-        "startLine" : 946,
+        "startLine" : 949,
         "symbol" : "startIndex"
       }
     ],
@@ -20337,14 +20337,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline let storage: UnsafeMutablePointer<StreamDictionary<Value>>",
-        "endLine" : 469,
+        "endLine" : 472,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.View.storage",
-        "startLine" : 469,
+        "startLine" : 472,
         "symbol" : "storage"
       },
       {
@@ -20352,14 +20352,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline let storage: UnsafeMutablePointer<StreamDictionary<Value>>",
-        "endLine" : 528,
+        "endLine" : 531,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.View.storage",
-        "startLine" : 528,
+        "startLine" : 531,
         "symbol" : "storage"
       }
     ],
@@ -20387,14 +20387,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  public static func streamInitialValue() -> Self { Self() }",
-        "endLine" : 1015,
+        "endLine" : 1018,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.streamInitialValue",
-        "startLine" : 1014,
+        "startLine" : 1017,
         "symbol" : "streamInitialValue"
       }
     ],
@@ -20404,14 +20404,14 @@
           "@_lifetime(borrow storage)"
         ],
         "code" : "@_lifetime(borrow storage)\n  public static func streamView(_ storage: UnsafeMutableRawPointer) -> View {\n    View(storage)\n  }",
-        "endLine" : 520,
+        "endLine" : 523,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.streamView",
-        "startLine" : 517,
+        "startLine" : 520,
         "symbol" : "streamView"
       },
       {
@@ -20419,14 +20419,14 @@
           "@unsafe"
         ],
         "code" : "@unsafe\n  public static func streamView(_ storage: UnsafeMutableRawPointer) -> View {\n    View(storage)\n  }",
-        "endLine" : 569,
+        "endLine" : 572,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.streamView",
-        "startLine" : 566,
+        "startLine" : 569,
         "symbol" : "streamView"
       }
     ],
@@ -20438,14 +20438,14 @@
         ],
         "code" : "@inlinable\n  @inline(never)\n  mutating func switchShape(\n    at index: Int, forKey key: Span<UInt8>, shapes: UnsafeMutablePointer<StreamDictionaryShape>\n  ) -> Bool {\n    let found = self.entries.withUnsafeBufferPointer { mine -> UnsafeMutablePointer<StreamDictionaryShape>? in\n      let first = mine.baseAddress.unsafelyUnwrapped\n      let set = StreamDictionaryShape.set(shapes, forFirstKeyHash: first.pointee.hash)\n      var way = 0\n      while way < StreamDictionaryShape.ways {\n        let continues = (set + way).pointee.entries.withUnsafeBufferPointer { other -> Bool in\n          guard let base = other.baseAddress, base != first, other.count > index else { return false }\n          let matches = key.withUnsafeBufferPointer { _streamPredictedKeyMatches(base + index, $0) }\n          guard matches else { return false }\n          var position = 0\n          while position < index {\n            guard _streamStoredKeysEqual(first + position, base + position) else { return false }\n            position &+= 1\n          }\n          return true\n        }\n        if continues { return set + way }\n        way &+= 1\n      }\n      return nil\n    }\n    guard let found else { return false }\n    self.entries = found.pointee.entries\n    self.table = found.pointee.table\n    return true\n  }",
         "comment" : "The adopted shape predicted a different key at `index`. Another shape cached under the same\nfirst key continues from here if it holds this key at `index` and the same keys before it;\nthe dictionary then moves to that one, with nothing copied. True when it did. Out of line:\nonce per object at most, where the prediction above runs per key.",
-        "endLine" : 847,
+        "endLine" : 850,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.switchShape",
-        "startLine" : 817,
+        "startLine" : 820,
         "symbol" : "switchShape"
       }
     ],
@@ -20471,14 +20471,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline var table: ContiguousArray<Int32>",
-        "endLine" : 1034,
+        "endLine" : 1037,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionaryShape.table",
-        "startLine" : 1034,
+        "startLine" : 1037,
         "symbol" : "table"
       }
     ],
@@ -20488,14 +20488,14 @@
           "@discardableResult"
         ],
         "code" : "@discardableResult\n  public mutating func updateValue(_ value: Value, forKey key: String) -> Value? {\n    self.drainPending()\n    if let slot = self.slot(forKey: key) {\n      let previous = self.storedValues[Int(slot)]\n      self.storedValues[Int(slot)] = value\n      return previous\n    }\n    self.append(value, forKey: key, hash: Self.hash(key))\n    return nil\n  }",
-        "endLine" : 149,
+        "endLine" : 152,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.updateValue",
-        "startLine" : 139,
+        "startLine" : 142,
         "symbol" : "updateValue"
       }
     ],
@@ -20506,14 +20506,14 @@
         ],
         "code" : "@inlinable\n    public var value: StreamDictionary<Value> { self.storage.pointee }",
         "comment" : "A copy of the whole dictionary, for callers that want an escaping snapshot rather than a\nsingle value read by key. The blocks are retained, not copied; the open value is copied,\nwhich is what makes the copy stable while parsing continues.",
-        "endLine" : 485,
+        "endLine" : 488,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.View.value",
-        "startLine" : 484,
+        "startLine" : 487,
         "symbol" : "value"
       },
       {
@@ -20522,14 +20522,14 @@
         ],
         "code" : "@inlinable\n    public var value: StreamDictionary<Value> { self.storage.pointee }",
         "comment" : "A copy of the whole dictionary, for callers that want an escaping snapshot.",
-        "endLine" : 541,
+        "endLine" : 544,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.View.value",
-        "startLine" : 540,
+        "startLine" : 543,
         "symbol" : "value"
       }
     ],
@@ -20539,14 +20539,14 @@
 
         ],
         "code" : "public var values: [Value] { self.map(\\.value) }",
-        "endLine" : 106,
+        "endLine" : 109,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionary.values",
-        "startLine" : 106,
+        "startLine" : 109,
         "symbol" : "values"
       }
     ],
@@ -20556,14 +20556,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline static var ways: Int { 2 }",
-        "endLine" : 1050,
+        "endLine" : 1053,
         "file" : "Sources/StreamParsingCore/Fast/StreamDictionary.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "StreamDictionaryShape.ways",
-        "startLine" : 1050,
+        "startLine" : 1053,
         "symbol" : "ways"
       }
     ],

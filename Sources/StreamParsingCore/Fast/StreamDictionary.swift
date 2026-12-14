@@ -60,8 +60,11 @@ public struct StreamDictionary<Value> {
   // adopted by reference because objects beside each other mostly repeat their keys in the same
   // order (`_openValue(forKey:shapes:knownUniqueTail:)`). The entries past the prefix are then the
   // keys predicted to arrive next: nothing reads them but that prediction, and the first key that
-  // breaks it copies the prefix out (`detachShape`). Shares `pendingSlot`'s word, so the struct is
-  // the size it was.
+  // breaks it copies the prefix out (`detachShape`).
+  //
+  // Following `pendingSlot` it makes a `StreamDictionary<StreamValue>` 84 bytes where it was 80,
+  // and its box a 112-byte allocation where it was 96. Declared after `storedValues` it would take
+  // four bytes of padding instead; that was built and not taken. See PROGRESSION.md.
   @usableFromInline var entryCount: Int32
 
   @usableFromInline static var indexThreshold: Int { 8 }

@@ -5382,7 +5382,10 @@
           "landed-a-streamvalue-array-that-has-held-only-numbers-widens-its-first-block",
           "landed-a-streamvalue-array-that-has-held-only-numbers-widens-its-first-block/measured",
           "landed-streamvalue-objects-adopt-the-key-list-of-an-earlier-object",
-          "landed-streamvalue-objects-adopt-the-key-list-of-an-earlier-object/measured"
+          "landed-streamvalue-objects-adopt-the-key-list-of-an-earlier-object/measured",
+          "rejected-streamdictionary-entrycount-in-the-padding-in-front-of-table",
+          "rejected-streamdictionary-entrycount-in-the-padding-in-front-of-table/what-a-streamvalue-tree-retains",
+          "rejected-streamdictionary-entrycount-in-the-padding-in-front-of-table/measured"
         ],
         "source": [
           "StreamArray.swift:StreamArray",
