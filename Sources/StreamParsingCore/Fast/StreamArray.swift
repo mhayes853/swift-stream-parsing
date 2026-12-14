@@ -55,6 +55,18 @@ public struct StreamArray<Element> {
 
   @usableFromInline static var defaultBlockCapacity: Int { 1 &<< Self.defaultBlockShift }
 
+  // The shift an array of a non-trivial element type widens to once its first default block has
+  // filled with trivial values only (`prepareTrivialSlot`): the same 2 KB byte target, so a
+  // `StreamValue` array of numbers gets 128-element blocks where an array of objects keeps 32.
+  @usableFromInline static var trivialBlockShift: Int {
+    Swift.max(
+      Self.defaultBlockShift,
+      Swift.min(
+        Self.maximumBlockShift, Self.strideBlockShiftCap, Self.blockByteShift &- Self.strideShift
+      )
+    )
+  }
+
   @usableFromInline static var defaultBlockShift: Int {
     let base = Swift.min(Self.blockShift, Self.strideBlockShiftCap)
     let stride = MemoryLayout<Element>.stride
@@ -152,8 +164,20 @@ public struct StreamArray<Element> {
   @inlinable
   @inline(never)
   mutating func prepareTrivialSlot() -> UnsafeMutablePointer<Element> {
-    let blockCapacity = Int(self.blockCapacityBits)
+    var blockCapacity = Int(self.blockCapacityBits)
     if self.tail != nil {
+      // The first full block of an array that has held nothing but trivial values (a mesh's
+      // positions, a row of numbers) widens instead of sealing: nothing is sealed yet, so the shift
+      // is still free to change, and a block of trivial values costs a `memcpy` to copy and nothing
+      // to destroy. Measured: at 32 elements Mesh's 300K numbers were 9,450 allocations.
+      if self.tailCount == blockCapacity, self.blocks.isEmpty,
+        Int(self.blockShiftBits) < Self.trivialBlockShift,
+        self.tail.unsafelyUnwrapped.headerPointer.pointee.allTrivial != 0
+      {
+        self.blockShiftBits = UInt8(Self.trivialBlockShift)
+        blockCapacity = 1 &<< Self.trivialBlockShift
+        self.blockCapacityBits = UInt16(blockCapacity)
+      }
       if self.tailCount == blockCapacity {
         self.blocks.append(self.tail.unsafelyUnwrapped)
         self.tail = nil

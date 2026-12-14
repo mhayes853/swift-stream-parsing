@@ -199,14 +199,14 @@
 100342cb4:     	mov	w3, #0x12               ; =18
 100342cb8:     	mov	x4, #0x0                ; =0
 100342cbc:     	mov	x5, #0x0                ; =0
-100342cc0:     	bl	0x1005d2b8c <_write+0x1005d2b8c>
+100342cc0:     	bl	0x1005d2da4 <_write+0x1005d2da4>
 100342cc4:     	tbz	w0, #0x0, 0x100342ce0 <_$s17StreamParsingCore10JSONParserV5parse_4intoySRys5UInt8VG_xztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x32c>
 100342cc8:     	bl	0x10034d4f8 <_$s17StreamParsingCore16JSONParsingErrorVACs0E0AAWl>
 100342ccc:     	mov	x2, x0
 100342cd0:     	adrp	x1, 0x100692000 <_$s13StreamParsing20PartialStringStorageOWV+0x68>
 100342cd4:     	add	x1, x1, #0xa48
 100342cd8:     	mov	x0, sp
-100342cdc:     	bl	0x1005d44f4 <_write+0x1005d44f4>
+100342cdc:     	bl	0x1005d470c <_write+0x1005d470c>
 100342ce0:     	mov	x1, x19
 100342ce4:     	b	0x100342d54 <_$s17StreamParsingCore10JSONParserV5parse_4intoySRys5UInt8VG_xztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x3a0>
 100342ce8:     	ldr	x8, [x19, #0x38]
@@ -221,14 +221,14 @@
 100342d0c:     	mov	w3, #0x12               ; =18
 100342d10:     	mov	x4, #0x0                ; =0
 100342d14:     	mov	x5, #0x0                ; =0
-100342d18:     	bl	0x1005d2b8c <_write+0x1005d2b8c>
+100342d18:     	bl	0x1005d2da4 <_write+0x1005d2da4>
 100342d1c:     	tbz	w0, #0x0, 0x100342d38 <_$s17StreamParsingCore10JSONParserV5parse_4intoySRys5UInt8VG_xztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x384>
 100342d20:     	bl	0x10034d4f8 <_$s17StreamParsingCore16JSONParsingErrorVACs0E0AAWl>
 100342d24:     	mov	x2, x0
 100342d28:     	adrp	x1, 0x100692000 <_$s13StreamParsing20PartialStringStorageOWV+0x68>
 100342d2c:     	add	x1, x1, #0xa48
 100342d30:     	mov	x0, sp
-100342d34:     	bl	0x1005d44f4 <_write+0x1005d44f4>
+100342d34:     	bl	0x1005d470c <_write+0x1005d470c>
 100342d38:     	mov	x1, x27
 100342d3c:     	b	0x100342d54 <_$s17StreamParsingCore10JSONParserV5parse_4intoySRys5UInt8VG_xztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x3a0>
 100342d40:     	ldr	x8, [x19, #0x38]

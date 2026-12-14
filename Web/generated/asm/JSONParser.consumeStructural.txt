@@ -188,8 +188,8 @@
 1003485a4:     	clz	x10, x10
 1003485a8:     	lsr	x10, x10, #2
 1003485ac:     	dup.16b	v1, w10
-1003485b0:     	adrp	x11, 0x1005d5000 <_$s23StreamParsingBenchmarks25BenchmarkGSoCOrganizationV10CodingKeys33_5416B021FE73E7AC8C4855A62A631F6ELLOs23CustomStringConvertibleAAMc+0xc>
-1003485b4:     	ldr	q2, [x11, #0x720]
+1003485b0:     	adrp	x11, 0x1005d5000 <_$s23StreamParsingBenchmarks23CodableBase64Attachment33_AFB75E5F08771BA54070DE7558BC6B1BLLV10CodingKeysOs0N3KeyAAMc+0x14>
+1003485b4:     	ldr	q2, [x11, #0x920]
 1003485b8:     	cmhi.16b	v1, v1, v2
 1003485bc:     	add	x24, x10, x9
 1003485c0:     	and.16b	v1, v1, v4
@@ -377,11 +377,11 @@
 100348898:     	mov	x23, x24
 10034889c:     	cmp	x3, x8
 1003488a0:     	b.lt	0x100348904 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x638>
-1003488a4:     	adrp	x8, 0x1005d5000 <_$s23StreamParsingBenchmarks25BenchmarkGSoCOrganizationV10CodingKeys33_5416B021FE73E7AC8C4855A62A631F6ELLOs23CustomStringConvertibleAAMc+0xc>
-1003488a8:     	ldr	q0, [x8, #0x700]
+1003488a4:     	adrp	x8, 0x1005d5000 <_$s23StreamParsingBenchmarks23CodableBase64Attachment33_AFB75E5F08771BA54070DE7558BC6B1BLLV10CodingKeysOs0N3KeyAAMc+0x14>
+1003488a8:     	ldr	q0, [x8, #0x900]
 1003488ac:     	movi.16b	v1, #0xf
-1003488b0:     	adrp	x8, 0x1005d5000 <_$s23StreamParsingBenchmarks25BenchmarkGSoCOrganizationV10CodingKeys33_5416B021FE73E7AC8C4855A62A631F6ELLOs23CustomStringConvertibleAAMc+0xc>
-1003488b4:     	ldr	q2, [x8, #0x710]
+1003488b0:     	adrp	x8, 0x1005d5000 <_$s23StreamParsingBenchmarks23CodableBase64Attachment33_AFB75E5F08771BA54070DE7558BC6B1BLLV10CodingKeysOs0N3KeyAAMc+0x14>
+1003488b4:     	ldr	q2, [x8, #0x910]
 1003488b8:     	mov	x8, x24
 1003488bc:     	ldr	q3, [x1, x8]
 1003488c0:     	ushr.16b	v4, v3, #0x4

@@ -29,26 +29,26 @@
 10034dba8:     	str	x8, [sp, #0x18]
 10034dbac:     	add	x22, x0, #0x1
 10034dbb0:     	movi.16b	v25, #0x5c
-10034dbb4:     	adrp	x8, 0x1005d5000 <_$s23StreamParsingBenchmarks25BenchmarkGSoCOrganizationV10CodingKeys33_5416B021FE73E7AC8C4855A62A631F6ELLOs23CustomStringConvertibleAAMc+0xc>
-10034dbb8:     	ldr	q26, [x8, #0x7d0]
+10034dbb4:     	adrp	x8, 0x1005d5000 <_$s23StreamParsingBenchmarks23CodableBase64Attachment33_AFB75E5F08771BA54070DE7558BC6B1BLLV10CodingKeysOs0N3KeyAAMc+0x14>
+10034dbb8:     	ldr	q26, [x8, #0x9d0]
 10034dbbc:     	mov	x8, #-0x1               ; =-1
 10034dbc0:     	fmov	d8, x8
 10034dbc4:     	movi.16b	v27, #0x22
-10034dbc8:     	adrp	x8, 0x1005d5000 <_$s23StreamParsingBenchmarks25BenchmarkGSoCOrganizationV10CodingKeys33_5416B021FE73E7AC8C4855A62A631F6ELLOs23CustomStringConvertibleAAMc+0xc>
-10034dbcc:     	ldr	q0, [x8, #0x7e0]
+10034dbc8:     	adrp	x8, 0x1005d5000 <_$s23StreamParsingBenchmarks23CodableBase64Attachment33_AFB75E5F08771BA54070DE7558BC6B1BLLV10CodingKeysOs0N3KeyAAMc+0x14>
+10034dbcc:     	ldr	q0, [x8, #0x9e0]
 10034dbd0:     	str	q0, [sp, #0x80]
-10034dbd4:     	adrp	x8, 0x1005d5000 <_$s23StreamParsingBenchmarks25BenchmarkGSoCOrganizationV10CodingKeys33_5416B021FE73E7AC8C4855A62A631F6ELLOs23CustomStringConvertibleAAMc+0xc>
-10034dbd8:     	ldr	q0, [x8, #0x7f0]
+10034dbd4:     	adrp	x8, 0x1005d5000 <_$s23StreamParsingBenchmarks23CodableBase64Attachment33_AFB75E5F08771BA54070DE7558BC6B1BLLV10CodingKeysOs0N3KeyAAMc+0x14>
+10034dbd8:     	ldr	q0, [x8, #0x9f0]
 10034dbdc:     	str	q0, [sp, #0x70]
-10034dbe0:     	adrp	x8, 0x1005d5000 <_$s23StreamParsingBenchmarks25BenchmarkGSoCOrganizationV10CodingKeys33_5416B021FE73E7AC8C4855A62A631F6ELLOs23CustomStringConvertibleAAMc+0xc>
-10034dbe4:     	ldr	q0, [x8, #0x800]
+10034dbe0:     	adrp	x8, 0x1005d5000 <_$s23StreamParsingBenchmarks23CodableBase64Attachment33_AFB75E5F08771BA54070DE7558BC6B1BLLV10CodingKeysOs0N3KeyAAMc+0x14>
+10034dbe4:     	ldr	q0, [x8, #0xa00]
 10034dbe8:     	str	q0, [sp, #0x60]
 10034dbec:     	movi.16b	v28, #0x20
-10034dbf0:     	adrp	x8, 0x1005d5000 <_$s23StreamParsingBenchmarks25BenchmarkGSoCOrganizationV10CodingKeys33_5416B021FE73E7AC8C4855A62A631F6ELLOs23CustomStringConvertibleAAMc+0xc>
-10034dbf4:     	ldr	q0, [x8, #0x700]
+10034dbf0:     	adrp	x8, 0x1005d5000 <_$s23StreamParsingBenchmarks23CodableBase64Attachment33_AFB75E5F08771BA54070DE7558BC6B1BLLV10CodingKeysOs0N3KeyAAMc+0x14>
+10034dbf4:     	ldr	q0, [x8, #0x900]
 10034dbf8:     	str	q0, [sp, #0x40]
-10034dbfc:     	adrp	x8, 0x1005d5000 <_$s23StreamParsingBenchmarks25BenchmarkGSoCOrganizationV10CodingKeys33_5416B021FE73E7AC8C4855A62A631F6ELLOs23CustomStringConvertibleAAMc+0xc>
-10034dc00:     	ldr	q0, [x8, #0x710]
+10034dbfc:     	adrp	x8, 0x1005d5000 <_$s23StreamParsingBenchmarks23CodableBase64Attachment33_AFB75E5F08771BA54070DE7558BC6B1BLLV10CodingKeysOs0N3KeyAAMc+0x14>
+10034dc00:     	ldr	q0, [x8, #0x910]
 10034dc04:     	str	q0, [sp, #0x30]
 10034dc08:     	stp	x22, x20, [x29, #-0xb0]
 10034dc0c:     	stur	x3, [x29, #-0x88]
@@ -826,8 +826,8 @@
 10034e81c:     	clz	x9, x9
 10034e820:     	lsr	x9, x9, #2
 10034e824:     	dup.16b	v2, w9
-10034e828:     	adrp	x10, 0x1005d5000 <_$s23StreamParsingBenchmarks25BenchmarkGSoCOrganizationV10CodingKeys33_5416B021FE73E7AC8C4855A62A631F6ELLOs23CustomStringConvertibleAAMc+0xc>
-10034e82c:     	ldr	q3, [x10, #0x720]
+10034e828:     	adrp	x10, 0x1005d5000 <_$s23StreamParsingBenchmarks23CodableBase64Attachment33_AFB75E5F08771BA54070DE7558BC6B1BLLV10CodingKeysOs0N3KeyAAMc+0x14>
+10034e82c:     	ldr	q3, [x10, #0x920]
 10034e830:     	cmhi.16b	v2, v2, v3
 10034e834:     	add	x8, x9, x8
 10034e838:     	add	x4, x8, #0x1
@@ -869,8 +869,8 @@
 10034e8c8:     	clz	x10, x10
 10034e8cc:     	lsr	x10, x10, #2
 10034e8d0:     	dup.16b	v2, w10
-10034e8d4:     	adrp	x11, 0x1005d5000 <_$s23StreamParsingBenchmarks25BenchmarkGSoCOrganizationV10CodingKeys33_5416B021FE73E7AC8C4855A62A631F6ELLOs23CustomStringConvertibleAAMc+0xc>
-10034e8d8:     	ldr	q3, [x11, #0x720]
+10034e8d4:     	adrp	x11, 0x1005d5000 <_$s23StreamParsingBenchmarks23CodableBase64Attachment33_AFB75E5F08771BA54070DE7558BC6B1BLLV10CodingKeysOs0N3KeyAAMc+0x14>
+10034e8d8:     	ldr	q3, [x11, #0x920]
 10034e8dc:     	cmhi.16b	v2, v2, v3
 10034e8e0:     	add	x9, x10, x9
 10034e8e4:     	add	x22, x9, #0x1
@@ -1310,14 +1310,14 @@
 10034efac:     	mov	w3, #0x12               ; =18
 10034efb0:     	mov	x4, #0x0                ; =0
 10034efb4:     	mov	x5, #0x0                ; =0
-10034efb8:     	bl	0x1005d2b8c <_write+0x1005d2b8c>
+10034efb8:     	bl	0x1005d2da4 <_write+0x1005d2da4>
 10034efbc:     	tbz	w0, #0x0, 0x10034efd8 <_$s17StreamParsingCore10JSONParserV23consumeStructuralBlocks4base4from2to5state5depth10containers4intoSiSV_S2iAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x1488>
 10034efc0:     	bl	0x10034d4f8 <_$s17StreamParsingCore16JSONParsingErrorVACs0E0AAWl>
 10034efc4:     	mov	x2, x0
 10034efc8:     	adrp	x1, 0x100692000 <_$s13StreamParsing20PartialStringStorageOWV+0x68>
 10034efcc:     	add	x1, x1, #0xa48
 10034efd0:     	sub	x0, x29, #0x68
-10034efd4:     	bl	0x1005d44f4 <_write+0x1005d44f4>
+10034efd4:     	bl	0x1005d470c <_write+0x1005d470c>
 10034efd8:     	mov	x1, x19
 10034efdc:     	b	0x10034ee68 <_$s17StreamParsingCore10JSONParserV23consumeStructuralBlocks4base4from2to5state5depth10containers4intoSiSV_S2iAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x1318>
 10034efe0:     	mov	w8, #0xb                ; =11

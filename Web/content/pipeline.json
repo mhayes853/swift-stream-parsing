@@ -4874,7 +4874,9 @@
           "landed-x86-pmovmskb-lazy-dynamic-unseal-streamvalue-leaf-routes-and-streamdictionary-growth",
           "landed-x86-pmovmskb-lazy-dynamic-unseal-streamvalue-leaf-routes-and-streamdictionary-growth/measured",
           "landed-arm64-streamvalue-fast-paths-hardware-crc-32c-hashing-trivial-block-destruction-and-dictionary-key-ownership",
-          "landed-arm64-streamvalue-fast-paths-hardware-crc-32c-hashing-trivial-block-destruction-and-dictionary-key-ownership/measured"
+          "landed-arm64-streamvalue-fast-paths-hardware-crc-32c-hashing-trivial-block-destruction-and-dictionary-key-ownership/measured",
+          "landed-a-streamvalue-array-that-has-held-only-numbers-widens-its-first-block",
+          "landed-a-streamvalue-array-that-has-held-only-numbers-widens-its-first-block/measured"
         ],
         "source": [
           "PartialSink.swift:PartialSink",
@@ -5352,7 +5354,9 @@
           "landed-streamvalue-a-value-whose-shape-the-document-decides",
           "landed-x86-pmovmskb-lazy-dynamic-unseal-streamvalue-leaf-routes-and-streamdictionary-growth",
           "landed-arm64-streamvalue-fast-paths-hardware-crc-32c-hashing-trivial-block-destruction-and-dictionary-key-ownership",
-          "landed-arm64-streamvalue-fast-paths-hardware-crc-32c-hashing-trivial-block-destruction-and-dictionary-key-ownership/measured"
+          "landed-arm64-streamvalue-fast-paths-hardware-crc-32c-hashing-trivial-block-destruction-and-dictionary-key-ownership/measured",
+          "landed-a-streamvalue-array-that-has-held-only-numbers-widens-its-first-block",
+          "landed-a-streamvalue-array-that-has-held-only-numbers-widens-its-first-block/measured"
         ],
         "source": [
           "StreamArray.swift:StreamArray",
@@ -5367,7 +5371,9 @@
           "StreamArray.swift:copySharedTail",
           "PartialSink.swift:commit",
           "StreamArray.swift:appendClosedIfReady",
-          "StreamArray.swift:openElementIfReady"
+          "StreamArray.swift:openElementIfReady",
+          "StreamArray.swift:prepareTrivialSlot",
+          "StreamArray.swift:trivialBlockShift"
         ],
         "asm": []
       },
@@ -5416,6 +5422,12 @@
               "label": "what a block is"
             },
             {
+              "to": "widen",
+              "kind": "branch",
+              "label": "the first block filled with numbers only",
+              "when": "The tail holds `defaultBlockCapacity` elements, no block is sealed yet and the tail's `allTrivial` flag is still set."
+            },
+            {
               "to": "snapshot",
               "kind": "step",
               "label": "and that is already a snapshot"
@@ -5429,6 +5441,14 @@
           "kicker": "one allocation",
           "detail": "A `ManagedBuffer` with the elements tail-allocated, not a `ContiguousArray`. An array never exposes its spare capacity, so committing meant handing the element to `append` and letting the array copy it in — and a shared array copies *all* of its elements before the first of those writes. Owning the capacity outright is what lets the parser write the element into the slot it will live in, and what bounds the copy a shared tail now takes to one block. One object rather than two: the two-allocation form doubled the malloc count of every number-heavy corpus (Canada 2,659 → 5,109) and cost them 10–28%. The header is read through its pointer rather than as a stored class property, which from outside its module is a dynamic `swift_beginAccess` even in release, and it is deliberately not generic over the element, because a generic header makes the elements' offset a metadata question wherever the block is reached unspecialised — 7–8% on GitHub and GSoC. A block's `deinit` is emitted once, generically, so it destroys its elements with one counted `deinitialize(count:)` — a `move()` loop there lowered to an alloca, a take and a destroy per element, 1.19 MB of memmove per Twitter full parse.",
           "source": "StreamBlock.swift:StreamBlock",
+          "next": []
+        },
+        {
+          "id": "widen",
+          "title": "prepareTrivialSlot",
+          "kicker": "32 → 128 elements",
+          "detail": "An element type that is not trivial gets 32-element blocks, because a block of them is destroyed one element at a time. A `StreamValue` array that has held only numbers has nothing to destroy, so when its first block fills it moves its shift to `trivialBlockShift` — the 2 KB target a trivial element type gets — and promotes the tail instead of sealing it. The shift can only change while nothing is sealed, so this is decided once, on the 33rd element. Measured on Mesh's `StreamValue` row: 9,450 allocations to 7,903, 427 to 472 MB/s.",
+          "source": "StreamArray.swift:prepareTrivialSlot",
           "next": []
         },
         {

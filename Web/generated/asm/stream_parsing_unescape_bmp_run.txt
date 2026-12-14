@@ -29,37 +29,37 @@
 100338838:     	stp	d11, d10, [sp, #0x10]
 10033883c:     	stp	d9, d8, [sp, #0x20]
 100338840:     	movi.16b	v0, #0xd0
-100338844:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x2040>
-100338848:     	ldr	q1, [x8, #0xb60]
-10033884c:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x2040>
-100338850:     	ldr	q2, [x8, #0xb70]
+100338844:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
+100338848:     	ldr	q1, [x8, #0xd60]
+10033884c:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
+100338850:     	ldr	q2, [x8, #0xd70]
 100338854:     	movi.16b	v3, #0x20
 100338858:     	movi.16b	v4, #0x9f
-10033885c:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x2040>
-100338860:     	ldr	q5, [x8, #0xb80]
-100338864:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x2040>
-100338868:     	ldr	q6, [x8, #0xb90]
+10033885c:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
+100338860:     	ldr	q5, [x8, #0xd80]
+100338864:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
+100338868:     	ldr	q6, [x8, #0xd90]
 10033886c:     	movi.16b	v7, #0xa
 100338870:     	movi.16b	v16, #0x6
-100338874:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x2040>
-100338878:     	ldr	q17, [x8, #0xba0]
+100338874:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
+100338878:     	ldr	q17, [x8, #0xda0]
 10033887c:     	movi.16b	v18, #0xa9
-100338880:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x2040>
-100338884:     	ldr	q19, [x8, #0xbb0]
-100338888:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x2040>
-10033888c:     	ldr	q20, [x8, #0xbc0]
-100338890:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x2040>
-100338894:     	ldr	q21, [x8, #0xbd0]
-100338898:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x2040>
-10033889c:     	ldr	q22, [x8, #0xbe0]
-1003388a0:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x2040>
-1003388a4:     	ldr	q23, [x8, #0xbf0]
-1003388a8:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x2040>
-1003388ac:     	ldr	q24, [x8, #0xc00]
+100338880:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
+100338884:     	ldr	q19, [x8, #0xdb0]
+100338888:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
+10033888c:     	ldr	q20, [x8, #0xdc0]
+100338890:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
+100338894:     	ldr	q21, [x8, #0xdd0]
+100338898:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
+10033889c:     	ldr	q22, [x8, #0xde0]
+1003388a0:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
+1003388a4:     	ldr	q23, [x8, #0xdf0]
+1003388a8:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
+1003388ac:     	ldr	q24, [x8, #0xe00]
 1003388b0:     	movi.16b	v25, #0x7
 1003388b4:     	movi.16b	v26, #0xd
-1003388b8:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x2040>
-1003388bc:     	ldr	q27, [x8, #0xc10]
+1003388b8:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
+1003388bc:     	ldr	q27, [x8, #0xe10]
 1003388c0:     	mov	w8, #0xff               ; =255
 1003388c4:     	add	x9, x0, x1
 1003388c8:     	ldp	q28, q29, [x9]
@@ -108,11 +108,11 @@
 100338974:     	cmp	x1, x3
 100338978:     	b.le	0x1003388c4 <_stream_parsing_unescape_bmp_run+0xe8>
 10033897c:     	b	0x1003389b8 <_stream_parsing_unescape_bmp_run+0x1dc>
-100338980:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x2040>
-100338984:     	ldr	q0, [x8, #0xc20]
+100338980:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
+100338984:     	ldr	q0, [x8, #0xe20]
 100338988:     	orn.16b	v0, v0, v30
-10033898c:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x2040>
-100338990:     	ldr	q1, [x8, #0xc30]
+10033898c:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
+100338990:     	ldr	q1, [x8, #0xe30]
 100338994:     	orr.16b	v1, v28, v1
 100338998:     	and.16b	v0, v1, v0
 10033899c:     	shl.16b	v0, v0, #0x7

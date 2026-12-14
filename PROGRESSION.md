@@ -7247,3 +7247,76 @@ is 162 instructions with 0 `bl` calls; `storeDynamicDictionaryNull` is 23 instru
 runs 11 inline `crc32c*` instructions (103 → 151 insns, 10 → 8 `bl`), `appendEntry` drops
 99 → 97 instructions (10 → 9 `bl`, zero key retain), and `slotIndexed` replaces the 579-instruction
 merged probe closure with 48 instructions (1 `bl`).
+
+## Landed: a `StreamValue` array that has held only numbers widens its first block
+
+*Recorded 2026-12-14.*
+
+`StreamArray` gives a small trivial element a 2 KB block and every other element type 32 elements,
+because a block of non-trivial elements is destroyed one element at a time. `StreamValue` is not
+trivial, so an array of numbers inside one was built from 32-element blocks: Mesh's 300K numbers
+were 9,450 allocations.
+
+`prepareTrivialSlot` now widens instead of sealing when the first default block fills, nothing is
+sealed yet (`blocks.isEmpty`, so the shift is still free to change) and the block's `allTrivial`
+flag is still set. `blockShiftBits` moves to `trivialBlockShift` — the same 2 KB target, 128
+elements for `StreamValue` — and the full tail is promoted into a block of that size. The test
+runs once per array, on its 33rd element. An array whose first 32 elements include a string or a
+container keeps 32-element blocks, and a later non-trivial element in a widened array clears
+`allTrivial` on its own block as before.
+
+### Measured
+
+*Recorded 2026-12-14.*
+
+arm64 (M1 Pro), 3 interleaved passes against `4b678254`. Median-of-rounds p50 in payload MB/s,
+wall-clock time Δ at p50 and p0, total mallocs, and retains:
+
+| row | before MB/s | after MB/s | p50 Δ | p0 Δ | mallocs | retains |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| CITM catalog StreamValue - 16KB | 309 | 309 | +0.1% | −0.0% | 40K | 11K |
+| CITM catalog StreamValue - bulk | 315 | 316 | −0.3% | −0.0% | 39K | 8,715 |
+| Canada StreamValue - 16KB | 189 | 190 | −0.8% | +0.0% | 115K | 4,957 |
+| Canada StreamValue - bulk | 192 | 192 | +0.0% | +0.0% | 114K | 1,473 |
+| GSoC 2018 StreamValue - 16KB | 625 | 620 | +0.9% | +0.5% | 40K | 4,444 |
+| GSoC 2018 StreamValue - bulk | 647 | 642 | +0.9% | +0.4% | 39K | 1,555 |
+| GitHub events StreamValue - 16KB | 297 | 294 | +1.0% | +1.1% | 1,678 | 69 |
+| GitHub events StreamValue - bulk | 300 | 297 | +1.2% | +1.3% | 1,665 | 18 |
+| LLM message StreamValue - 16KB | 1504 | 1501 | +0.2% | +0.1% | 4,593 | 996 |
+| LLM message StreamValue - bulk | 1631 | 1621 | +0.6% | +0.3% | 4,223 | 25 |
+| Mesh StreamValue - 16KB | 421 | 468 | −10.0% | −9.8% | 9,539 → 7,993 | 2,484 → 943 |
+| Mesh StreamValue - bulk | 427 | 472 | −9.4% | −9.9% | 9,450 → 7,903 | 2,171 → 630 |
+| Qwen 3 workspace edit StreamValue - 16KB | 245 | 241 | +1.6% | +0.4% | 806 | 26 |
+| Qwen 3 workspace edit StreamValue - bulk | 247 | 242 | +2.0% | +0.4% | 801 | 7 |
+| Twitter StreamValue - 16KB | 265 | 265 | +0.0% | +0.4% | 17K | 1,805 |
+| Twitter StreamValue - bulk | 272 | 270 | +0.4% | +0.4% | 16K | 1,070 |
+| LLM message StreamValue - byte by byte | 551,000,000 ns | 552,000,000 ns | +0.2% | −1.1% | 4.1M | 14M |
+| Qwen 3 workspace edit StreamValue - byte by byte | 11,600,000 ns | 11,500,000 ns | −0.9% | +0.9% | 87K | 330K |
+| CITM catalog - bulk | 1147 | 1145 | +0.2% | +0.0% | 2,269 | 385 |
+| Canada - bulk | 857 | 857 | +0.0% | +0.0% | 1,375 | 344 |
+| Canada dynamic coordinates - bulk | 260 | 262 | −0.9% | −1.1% | 58K | 1,474 |
+| GSoC 2018 - bulk | 1551 | 1513 | +2.6% | +0.6% | 8,563 | 4,125 |
+| GitHub events - bulk | 1832 | 1815 | +0.9% | +1.3% | 64 | 11 |
+| LLM message - bulk | 3393 | 3395 | +0.0% | −0.0% | 577 | 26 |
+| Mesh - bulk | 822 | 823 | −0.2% | −0.2% | 333 | 290 |
+| Mesh dynamic influences - bulk | 576 | 577 | −0.2% | −0.2% | 4,019 | 374 |
+| Qwen 3 structured response - bulk | 547 | 556 | −1.6% | −0.4% | 82 | 8 |
+| Twitter - bulk | 2807 | 2805 | +0.1% | −0.1% | 116 | 9 |
+| Twitter escaped - bulk | 2387 | 2393 | −0.3% | −0.0% | 109 | 9 |
+| Twitter full - bulk | 991 | 986 | +0.5% | +0.7% | 1,129 | 55 |
+| LLM message - byte by byte | 121 | 124 | −2.0% | −0.0% | 2,069 | 973 |
+| Twitter escaped - byte by byte | 102 | 101 | +0.3% | −0.0% | 109 | 9 |
+
+The rows other than Mesh `StreamValue` do not reach the widened branch (their arrays are short, or
+hold objects); their movement, typed GSoC's +2.6% p50 / +0.6% p0 included, is not attributed.
+
+Where the time goes after this, from a `sample` profile of a standalone driver looping each
+document: 45–50% of every `StreamValue` row is `malloc`, `free` and reference counting, with tree
+teardown alone 35–40%; sink dispatch is 5–7% on the object corpora and 15–23% on Canada and Mesh.
+Canada's 114K allocations are two per coordinate pair — the `indirect` box and the array's block —
+which is the representation (`indirect case array(StreamArray<StreamValue>)`) and not a sizing
+choice.
+
+Assembly (`StreamParsingBenchmarks`, arm64): `StreamArray<StreamValue>.prepareTrivialSlot` grows
+92 → 119 instructions (11 → 12 `bl`); it is the out-of-line slow path of `nextTrivialSlot`, entered
+once per block. `appendDynamicArrayNumberFast` is unchanged at 162 instructions and 0 `bl`.

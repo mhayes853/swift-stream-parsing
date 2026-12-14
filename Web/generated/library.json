@@ -1554,14 +1554,14 @@
       ],
       "code" : "@Test\n  func `A state taken mid-stream does not change afterwards`() throws {\n    let long = String(repeating: \"abcdefghij\", count: 30)\n    let json =\n      #\"{\"list\":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,\"#\n      + #\"31,32,33,34,35,36,37,38,39,40],\"text\":\"\\#(long)\",\"objects\":[{\"a\":\"x\",\"b\":[true]},\"#\n      + #\"{\"a\":\"y\",\"b\":[false,null]}],\"k1\":1,\"k2\":2,\"k3\":3,\"k4\":4,\"k5\":5,\"k6\":6,\"k7\":7,\"k8\":8,\"#\n      + #\"\"k9\":9,\"k10\":10}\"#\n    var stream = PartialsStream<StreamValue>(from: .json())\n    var kept = [(rendering: String, value: StreamValue)]()\n    for byte in Array(json.utf8) {\n      try stream.next(byte)\n      let snapshot = stream.current\n      kept.append((String(describing: snapshot), snapshot))\n    }\n    let finished = try stream.finish()\n    for (offset, state) in kept.enumerated() where String(describing: state.value) != state.rendering {\n      Issue.record(\"the state taken after byte \\(offset) changed after the fact\")\n      return\n    }\n    expectNoDifference(finished, try json.utf8.parse(StreamValue.self, from: .json()))\n  }",
       "comment" : "A state taken mid-parse must not change as the parse continues. An open container is copied\ninto the value at the end of every call and keeps being written beside it, so this is the\ntest that the copy and the container do not share anything a later write touches.",
-      "endLine" : 174,
+      "endLine" : 209,
       "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
       "kind" : "func",
       "members" : [
 
       ],
       "qualifiedName" : "`StreamValue tests`.`A state taken mid-stream does not change afterwards`",
-      "startLine" : 153,
+      "startLine" : 188,
       "symbol" : "`A state taken mid-stream does not change afterwards`"
     },
     "StreamValueTests.swift:Every chunk boundary produces the same value" : {
@@ -1570,14 +1570,14 @@
       ],
       "code" : "@Test\n  func `Every chunk boundary produces the same value`() throws {\n    try expectChunkBoundaryEquivalence(\n      #\"{\"a\":[1,-2.5,\"s\\néé\",true,null,{\"b\":[[],{}]}],\"c\":\"tail\",\"d\":{\"e\":{\"f\":[1e3]}}}\"#,\n      as: StreamValue.self\n    )\n    try expectChunkBoundaryEquivalence(#\"[[1,[2,[3,[4,\"deep\"]]]],\"after\"]\"#, as: StreamValue.self)\n    try expectChunkBoundaryEquivalence(#\"\"just a string, long enough to leave the inline bytes of a StreamString and spill into a block\"\"#, as: StreamValue.self)\n  }",
       "comment" : "Every split point of a document that has each token kind at more than one depth, escapes and\nmulti-byte text included: the open containers are written back at each boundary and resumed.",
-      "endLine" : 148,
+      "endLine" : 183,
       "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
       "kind" : "func",
       "members" : [
 
       ],
       "qualifiedName" : "`StreamValue tests`.`Every chunk boundary produces the same value`",
-      "startLine" : 140,
+      "startLine" : 175,
       "symbol" : "`Every chunk boundary produces the same value`"
     },
     "StreamViewTests.swift:A container read from a view does not change afterwards" : {
@@ -1837,7 +1837,7 @@
       "symbol" : "oracle"
     }
   },
-  "generatedAt" : "2026-12-13T20:25:28Z",
+  "generatedAt" : "2026-12-14T16:08:58Z",
   "guides" : {
     "macro-support" : {
       "path" : "Sources/StreamParsingMacroSupport/Documentation.docc/StreamParsingMacroSupport.md",
@@ -9600,8 +9600,17 @@
       },
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
-        "key" : "StreamValueTests.swift:A prefix reads as the document so far",
+        "key" : "StreamValueTests.swift:A long array of numbers keeps every element in order",
         "line" : 119,
+        "name" : "A long array of numbers keeps every element in order",
+        "parameterized" : true,
+        "suite" : "StreamValue tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
+        "key" : "StreamValueTests.swift:A prefix reads as the document so far",
+        "line" : 154,
         "name" : "A prefix reads as the document so far",
         "parameterized" : true,
         "suite" : "StreamValue tests",
@@ -9610,7 +9619,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:Every chunk boundary produces the same value",
-        "line" : 140,
+        "line" : 175,
         "name" : "Every chunk boundary produces the same value",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9619,7 +9628,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:A state taken mid-stream does not change afterwards",
-        "line" : 153,
+        "line" : 188,
         "name" : "A state taken mid-stream does not change afterwards",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9628,7 +9637,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:A sink fed without a stream reads the same states",
-        "line" : 178,
+        "line" : 213,
         "name" : "A sink fed without a stream reads the same states",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9637,7 +9646,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:A repeated key keeps the last value",
-        "line" : 211,
+        "line" : 246,
         "name" : "A repeated key keeps the last value",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9646,7 +9655,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:The deepest legal nesting parses and one level deeper is rejected",
-        "line" : 229,
+        "line" : 264,
         "name" : "The deepest legal nesting parses and one level deeper is rejected",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9655,7 +9664,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:A stream reset mid-document parses the next one cleanly",
-        "line" : 248,
+        "line" : 283,
         "name" : "A stream reset mid-document parses the next one cleanly",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9664,7 +9673,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:A malformed document inside open containers fails without leaking its partial",
-        "line" : 259,
+        "line" : 294,
         "name" : "A malformed document inside open containers fails without leaking its partial",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9673,7 +9682,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:A member takes every shape of value",
-        "line" : 278,
+        "line" : 313,
         "name" : "A member takes every shape of value",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9682,7 +9691,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:A null clears an optional member and is a case everywhere else",
-        "line" : 300,
+        "line" : 335,
         "name" : "A null clears an optional member and is a case everywhere else",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9691,7 +9700,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:A member streams like the value does",
-        "line" : 320,
+        "line" : 355,
         "name" : "A member streams like the value does",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9700,7 +9709,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:An initialised member takes every shape of value",
-        "line" : 331,
+        "line" : 366,
         "name" : "An initialised member takes every shape of value",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9709,7 +9718,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:Typed arrays and dictionaries hold values of mixed shape",
-        "line" : 343,
+        "line" : 378,
         "name" : "Typed arrays and dictionaries hold values of mixed shape",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9718,7 +9727,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:A generic member bound to StreamValue takes every shape of value",
-        "line" : 359,
+        "line" : 394,
         "name" : "A generic member bound to StreamValue takes every shape of value",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9727,7 +9736,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:An optional value is nil for null and the value otherwise",
-        "line" : 373,
+        "line" : 408,
         "name" : "An optional value is nil for null and the value otherwise",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9736,7 +9745,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:Other destinations still reject a container they cannot hold",
-        "line" : 385,
+        "line" : 420,
         "name" : "Other destinations still reject a container they cannot hold",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9745,7 +9754,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:Subscripts and accessors read one case and answer nil for the rest",
-        "line" : 395,
+        "line" : 430,
         "name" : "Subscripts and accessors read one case and answer nil for the rest",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9754,7 +9763,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:A value round-trips through Codable as the JSON it stands for",
-        "line" : 416,
+        "line" : 451,
         "name" : "A value round-trips through Codable as the JSON it stands for",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9763,7 +9772,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:The description follows the document's layout",
-        "line" : 428,
+        "line" : 463,
         "name" : "The description follows the document's layout",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -13287,9 +13296,9 @@
       {
         "files" : 96,
         "name" : "StreamParsingTests",
-        "parameterized" : 229,
+        "parameterized" : 230,
         "path" : "Tests/StreamParsingTests",
-        "tests" : 972
+        "tests" : 973
       },
       {
         "files" : 2,

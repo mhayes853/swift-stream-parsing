@@ -30,10 +30,10 @@
 100350110:     	movi.16b	v21, #0x22
 100350114:     	fmov	d8, x1
 100350118:     	movi.16b	v22, #0xf
-10035011c:     	adrp	x11, 0x1005d5000 <_$s23StreamParsingBenchmarks25BenchmarkGSoCOrganizationV10CodingKeys33_5416B021FE73E7AC8C4855A62A631F6ELLOs23CustomStringConvertibleAAMc+0xc>
-100350120:     	ldr	q23, [x11, #0x730]
-100350124:     	adrp	x11, 0x1005d5000 <_$s23StreamParsingBenchmarks25BenchmarkGSoCOrganizationV10CodingKeys33_5416B021FE73E7AC8C4855A62A631F6ELLOs23CustomStringConvertibleAAMc+0xc>
-100350128:     	ldr	q24, [x11, #0x740]
+10035011c:     	adrp	x11, 0x1005d5000 <_$s23StreamParsingBenchmarks23CodableBase64Attachment33_AFB75E5F08771BA54070DE7558BC6B1BLLV10CodingKeysOs0N3KeyAAMc+0x14>
+100350120:     	ldr	q23, [x11, #0x930]
+100350124:     	adrp	x11, 0x1005d5000 <_$s23StreamParsingBenchmarks23CodableBase64Attachment33_AFB75E5F08771BA54070DE7558BC6B1BLLV10CodingKeysOs0N3KeyAAMc+0x14>
+100350128:     	ldr	q24, [x11, #0x940]
 10035012c:     	movi.16b	v25, #0x7f
 100350130:     	movi.16b	v26, #0x20
 100350134:     	mov	w16, #0x1               ; =1

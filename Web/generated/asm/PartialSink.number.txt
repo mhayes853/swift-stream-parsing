@@ -26,8 +26,8 @@
 100355318:     	cneg	x9, x8, mi
 10035531c:     	cmp	x9, #0x16
 100355320:     	b.hi	0x10035545c <_$s17StreamParsingCore11PartialSinkV6number_4infoys4SpanVys5UInt8VG_AA10NumberInfoVtF+0x190>
-100355324:     	adrp	x10, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x2040>
-100355328:     	add	x10, x10, #0x870
+100355324:     	adrp	x10, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
+100355328:     	add	x10, x10, #0xa70
 10035532c:     	ldr	d1, [x10, x9, lsl #3]
 100355330:     	tbnz	x8, #0x3f, 0x100355404 <_$s17StreamParsingCore11PartialSinkV6number_4infoys4SpanVys5UInt8VG_AA10NumberInfoVtF+0x138>
 100355334:     	fmul	d0, d0, d1

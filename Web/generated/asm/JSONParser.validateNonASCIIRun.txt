@@ -22,8 +22,8 @@
 10034c9e8:     	mov	w8, #0x10               ; =16
 10034c9ec:     	sub	w8, w8, w9
 10034c9f0:     	dup.16b	v1, w8
-10034c9f4:     	adrp	x8, 0x1005f3000 <_$ss5Int64V17StreamParsingCore0B17NumberConvertibleACMc+0x8>
-10034c9f8:     	ldr	q2, [x8, #0x480]
+10034c9f4:     	adrp	x8, 0x1005f3000 <_$ss5SIMD3VyxG17StreamParsingCore0B9ParseableA2D0B13InitializableRzAD0B17NumberConvertibleRzrlMc+0x14>
+10034c9f8:     	ldr	q2, [x8, #0x680]
 10034c9fc:     	cmhi.16b	v1, v2, v1
 10034ca00:     	and.16b	v0, v1, v0
 10034ca04:     	b	0x10034cb44 <_$s17StreamParsingCore10JSONParserV19validateNonASCIIRun4base4from2to8reportAtySV_S3iSgtAA16JSONParsingErrorVYKF+0x19c>
@@ -43,18 +43,18 @@
 10034ca3c:     	ext.16b	v6, v0, v4, #0xe
 10034ca40:     	ext.16b	v0, v0, v4, #0xd
 10034ca44:     	ushr.16b	v2, v5, #0x4
-10034ca48:     	adrp	x10, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x2040>
-10034ca4c:     	ldr	q1, [x10, #0xb30]
+10034ca48:     	adrp	x10, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
+10034ca4c:     	ldr	q1, [x10, #0xd30]
 10034ca50:     	tbl.16b	v3, { v1 }, v2
 10034ca54:     	movi.16b	v7, #0xf
 10034ca58:     	and.16b	v16, v5, v7
-10034ca5c:     	adrp	x10, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x2040>
-10034ca60:     	ldr	q2, [x10, #0xb40]
+10034ca5c:     	adrp	x10, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
+10034ca60:     	ldr	q2, [x10, #0xd40]
 10034ca64:     	tbl.16b	v16, { v2 }, v16
 10034ca68:     	and.16b	v16, v16, v3
 10034ca6c:     	ushr.16b	v17, v4, #0x4
-10034ca70:     	adrp	x10, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x2040>
-10034ca74:     	ldr	q3, [x10, #0xb50]
+10034ca70:     	adrp	x10, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
+10034ca74:     	ldr	q3, [x10, #0xd50]
 10034ca78:     	tbl.16b	v17, { v3 }, v17
 10034ca7c:     	and.16b	v19, v16, v17
 10034ca80:     	movi.16b	v16, #0x60
@@ -111,18 +111,18 @@
 10034cb4c:     	ext.16b	v3, v1, v0, #0xe
 10034cb50:     	ext.16b	v1, v1, v0, #0xd
 10034cb54:     	ushr.16b	v4, v2, #0x4
-10034cb58:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x2040>
-10034cb5c:     	ldr	q5, [x8, #0xb30]
+10034cb58:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
+10034cb5c:     	ldr	q5, [x8, #0xd30]
 10034cb60:     	tbl.16b	v4, { v5 }, v4
 10034cb64:     	movi.16b	v5, #0xf
 10034cb68:     	and.16b	v2, v2, v5
-10034cb6c:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x2040>
-10034cb70:     	ldr	q5, [x8, #0xb40]
+10034cb6c:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
+10034cb70:     	ldr	q5, [x8, #0xd40]
 10034cb74:     	tbl.16b	v2, { v5 }, v2
 10034cb78:     	and.16b	v2, v2, v4
 10034cb7c:     	ushr.16b	v0, v0, #0x4
-10034cb80:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x2040>
-10034cb84:     	ldr	q4, [x8, #0xb50]
+10034cb80:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
+10034cb84:     	ldr	q4, [x8, #0xd50]
 10034cb88:     	tbl.16b	v0, { v4 }, v0
 10034cb8c:     	and.16b	v0, v2, v0
 10034cb90:     	movi.16b	v2, #0x60

@@ -112,6 +112,41 @@ struct `StreamValue tests` {
     expectNoDifference(try json.utf8.parse(StreamValue.self, from: .json()), expected)
   }
 
+  // An array that has held only numbers widens its first block where it would have sealed it, so
+  // each count is one side of a block boundary before or after that. The second document ends the
+  // run of numbers with a string at the same position and carries on, which is the array that
+  // widened and then has to seal a block holding something that needs destroying.
+  @Test(arguments: [1, 31, 32, 33, 127, 128, 129, 300])
+  func `A long array of numbers keeps every element in order`(count: Int) throws {
+    let numbers = (0..<count).map { StreamValue.int($0) }
+    let json = "[" + (0..<count).map(String.init).joined(separator: ",") + "]"
+    expectNoDifference(
+      try json.utf8.parse(StreamValue.self, from: .json()), .array(StreamArray(numbers))
+    )
+
+    let mixed = numbers + ["text"] + numbers.map { .double(Double($0.intValue ?? 0) + 0.5) }
+    let mixedJSON =
+      "[" + (0..<count).map(String.init).joined(separator: ",") + #","text","#
+      + (0..<count).map { "\($0).5" }.joined(separator: ",") + "]"
+    expectNoDifference(
+      try mixedJSON.utf8.parse(StreamValue.self, from: .json()), .array(StreamArray(mixed))
+    )
+    var chunked = PartialsStream<StreamValue>(from: .json())
+    let bytes = Array(mixedJSON.utf8)
+    var held = [(rendering: String, value: StreamValue)]()
+    for start in stride(from: 0, to: bytes.count, by: 7) {
+      try chunked.next(bytes[start..<Swift.min(start + 7, bytes.count)])
+      let state = chunked.current
+      held.append((String(describing: state), state))
+    }
+    let finished = try chunked.finish()
+    expectNoDifference(finished, .array(StreamArray(mixed)))
+    for (index, state) in held.enumerated() where String(describing: state.value) != state.rendering {
+      Issue.record("the state taken after chunk \(index) changed after the fact")
+      return
+    }
+  }
+
   // MARK: - Mid-stream
 
   // What a reader sees at each prefix, which is the type's contract: a key with no value yet is

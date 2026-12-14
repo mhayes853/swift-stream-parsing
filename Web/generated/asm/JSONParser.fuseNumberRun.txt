@@ -24,11 +24,11 @@
 1003496b0:     	mov	x10, #0x2600            ; =9728
 1003496b4:     	movk	x10, #0x1, lsl #32
 1003496b8:     	mov	x12, #0x680000000000    ; =114349209288704
-1003496bc:     	adrp	x8, 0x1005d5000 <_$s23StreamParsingBenchmarks25BenchmarkGSoCOrganizationV10CodingKeys33_5416B021FE73E7AC8C4855A62A631F6ELLOs23CustomStringConvertibleAAMc+0xc>
-1003496c0:     	ldr	q2, [x8, #0x700]
+1003496bc:     	adrp	x8, 0x1005d5000 <_$s23StreamParsingBenchmarks23CodableBase64Attachment33_AFB75E5F08771BA54070DE7558BC6B1BLLV10CodingKeysOs0N3KeyAAMc+0x14>
+1003496c0:     	ldr	q2, [x8, #0x900]
 1003496c4:     	movi.16b	v3, #0xf
-1003496c8:     	adrp	x8, 0x1005d5000 <_$s23StreamParsingBenchmarks25BenchmarkGSoCOrganizationV10CodingKeys33_5416B021FE73E7AC8C4855A62A631F6ELLOs23CustomStringConvertibleAAMc+0xc>
-1003496cc:     	ldr	q4, [x8, #0x710]
+1003496c8:     	adrp	x8, 0x1005d5000 <_$s23StreamParsingBenchmarks23CodableBase64Attachment33_AFB75E5F08771BA54070DE7558BC6B1BLLV10CodingKeysOs0N3KeyAAMc+0x14>
+1003496cc:     	ldr	q4, [x8, #0x910]
 1003496d0:     	add	x1, x19, #0x1
 1003496d4:     	ldrb	w8, [x27, x1]
 1003496d8:     	cmp	w8, #0x20
@@ -86,7 +86,7 @@
 1003497a8:     	mov	x22, x3
 1003497ac:     	stp	q4, q2, [sp, #0x20]
 1003497b0:     	str	x13, [sp, #0x48]
-1003497b4:     	bl	0x1003782a8 <_$s17StreamParsingCore22streamWhitespaceRunEnd4base4from2toSiSV_S2itF>
+1003497b4:     	bl	0x1003784c0 <_$s17StreamParsingCore22streamWhitespaceRunEnd4base4from2toSiSV_S2itF>
 1003497b8:     	ldr	x13, [sp, #0x48]
 1003497bc:     	ldp	q4, q2, [sp, #0x20]
 1003497c0:     	movi.16b	v3, #0xf
@@ -283,7 +283,7 @@
 100349abc:     	b.lt	0x100349ad0 <_$s17StreamParsingCore10JSONParserV13fuseNumberRun4base5comma2to4intoSiSV_S2ixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x464>
 100349ac0:     	mov	x0, x27
 100349ac4:     	mov	x2, x26
-100349ac8:     	bl	0x1003782a8 <_$s17StreamParsingCore22streamWhitespaceRunEnd4base4from2toSiSV_S2itF>
+100349ac8:     	bl	0x1003784c0 <_$s17StreamParsingCore22streamWhitespaceRunEnd4base4from2toSiSV_S2itF>
 100349acc:     	mov	x1, x0
 100349ad0:     	mov	x13, x23
 100349ad4:     	cmp	x1, x26
