@@ -257,6 +257,199 @@ struct `StreamValue tests` {
     }
   }
 
+  // MARK: - Repeated shapes
+
+  // An object adopts the key list of an earlier object with the same first key and shares its
+  // storage, so each of these is a way the two can then differ: not at all, shorter, longer,
+  // diverging part way, two variants alternating, a key repeated inside the adopted list, and wide
+  // enough to carry a slot table. The expected values are literals, which never share anything.
+  @Test(arguments: [
+    (
+      #"[{"a":1,"b":2,"c":3},{"a":4,"b":5,"c":6},{"a":7,"b":8,"c":9}]"#,
+      [["a": 1, "b": 2, "c": 3], ["a": 4, "b": 5, "c": 6], ["a": 7, "b": 8, "c": 9]]
+    ),
+    (#"[{"a":1,"b":2,"c":3},{"a":4},{"a":5,"b":6}]"#, [["a": 1, "b": 2, "c": 3], ["a": 4], ["a": 5, "b": 6]]),
+    (#"[{"a":1},{"a":2,"b":3},{"a":4,"b":5,"c":6}]"#, [["a": 1], ["a": 2, "b": 3], ["a": 4, "b": 5, "c": 6]]),
+    (
+      #"[{"a":1,"b":2,"c":3},{"a":4,"x":5,"c":6},{"a":7,"b":8,"c":9}]"#,
+      [["a": 1, "b": 2, "c": 3], ["a": 4, "x": 5, "c": 6], ["a": 7, "b": 8, "c": 9]]
+    ),
+    (
+      #"[{"t":"text","text":"x"},{"t":"tool","id":1,"in":{}},{"t":"text","text":"y"},{"t":"tool","id":2,"in":{"k":[]}},{"t":"text","text":"z"}]"#,
+      [
+        ["t": "text", "text": "x"], ["t": "tool", "id": 1, "in": [:]], ["t": "text", "text": "y"],
+        ["t": "tool", "id": 2, "in": ["k": []]], ["t": "text", "text": "z"],
+      ]
+    ),
+    (
+      #"[{"a":1,"b":2},{"a":3,"a":4,"b":5},{"a":6,"b":7,"a":8},{"a":9,"b":10,"b":11}]"#,
+      [["a": 1, "b": 2], ["a": 4, "b": 5], ["a": 8, "b": 7], ["a": 9, "b": 11]]
+    ),
+    (
+      #"[{"k0":0,"k1":1,"k2":2,"k3":3,"k4":4,"k5":5,"k6":6,"k7":7,"k8":8,"k9":9,"k10":10,"k11":11},"#
+        + #"{"k0":0,"k1":1,"k2":2,"k3":3,"k4":4},"#
+        + #"{"k0":0,"k1":1,"k2":2,"k3":3,"k4":4,"k5":5,"k6":6,"k7":7,"k8":8,"k9":9,"k10":10,"k11":11,"k12":12},"#
+        + #"{"k0":0,"k1":1,"k2":2,"k3":3,"k4":4,"k5":5,"k6":6,"k7":7,"k8":8,"k9":9,"zz":10,"k11":11}]"#,
+      [
+        [
+          "k0": 0, "k1": 1, "k2": 2, "k3": 3, "k4": 4, "k5": 5, "k6": 6, "k7": 7, "k8": 8, "k9": 9,
+          "k10": 10, "k11": 11,
+        ],
+        ["k0": 0, "k1": 1, "k2": 2, "k3": 3, "k4": 4],
+        [
+          "k0": 0, "k1": 1, "k2": 2, "k3": 3, "k4": 4, "k5": 5, "k6": 6, "k7": 7, "k8": 8, "k9": 9,
+          "k10": 10, "k11": 11, "k12": 12,
+        ],
+        [
+          "k0": 0, "k1": 1, "k2": 2, "k3": 3, "k4": 4, "k5": 5, "k6": 6, "k7": 7, "k8": 8, "k9": 9,
+          "zz": 10, "k11": 11,
+        ],
+      ]
+    ),
+    (
+      #"{"p":{"id":1,"q":{"id":2,"n":"x"},"z":true},"r":{"id":3,"q":{"id":4,"n":"y"},"z":false}}"#,
+      [
+        "p": ["id": 1, "q": ["id": 2, "n": "x"], "z": true],
+        "r": ["id": 3, "q": ["id": 4, "n": "y"], "z": false],
+      ]
+    ),
+  ] as [(String, StreamValue)])
+  func `Objects that repeat a key list parse to the same value as ones that do not`(
+    json: String, expected: StreamValue
+  ) throws {
+    expectNoDifference(try json.utf8.parse(StreamValue.self, from: .json()), expected)
+    try expectChunkBoundaryEquivalence(json, as: StreamValue.self)
+  }
+
+  // The second object holds a prefix of the first one's key list. The keys past the prefix are in
+  // the storage they share and must not be readable through it: not counted, not iterated, not
+  // found by key -- with and without a slot table, which indexes the whole list.
+  @Test(arguments: [3, 12])
+  func `An object shorter than the list it adopted has only its own keys`(width: Int) throws {
+    let keys = (0..<width).map { "key\($0)" }
+    let full = "{" + keys.enumerated().map { #""\#($1)":\#($0)"# }.joined(separator: ",") + "}"
+    let json = "[\(full),{\"key0\":100,\"key1\":101}]"
+    let parsed = try json.utf8.parse(StreamValue.self, from: .json())
+    let short = try #require(parsed[1]?.objectValue)
+    expectNoDifference(short.count, 2)
+    expectNoDifference(short.keys, ["key0", "key1"])
+    expectNoDifference(short.values, [100, 101])
+    expectNoDifference(short["key1"], 101)
+    for absent in keys.dropFirst(2) { #expect(short[absent] == nil, "\(absent) was found") }
+    expectNoDifference(short, ["key0": 100, "key1": 101])
+    #expect(short != parsed[0]?.objectValue)
+    #expect(short.hashValue == (["key0": 100, "key1": 101] as StreamDictionary<StreamValue>).hashValue)
+  }
+
+  // Writing to an object that shares its key list must not reach the object it shares it with,
+  // whichever of the two is written and whether the key is new, present, or one of the shared
+  // list's keys this object does not have.
+  @Test
+  func `Writing to an object that shares a key list leaves the other alone`() throws {
+    let json = #"[{"a":1,"b":2,"c":3},{"a":4,"b":5,"c":6},{"a":7}]"#
+    let parsed = try json.utf8.parse(StreamValue.self, from: .json())
+    var first = try #require(parsed[0]?.objectValue)
+    var second = try #require(parsed[1]?.objectValue)
+    var short = try #require(parsed[2]?.objectValue)
+
+    first["z"] = 9
+    second["b"] = 50
+    short["c"] = 70
+    short["new"] = 71
+    short.reserveCapacity(64)
+
+    expectNoDifference(first, ["a": 1, "b": 2, "c": 3, "z": 9])
+    expectNoDifference(second, ["a": 4, "b": 50, "c": 6])
+    expectNoDifference(short, ["a": 7, "c": 70, "new": 71])
+    expectNoDifference(
+      parsed, [["a": 1, "b": 2, "c": 3], ["a": 4, "b": 5, "c": 6], ["a": 7]]
+    )
+  }
+
+  // Keys are bytes. A key that is canonically equivalent to the predicted one but spelled with
+  // different bytes is a different key, and must be stored as it arrived.
+  @Test
+  func `A key equivalent to the predicted one but spelled differently is its own key`() throws {
+    let json = "[{\"a\":1,\"\u{E9}\":2},{\"a\":3,\"e\u{301}\":4},{\"a\":5,\"\u{E9}\":6}]"
+    let parsed = try json.utf8.parse(StreamValue.self, from: .json())
+    let spellings = try (0..<3).map { index in
+      Array(try #require(parsed[index]?.objectValue).keys[1].utf8)
+    }
+    expectNoDifference(spellings, [[0xC3, 0xA9], [0x65, 0xCC, 0x81], [0xC3, 0xA9]])
+    expectNoDifference(try #require(parsed[1]?.objectValue)["e\u{301}"], 4)
+    #expect(try #require(parsed[1]?.objectValue)["\u{E9}"] == nil)
+  }
+
+  // Every state on the way through objects that share a key list, against a stream fed the same
+  // prefix whole: an object mid-way through an adopted list is copied into the value at the end of
+  // each call, and the copy has to stay what it was while the list goes on being matched.
+  @Test
+  func `A state taken while a key list is being matched does not change afterwards`() throws {
+    let json =
+      #"{"rows":[{"id":1,"name":"a","tags":["x"],"geo":{"lat":1.5,"lon":2}},"#
+      + #"{"id":2,"name":"b","tags":[],"geo":{"lat":3,"lon":4.5}},{"id":3,"name":"c"},"#
+      + #"{"id":4,"other":true,"geo":{"lat":5,"lon":6}}]}"#
+    var stream = PartialsStream<StreamValue>(from: .json())
+    var kept = [(rendering: String, value: StreamValue)]()
+    let bytes = Array(json.utf8)
+    for (offset, byte) in bytes.enumerated() {
+      try stream.next(byte)
+      let snapshot = stream.current
+      kept.append((String(describing: snapshot), snapshot))
+      let (whole, _) = try values(afterPrefix: String(decoding: bytes[...offset], as: UTF8.self))
+      guard snapshot == whole else {
+        Issue.record("the byte-fed state differs from the whole-fed one after byte \(offset)")
+        return
+      }
+    }
+    let finished = try stream.finish()
+    for (offset, state) in kept.enumerated() where String(describing: state.value) != state.rendering {
+      Issue.record("the state taken after byte \(offset) changed after the fact")
+      return
+    }
+    expectNoDifference(finished, try json.utf8.parse(StreamValue.self, from: .json()))
+  }
+
+  // The key lists outlive the document: a reused stream starts the next one with the last one's
+  // shapes, including after a reset mid-object, and must read it no differently for that.
+  @Test
+  func `A reused stream parses objects it has seen the shape of`() throws {
+    let first = #"[{"id":1,"name":"a","on":true},{"id":2,"name":"b","on":false}]"#
+    let second = #"[{"id":3,"name":"c"},{"id":4,"on":null,"name":"d"},{"id":5,"name":"e","on":true,"x":[]}]"#
+    var stream = PartialsStream<StreamValue>(from: .json())
+    try stream.next(Array(first.utf8))
+    let firstValue = try stream.finishAndReset(to: .null)
+    expectNoDifference(
+      firstValue, [["id": 1, "name": "a", "on": true], ["id": 2, "name": "b", "on": false]]
+    )
+    try stream.next(Array(#"[{"id":9,"name":"#.utf8))
+    stream.reset()
+    try stream.next(Array(second.utf8))
+    let secondValue = try stream.finish()
+    expectNoDifference(
+      secondValue,
+      [
+        ["id": 3, "name": "c"], ["id": 4, "on": nil, "name": "d"],
+        ["id": 5, "name": "e", "on": true, "x": []],
+      ]
+    )
+  }
+
+  // The typed containers of values take the same route as a value's own.
+  @Test
+  func `Typed containers of values share key lists like a value's own`() throws {
+    let json =
+      #"{"items":[{"a":1,"b":[2]},{"a":3,"b":[]},{"a":4}],"#
+      + #""lookup":{"x":{"a":1,"b":2},"y":{"a":3,"c":4},"z":{"a":5,"b":6}}}"#
+    let parsed = try json.utf8.parse(ValueCollections.self, from: .json())
+    expectNoDifference(parsed.items, [["a": 1, "b": [2]], ["a": 3, "b": []], ["a": 4]])
+    expectNoDifference(
+      parsed.lookup,
+      ["x": ["a": 1, "b": 2], "y": ["a": 3, "c": 4], "z": ["a": 5, "b": 6]]
+    )
+    try expectChunkBoundaryEquivalence(json, as: ValueCollections.self)
+  }
+
   // MARK: - Depth, failure and reuse
 
   // The cells an open container lives in are indexed by frame depth, so the deepest legal

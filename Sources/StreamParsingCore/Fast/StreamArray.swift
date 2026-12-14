@@ -235,6 +235,18 @@ public struct StreamArray<Element> {
     return self.tail.unsafelyUnwrapped.base + self.tailCount
   }
 
+  // Allocates the first tail for an array whose final count is predicted -- a dictionary's values,
+  // once it has adopted a shape -- so a count between the initial tail and a block neither
+  // promotes (an allocation, a move and a free) nor holds a block it will not fill. Marked all
+  // trivial, like every fresh tail the trivial path makes: a non-trivial store clears it.
+  @inlinable
+  mutating func reserveFirstTail(_ expected: Int) {
+    guard self.tail == nil, self.blocks.isEmpty else { return }
+    self.tail = StreamBlock.make(
+      capacity: Swift.min(expected, Int(self.blockCapacityBits)), allTrivial: true
+    )
+  }
+
   // Counts a slot written by `nextSlot` as this array's, and as initialised in the block.
   @inlinable
   @inline(__always)

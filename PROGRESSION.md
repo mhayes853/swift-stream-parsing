@@ -7320,3 +7320,161 @@ choice.
 Assembly (`StreamParsingBenchmarks`, arm64): `StreamArray<StreamValue>.prepareTrivialSlot` grows
 92 → 119 instructions (11 → 12 `bl`); it is the out-of-line slow path of `nextTrivialSlot`, entered
 once per block. `appendDynamicArrayNumberFast` is unchanged at 162 instructions and 0 `bl`.
+
+## Landed: `StreamValue` objects adopt the key list of an earlier object
+
+*Recorded 2026-12-14.*
+
+A document repeats its object shapes: Twitter's statuses carry the same keys in the same order.
+A `StreamValue` object built each one from nothing — a hash and a probe per key, a `String` per
+key, an entry buffer per object and a slot table past eight keys.
+
+1. **`StreamDictionary.entryCount`.** A dictionary's keys are the first `entryCount` entries of
+   its `entries` buffer rather than all of it, so two dictionaries can hold one buffer by reference
+   and differ in how much of it is theirs. Lookups, iteration, comparison and hashing read the
+   prefix, and `slotIndexed` rejects a table position past it. The field shares `pendingSlot`'s
+   word; the struct does not grow.
+2. **Adoption.** The sink's `dynamicStorage` carries 32 sets of two `StreamDictionaryShape`s (the
+   `entries` and `table` buffers of an object that closed), indexed by the hash of an object's
+   first key. An object whose first key matches a cached shape takes both buffers by reference,
+   sets `entryCount` to 1 and reserves its value block at the shape's length (`reserveFirstTail`).
+   Each later key is compared with the entry at `entryCount` (`_streamPredictedKeyMatches`: a
+   length compare, then `streamKeyBytesEqual`'s overlapping loads), and a match is
+   `entryCount += 1` — no hash, no probe, no `String`, no append.
+3. **A key that is not the predicted one.** It first tries the set's other way (`switchShape`: that
+   shape has this key at this position and the same keys before it). Otherwise the existing
+   `_openValue` runs against the prefix, and its `appendEntry` finds `entryCount != entries.count`
+   and copies the prefix out (`detachShape`) before appending. A shorter object needs nothing; its
+   `entryCount` stops early. A repeated key resolves against the prefix and resumes prediction.
+4. **Install.** `closeTopDynamicContainer` offers each non-empty object back (`_installShape`).
+   Already way 0 is a pointer compare and a return; way 1 swaps to the front; an object that owns
+   its whole list and has at most 128 keys displaces the older way. The cache survives `reset()`
+   and is released in `deinit`.
+
+A write through the public API to a dictionary that shares its list detaches first (`appendEntry`,
+`reserveCapacity`), so sharing is not observable. Typed `[StreamValue]` and `[String: StreamValue]`
+members share the same way, because their elements are built by the same routes.
+
+Share of keys that take the predicted compare, by cache associativity (a census over each document,
+32 sets):
+
+| document | 1 way | 2 ways | 4 ways |
+| --- | ---: | ---: | ---: |
+| Twitter | 90.1% | 96.6% | 98.9% |
+| CITM catalog | 98.7% | 98.7% | 98.7% |
+| GSoC 2018 | 93.3% | 93.3% | 93.3% |
+| GitHub events | 56.5% | 73.3% | 77.6% |
+| LLM message | 79.3% | 98.8% | 98.8% |
+
+### Measured
+
+*Recorded 2026-12-14.*
+
+arm64 (M1 Pro), 3 interleaved passes against the block-widening commit before it. Median-of-rounds
+p50 in payload MB/s (ns where a row has no payload rate), wall-clock time Δ at p50 and p0, total
+mallocs, and retains:
+
+| row | before MB/s | after MB/s | p50 Δ | p0 Δ | mallocs | retains |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| CITM catalog StreamValue - 16KB | 306 | 409 | −25.0% | −23.7% | 40K → 27K | 11K → 33K |
+| CITM catalog StreamValue - bulk | 315 | 421 | −25.1% | −24.1% | 39K → 27K | 8,715 → 31K |
+| Canada StreamValue - 16KB | 190 | 191 | −0.8% | +0.0% | 115K | 4,957 → 4,965 |
+| Canada StreamValue - bulk | 193 | 191 | +0.9% | +0.9% | 114K | 1,473 → 1,481 |
+| GSoC 2018 StreamValue - 16KB | 622 | 766 | −18.8% | −18.9% | 40K → 32K | 4,444 → 12K |
+| GSoC 2018 StreamValue - bulk | 639 | 796 | −19.7% | −19.4% | 39K → 31K | 1,555 → 9,139 |
+| GitHub events StreamValue - 16KB | 290 | 340 | −14.6% | −13.5% | 1,678 → 1,427 | 69 → 606 |
+| GitHub events StreamValue - bulk | 295 | 340 | −13.3% | −13.4% | 1,665 → 1,414 | 18 → 555 |
+| LLM message StreamValue - 16KB | 1498 | 1538 | −2.6% | −2.1% | 4,593 → 4,139 | 996 → 3,169 |
+| LLM message StreamValue - bulk | 1625 | 1660 | −2.1% | −2.2% | 4,223 → 3,769 | 25 → 2,198 |
+| Mesh StreamValue - 16KB | 467 | 471 | −0.9% | +0.3% | 7,993 | 943 → 947 |
+| Mesh StreamValue - bulk | 468 | 474 | −1.2% | +0.4% | 7,903 | 630 → 634 |
+| Qwen 3 workspace edit StreamValue - 16KB | 239 | 310 | −22.5% | −22.6% | 806 → 616 | 26 → 224 |
+| Qwen 3 workspace edit StreamValue - bulk | 241 | 315 | −23.3% | −23.2% | 801 → 611 | 7 → 205 |
+| Twitter StreamValue - 16KB | 266 | 428 | −37.8% | −38.0% | 17K → 9,459 | 1,805 → 5,190 |
+| Twitter StreamValue - bulk | 270 | 440 | −38.7% | −38.7% | 16K → 9,282 | 1,070 → 4,455 |
+| LLM message StreamValue - byte by byte | 557,000,000 ns | 530,000,000 ns | −4.8% | +0.4% | 4.1M | 14M |
+| Qwen 3 workspace edit StreamValue - byte by byte | 11,600,000 ns | 11,500,000 ns | −0.9% | +0.0% | 87K | 330K → 331K |
+| CITM catalog - bulk | 1146 | 1159 | −1.1% | −0.7% | 2,269 | 385 |
+| Canada - bulk | 858 | 870 | −1.4% | +0.2% | 1,375 | 344 |
+| Canada dynamic coordinates - bulk | 263 | 267 | −1.5% | −0.5% | 58K | 1,474 |
+| GSoC 2018 - bulk | 1549 | 1562 | −1.0% | −0.3% | 8,563 | 4,125 |
+| GitHub events - bulk | 1802 | 1841 | −2.1% | −2.5% | 64 | 11 |
+| LLM message - bulk | 3389 | 3331 | +1.8% | +2.0% | 577 | 26 |
+| Mesh - bulk | 813 | 821 | −1.0% | +0.1% | 333 | 290 |
+| Mesh dynamic influences - bulk | 570 | 579 | −1.5% | −0.3% | 4,019 | 374 |
+| Qwen 3 structured response - bulk | 552 | 554 | −0.4% | −0.4% | 82 | 8 |
+| Twitter - bulk | 2803 | 2811 | −0.3% | −0.5% | 116 | 9 |
+| Twitter escaped - bulk | 2365 | 2367 | −0.1% | +0.1% | 109 | 9 |
+| Twitter full - bulk | 985 | 995 | −1.0% | −1.1% | 1,129 | 55 |
+| LLM message - byte by byte | 123 | 124 | −0.1% | +0.0% | 2,069 | 973 |
+| Twitter escaped - byte by byte | 101 | 101 | −0.2% | +0.3% | 109 | 9 |
+| Dictionary 128 keys - discarding | 34,847 ns | 33,983 ns | −2.5% | −0.9% | 15 | 258 |
+| Dictionary 128 keys - keep all | 231,679 ns | 228,351 ns | −1.4% | −0.1% | 379 | 10K |
+| Dictionary 128 keys - window 16 | 277,759 ns | 268,799 ns | −3.2% | −2.3% | 379 | 10K |
+| Dictionary 128 long keys - discarding | 71,167 ns | 70,143 ns | −1.4% | +0.2% | 143 | 258 |
+| Dictionary 32 keys - discarding | 9,503 ns | 9,375 ns | −1.3% | −0.4% | 11 | 66 |
+| Dictionary 32 keys - keep all | 49,695 ns | 48,735 ns | −1.9% | −0.3% | 91 | 2,426 |
+| Dictionary 32 keys - window 16 | 62,303 ns | 59,967 ns | −3.7% | −2.6% | 91 | 2,426 |
+| Dictionary 512 keys - discarding | 139,775 ns | 136,063 ns | −2.7% | −0.8% | 21 | 1,027 |
+| Dictionary 512 keys - keep all | 1,399,807 ns | 1,379,327 ns | −1.5% | +0.1% | 1,532 | 43K |
+| Dictionary 512 keys - window 16 | 1,555,455 ns | 1,509,375 ns | −3.0% | −1.5% | 1,532 | 43K |
+| Dictionary 8 keys - discarding | 3,043 ns | 2,875 ns | −5.5% | −1.6% | 6 | 18 |
+| Dictionary 8 keys - keep all | 11,375 ns | 11,215 ns | −1.4% | −0.8% | 19 | 570 |
+| Dictionary 8 keys - window 16 | 14,591 ns | 14,007 ns | −4.0% | −2.6% | 19 | 570 |
+| Dictionary repeated long keys - span open value | 9,751 ns | 9,503 ns | −2.5% | −0.9% | 3 | 0 |
+| Fast Dictionary - 64B chunks | 720 | 732 | +0.0% | −1.6% | 1 | 4 |
+| Fast Dictionary - bulk | 1009 | 1032 | −2.0% | +0.0% | 1 | 4 |
+| Layer Dictionary bulk - partial sink | 191 | 200 | −3.7% | −2.6% | 15 | 208 |
+| Layer Dictionary bulk - stream | 192 | 197 | −2.9% | −3.0% | 15 | 204 |
+| Leaf Dictionary Bool - bulk | 220 | 221 | −0.6% | +1.0% | 28 | 4,107 |
+| Leaf Dictionary Double - bulk | 216 | 223 | −3.1% | −1.4% | 33 | 4,111 |
+| Leaf Dictionary Optional Int - bulk | 175 | 183 | −4.1% | −4.2% | 42 | 4,119 |
+| Leaf Dictionary String - bulk | 379 | 379 | +0.0% | −0.3% | 92 | 73 |
+| String values Dictionary short - bulk | 379 | 379 | −0.2% | −0.1% | 92 | 73 |
+| Fast Dictionary - byte by byte | 102 | 103 | −1.3% | −0.9% | 1 | 4 |
+
+Retains rise by two per adoption (the `entries` and `table` buffers): Twitter 1,070 → 4,455 against
+about 7K fewer allocations. The typed dictionary rows carry the new `entryCount` prefix on every lookup
+and none is slower.
+
+The steps, on a standalone driver looping each document (Twitter `StreamValue`, best MB/s, no
+malloc interposer): 407 before; 617 with a one-way cache; 659 with the predicted compare inlined as
+overlapping loads in place of the `String` comparison; 692 with two ways and `switchShape`. On the
+same driver CITM goes 480 → 677, GSoC 1,008 → 1,283, GitHub events 469 → 568 and LLM message
+2,233 → 2,367.
+
+Assembly (`StreamParsingBenchmarks`, arm64, before → after): `PartialSink.key` is unchanged at 116
+instructions and 0 `bl`. The predicted open is inlined into the `dictionaryKey` specialisation
+(248 instructions, 17 `bl`); a predicted key runs about 45 of them plus the `drainPending` call,
+with the `String` small/large discrimination inline and an 8–15 byte key compared by two loads, a
+`cmp` and a `ccmp`. The fallback `_openValue` is 151 → 152 instructions (8 `bl`), `appendEntry`
+97 → 107 (9 → 10 `bl`), `slotIndexed` 48 → 54 and `closeTopDynamicContainer` 178 → 185 (10 → 11
+`bl`). New and out of line: `switchShape` 360 instructions (32 `bl`), `_installShape` 50 (4),
+`detachShape` 49 (4), `reserveFirstTail` 44 (3), `_streamStoredKeysEqual` 89 (6).
+`drainPending(knownUniqueTail:)` is unchanged at 116 instructions (7 `bl`).
+
+The table measures the binary built before one last edit: the committed `_streamStoredKeysEqual`
+compares the two keys' raw bytes through `withUnsafeBytes` where the measured one used
+`MemoryLayout.offset(of:)`, which Embedded Swift does not have. It is reached from `switchShape`
+only. The committed binary against `4b678254`, both changes together, 3 interleaved passes, p50
+MB/s: Twitter `StreamValue` 272 → 441, CITM 316 → 415, GSoC 643 → 799, GitHub events 297 → 338,
+Qwen workspace edit 243 → 314, LLM message 1,630 → 1,679, Mesh 425 → 468. The fourteen typed
+real-world rows are within −2.4% .. +0.3% wall clock.
+
+The typed leaf dictionary rows move with the build, not with the change. Four binaries
+interleaved, 4 rounds, p50 MB/s — `4b678254`, block widening, the measured key-sharing binary and
+the committed one:
+
+| row | `4b678254` | widening | measured | committed |
+| --- | ---: | ---: | ---: | ---: |
+| Leaf Dictionary Bool - bulk | 220 | 220 | 218 | 218 |
+| Leaf Dictionary Double - bulk | 220 | 216 | 219 | 214 |
+| Leaf Dictionary Optional Int - bulk | 180 | 175 | 183 | 180 |
+| Leaf Dictionary String - bulk | 382 | 378 | 379 | 378 |
+| String values Dictionary short - bulk | 382 | 378 | 379 | 378 |
+| Fast Dictionary - bulk | 1055 | 1031 | 1068 | 1032 |
+
+The last two columns differ in a function no typed dictionary calls, and the 62 typed dictionary
+symbols (`openKnownDictionaryValue`, `_openValue`, `appendEntry`, `slotIndexed`, `drainPending`)
+have the same instruction and `bl` counts in both; Leaf Dictionary Double still moves 2.2% between
+them. Net against `4b678254` it is 2.6% slower and the other five are within 1.3%.

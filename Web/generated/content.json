@@ -93197,6 +93197,15 @@
         "codeBlocks" : [
 
         ],
+        "history" : {
+          "recorded" : "2026-12-14T08:13:46-08:00",
+          "recordedCommit" : "63c0bbcbd",
+          "recordedSubject" : "Widen the first block of a StreamValue array that has held only numbers",
+          "revised" : "2026-12-14T08:13:46-08:00",
+          "revisedCommit" : "63c0bbcbd",
+          "revisedSubject" : "Widen the first block of a StreamValue array that has held only numbers",
+          "revisions" : 1
+        },
         "level" : 2,
         "line" : 7251,
         "markdown" : "*Recorded 2026-12-14.*\n\n`StreamArray` gives a small trivial element a 2 KB block and every other element type 32 elements,\nbecause a block of non-trivial elements is destroyed one element at a time. `StreamValue` is not\ntrivial, so an array of numbers inside one was built from 32-element blocks: Mesh's 300K numbers\nwere 9,450 allocations.\n\n`prepareTrivialSlot` now widens instead of sealing when the first default block fills, nothing is\nsealed yet (`blocks.isEmpty`, so the shift is still free to change) and the block's `allTrivial`\nflag is still set. `blockShiftBits` moves to `trivialBlockShift` — the same 2 KB target, 128\nelements for `StreamValue` — and the full tail is promoted into a block of that size. The test\nruns once per array, on its 33rd element. An array whose first 32 elements include a string or a\ncontainer keeps 32-element blocks, and a later non-trivial element in a widened array clears\n`allTrivial` on its own block as before.",
@@ -93217,6 +93226,15 @@
         "codeBlocks" : [
 
         ],
+        "history" : {
+          "recorded" : "2026-12-14T08:13:46-08:00",
+          "recordedCommit" : "63c0bbcbd",
+          "recordedSubject" : "Widen the first block of a StreamValue array that has held only numbers",
+          "revised" : "2026-12-14T08:13:46-08:00",
+          "revisedCommit" : "63c0bbcbd",
+          "revisedSubject" : "Widen the first block of a StreamValue array that has held only numbers",
+          "revisions" : 1
+        },
         "level" : 3,
         "line" : 7268,
         "markdown" : "*Recorded 2026-12-14.*\n\narm64 (M1 Pro), 3 interleaved passes against `4b678254`. Median-of-rounds p50 in payload MB/s,\nwall-clock time Δ at p50 and p0, total mallocs, and retains:\n\n| row | before MB/s | after MB/s | p50 Δ | p0 Δ | mallocs | retains |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: |\n| CITM catalog StreamValue - 16KB | 309 | 309 | +0.1% | −0.0% | 40K | 11K |\n| CITM catalog StreamValue - bulk | 315 | 316 | −0.3% | −0.0% | 39K | 8,715 |\n| Canada StreamValue - 16KB | 189 | 190 | −0.8% | +0.0% | 115K | 4,957 |\n| Canada StreamValue - bulk | 192 | 192 | +0.0% | +0.0% | 114K | 1,473 |\n| GSoC 2018 StreamValue - 16KB | 625 | 620 | +0.9% | +0.5% | 40K | 4,444 |\n| GSoC 2018 StreamValue - bulk | 647 | 642 | +0.9% | +0.4% | 39K | 1,555 |\n| GitHub events StreamValue - 16KB | 297 | 294 | +1.0% | +1.1% | 1,678 | 69 |\n| GitHub events StreamValue - bulk | 300 | 297 | +1.2% | +1.3% | 1,665 | 18 |\n| LLM message StreamValue - 16KB | 1504 | 1501 | +0.2% | +0.1% | 4,593 | 996 |\n| LLM message StreamValue - bulk | 1631 | 1621 | +0.6% | +0.3% | 4,223 | 25 |\n| Mesh StreamValue - 16KB | 421 | 468 | −10.0% | −9.8% | 9,539 → 7,993 | 2,484 → 943 |\n| Mesh StreamValue - bulk | 427 | 472 | −9.4% | −9.9% | 9,450 → 7,903 | 2,171 → 630 |\n| Qwen 3 workspace edit StreamValue - 16KB | 245 | 241 | +1.6% | +0.4% | 806 | 26 |\n| Qwen 3 workspace edit StreamValue - bulk | 247 | 242 | +2.0% | +0.4% | 801 | 7 |\n| Twitter StreamValue - 16KB | 265 | 265 | +0.0% | +0.4% | 17K | 1,805 |\n| Twitter StreamValue - bulk | 272 | 270 | +0.4% | +0.4% | 16K | 1,070 |\n| LLM message StreamValue - byte by byte | 551,000,000 ns | 552,000,000 ns | +0.2% | −1.1% | 4.1M | 14M |\n| Qwen 3 workspace edit StreamValue - byte by byte | 11,600,000 ns | 11,500,000 ns | −0.9% | +0.9% | 87K | 330K |\n| CITM catalog - bulk | 1147 | 1145 | +0.2% | +0.0% | 2,269 | 385 |\n| Canada - bulk | 857 | 857 | +0.0% | +0.0% | 1,375 | 344 |\n| Canada dynamic coordinates - bulk | 260 | 262 | −0.9% | −1.1% | 58K | 1,474 |\n| GSoC 2018 - bulk | 1551 | 1513 | +2.6% | +0.6% | 8,563 | 4,125 |\n| GitHub events - bulk | 1832 | 1815 | +0.9% | +1.3% | 64 | 11 |\n| LLM message - bulk | 3393 | 3395 | +0.0% | −0.0% | 577 | 26 |\n| Mesh - bulk | 822 | 823 | −0.2% | −0.2% | 333 | 290 |\n| Mesh dynamic influences - bulk | 576 | 577 | −0.2% | −0.2% | 4,019 | 374 |\n| Qwen 3 structured response - bulk | 547 | 556 | −1.6% | −0.4% | 82 | 8 |\n| Twitter - bulk | 2807 | 2805 | +0.1% | −0.1% | 116 | 9 |\n| Twitter escaped - bulk | 2387 | 2393 | −0.3% | −0.0% | 109 | 9 |\n| Twitter full - bulk | 991 | 986 | +0.5% | +0.7% | 1,129 | 55 |\n| LLM message - byte by byte | 121 | 124 | −2.0% | −0.0% | 2,069 | 973 |\n| Twitter escaped - byte by byte | 102 | 101 | +0.3% | −0.0% | 109 | 9 |\n\nThe rows other than Mesh `StreamValue` do not reach the widened branch (their arrays are short, or\nhold objects); their movement, typed GSoC's +2.6% p50 / +0.6% p0 included, is not attributed.\n\nWhere the time goes after this, from a `sample` profile of a standalone driver looping each\ndocument: 45–50% of every `StreamValue` row is `malloc`, `free` and reference counting, with tree\nteardown alone 35–40%; sink dispatch is 5–7% on the object corpora and 15–23% on Canada and Mesh.\nCanada's 114K allocations are two per coordinate pair — the `indirect` box and the array's block —\nwhich is the representation (`indirect case array(StreamArray<StreamValue>)`) and not a sizing\nchoice.\n\nAssembly (`StreamParsingBenchmarks`, arm64): `StreamArray<StreamValue>.prepareTrivialSlot` grows\n92 → 119 instructions (11 → 12 `bl`); it is the out-of-line slow path of `nextTrivialSlot`, entered\nonce per block. `appendDynamicArrayNumberFast` is unchanged at 162 instructions and 0 `bl`.",
@@ -96136,27 +96154,4585 @@
         ],
         "title" : "Measured",
         "verdict" : "neutral"
+      },
+      {
+        "chapter" : "Landed: `StreamValue` objects adopt the key list of an earlier object",
+        "codeBlocks" : [
+
+        ],
+        "level" : 2,
+        "line" : 7324,
+        "markdown" : "*Recorded 2026-12-14.*\n\nA document repeats its object shapes: Twitter's statuses carry the same keys in the same order.\nA `StreamValue` object built each one from nothing — a hash and a probe per key, a `String` per\nkey, an entry buffer per object and a slot table past eight keys.\n\n1. **`StreamDictionary.entryCount`.** A dictionary's keys are the first `entryCount` entries of\n   its `entries` buffer rather than all of it, so two dictionaries can hold one buffer by reference\n   and differ in how much of it is theirs. Lookups, iteration, comparison and hashing read the\n   prefix, and `slotIndexed` rejects a table position past it. The field shares `pendingSlot`'s\n   word; the struct does not grow.\n2. **Adoption.** The sink's `dynamicStorage` carries 32 sets of two `StreamDictionaryShape`s (the\n   `entries` and `table` buffers of an object that closed), indexed by the hash of an object's\n   first key. An object whose first key matches a cached shape takes both buffers by reference,\n   sets `entryCount` to 1 and reserves its value block at the shape's length (`reserveFirstTail`).\n   Each later key is compared with the entry at `entryCount` (`_streamPredictedKeyMatches`: a\n   length compare, then `streamKeyBytesEqual`'s overlapping loads), and a match is\n   `entryCount += 1` — no hash, no probe, no `String`, no append.\n3. **A key that is not the predicted one.** It first tries the set's other way (`switchShape`: that\n   shape has this key at this position and the same keys before it). Otherwise the existing\n   `_openValue` runs against the prefix, and its `appendEntry` finds `entryCount != entries.count`\n   and copies the prefix out (`detachShape`) before appending. A shorter object needs nothing; its\n   `entryCount` stops early. A repeated key resolves against the prefix and resumes prediction.\n4. **Install.** `closeTopDynamicContainer` offers each non-empty object back (`_installShape`).\n   Already way 0 is a pointer compare and a return; way 1 swaps to the front; an object that owns\n   its whole list and has at most 128 keys displaces the older way. The cache survives `reset()`\n   and is released in `deinit`.\n\nA write through the public API to a dictionary that shares its list detaches first (`appendEntry`,\n`reserveCapacity`), so sharing is not observable. Typed `[StreamValue]` and `[String: StreamValue]`\nmembers share the same way, because their elements are built by the same routes.\n\nShare of keys that take the predicted compare, by cache associativity (a census over each document,\n32 sets):\n\n| document | 1 way | 2 ways | 4 ways |\n| --- | ---: | ---: | ---: |\n| Twitter | 90.1% | 96.6% | 98.9% |\n| CITM catalog | 98.7% | 98.7% | 98.7% |\n| GSoC 2018 | 93.3% | 93.3% | 93.3% |\n| GitHub events | 56.5% | 73.3% | 77.6% |\n| LLM message | 79.3% | 98.8% | 98.8% |",
+        "measurements" : [
+          {
+            "column" : "1 way",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter",
+            "unit" : "%",
+            "value" : 90.1
+          },
+          {
+            "column" : "2 ways",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter",
+            "unit" : "%",
+            "value" : 96.6
+          },
+          {
+            "column" : "4 ways",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter",
+            "unit" : "%",
+            "value" : 98.9
+          },
+          {
+            "column" : "1 way",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog",
+            "unit" : "%",
+            "value" : 98.7
+          },
+          {
+            "column" : "2 ways",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog",
+            "unit" : "%",
+            "value" : 98.7
+          },
+          {
+            "column" : "4 ways",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog",
+            "unit" : "%",
+            "value" : 98.7
+          },
+          {
+            "column" : "1 way",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018",
+            "unit" : "%",
+            "value" : 93.3
+          },
+          {
+            "column" : "2 ways",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018",
+            "unit" : "%",
+            "value" : 93.3
+          },
+          {
+            "column" : "4 ways",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018",
+            "unit" : "%",
+            "value" : 93.3
+          },
+          {
+            "column" : "1 way",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events",
+            "unit" : "%",
+            "value" : 56.5
+          },
+          {
+            "column" : "2 ways",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events",
+            "unit" : "%",
+            "value" : 73.3
+          },
+          {
+            "column" : "4 ways",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events",
+            "unit" : "%",
+            "value" : 77.6
+          },
+          {
+            "column" : "1 way",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message",
+            "unit" : "%",
+            "value" : 79.3
+          },
+          {
+            "column" : "2 ways",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message",
+            "unit" : "%",
+            "value" : 98.8
+          },
+          {
+            "column" : "4 ways",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message",
+            "unit" : "%",
+            "value" : 98.8
+          }
+        ],
+        "path" : "landed-streamvalue-objects-adopt-the-key-list-of-an-earlier-object",
+        "slug" : "landed-streamvalue-objects-adopt-the-key-list-of-an-earlier-object",
+        "summary" : "A document repeats its object shapes: Twitter's statuses carry the same keys in the same order. A StreamValue object built each one from nothing — a hash and a probe per key, a String per key, an entry buffer per object and a slot table past eight keys.",
+        "tables" : [
+          {
+            "headers" : [
+              "document",
+              "1 way",
+              "2 ways",
+              "4 ways"
+            ],
+            "labelColumn" : 0,
+            "rows" : [
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "90.1%",
+                  "unit" : "%",
+                  "value" : 90.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "96.6%",
+                  "unit" : "%",
+                  "value" : 96.6
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "98.9%",
+                  "unit" : "%",
+                  "value" : 98.9
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "CITM catalog"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "98.7%",
+                  "unit" : "%",
+                  "value" : 98.7
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "98.7%",
+                  "unit" : "%",
+                  "value" : 98.7
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "98.7%",
+                  "unit" : "%",
+                  "value" : 98.7
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GSoC 2018"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "93.3%",
+                  "unit" : "%",
+                  "value" : 93.3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "93.3%",
+                  "unit" : "%",
+                  "value" : 93.3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "93.3%",
+                  "unit" : "%",
+                  "value" : 93.3
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GitHub events"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "56.5%",
+                  "unit" : "%",
+                  "value" : 56.5
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "73.3%",
+                  "unit" : "%",
+                  "value" : 73.3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "77.6%",
+                  "unit" : "%",
+                  "value" : 77.6
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "LLM message"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "79.3%",
+                  "unit" : "%",
+                  "value" : 79.3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "98.8%",
+                  "unit" : "%",
+                  "value" : 98.8
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "98.8%",
+                  "unit" : "%",
+                  "value" : 98.8
+                }
+              ]
+            ]
+          }
+        ],
+        "title" : "Landed: `StreamValue` objects adopt the key list of an earlier object",
+        "verdict" : "landed"
+      },
+      {
+        "chapter" : "Landed: `StreamValue` objects adopt the key list of an earlier object",
+        "codeBlocks" : [
+
+        ],
+        "level" : 3,
+        "line" : 7369,
+        "markdown" : "*Recorded 2026-12-14.*\n\narm64 (M1 Pro), 3 interleaved passes against the block-widening commit before it. Median-of-rounds\np50 in payload MB/s (ns where a row has no payload rate), wall-clock time Δ at p50 and p0, total\nmallocs, and retains:\n\n| row | before MB/s | after MB/s | p50 Δ | p0 Δ | mallocs | retains |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: |\n| CITM catalog StreamValue - 16KB | 306 | 409 | −25.0% | −23.7% | 40K → 27K | 11K → 33K |\n| CITM catalog StreamValue - bulk | 315 | 421 | −25.1% | −24.1% | 39K → 27K | 8,715 → 31K |\n| Canada StreamValue - 16KB | 190 | 191 | −0.8% | +0.0% | 115K | 4,957 → 4,965 |\n| Canada StreamValue - bulk | 193 | 191 | +0.9% | +0.9% | 114K | 1,473 → 1,481 |\n| GSoC 2018 StreamValue - 16KB | 622 | 766 | −18.8% | −18.9% | 40K → 32K | 4,444 → 12K |\n| GSoC 2018 StreamValue - bulk | 639 | 796 | −19.7% | −19.4% | 39K → 31K | 1,555 → 9,139 |\n| GitHub events StreamValue - 16KB | 290 | 340 | −14.6% | −13.5% | 1,678 → 1,427 | 69 → 606 |\n| GitHub events StreamValue - bulk | 295 | 340 | −13.3% | −13.4% | 1,665 → 1,414 | 18 → 555 |\n| LLM message StreamValue - 16KB | 1498 | 1538 | −2.6% | −2.1% | 4,593 → 4,139 | 996 → 3,169 |\n| LLM message StreamValue - bulk | 1625 | 1660 | −2.1% | −2.2% | 4,223 → 3,769 | 25 → 2,198 |\n| Mesh StreamValue - 16KB | 467 | 471 | −0.9% | +0.3% | 7,993 | 943 → 947 |\n| Mesh StreamValue - bulk | 468 | 474 | −1.2% | +0.4% | 7,903 | 630 → 634 |\n| Qwen 3 workspace edit StreamValue - 16KB | 239 | 310 | −22.5% | −22.6% | 806 → 616 | 26 → 224 |\n| Qwen 3 workspace edit StreamValue - bulk | 241 | 315 | −23.3% | −23.2% | 801 → 611 | 7 → 205 |\n| Twitter StreamValue - 16KB | 266 | 428 | −37.8% | −38.0% | 17K → 9,459 | 1,805 → 5,190 |\n| Twitter StreamValue - bulk | 270 | 440 | −38.7% | −38.7% | 16K → 9,282 | 1,070 → 4,455 |\n| LLM message StreamValue - byte by byte | 557,000,000 ns | 530,000,000 ns | −4.8% | +0.4% | 4.1M | 14M |\n| Qwen 3 workspace edit StreamValue - byte by byte | 11,600,000 ns | 11,500,000 ns | −0.9% | +0.0% | 87K | 330K → 331K |\n| CITM catalog - bulk | 1146 | 1159 | −1.1% | −0.7% | 2,269 | 385 |\n| Canada - bulk | 858 | 870 | −1.4% | +0.2% | 1,375 | 344 |\n| Canada dynamic coordinates - bulk | 263 | 267 | −1.5% | −0.5% | 58K | 1,474 |\n| GSoC 2018 - bulk | 1549 | 1562 | −1.0% | −0.3% | 8,563 | 4,125 |\n| GitHub events - bulk | 1802 | 1841 | −2.1% | −2.5% | 64 | 11 |\n| LLM message - bulk | 3389 | 3331 | +1.8% | +2.0% | 577 | 26 |\n| Mesh - bulk | 813 | 821 | −1.0% | +0.1% | 333 | 290 |\n| Mesh dynamic influences - bulk | 570 | 579 | −1.5% | −0.3% | 4,019 | 374 |\n| Qwen 3 structured response - bulk | 552 | 554 | −0.4% | −0.4% | 82 | 8 |\n| Twitter - bulk | 2803 | 2811 | −0.3% | −0.5% | 116 | 9 |\n| Twitter escaped - bulk | 2365 | 2367 | −0.1% | +0.1% | 109 | 9 |\n| Twitter full - bulk | 985 | 995 | −1.0% | −1.1% | 1,129 | 55 |\n| LLM message - byte by byte | 123 | 124 | −0.1% | +0.0% | 2,069 | 973 |\n| Twitter escaped - byte by byte | 101 | 101 | −0.2% | +0.3% | 109 | 9 |\n| Dictionary 128 keys - discarding | 34,847 ns | 33,983 ns | −2.5% | −0.9% | 15 | 258 |\n| Dictionary 128 keys - keep all | 231,679 ns | 228,351 ns | −1.4% | −0.1% | 379 | 10K |\n| Dictionary 128 keys - window 16 | 277,759 ns | 268,799 ns | −3.2% | −2.3% | 379 | 10K |\n| Dictionary 128 long keys - discarding | 71,167 ns | 70,143 ns | −1.4% | +0.2% | 143 | 258 |\n| Dictionary 32 keys - discarding | 9,503 ns | 9,375 ns | −1.3% | −0.4% | 11 | 66 |\n| Dictionary 32 keys - keep all | 49,695 ns | 48,735 ns | −1.9% | −0.3% | 91 | 2,426 |\n| Dictionary 32 keys - window 16 | 62,303 ns | 59,967 ns | −3.7% | −2.6% | 91 | 2,426 |\n| Dictionary 512 keys - discarding | 139,775 ns | 136,063 ns | −2.7% | −0.8% | 21 | 1,027 |\n| Dictionary 512 keys - keep all | 1,399,807 ns | 1,379,327 ns | −1.5% | +0.1% | 1,532 | 43K |\n| Dictionary 512 keys - window 16 | 1,555,455 ns | 1,509,375 ns | −3.0% | −1.5% | 1,532 | 43K |\n| Dictionary 8 keys - discarding | 3,043 ns | 2,875 ns | −5.5% | −1.6% | 6 | 18 |\n| Dictionary 8 keys - keep all | 11,375 ns | 11,215 ns | −1.4% | −0.8% | 19 | 570 |\n| Dictionary 8 keys - window 16 | 14,591 ns | 14,007 ns | −4.0% | −2.6% | 19 | 570 |\n| Dictionary repeated long keys - span open value | 9,751 ns | 9,503 ns | −2.5% | −0.9% | 3 | 0 |\n| Fast Dictionary - 64B chunks | 720 | 732 | +0.0% | −1.6% | 1 | 4 |\n| Fast Dictionary - bulk | 1009 | 1032 | −2.0% | +0.0% | 1 | 4 |\n| Layer Dictionary bulk - partial sink | 191 | 200 | −3.7% | −2.6% | 15 | 208 |\n| Layer Dictionary bulk - stream | 192 | 197 | −2.9% | −3.0% | 15 | 204 |\n| Leaf Dictionary Bool - bulk | 220 | 221 | −0.6% | +1.0% | 28 | 4,107 |\n| Leaf Dictionary Double - bulk | 216 | 223 | −3.1% | −1.4% | 33 | 4,111 |\n| Leaf Dictionary Optional Int - bulk | 175 | 183 | −4.1% | −4.2% | 42 | 4,119 |\n| Leaf Dictionary String - bulk | 379 | 379 | +0.0% | −0.3% | 92 | 73 |\n| String values Dictionary short - bulk | 379 | 379 | −0.2% | −0.1% | 92 | 73 |\n| Fast Dictionary - byte by byte | 102 | 103 | −1.3% | −0.9% | 1 | 4 |\n\nRetains rise by two per adoption (the `entries` and `table` buffers): Twitter 1,070 → 4,455 against\nabout 7K fewer allocations. The typed dictionary rows carry the new `entryCount` prefix on every lookup\nand none is slower.\n\nThe steps, on a standalone driver looping each document (Twitter `StreamValue`, best MB/s, no\nmalloc interposer): 407 before; 617 with a one-way cache; 659 with the predicted compare inlined as\noverlapping loads in place of the `String` comparison; 692 with two ways and `switchShape`. On the\nsame driver CITM goes 480 → 677, GSoC 1,008 → 1,283, GitHub events 469 → 568 and LLM message\n2,233 → 2,367.\n\nAssembly (`StreamParsingBenchmarks`, arm64, before → after): `PartialSink.key` is unchanged at 116\ninstructions and 0 `bl`. The predicted open is inlined into the `dictionaryKey` specialisation\n(248 instructions, 17 `bl`); a predicted key runs about 45 of them plus the `drainPending` call,\nwith the `String` small/large discrimination inline and an 8–15 byte key compared by two loads, a\n`cmp` and a `ccmp`. The fallback `_openValue` is 151 → 152 instructions (8 `bl`), `appendEntry`\n97 → 107 (9 → 10 `bl`), `slotIndexed` 48 → 54 and `closeTopDynamicContainer` 178 → 185 (10 → 11\n`bl`). New and out of line: `switchShape` 360 instructions (32 `bl`), `_installShape` 50 (4),\n`detachShape` 49 (4), `reserveFirstTail` 44 (3), `_streamStoredKeysEqual` 89 (6).\n`drainPending(knownUniqueTail:)` is unchanged at 116 instructions (7 `bl`).\n\nThe table measures the binary built before one last edit: the committed `_streamStoredKeysEqual`\ncompares the two keys' raw bytes through `withUnsafeBytes` where the measured one used\n`MemoryLayout.offset(of:)`, which Embedded Swift does not have. It is reached from `switchShape`\nonly. The committed binary against `4b678254`, both changes together, 3 interleaved passes, p50\nMB/s: Twitter `StreamValue` 272 → 441, CITM 316 → 415, GSoC 643 → 799, GitHub events 297 → 338,\nQwen workspace edit 243 → 314, LLM message 1,630 → 1,679, Mesh 425 → 468. The fourteen typed\nreal-world rows are within −2.4% .. +0.3% wall clock.\n\nThe typed leaf dictionary rows move with the build, not with the change. Four binaries\ninterleaved, 4 rounds, p50 MB/s — `4b678254`, block widening, the measured key-sharing binary and\nthe committed one:\n\n| row | `4b678254` | widening | measured | committed |\n| --- | ---: | ---: | ---: | ---: |\n| Leaf Dictionary Bool - bulk | 220 | 220 | 218 | 218 |\n| Leaf Dictionary Double - bulk | 220 | 216 | 219 | 214 |\n| Leaf Dictionary Optional Int - bulk | 180 | 175 | 183 | 180 |\n| Leaf Dictionary String - bulk | 382 | 378 | 379 | 378 |\n| String values Dictionary short - bulk | 382 | 378 | 379 | 378 |\n| Fast Dictionary - bulk | 1055 | 1031 | 1068 | 1032 |\n\nThe last two columns differ in a function no typed dictionary calls, and the 62 typed dictionary\nsymbols (`openKnownDictionaryValue`, `_openValue`, `appendEntry`, `slotIndexed`, `drainPending`)\nhave the same instruction and `bl` counts in both; Leaf Dictionary Double still moves 2.2% between\nthem. Net against `4b678254` it is 2.6% slower and the other five are within 1.3%.",
+        "measurements" : [
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog StreamValue - 16KB",
+            "value" : 306
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog StreamValue - 16KB",
+            "value" : 409
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog StreamValue - 16KB",
+            "unit" : "%",
+            "value" : -25
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog StreamValue - 16KB",
+            "unit" : "%",
+            "value" : -23.7
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog StreamValue - 16KB",
+            "unit" : "K → 27K",
+            "value" : 40
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog StreamValue - 16KB",
+            "unit" : "K → 33K",
+            "value" : 11
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog StreamValue - bulk",
+            "value" : 315
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog StreamValue - bulk",
+            "value" : 421
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog StreamValue - bulk",
+            "unit" : "%",
+            "value" : -25.1
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog StreamValue - bulk",
+            "unit" : "%",
+            "value" : -24.1
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog StreamValue - bulk",
+            "unit" : "K → 27K",
+            "value" : 39
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog StreamValue - bulk",
+            "unit" : "→ 31K",
+            "value" : 8715
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada StreamValue - 16KB",
+            "value" : 190
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada StreamValue - 16KB",
+            "value" : 191
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "canada",
+            "rowLabel" : "Canada StreamValue - 16KB",
+            "unit" : "%",
+            "value" : -0.8
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "canada",
+            "rowLabel" : "Canada StreamValue - 16KB",
+            "unit" : "%",
+            "value" : 0
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada StreamValue - 16KB",
+            "unit" : "K",
+            "value" : 115
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada StreamValue - 16KB",
+            "unit" : "→ 4,965",
+            "value" : 4957
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada StreamValue - bulk",
+            "value" : 193
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada StreamValue - bulk",
+            "value" : 191
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "canada",
+            "rowLabel" : "Canada StreamValue - bulk",
+            "unit" : "%",
+            "value" : 0.9
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "canada",
+            "rowLabel" : "Canada StreamValue - bulk",
+            "unit" : "%",
+            "value" : 0.9
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada StreamValue - bulk",
+            "unit" : "K",
+            "value" : 114
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada StreamValue - bulk",
+            "unit" : "→ 1,481",
+            "value" : 1473
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 StreamValue - 16KB",
+            "value" : 622
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 StreamValue - 16KB",
+            "value" : 766
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 StreamValue - 16KB",
+            "unit" : "%",
+            "value" : -18.8
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 StreamValue - 16KB",
+            "unit" : "%",
+            "value" : -18.9
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 StreamValue - 16KB",
+            "unit" : "K → 32K",
+            "value" : 40
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 StreamValue - 16KB",
+            "unit" : "→ 12K",
+            "value" : 4444
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 StreamValue - bulk",
+            "value" : 639
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 StreamValue - bulk",
+            "value" : 796
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 StreamValue - bulk",
+            "unit" : "%",
+            "value" : -19.7
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 StreamValue - bulk",
+            "unit" : "%",
+            "value" : -19.4
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 StreamValue - bulk",
+            "unit" : "K → 31K",
+            "value" : 39
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 StreamValue - bulk",
+            "unit" : "→ 9,139",
+            "value" : 1555
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events StreamValue - 16KB",
+            "value" : 290
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events StreamValue - 16KB",
+            "value" : 340
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events StreamValue - 16KB",
+            "unit" : "%",
+            "value" : -14.6
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events StreamValue - 16KB",
+            "unit" : "%",
+            "value" : -13.5
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events StreamValue - 16KB",
+            "unit" : "→ 1,427",
+            "value" : 1678
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events StreamValue - 16KB",
+            "unit" : "→ 606",
+            "value" : 69
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events StreamValue - bulk",
+            "value" : 295
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events StreamValue - bulk",
+            "value" : 340
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events StreamValue - bulk",
+            "unit" : "%",
+            "value" : -13.3
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events StreamValue - bulk",
+            "unit" : "%",
+            "value" : -13.4
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events StreamValue - bulk",
+            "unit" : "→ 1,414",
+            "value" : 1665
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events StreamValue - bulk",
+            "unit" : "→ 555",
+            "value" : 18
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message StreamValue - 16KB",
+            "value" : 1498
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message StreamValue - 16KB",
+            "value" : 1538
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message StreamValue - 16KB",
+            "unit" : "%",
+            "value" : -2.6
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message StreamValue - 16KB",
+            "unit" : "%",
+            "value" : -2.1
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message StreamValue - 16KB",
+            "unit" : "→ 4,139",
+            "value" : 4593
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message StreamValue - 16KB",
+            "unit" : "→ 3,169",
+            "value" : 996
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message StreamValue - bulk",
+            "value" : 1625
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message StreamValue - bulk",
+            "value" : 1660
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message StreamValue - bulk",
+            "unit" : "%",
+            "value" : -2.1
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message StreamValue - bulk",
+            "unit" : "%",
+            "value" : -2.2
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message StreamValue - bulk",
+            "unit" : "→ 3,769",
+            "value" : 4223
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message StreamValue - bulk",
+            "unit" : "→ 2,198",
+            "value" : 25
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh StreamValue - 16KB",
+            "value" : 467
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh StreamValue - 16KB",
+            "value" : 471
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh StreamValue - 16KB",
+            "unit" : "%",
+            "value" : -0.9
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh StreamValue - 16KB",
+            "unit" : "%",
+            "value" : 0.3
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh StreamValue - 16KB",
+            "value" : 7993
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh StreamValue - 16KB",
+            "unit" : "→ 947",
+            "value" : 943
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh StreamValue - bulk",
+            "value" : 468
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh StreamValue - bulk",
+            "value" : 474
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh StreamValue - bulk",
+            "unit" : "%",
+            "value" : -1.2
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh StreamValue - bulk",
+            "unit" : "%",
+            "value" : 0.4
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh StreamValue - bulk",
+            "value" : 7903
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh StreamValue - bulk",
+            "unit" : "→ 634",
+            "value" : 630
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit StreamValue - 16KB",
+            "value" : 239
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit StreamValue - 16KB",
+            "value" : 310
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit StreamValue - 16KB",
+            "unit" : "%",
+            "value" : -22.5
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit StreamValue - 16KB",
+            "unit" : "%",
+            "value" : -22.6
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit StreamValue - 16KB",
+            "unit" : "→ 616",
+            "value" : 806
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit StreamValue - 16KB",
+            "unit" : "→ 224",
+            "value" : 26
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit StreamValue - bulk",
+            "value" : 241
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit StreamValue - bulk",
+            "value" : 315
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit StreamValue - bulk",
+            "unit" : "%",
+            "value" : -23.3
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit StreamValue - bulk",
+            "unit" : "%",
+            "value" : -23.2
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit StreamValue - bulk",
+            "unit" : "→ 611",
+            "value" : 801
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit StreamValue - bulk",
+            "unit" : "→ 205",
+            "value" : 7
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter StreamValue - 16KB",
+            "value" : 266
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter StreamValue - 16KB",
+            "value" : 428
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter StreamValue - 16KB",
+            "unit" : "%",
+            "value" : -37.8
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter StreamValue - 16KB",
+            "unit" : "%",
+            "value" : -38
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter StreamValue - 16KB",
+            "unit" : "K → 9,459",
+            "value" : 17
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter StreamValue - 16KB",
+            "unit" : "→ 5,190",
+            "value" : 1805
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter StreamValue - bulk",
+            "value" : 270
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter StreamValue - bulk",
+            "value" : 440
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter StreamValue - bulk",
+            "unit" : "%",
+            "value" : -38.7
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter StreamValue - bulk",
+            "unit" : "%",
+            "value" : -38.7
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter StreamValue - bulk",
+            "unit" : "K → 9,282",
+            "value" : 16
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter StreamValue - bulk",
+            "unit" : "→ 4,455",
+            "value" : 1070
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message StreamValue - byte by byte",
+            "unit" : "ns",
+            "value" : 557000000
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message StreamValue - byte by byte",
+            "unit" : "ns",
+            "value" : 530000000
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message StreamValue - byte by byte",
+            "unit" : "%",
+            "value" : -4.8
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message StreamValue - byte by byte",
+            "unit" : "%",
+            "value" : 0.4
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message StreamValue - byte by byte",
+            "unit" : "M",
+            "value" : 4.1
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message StreamValue - byte by byte",
+            "unit" : "M",
+            "value" : 14
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit StreamValue - byte by byte",
+            "unit" : "ns",
+            "value" : 11600000
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit StreamValue - byte by byte",
+            "unit" : "ns",
+            "value" : 11500000
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit StreamValue - byte by byte",
+            "unit" : "%",
+            "value" : -0.9
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit StreamValue - byte by byte",
+            "unit" : "%",
+            "value" : 0
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit StreamValue - byte by byte",
+            "unit" : "K",
+            "value" : 87
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit StreamValue - byte by byte",
+            "unit" : "K → 331K",
+            "value" : 330
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk",
+            "value" : 1146
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk",
+            "value" : 1159
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk",
+            "unit" : "%",
+            "value" : -1.1
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk",
+            "unit" : "%",
+            "value" : -0.7
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk",
+            "value" : 2269
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk",
+            "value" : 385
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada - bulk",
+            "value" : 858
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada - bulk",
+            "value" : 870
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "canada",
+            "rowLabel" : "Canada - bulk",
+            "unit" : "%",
+            "value" : -1.4
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "canada",
+            "rowLabel" : "Canada - bulk",
+            "unit" : "%",
+            "value" : 0.2
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada - bulk",
+            "value" : 1375
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada - bulk",
+            "value" : 344
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada dynamic coordinates - bulk",
+            "value" : 263
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada dynamic coordinates - bulk",
+            "value" : 267
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "canada",
+            "rowLabel" : "Canada dynamic coordinates - bulk",
+            "unit" : "%",
+            "value" : -1.5
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "canada",
+            "rowLabel" : "Canada dynamic coordinates - bulk",
+            "unit" : "%",
+            "value" : -0.5
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada dynamic coordinates - bulk",
+            "unit" : "K",
+            "value" : 58
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada dynamic coordinates - bulk",
+            "value" : 1474
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk",
+            "value" : 1549
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk",
+            "value" : 1562
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk",
+            "unit" : "%",
+            "value" : -1
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk",
+            "unit" : "%",
+            "value" : -0.3
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk",
+            "value" : 8563
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk",
+            "value" : 4125
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events - bulk",
+            "value" : 1802
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events - bulk",
+            "value" : 1841
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events - bulk",
+            "unit" : "%",
+            "value" : -2.1
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events - bulk",
+            "unit" : "%",
+            "value" : -2.5
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events - bulk",
+            "value" : 64
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events - bulk",
+            "value" : 11
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk",
+            "value" : 3389
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk",
+            "value" : 3331
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk",
+            "unit" : "%",
+            "value" : 1.8
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk",
+            "unit" : "%",
+            "value" : 2
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk",
+            "value" : 577
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk",
+            "value" : 26
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh - bulk",
+            "value" : 813
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh - bulk",
+            "value" : 821
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh - bulk",
+            "unit" : "%",
+            "value" : -1
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh - bulk",
+            "unit" : "%",
+            "value" : 0.1
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh - bulk",
+            "value" : 333
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh - bulk",
+            "value" : 290
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh dynamic influences - bulk",
+            "value" : 570
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh dynamic influences - bulk",
+            "value" : 579
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh dynamic influences - bulk",
+            "unit" : "%",
+            "value" : -1.5
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh dynamic influences - bulk",
+            "unit" : "%",
+            "value" : -0.3
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh dynamic influences - bulk",
+            "value" : 4019
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh dynamic influences - bulk",
+            "value" : 374
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 structured response - bulk",
+            "value" : 552
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 structured response - bulk",
+            "value" : 554
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 structured response - bulk",
+            "unit" : "%",
+            "value" : -0.4
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 structured response - bulk",
+            "unit" : "%",
+            "value" : -0.4
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 structured response - bulk",
+            "value" : 82
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 structured response - bulk",
+            "value" : 8
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "value" : 2803
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "value" : 2811
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "unit" : "%",
+            "value" : -0.3
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "unit" : "%",
+            "value" : -0.5
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "value" : 116
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "value" : 9
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped - bulk",
+            "value" : 2365
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped - bulk",
+            "value" : 2367
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped - bulk",
+            "unit" : "%",
+            "value" : -0.1
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped - bulk",
+            "unit" : "%",
+            "value" : 0.1
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped - bulk",
+            "value" : 109
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped - bulk",
+            "value" : 9
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter full - bulk",
+            "value" : 985
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter full - bulk",
+            "value" : 995
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter full - bulk",
+            "unit" : "%",
+            "value" : -1
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter full - bulk",
+            "unit" : "%",
+            "value" : -1.1
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter full - bulk",
+            "value" : 1129
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter full - bulk",
+            "value" : 55
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - byte by byte",
+            "value" : 123
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - byte by byte",
+            "value" : 124
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - byte by byte",
+            "unit" : "%",
+            "value" : -0.1
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - byte by byte",
+            "unit" : "%",
+            "value" : 0
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - byte by byte",
+            "value" : 2069
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - byte by byte",
+            "value" : 973
+          },
+          {
+            "column" : "before MB/s",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped - byte by byte",
+            "value" : 101
+          },
+          {
+            "column" : "after MB/s",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped - byte by byte",
+            "value" : 101
+          },
+          {
+            "column" : "p50 Δ",
+            "isDelta" : true,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped - byte by byte",
+            "unit" : "%",
+            "value" : -0.2
+          },
+          {
+            "column" : "p0 Δ",
+            "isDelta" : true,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped - byte by byte",
+            "unit" : "%",
+            "value" : 0.3
+          },
+          {
+            "column" : "mallocs",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped - byte by byte",
+            "value" : 109
+          },
+          {
+            "column" : "retains",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped - byte by byte",
+            "value" : 9
+          }
+        ],
+        "parentPath" : "landed-streamvalue-objects-adopt-the-key-list-of-an-earlier-object",
+        "path" : "landed-streamvalue-objects-adopt-the-key-list-of-an-earlier-object/measured",
+        "slug" : "measured",
+        "summary" : "arm64 (M1 Pro), 3 interleaved passes against the block-widening commit before it. Median-of-rounds p50 in payload MB/s (ns where a row has no payload rate), wall-clock time Δ at p50 and p0, total mallocs, and retains:",
+        "tables" : [
+          {
+            "headers" : [
+              "row",
+              "before MB/s",
+              "after MB/s",
+              "p50 Δ",
+              "p0 Δ",
+              "mallocs",
+              "retains"
+            ],
+            "labelColumn" : 0,
+            "rows" : [
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "CITM catalog StreamValue - 16KB"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "306",
+                  "value" : 306
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "409",
+                  "value" : 409
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−25.0%",
+                  "unit" : "%",
+                  "value" : -25
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−23.7%",
+                  "unit" : "%",
+                  "value" : -23.7
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "40K → 27K",
+                  "unit" : "K → 27K",
+                  "value" : 40
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "11K → 33K",
+                  "unit" : "K → 33K",
+                  "value" : 11
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "CITM catalog StreamValue - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "315",
+                  "value" : 315
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "421",
+                  "value" : 421
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−25.1%",
+                  "unit" : "%",
+                  "value" : -25.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−24.1%",
+                  "unit" : "%",
+                  "value" : -24.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "39K → 27K",
+                  "unit" : "K → 27K",
+                  "value" : 39
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "8,715 → 31K",
+                  "unit" : "→ 31K",
+                  "value" : 8715
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Canada StreamValue - 16KB"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "190",
+                  "value" : 190
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "191",
+                  "value" : 191
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.8%",
+                  "unit" : "%",
+                  "value" : -0.8
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.0%",
+                  "unit" : "%",
+                  "value" : 0
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "115K",
+                  "unit" : "K",
+                  "value" : 115
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "4,957 → 4,965",
+                  "unit" : "→ 4,965",
+                  "value" : 4957
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Canada StreamValue - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "193",
+                  "value" : 193
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "191",
+                  "value" : 191
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.9%",
+                  "unit" : "%",
+                  "value" : 0.9
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.9%",
+                  "unit" : "%",
+                  "value" : 0.9
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "114K",
+                  "unit" : "K",
+                  "value" : 114
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1,473 → 1,481",
+                  "unit" : "→ 1,481",
+                  "value" : 1473
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GSoC 2018 StreamValue - 16KB"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "622",
+                  "value" : 622
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "766",
+                  "value" : 766
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−18.8%",
+                  "unit" : "%",
+                  "value" : -18.8
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−18.9%",
+                  "unit" : "%",
+                  "value" : -18.9
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "40K → 32K",
+                  "unit" : "K → 32K",
+                  "value" : 40
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "4,444 → 12K",
+                  "unit" : "→ 12K",
+                  "value" : 4444
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GSoC 2018 StreamValue - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "639",
+                  "value" : 639
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "796",
+                  "value" : 796
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−19.7%",
+                  "unit" : "%",
+                  "value" : -19.7
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−19.4%",
+                  "unit" : "%",
+                  "value" : -19.4
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "39K → 31K",
+                  "unit" : "K → 31K",
+                  "value" : 39
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1,555 → 9,139",
+                  "unit" : "→ 9,139",
+                  "value" : 1555
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GitHub events StreamValue - 16KB"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "290",
+                  "value" : 290
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "340",
+                  "value" : 340
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−14.6%",
+                  "unit" : "%",
+                  "value" : -14.6
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−13.5%",
+                  "unit" : "%",
+                  "value" : -13.5
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1,678 → 1,427",
+                  "unit" : "→ 1,427",
+                  "value" : 1678
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "69 → 606",
+                  "unit" : "→ 606",
+                  "value" : 69
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GitHub events StreamValue - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "295",
+                  "value" : 295
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "340",
+                  "value" : 340
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−13.3%",
+                  "unit" : "%",
+                  "value" : -13.3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−13.4%",
+                  "unit" : "%",
+                  "value" : -13.4
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1,665 → 1,414",
+                  "unit" : "→ 1,414",
+                  "value" : 1665
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "18 → 555",
+                  "unit" : "→ 555",
+                  "value" : 18
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "LLM message StreamValue - 16KB"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1498",
+                  "value" : 1498
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1538",
+                  "value" : 1538
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−2.6%",
+                  "unit" : "%",
+                  "value" : -2.6
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−2.1%",
+                  "unit" : "%",
+                  "value" : -2.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "4,593 → 4,139",
+                  "unit" : "→ 4,139",
+                  "value" : 4593
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "996 → 3,169",
+                  "unit" : "→ 3,169",
+                  "value" : 996
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "LLM message StreamValue - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1625",
+                  "value" : 1625
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1660",
+                  "value" : 1660
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−2.1%",
+                  "unit" : "%",
+                  "value" : -2.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−2.2%",
+                  "unit" : "%",
+                  "value" : -2.2
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "4,223 → 3,769",
+                  "unit" : "→ 3,769",
+                  "value" : 4223
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "25 → 2,198",
+                  "unit" : "→ 2,198",
+                  "value" : 25
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Mesh StreamValue - 16KB"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "467",
+                  "value" : 467
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "471",
+                  "value" : 471
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.9%",
+                  "unit" : "%",
+                  "value" : -0.9
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.3%",
+                  "unit" : "%",
+                  "value" : 0.3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "7,993",
+                  "value" : 7993
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "943 → 947",
+                  "unit" : "→ 947",
+                  "value" : 943
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Mesh StreamValue - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "468",
+                  "value" : 468
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "474",
+                  "value" : 474
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.2%",
+                  "unit" : "%",
+                  "value" : -1.2
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.4%",
+                  "unit" : "%",
+                  "value" : 0.4
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "7,903",
+                  "value" : 7903
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "630 → 634",
+                  "unit" : "→ 634",
+                  "value" : 630
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Qwen 3 workspace edit StreamValue - 16KB"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "239",
+                  "value" : 239
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "310",
+                  "value" : 310
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−22.5%",
+                  "unit" : "%",
+                  "value" : -22.5
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−22.6%",
+                  "unit" : "%",
+                  "value" : -22.6
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "806 → 616",
+                  "unit" : "→ 616",
+                  "value" : 806
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "26 → 224",
+                  "unit" : "→ 224",
+                  "value" : 26
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Qwen 3 workspace edit StreamValue - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "241",
+                  "value" : 241
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "315",
+                  "value" : 315
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−23.3%",
+                  "unit" : "%",
+                  "value" : -23.3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−23.2%",
+                  "unit" : "%",
+                  "value" : -23.2
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "801 → 611",
+                  "unit" : "→ 611",
+                  "value" : 801
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "7 → 205",
+                  "unit" : "→ 205",
+                  "value" : 7
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter StreamValue - 16KB"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "266",
+                  "value" : 266
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "428",
+                  "value" : 428
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−37.8%",
+                  "unit" : "%",
+                  "value" : -37.8
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−38.0%",
+                  "unit" : "%",
+                  "value" : -38
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "17K → 9,459",
+                  "unit" : "K → 9,459",
+                  "value" : 17
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1,805 → 5,190",
+                  "unit" : "→ 5,190",
+                  "value" : 1805
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter StreamValue - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "270",
+                  "value" : 270
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "440",
+                  "value" : 440
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−38.7%",
+                  "unit" : "%",
+                  "value" : -38.7
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−38.7%",
+                  "unit" : "%",
+                  "value" : -38.7
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "16K → 9,282",
+                  "unit" : "K → 9,282",
+                  "value" : 16
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1,070 → 4,455",
+                  "unit" : "→ 4,455",
+                  "value" : 1070
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "LLM message StreamValue - byte by byte"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "557,000,000 ns",
+                  "unit" : "ns",
+                  "value" : 557000000
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "530,000,000 ns",
+                  "unit" : "ns",
+                  "value" : 530000000
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−4.8%",
+                  "unit" : "%",
+                  "value" : -4.8
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.4%",
+                  "unit" : "%",
+                  "value" : 0.4
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "4.1M",
+                  "unit" : "M",
+                  "value" : 4.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "14M",
+                  "unit" : "M",
+                  "value" : 14
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Qwen 3 workspace edit StreamValue - byte by byte"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "11,600,000 ns",
+                  "unit" : "ns",
+                  "value" : 11600000
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "11,500,000 ns",
+                  "unit" : "ns",
+                  "value" : 11500000
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.9%",
+                  "unit" : "%",
+                  "value" : -0.9
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.0%",
+                  "unit" : "%",
+                  "value" : 0
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "87K",
+                  "unit" : "K",
+                  "value" : 87
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "330K → 331K",
+                  "unit" : "K → 331K",
+                  "value" : 330
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "CITM catalog - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1146",
+                  "value" : 1146
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1159",
+                  "value" : 1159
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.1%",
+                  "unit" : "%",
+                  "value" : -1.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.7%",
+                  "unit" : "%",
+                  "value" : -0.7
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2,269",
+                  "value" : 2269
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "385",
+                  "value" : 385
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Canada - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "858",
+                  "value" : 858
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "870",
+                  "value" : 870
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.4%",
+                  "unit" : "%",
+                  "value" : -1.4
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.2%",
+                  "unit" : "%",
+                  "value" : 0.2
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1,375",
+                  "value" : 1375
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "344",
+                  "value" : 344
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Canada dynamic coordinates - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "263",
+                  "value" : 263
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "267",
+                  "value" : 267
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.5%",
+                  "unit" : "%",
+                  "value" : -1.5
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.5%",
+                  "unit" : "%",
+                  "value" : -0.5
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "58K",
+                  "unit" : "K",
+                  "value" : 58
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1,474",
+                  "value" : 1474
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GSoC 2018 - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1549",
+                  "value" : 1549
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1562",
+                  "value" : 1562
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.0%",
+                  "unit" : "%",
+                  "value" : -1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.3%",
+                  "unit" : "%",
+                  "value" : -0.3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "8,563",
+                  "value" : 8563
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "4,125",
+                  "value" : 4125
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GitHub events - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1802",
+                  "value" : 1802
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1841",
+                  "value" : 1841
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−2.1%",
+                  "unit" : "%",
+                  "value" : -2.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−2.5%",
+                  "unit" : "%",
+                  "value" : -2.5
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "64",
+                  "value" : 64
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "11",
+                  "value" : 11
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "LLM message - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3389",
+                  "value" : 3389
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3331",
+                  "value" : 3331
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+1.8%",
+                  "unit" : "%",
+                  "value" : 1.8
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+2.0%",
+                  "unit" : "%",
+                  "value" : 2
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "577",
+                  "value" : 577
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "26",
+                  "value" : 26
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Mesh - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "813",
+                  "value" : 813
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "821",
+                  "value" : 821
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.0%",
+                  "unit" : "%",
+                  "value" : -1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.1%",
+                  "unit" : "%",
+                  "value" : 0.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "333",
+                  "value" : 333
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "290",
+                  "value" : 290
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Mesh dynamic influences - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "570",
+                  "value" : 570
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "579",
+                  "value" : 579
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.5%",
+                  "unit" : "%",
+                  "value" : -1.5
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.3%",
+                  "unit" : "%",
+                  "value" : -0.3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "4,019",
+                  "value" : 4019
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "374",
+                  "value" : 374
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Qwen 3 structured response - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "552",
+                  "value" : 552
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "554",
+                  "value" : 554
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.4%",
+                  "unit" : "%",
+                  "value" : -0.4
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.4%",
+                  "unit" : "%",
+                  "value" : -0.4
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "82",
+                  "value" : 82
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "8",
+                  "value" : 8
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2803",
+                  "value" : 2803
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2811",
+                  "value" : 2811
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.3%",
+                  "unit" : "%",
+                  "value" : -0.3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.5%",
+                  "unit" : "%",
+                  "value" : -0.5
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "116",
+                  "value" : 116
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "9",
+                  "value" : 9
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter escaped - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2365",
+                  "value" : 2365
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2367",
+                  "value" : 2367
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.1%",
+                  "unit" : "%",
+                  "value" : -0.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.1%",
+                  "unit" : "%",
+                  "value" : 0.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "109",
+                  "value" : 109
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "9",
+                  "value" : 9
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter full - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "985",
+                  "value" : 985
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "995",
+                  "value" : 995
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.0%",
+                  "unit" : "%",
+                  "value" : -1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.1%",
+                  "unit" : "%",
+                  "value" : -1.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1,129",
+                  "value" : 1129
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "55",
+                  "value" : 55
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "LLM message - byte by byte"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "123",
+                  "value" : 123
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "124",
+                  "value" : 124
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.1%",
+                  "unit" : "%",
+                  "value" : -0.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.0%",
+                  "unit" : "%",
+                  "value" : 0
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2,069",
+                  "value" : 2069
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "973",
+                  "value" : 973
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter escaped - byte by byte"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "101",
+                  "value" : 101
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "101",
+                  "value" : 101
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.2%",
+                  "unit" : "%",
+                  "value" : -0.2
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.3%",
+                  "unit" : "%",
+                  "value" : 0.3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "109",
+                  "value" : 109
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "9",
+                  "value" : 9
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Dictionary 128 keys - discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "34,847 ns",
+                  "unit" : "ns",
+                  "value" : 34847
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "33,983 ns",
+                  "unit" : "ns",
+                  "value" : 33983
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−2.5%",
+                  "unit" : "%",
+                  "value" : -2.5
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.9%",
+                  "unit" : "%",
+                  "value" : -0.9
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "15",
+                  "value" : 15
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "258",
+                  "value" : 258
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Dictionary 128 keys - keep all"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "231,679 ns",
+                  "unit" : "ns",
+                  "value" : 231679
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "228,351 ns",
+                  "unit" : "ns",
+                  "value" : 228351
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.4%",
+                  "unit" : "%",
+                  "value" : -1.4
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.1%",
+                  "unit" : "%",
+                  "value" : -0.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "379",
+                  "value" : 379
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "10K",
+                  "unit" : "K",
+                  "value" : 10
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Dictionary 128 keys - window 16"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "277,759 ns",
+                  "unit" : "ns",
+                  "value" : 277759
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "268,799 ns",
+                  "unit" : "ns",
+                  "value" : 268799
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−3.2%",
+                  "unit" : "%",
+                  "value" : -3.2
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−2.3%",
+                  "unit" : "%",
+                  "value" : -2.3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "379",
+                  "value" : 379
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "10K",
+                  "unit" : "K",
+                  "value" : 10
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Dictionary 128 long keys - discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "71,167 ns",
+                  "unit" : "ns",
+                  "value" : 71167
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "70,143 ns",
+                  "unit" : "ns",
+                  "value" : 70143
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.4%",
+                  "unit" : "%",
+                  "value" : -1.4
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.2%",
+                  "unit" : "%",
+                  "value" : 0.2
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "143",
+                  "value" : 143
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "258",
+                  "value" : 258
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Dictionary 32 keys - discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "9,503 ns",
+                  "unit" : "ns",
+                  "value" : 9503
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "9,375 ns",
+                  "unit" : "ns",
+                  "value" : 9375
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.3%",
+                  "unit" : "%",
+                  "value" : -1.3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.4%",
+                  "unit" : "%",
+                  "value" : -0.4
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "11",
+                  "value" : 11
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "66",
+                  "value" : 66
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Dictionary 32 keys - keep all"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "49,695 ns",
+                  "unit" : "ns",
+                  "value" : 49695
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "48,735 ns",
+                  "unit" : "ns",
+                  "value" : 48735
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.9%",
+                  "unit" : "%",
+                  "value" : -1.9
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.3%",
+                  "unit" : "%",
+                  "value" : -0.3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "91",
+                  "value" : 91
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2,426",
+                  "value" : 2426
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Dictionary 32 keys - window 16"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "62,303 ns",
+                  "unit" : "ns",
+                  "value" : 62303
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "59,967 ns",
+                  "unit" : "ns",
+                  "value" : 59967
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−3.7%",
+                  "unit" : "%",
+                  "value" : -3.7
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−2.6%",
+                  "unit" : "%",
+                  "value" : -2.6
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "91",
+                  "value" : 91
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2,426",
+                  "value" : 2426
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Dictionary 512 keys - discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "139,775 ns",
+                  "unit" : "ns",
+                  "value" : 139775
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "136,063 ns",
+                  "unit" : "ns",
+                  "value" : 136063
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−2.7%",
+                  "unit" : "%",
+                  "value" : -2.7
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.8%",
+                  "unit" : "%",
+                  "value" : -0.8
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "21",
+                  "value" : 21
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1,027",
+                  "value" : 1027
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Dictionary 512 keys - keep all"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1,399,807 ns",
+                  "unit" : "ns",
+                  "value" : 1399807
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1,379,327 ns",
+                  "unit" : "ns",
+                  "value" : 1379327
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.5%",
+                  "unit" : "%",
+                  "value" : -1.5
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.1%",
+                  "unit" : "%",
+                  "value" : 0.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1,532",
+                  "value" : 1532
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "43K",
+                  "unit" : "K",
+                  "value" : 43
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Dictionary 512 keys - window 16"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1,555,455 ns",
+                  "unit" : "ns",
+                  "value" : 1555455
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1,509,375 ns",
+                  "unit" : "ns",
+                  "value" : 1509375
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−3.0%",
+                  "unit" : "%",
+                  "value" : -3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.5%",
+                  "unit" : "%",
+                  "value" : -1.5
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1,532",
+                  "value" : 1532
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "43K",
+                  "unit" : "K",
+                  "value" : 43
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Dictionary 8 keys - discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3,043 ns",
+                  "unit" : "ns",
+                  "value" : 3043
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2,875 ns",
+                  "unit" : "ns",
+                  "value" : 2875
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−5.5%",
+                  "unit" : "%",
+                  "value" : -5.5
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.6%",
+                  "unit" : "%",
+                  "value" : -1.6
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "6",
+                  "value" : 6
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "18",
+                  "value" : 18
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Dictionary 8 keys - keep all"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "11,375 ns",
+                  "unit" : "ns",
+                  "value" : 11375
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "11,215 ns",
+                  "unit" : "ns",
+                  "value" : 11215
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.4%",
+                  "unit" : "%",
+                  "value" : -1.4
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.8%",
+                  "unit" : "%",
+                  "value" : -0.8
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "19",
+                  "value" : 19
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "570",
+                  "value" : 570
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Dictionary 8 keys - window 16"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "14,591 ns",
+                  "unit" : "ns",
+                  "value" : 14591
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "14,007 ns",
+                  "unit" : "ns",
+                  "value" : 14007
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−4.0%",
+                  "unit" : "%",
+                  "value" : -4
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−2.6%",
+                  "unit" : "%",
+                  "value" : -2.6
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "19",
+                  "value" : 19
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "570",
+                  "value" : 570
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Dictionary repeated long keys - span open value"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "9,751 ns",
+                  "unit" : "ns",
+                  "value" : 9751
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "9,503 ns",
+                  "unit" : "ns",
+                  "value" : 9503
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−2.5%",
+                  "unit" : "%",
+                  "value" : -2.5
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.9%",
+                  "unit" : "%",
+                  "value" : -0.9
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3",
+                  "value" : 3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "0",
+                  "value" : 0
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Fast Dictionary - 64B chunks"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "720",
+                  "value" : 720
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "732",
+                  "value" : 732
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.0%",
+                  "unit" : "%",
+                  "value" : 0
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.6%",
+                  "unit" : "%",
+                  "value" : -1.6
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1",
+                  "value" : 1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "4",
+                  "value" : 4
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Fast Dictionary - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1009",
+                  "value" : 1009
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1032",
+                  "value" : 1032
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−2.0%",
+                  "unit" : "%",
+                  "value" : -2
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.0%",
+                  "unit" : "%",
+                  "value" : 0
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1",
+                  "value" : 1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "4",
+                  "value" : 4
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Layer Dictionary bulk - partial sink"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "191",
+                  "value" : 191
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "200",
+                  "value" : 200
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−3.7%",
+                  "unit" : "%",
+                  "value" : -3.7
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−2.6%",
+                  "unit" : "%",
+                  "value" : -2.6
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "15",
+                  "value" : 15
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "208",
+                  "value" : 208
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Layer Dictionary bulk - stream"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "192",
+                  "value" : 192
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "197",
+                  "value" : 197
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−2.9%",
+                  "unit" : "%",
+                  "value" : -2.9
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−3.0%",
+                  "unit" : "%",
+                  "value" : -3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "15",
+                  "value" : 15
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "204",
+                  "value" : 204
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Leaf Dictionary Bool - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "220",
+                  "value" : 220
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "221",
+                  "value" : 221
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.6%",
+                  "unit" : "%",
+                  "value" : -0.6
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+1.0%",
+                  "unit" : "%",
+                  "value" : 1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "28",
+                  "value" : 28
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "4,107",
+                  "value" : 4107
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Leaf Dictionary Double - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "216",
+                  "value" : 216
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "223",
+                  "value" : 223
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−3.1%",
+                  "unit" : "%",
+                  "value" : -3.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.4%",
+                  "unit" : "%",
+                  "value" : -1.4
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "33",
+                  "value" : 33
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "4,111",
+                  "value" : 4111
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Leaf Dictionary Optional Int - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "175",
+                  "value" : 175
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "183",
+                  "value" : 183
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−4.1%",
+                  "unit" : "%",
+                  "value" : -4.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−4.2%",
+                  "unit" : "%",
+                  "value" : -4.2
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "42",
+                  "value" : 42
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "4,119",
+                  "value" : 4119
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Leaf Dictionary String - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "379",
+                  "value" : 379
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "379",
+                  "value" : 379
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.0%",
+                  "unit" : "%",
+                  "value" : 0
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.3%",
+                  "unit" : "%",
+                  "value" : -0.3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "92",
+                  "value" : 92
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "73",
+                  "value" : 73
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "String values Dictionary short - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "379",
+                  "value" : 379
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "379",
+                  "value" : 379
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.2%",
+                  "unit" : "%",
+                  "value" : -0.2
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.1%",
+                  "unit" : "%",
+                  "value" : -0.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "92",
+                  "value" : 92
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "73",
+                  "value" : 73
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Fast Dictionary - byte by byte"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "102",
+                  "value" : 102
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "103",
+                  "value" : 103
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.3%",
+                  "unit" : "%",
+                  "value" : -1.3
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.9%",
+                  "unit" : "%",
+                  "value" : -0.9
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1",
+                  "value" : 1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "4",
+                  "value" : 4
+                }
+              ]
+            ]
+          },
+          {
+            "headers" : [
+              "row",
+              "4b678254",
+              "widening",
+              "measured",
+              "committed"
+            ],
+            "labelColumn" : 0,
+            "rows" : [
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Leaf Dictionary Bool - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "220",
+                  "value" : 220
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "220",
+                  "value" : 220
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "218",
+                  "value" : 218
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "218",
+                  "value" : 218
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Leaf Dictionary Double - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "220",
+                  "value" : 220
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "216",
+                  "value" : 216
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "219",
+                  "value" : 219
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "214",
+                  "value" : 214
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Leaf Dictionary Optional Int - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "180",
+                  "value" : 180
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "175",
+                  "value" : 175
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "183",
+                  "value" : 183
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "180",
+                  "value" : 180
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Leaf Dictionary String - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "382",
+                  "value" : 382
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "378",
+                  "value" : 378
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "379",
+                  "value" : 379
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "378",
+                  "value" : 378
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "String values Dictionary short - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "382",
+                  "value" : 382
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "378",
+                  "value" : 378
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "379",
+                  "value" : 379
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "378",
+                  "value" : 378
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Fast Dictionary - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1055",
+                  "value" : 1055
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1031",
+                  "value" : 1031
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1068",
+                  "value" : 1068
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1032",
+                  "value" : 1032
+                }
+              ]
+            ]
+          }
+        ],
+        "title" : "Measured",
+        "verdict" : "neutral"
       }
     ],
     "title" : "Progression"
   },
-  "generatedAt" : "2026-12-14T16:08:58Z",
+  "generatedAt" : "2026-12-14T16:19:00Z",
   "sources" : {
 
   },
   "stats" : {
     "codeBlockCount" : 1,
-    "datedSections" : 452,
-    "declCount" : 2370,
+    "datedSections" : 454,
+    "declCount" : 2393,
     "fileCount" : 77,
     "firstRecorded" : "2026-08-11T21:38:05-07:00",
-    "lastRecorded" : "2026-12-13T12:25:24-08:00",
-    "sectionCount" : 454,
-    "tableCount" : 244,
+    "lastRecorded" : "2026-12-14T08:13:46-08:00",
+    "sectionCount" : 456,
+    "tableCount" : 247,
     "verdictCounts" : {
-      "landed" : 59,
+      "landed" : 60,
       "mixed" : 5,
-      "neutral" : 333,
+      "neutral" : 334,
       "rejected" : 57
     }
   }

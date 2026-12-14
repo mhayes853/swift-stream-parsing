@@ -208,7 +208,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     if self.dynamicState != 0 {
       Self.destroyDynamicState(self.dynamicStorage, state: self.dynamicState)
     }
-    self.dynamicStorage?.deallocate()
+    if let base = self.dynamicStorage { Self.deallocateDynamicStorage(base) }
     self.frames.deinitialize(count: self.frameCount)
     self.frames.deallocate()
   }
@@ -793,11 +793,19 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       return
     case .dictionaryStreamValue:
       if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
-      self.pendingDictionaryStorage = top.pointee.storage
-        .assumingMemoryBound(to: StreamDictionary<StreamValue>.self).pointee
-        ._openValue(
+      let dictionary = top.pointee.storage
+        .assumingMemoryBound(to: StreamDictionary<StreamValue>.self)
+      // No storage yet only for a typed `[String: StreamValue]` that has held no container.
+      guard let base = self.dynamicStorage else {
+        self.pendingDictionaryStorage = dictionary.pointee._openValue(
           forKey: bytes, constructingSome: .some(.null), knownUniqueTail: &self.knownUniqueTail
         )
+        return
+      }
+      self.pendingDictionaryStorage = dictionary.pointee._openValue(
+        forKey: bytes, constructingSome: .some(.null), shapes: Self.dynamicShapes(base),
+        knownUniqueTail: &self.knownUniqueTail
+      )
       return
     default:
       break
@@ -1256,6 +1264,10 @@ public struct PartialSink: ~Copyable, StreamParseSink {
   //   [16]              open dynamic `StreamString` cell
   //   [recordsOffset]   `frameCapacity` `DynamicContainerRecord`s (stack indexed by `0..<count`)
   //   [cellsOffset]     `frameCapacity` container cells (`StreamArray` / `StreamDictionary`)
+  //   [shapesOffset]    `StreamDictionaryShape.cacheCount` key lists of closed objects, which the
+  //                     objects after them adopt (`StreamDictionary._openValue(forKey:shapes:)`).
+  //                     Not part of the open state: kept across `reset()`, since a reused sink
+  //                     mostly sees the shapes it saw last time, and released only in `deinit`.
   //
   // `dynamicState` packs the stack count (bits 0..7) and open-string flag (bit 8) into one signed
   // word:
@@ -1301,16 +1313,48 @@ public struct PartialSink: ~Copyable, StreamParseSink {
   }
 
   @usableFromInline
+  static var dynamicShapesOffset: Int {
+    let end = Self.dynamicCellsOffset &+ Self.frameCapacity &* Self.dynamicCellStride
+    return (end &+ 15) & ~15
+  }
+
+  @usableFromInline
   static var dynamicStorageByteCount: Int {
-    Self.dynamicCellsOffset &+ Self.frameCapacity &* Self.dynamicCellStride
+    Self.dynamicShapesOffset
+      &+ StreamDictionaryShape.cacheCount &* MemoryLayout<StreamDictionaryShape>.stride
+  }
+
+  @inline(__always)
+  private static func dynamicShapes(
+    _ base: UnsafeMutableRawPointer
+  ) -> UnsafeMutablePointer<StreamDictionaryShape> {
+    (base + Self.dynamicShapesOffset).assumingMemoryBound(to: StreamDictionaryShape.self)
+  }
+
+  // Out of line: once per sink.
+  @inline(never)
+  private static func allocateDynamicStorage() -> UnsafeMutableRawPointer {
+    let raw = UnsafeMutableRawPointer.allocate(
+      byteCount: Self.dynamicStorageByteCount, alignment: 16
+    )
+    (raw + Self.dynamicShapesOffset).initializeMemory(
+      as: StreamDictionaryShape.self, repeating: StreamDictionaryShape(),
+      count: StreamDictionaryShape.cacheCount
+    )
+    return raw
+  }
+
+  @usableFromInline
+  @inline(never)
+  static func deallocateDynamicStorage(_ base: UnsafeMutableRawPointer) {
+    Self.dynamicShapes(base).deinitialize(count: StreamDictionaryShape.cacheCount)
+    base.deallocate()
   }
 
   @inline(__always)
   private mutating func ensureDynamicStorage() -> UnsafeMutableRawPointer {
     if let existing = self.dynamicStorage { return existing }
-    let raw = UnsafeMutableRawPointer.allocate(
-      byteCount: Self.dynamicStorageByteCount, alignment: 16
-    )
+    let raw = Self.allocateDynamicStorage()
     self.dynamicStorage = raw
     return raw
   }
@@ -1481,10 +1525,11 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       }
     } else {
       let dictCell = record.pointee.cell.assumingMemoryBound(to: StreamDictionary<StreamValue>.self)
-      if dictCell.pointee.entries.isEmpty {
+      if dictCell.pointee.isEmpty {
         dictCell.deinitialize(count: 1)
         Self.assignDynamicValue(value, _streamValueEmptyObject)
       } else {
+        dictCell.pointee._installShape(into: Self.dynamicShapes(base))
         Self.assignDynamicValue(value, .object(dictCell.move()))
       }
     }
@@ -1738,7 +1783,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
         }
       } else {
         let dictCell = record.pointee.cell.assumingMemoryBound(to: StreamDictionary<StreamValue>.self)
-        if dictCell.pointee.entries.isEmpty {
+        if dictCell.pointee.isEmpty {
           Self.assignDynamicValue(value, _streamValueEmptyObject)
         } else {
           Self.assignDynamicValue(value, .object(dictCell.pointee))

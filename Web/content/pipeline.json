@@ -4876,7 +4876,9 @@
           "landed-arm64-streamvalue-fast-paths-hardware-crc-32c-hashing-trivial-block-destruction-and-dictionary-key-ownership",
           "landed-arm64-streamvalue-fast-paths-hardware-crc-32c-hashing-trivial-block-destruction-and-dictionary-key-ownership/measured",
           "landed-a-streamvalue-array-that-has-held-only-numbers-widens-its-first-block",
-          "landed-a-streamvalue-array-that-has-held-only-numbers-widens-its-first-block/measured"
+          "landed-a-streamvalue-array-that-has-held-only-numbers-widens-its-first-block/measured",
+          "landed-streamvalue-objects-adopt-the-key-list-of-an-earlier-object",
+          "landed-streamvalue-objects-adopt-the-key-list-of-an-earlier-object/measured"
         ],
         "source": [
           "PartialSink.swift:PartialSink",
@@ -4893,7 +4895,9 @@
           "PartialSink.swift:openNestedDynamicContainer",
           "PartialSink.swift:sealDynamicState",
           "PartialSink.swift:unsealDynamicState",
-          "PartialSink.swift:closeTopDynamicContainer"
+          "PartialSink.swift:closeTopDynamicContainer",
+          "PartialSink.swift:dictionaryKey",
+          "PartialSink.swift:dynamicShapes"
         ],
         "asm": [
           "PartialSink.key",
@@ -4960,6 +4964,12 @@
           "ordering": "unordered",
           "next": [
             {
+              "to": "dynkey",
+              "kind": "branch",
+              "label": "a key arrives in a `StreamValue` object",
+              "when": "The frame's route is `.dictionaryStreamValue`."
+            },
+            {
               "to": "seal",
               "kind": "branch",
               "label": "the parse call ends with dirty dynamic state",
@@ -4969,6 +4979,20 @@
               "to": "pop",
               "kind": "step",
               "label": "the container closes: moved into the value"
+            }
+          ]
+        },
+        {
+          "id": "dynkey",
+          "title": "dictionaryKey",
+          "kicker": "compare, don't hash",
+          "detail": "`dynamicStorage` carries 32 sets of two key lists, indexed by the hash of an object's first key and filled by `closeTopDynamicContainer` as objects close. An object's first key looks its set up and adopts a match; every later key is compared with the entry the adopted list predicts, inline in this function, and a match advances `entryCount` and opens the value slot. 96.6% of Twitter's keys are predicted this way, and the `StreamValue` row goes from 270 to 440 MB/s. The cache outlives `reset()`, so a reused stream starts with the shapes it has seen.",
+          "source": "PartialSink.swift:dictionaryKey",
+          "next": [
+            {
+              "to": "dynamic",
+              "kind": "return",
+              "label": "the value is stored in the opened slot"
             }
           ]
         },
@@ -5356,7 +5380,9 @@
           "landed-arm64-streamvalue-fast-paths-hardware-crc-32c-hashing-trivial-block-destruction-and-dictionary-key-ownership",
           "landed-arm64-streamvalue-fast-paths-hardware-crc-32c-hashing-trivial-block-destruction-and-dictionary-key-ownership/measured",
           "landed-a-streamvalue-array-that-has-held-only-numbers-widens-its-first-block",
-          "landed-a-streamvalue-array-that-has-held-only-numbers-widens-its-first-block/measured"
+          "landed-a-streamvalue-array-that-has-held-only-numbers-widens-its-first-block/measured",
+          "landed-streamvalue-objects-adopt-the-key-list-of-an-earlier-object",
+          "landed-streamvalue-objects-adopt-the-key-list-of-an-earlier-object/measured"
         ],
         "source": [
           "StreamArray.swift:StreamArray",
@@ -5373,7 +5399,13 @@
           "StreamArray.swift:appendClosedIfReady",
           "StreamArray.swift:openElementIfReady",
           "StreamArray.swift:prepareTrivialSlot",
-          "StreamArray.swift:trivialBlockShift"
+          "StreamArray.swift:trivialBlockShift",
+          "StreamDictionary.swift:StreamDictionaryShape",
+          "StreamDictionary.swift:switchShape",
+          "StreamDictionary.swift:detachShape",
+          "StreamDictionary.swift:_installShape",
+          "StreamArray.swift:reserveFirstTail",
+          "StreamScanners.swift:streamKeyBytesEqual"
         ],
         "asm": []
       },
@@ -5470,6 +5502,11 @@
               "label": "where the values live"
             },
             {
+              "to": "shape",
+              "kind": "detail",
+              "label": "when sibling objects repeat their keys"
+            },
+            {
               "to": "snapshot",
               "kind": "step",
               "label": "and that is already a snapshot"
@@ -5490,6 +5527,30 @@
           "kicker": "a StreamArray",
           "detail": "`storedValues` is a `StreamArray`, for the reason the elements are: a snapshot shares the sealed blocks instead of copying them. That reverses one of the two guesses above — a flat `[Value]` makes a snapshot-per-byte parse copy the whole value array per byte, measured at 58% off the dictionary snapshot rows, and the 2× finding had no snapshot row in front of it. The dictionary still keeps its *own* open value rather than borrowing the array's, because a repeated key's open value is an element the array already holds, and unlike an append a write into one of those is a write a kept state can see. That write happens inside the drain, with the block it lands in made unique first, so no state can be taken between the check and the write.",
           "source": "StreamDictionary.swift:StreamDictionary",
+          "next": []
+        },
+        {
+          "id": "shape",
+          "title": "StreamDictionaryShape",
+          "kicker": "a prefix of a shared list",
+          "detail": "A dictionary's keys are the first `entryCount` entries of its entry buffer, not all of it, so two dictionaries can hold one buffer by reference and differ in how much of it is theirs. A `StreamValue` object whose first key matches the key list of an object that closed earlier takes that list and its slot table instead of building its own, and each later key is one comparison against the entry the list predicts: no hash, no probe, no `String`. A key the list did not predict goes through the ordinary lookup against the prefix, and an append copies the prefix out first (`detachShape`), which is also what a write through the public API does — the sharing is not observable.",
+          "source": "StreamDictionary.swift:StreamDictionaryShape",
+          "ordering": "ordered",
+          "next": [
+            {
+              "to": "shapeswitch",
+              "kind": "branch",
+              "label": "the key is not the predicted one",
+              "when": "The key's bytes differ from the entry at `entryCount`, or the list has no entry there."
+            }
+          ]
+        },
+        {
+          "id": "shapeswitch",
+          "title": "switchShape",
+          "kicker": "two ways per first key",
+          "detail": "The cache holds two key lists per first-key hash, because documents interleave objects that open with the same key and then differ: with one way 79.3% of LLM message's keys were predicted, against 98.8% with two. `switchShape` moves the object onto the other list when that list has this key at this position and the same keys before it. `_installShape` keeps the most recently closed list in the first way, so the common variant is the first one tried.",
+          "source": "StreamDictionary.swift:switchShape",
           "next": []
         },
         {

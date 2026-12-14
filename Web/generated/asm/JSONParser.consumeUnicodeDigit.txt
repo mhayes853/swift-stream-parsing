@@ -4,115 +4,115 @@
 ; 6 further specialization(s) of this symbol in the binary
 ; llvm-objdump -d, release benchmark binary
 
-1003444dc:     	sub	sp, sp, #0x30
-1003444e0:     	stp	x20, x19, [sp, #0x10]
-1003444e4:     	stp	x29, x30, [sp, #0x20]
-1003444e8:     	add	x29, sp, #0x20
-1003444ec:     	sub	w8, w0, #0x30
-1003444f0:     	and	w9, w8, #0xff
-1003444f4:     	cmp	w9, #0xa
-1003444f8:     	b.lo	0x100344528 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x4c>
-1003444fc:     	sub	w8, w0, #0x61
-100344500:     	and	w8, w8, #0xff
-100344504:     	cmp	w8, #0x5
-100344508:     	b.hi	0x100344514 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x38>
-10034450c:     	sub	w8, w0, #0x57
-100344510:     	b	0x100344528 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x4c>
-100344514:     	sub	w8, w0, #0x41
-100344518:     	and	w8, w8, #0xff
-10034451c:     	cmp	w8, #0x5
-100344520:     	b.hi	0x100344598 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xbc>
-100344524:     	sub	w8, w0, #0x37
-100344528:     	ldrh	w10, [x20, #0xa]
-10034452c:     	and	w8, w8, #0xff
-100344530:     	orr	w8, w8, w10, lsl #4
-100344534:     	strh	w8, [x20, #0xa]
-100344538:     	ldrb	w9, [x20, #0x7]
-10034453c:     	sub	w9, w9, #0x1
-100344540:     	strb	w9, [x20, #0x7]
-100344544:     	tst	w9, #0xff
-100344548:     	b.eq	0x100344550 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x74>
-10034454c:     	b	0x100344670 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x194>
-100344550:     	and	w0, w8, #0xffff
-100344554:     	ldrh	w9, [x20, #0xc]
-100344558:     	and	w10, w10, #0xfc0
-10034455c:     	cmp	w10, #0xdc0
-100344560:     	b.eq	0x100344578 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x9c>
-100344564:     	cmp	w10, #0xd80
-100344568:     	b.ne	0x1003445f0 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x114>
-10034456c:     	cbnz	w9, 0x1003445f4 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x118>
-100344570:     	strh	w8, [x20, #0xc]
-100344574:     	b	0x100344684 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x1a8>
-100344578:     	cbz	w9, 0x100344598 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xbc>
-10034457c:     	add	w9, w0, w9, lsl #10
-100344580:     	mov	w10, #0x2400            ; =9216
-100344584:     	movk	w10, #0xfca0, lsl #16
-100344588:     	strh	wzr, [x20, #0xc]
-10034458c:     	sub	x8, x1, #0x1
-100344590:     	add	w0, w9, w10
-100344594:     	b	0x100344658 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x17c>
-100344598:     	ldr	x8, [x20, #0x38]
-10034459c:     	add	x8, x1, x8
-1003445a0:     	sub	x19, x8, #0x1
-1003445a4:     	mov	w8, #0x7                ; =7
-1003445a8:     	strb	w8, [sp]
-1003445ac:     	str	x19, [sp, #0x8]
-1003445b0:     	mov	w0, #0xf                ; =15
-1003445b4:     	mov	x1, #0x0                ; =0
-1003445b8:     	mov	x2, #0x0                ; =0
-1003445bc:     	mov	w3, #0x12               ; =18
-1003445c0:     	mov	x4, #0x0                ; =0
-1003445c4:     	mov	x5, #0x0                ; =0
-1003445c8:     	bl	0x1005d2da4 <_write+0x1005d2da4>
-1003445cc:     	tbz	w0, #0x0, 0x1003445e8 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x10c>
-1003445d0:     	bl	0x10034d4f8 <_$s17StreamParsingCore16JSONParsingErrorVACs0E0AAWl>
-1003445d4:     	mov	x2, x0
-1003445d8:     	adrp	x1, 0x100692000 <_$s13StreamParsing20PartialStringStorageOWV+0x68>
-1003445dc:     	add	x1, x1, #0xa48
-1003445e0:     	mov	x0, sp
-1003445e4:     	bl	0x1005d470c <_write+0x1005d470c>
-1003445e8:     	mov	w0, #0x7                ; =7
-1003445ec:     	b	0x10034466c <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x190>
-1003445f0:     	cbz	w9, 0x100344654 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x178>
-1003445f4:     	ldr	x8, [x20, #0x38]
-1003445f8:     	add	x8, x1, x8
-1003445fc:     	sub	x0, x8, #0x1
-100344600:     	bl	0x10034d450 <_$s17StreamParsingCore10JSONParserV22loneHighSurrogateError10byteOffsetAA011JSONParsingH0VSi_tFZTf4nd_n>
-100344604:     	mov	x19, x1
-100344608:     	mov	x20, x0
-10034460c:     	strb	w0, [sp]
-100344610:     	str	x1, [sp, #0x8]
-100344614:     	mov	w0, #0xf                ; =15
-100344618:     	mov	x1, #0x0                ; =0
-10034461c:     	mov	x2, #0x0                ; =0
-100344620:     	mov	w3, #0x12               ; =18
-100344624:     	mov	x4, #0x0                ; =0
-100344628:     	mov	x5, #0x0                ; =0
-10034462c:     	bl	0x1005d2da4 <_write+0x1005d2da4>
-100344630:     	tbz	w0, #0x0, 0x10034464c <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x170>
-100344634:     	bl	0x10034d4f8 <_$s17StreamParsingCore16JSONParsingErrorVACs0E0AAWl>
-100344638:     	mov	x2, x0
-10034463c:     	adrp	x1, 0x100692000 <_$s13StreamParsing20PartialStringStorageOWV+0x68>
-100344640:     	add	x1, x1, #0xa48
-100344644:     	mov	x0, sp
-100344648:     	bl	0x1005d470c <_write+0x1005d470c>
-10034464c:     	mov	x0, x20
-100344650:     	b	0x10034466c <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x190>
-100344654:     	sub	x8, x1, #0x1
-100344658:     	mov	x1, x2
-10034465c:     	mov	x2, x8
-100344660:     	bl	0x10034c004 <_$s17StreamParsingCore10JSONParserV10emitScalar_4into8reportAtys6UInt32V_xzSitAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF>
-100344664:     	cbz	x21, 0x100344684 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x1a8>
-100344668:     	mov	x19, x1
-10034466c:     	mov	w21, #0x1               ; =1
-100344670:     	mov	x1, x19
-100344674:     	ldp	x29, x30, [sp, #0x20]
-100344678:     	ldp	x20, x19, [sp, #0x10]
-10034467c:     	add	sp, sp, #0x30
-100344680:     	ret
-100344684:     	ldrb	w8, [x20, #0x1]
-100344688:     	cmp	w8, #0x0
-10034468c:     	mov	w8, #0x7                ; =7
-100344690:     	cinc	w8, w8, ne
-100344694:     	strb	w8, [x20]
-100344698:     	b	0x10034454c <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x70>
+100344b5c:     	sub	sp, sp, #0x30
+100344b60:     	stp	x20, x19, [sp, #0x10]
+100344b64:     	stp	x29, x30, [sp, #0x20]
+100344b68:     	add	x29, sp, #0x20
+100344b6c:     	sub	w8, w0, #0x30
+100344b70:     	and	w9, w8, #0xff
+100344b74:     	cmp	w9, #0xa
+100344b78:     	b.lo	0x100344ba8 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x4c>
+100344b7c:     	sub	w8, w0, #0x61
+100344b80:     	and	w8, w8, #0xff
+100344b84:     	cmp	w8, #0x5
+100344b88:     	b.hi	0x100344b94 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x38>
+100344b8c:     	sub	w8, w0, #0x57
+100344b90:     	b	0x100344ba8 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x4c>
+100344b94:     	sub	w8, w0, #0x41
+100344b98:     	and	w8, w8, #0xff
+100344b9c:     	cmp	w8, #0x5
+100344ba0:     	b.hi	0x100344c18 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xbc>
+100344ba4:     	sub	w8, w0, #0x37
+100344ba8:     	ldrh	w10, [x20, #0xa]
+100344bac:     	and	w8, w8, #0xff
+100344bb0:     	orr	w8, w8, w10, lsl #4
+100344bb4:     	strh	w8, [x20, #0xa]
+100344bb8:     	ldrb	w9, [x20, #0x7]
+100344bbc:     	sub	w9, w9, #0x1
+100344bc0:     	strb	w9, [x20, #0x7]
+100344bc4:     	tst	w9, #0xff
+100344bc8:     	b.eq	0x100344bd0 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x74>
+100344bcc:     	b	0x100344cf0 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x194>
+100344bd0:     	and	w0, w8, #0xffff
+100344bd4:     	ldrh	w9, [x20, #0xc]
+100344bd8:     	and	w10, w10, #0xfc0
+100344bdc:     	cmp	w10, #0xdc0
+100344be0:     	b.eq	0x100344bf8 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x9c>
+100344be4:     	cmp	w10, #0xd80
+100344be8:     	b.ne	0x100344c70 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x114>
+100344bec:     	cbnz	w9, 0x100344c74 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x118>
+100344bf0:     	strh	w8, [x20, #0xc]
+100344bf4:     	b	0x100344d04 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x1a8>
+100344bf8:     	cbz	w9, 0x100344c18 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xbc>
+100344bfc:     	add	w9, w0, w9, lsl #10
+100344c00:     	mov	w10, #0x2400            ; =9216
+100344c04:     	movk	w10, #0xfca0, lsl #16
+100344c08:     	strh	wzr, [x20, #0xc]
+100344c0c:     	sub	x8, x1, #0x1
+100344c10:     	add	w0, w9, w10
+100344c14:     	b	0x100344cd8 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x17c>
+100344c18:     	ldr	x8, [x20, #0x38]
+100344c1c:     	add	x8, x1, x8
+100344c20:     	sub	x19, x8, #0x1
+100344c24:     	mov	w8, #0x7                ; =7
+100344c28:     	strb	w8, [sp]
+100344c2c:     	str	x19, [sp, #0x8]
+100344c30:     	mov	w0, #0xf                ; =15
+100344c34:     	mov	x1, #0x0                ; =0
+100344c38:     	mov	x2, #0x0                ; =0
+100344c3c:     	mov	w3, #0x12               ; =18
+100344c40:     	mov	x4, #0x0                ; =0
+100344c44:     	mov	x5, #0x0                ; =0
+100344c48:     	bl	0x1005d5ee0 <_write+0x1005d5ee0>
+100344c4c:     	tbz	w0, #0x0, 0x100344c68 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x10c>
+100344c50:     	bl	0x10034db78 <_$s17StreamParsingCore16JSONParsingErrorVACs0E0AAWl>
+100344c54:     	mov	x2, x0
+100344c58:     	adrp	x1, 0x100696000 <_$s13StreamParsing20PartialStringStorageOWV+0x68>
+100344c5c:     	add	x1, x1, #0xa48
+100344c60:     	mov	x0, sp
+100344c64:     	bl	0x1005d7848 <_write+0x1005d7848>
+100344c68:     	mov	w0, #0x7                ; =7
+100344c6c:     	b	0x100344cec <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x190>
+100344c70:     	cbz	w9, 0x100344cd4 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x178>
+100344c74:     	ldr	x8, [x20, #0x38]
+100344c78:     	add	x8, x1, x8
+100344c7c:     	sub	x0, x8, #0x1
+100344c80:     	bl	0x10034dad0 <_$s17StreamParsingCore10JSONParserV22loneHighSurrogateError10byteOffsetAA011JSONParsingH0VSi_tFZTf4nd_n>
+100344c84:     	mov	x19, x1
+100344c88:     	mov	x20, x0
+100344c8c:     	strb	w0, [sp]
+100344c90:     	str	x1, [sp, #0x8]
+100344c94:     	mov	w0, #0xf                ; =15
+100344c98:     	mov	x1, #0x0                ; =0
+100344c9c:     	mov	x2, #0x0                ; =0
+100344ca0:     	mov	w3, #0x12               ; =18
+100344ca4:     	mov	x4, #0x0                ; =0
+100344ca8:     	mov	x5, #0x0                ; =0
+100344cac:     	bl	0x1005d5ee0 <_write+0x1005d5ee0>
+100344cb0:     	tbz	w0, #0x0, 0x100344ccc <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x170>
+100344cb4:     	bl	0x10034db78 <_$s17StreamParsingCore16JSONParsingErrorVACs0E0AAWl>
+100344cb8:     	mov	x2, x0
+100344cbc:     	adrp	x1, 0x100696000 <_$s13StreamParsing20PartialStringStorageOWV+0x68>
+100344cc0:     	add	x1, x1, #0xa48
+100344cc4:     	mov	x0, sp
+100344cc8:     	bl	0x1005d7848 <_write+0x1005d7848>
+100344ccc:     	mov	x0, x20
+100344cd0:     	b	0x100344cec <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x190>
+100344cd4:     	sub	x8, x1, #0x1
+100344cd8:     	mov	x1, x2
+100344cdc:     	mov	x2, x8
+100344ce0:     	bl	0x10034c684 <_$s17StreamParsingCore10JSONParserV10emitScalar_4into8reportAtys6UInt32V_xzSitAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF>
+100344ce4:     	cbz	x21, 0x100344d04 <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x1a8>
+100344ce8:     	mov	x19, x1
+100344cec:     	mov	w21, #0x1               ; =1
+100344cf0:     	mov	x1, x19
+100344cf4:     	ldp	x29, x30, [sp, #0x20]
+100344cf8:     	ldp	x20, x19, [sp, #0x10]
+100344cfc:     	add	sp, sp, #0x30
+100344d00:     	ret
+100344d04:     	ldrb	w8, [x20, #0x1]
+100344d08:     	cmp	w8, #0x0
+100344d0c:     	mov	w8, #0x7                ; =7
+100344d10:     	cinc	w8, w8, ne
+100344d14:     	strb	w8, [x20]
+100344d18:     	b	0x100344bcc <_$s17StreamParsingCore10JSONParserV19consumeUnicodeDigit_2at4intoys5UInt8V_SixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x70>

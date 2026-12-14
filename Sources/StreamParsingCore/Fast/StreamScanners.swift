@@ -604,6 +604,56 @@ package func streamBytesEqual(
   return true
 }
 
+// `streamBytesEqual` for a dictionary key: two buffers of exactly `count` bytes, where `count` is
+// usually under sixteen. Both ends are loaded and the loads overlap in the middle, so every length
+// in a tier costs the same two compares and nothing is assembled byte by byte. Measured: the
+// padded-word tail above was 6% of a `StreamValue` Twitter parse once every object key was
+// compared against a predicted one.
+@inlinable
+@inline(__always)
+package func streamKeyBytesEqual(
+  _ lhs: UnsafeRawPointer, _ rhs: UnsafeRawPointer, count: Int
+) -> Bool {
+  if count >= 16 {
+    var i = 0
+    while i &+ 16 <= count {
+      let left = lhs.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)
+      let right = rhs.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)
+      let difference = unsafeBitCast(left ^ right, to: SIMD2<UInt64>.self)
+      guard difference[0] | difference[1] == 0 else { return false }
+      i &+= 16
+    }
+    let left = lhs.loadUnaligned(fromByteOffset: count &- 16, as: SIMD16<UInt8>.self)
+    let right = rhs.loadUnaligned(fromByteOffset: count &- 16, as: SIMD16<UInt8>.self)
+    let difference = unsafeBitCast(left ^ right, to: SIMD2<UInt64>.self)
+    return difference[0] | difference[1] == 0
+  }
+  if count >= 8 {
+    let head = lhs.loadUnaligned(as: UInt64.self) ^ rhs.loadUnaligned(as: UInt64.self)
+    let tail =
+      lhs.loadUnaligned(fromByteOffset: count &- 8, as: UInt64.self)
+      ^ rhs.loadUnaligned(fromByteOffset: count &- 8, as: UInt64.self)
+    return head | tail == 0
+  }
+  if count >= 4 {
+    let head = lhs.loadUnaligned(as: UInt32.self) ^ rhs.loadUnaligned(as: UInt32.self)
+    let tail =
+      lhs.loadUnaligned(fromByteOffset: count &- 4, as: UInt32.self)
+      ^ rhs.loadUnaligned(fromByteOffset: count &- 4, as: UInt32.self)
+    return head | tail == 0
+  }
+  if count == 0 { return true }
+  // One to three bytes: the first, the middle and the last cover all of them.
+  let first = lhs.load(as: UInt8.self) ^ rhs.load(as: UInt8.self)
+  let middle =
+    lhs.load(fromByteOffset: count &>> 1, as: UInt8.self)
+    ^ rhs.load(fromByteOffset: count &>> 1, as: UInt8.self)
+  let last =
+    lhs.load(fromByteOffset: count &- 1, as: UInt8.self)
+    ^ rhs.load(fromByteOffset: count &- 1, as: UInt8.self)
+  return first | middle | last == 0
+}
+
 // Lexicographic byte ordering, sixteen bytes at a time. The return follows `memcmp`: negative,
 // zero or positive according to the first unequal byte. Locating that byte from the xor keeps
 // the agreeing prefix in registers rather than walking the underlying memory a second time.

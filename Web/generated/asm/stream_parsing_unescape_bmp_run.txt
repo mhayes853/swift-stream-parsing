@@ -3,126 +3,126 @@
 ; 123 instructions
 ; llvm-objdump -d, release benchmark binary
 
-1003387dc:     	add	x8, x0, x1
-1003387e0:     	ldrb	w9, [x8, #0x2]
-1003387e4:     	sub	w9, w9, #0x30
-1003387e8:     	cmp	w9, #0x34
-1003387ec:     	mov	w10, #0x1               ; =1
-1003387f0:     	lsl	x10, x10, x9
-1003387f4:     	mov	x9, #0x10000000100000   ; =4503599628419072
-1003387f8:     	movk	x9, #0x1
-1003387fc:     	and	x10, x10, x9
-100338800:     	ccmp	x10, #0x0, #0x4, ls
-100338804:     	b.ne	0x10033882c <_stream_parsing_unescape_bmp_run+0x50>
-100338808:     	ldrb	w8, [x8, #0x8]
-10033880c:     	sub	w8, w8, #0x30
-100338810:     	cmp	w8, #0x34
-100338814:     	mov	w10, #0x1               ; =1
-100338818:     	lsl	x8, x10, x8
-10033881c:     	and	x8, x8, x9
-100338820:     	ccmp	x8, #0x0, #0x4, ls
-100338824:     	ccmp	x1, x3, #0x0, eq
-100338828:     	b.le	0x100338834 <_stream_parsing_unescape_bmp_run+0x58>
-10033882c:     	mov	x0, x1
-100338830:     	ret
-100338834:     	stp	d13, d12, [sp, #-0x30]!
-100338838:     	stp	d11, d10, [sp, #0x10]
-10033883c:     	stp	d9, d8, [sp, #0x20]
-100338840:     	movi.16b	v0, #0xd0
-100338844:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
-100338848:     	ldr	q1, [x8, #0xd60]
-10033884c:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
-100338850:     	ldr	q2, [x8, #0xd70]
-100338854:     	movi.16b	v3, #0x20
-100338858:     	movi.16b	v4, #0x9f
-10033885c:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
-100338860:     	ldr	q5, [x8, #0xd80]
-100338864:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
-100338868:     	ldr	q6, [x8, #0xd90]
-10033886c:     	movi.16b	v7, #0xa
-100338870:     	movi.16b	v16, #0x6
-100338874:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
-100338878:     	ldr	q17, [x8, #0xda0]
-10033887c:     	movi.16b	v18, #0xa9
-100338880:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
-100338884:     	ldr	q19, [x8, #0xdb0]
-100338888:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
-10033888c:     	ldr	q20, [x8, #0xdc0]
-100338890:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
-100338894:     	ldr	q21, [x8, #0xdd0]
-100338898:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
-10033889c:     	ldr	q22, [x8, #0xde0]
-1003388a0:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
-1003388a4:     	ldr	q23, [x8, #0xdf0]
-1003388a8:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
-1003388ac:     	ldr	q24, [x8, #0xe00]
-1003388b0:     	movi.16b	v25, #0x7
-1003388b4:     	movi.16b	v26, #0xd
-1003388b8:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
-1003388bc:     	ldr	q27, [x8, #0xe10]
-1003388c0:     	mov	w8, #0xff               ; =255
-1003388c4:     	add	x9, x0, x1
-1003388c8:     	ldp	q28, q29, [x9]
-1003388cc:     	add.16b	v30, v28, v0
-1003388d0:     	add.16b	v31, v29, v0
-1003388d4:     	orr.16b	v8, v28, v3
-1003388d8:     	add.16b	v9, v8, v4
-1003388dc:     	orr.16b	v10, v29, v3
-1003388e0:     	add.16b	v11, v10, v4
-1003388e4:     	cmhi.16b	v12, v7, v30
-1003388e8:     	cmhi.16b	v13, v7, v31
-1003388ec:     	cmhi.16b	v9, v16, v9
-1003388f0:     	orr.16b	v9, v12, v9
-1003388f4:     	cmhi.16b	v11, v16, v11
-1003388f8:     	orr.16b	v11, v13, v11
-1003388fc:     	cmeq.16b	v28, v28, v1
-100338900:     	bif.16b	v28, v9, v2
-100338904:     	cmeq.16b	v29, v29, v5
-100338908:     	bit.16b	v29, v11, v6
-10033890c:     	orr.16b	v9, v29, v17
-100338910:     	add.16b	v29, v8, v18
-100338914:     	bit.16b	v29, v30, v12
-100338918:     	add.16b	v8, v10, v18
-10033891c:     	mov.16b	v30, v13
-100338920:     	bsl.16b	v30, v31, v8
-100338924:     	tbl.16b	v31, { v29, v30 }, v19
-100338928:     	tbl.16b	v29, { v29, v30 }, v20
-10033892c:     	and.16b	v30, v31, v21
-100338930:     	ushl.16b	v30, v30, v22
-100338934:     	ushl.16b	v29, v29, v23
-100338938:     	orr.16b	v29, v29, v24
-10033893c:     	orr.16b	v29, v30, v29
-100338940:     	ext.16b	v30, v31, v31, #0x1
-100338944:     	cmhi.16b	v30, v30, v25
-100338948:     	and.16b	v30, v30, v26
-10033894c:     	cmeq.16b	v30, v31, v30
-100338950:     	orn.16b	v31, v27, v30
-100338954:     	and.16b	v8, v28, v9
-100338958:     	and.16b	v31, v8, v31
-10033895c:     	uminv.16b	b31, v31
-100338960:     	fmov	w9, s31
-100338964:     	bics	wzr, w8, w9
-100338968:     	b.ne	0x100338980 <_stream_parsing_unescape_bmp_run+0x1a4>
-10033896c:     	str	q29, [x2], #0xc
-100338970:     	add	x1, x1, #0x18
-100338974:     	cmp	x1, x3
-100338978:     	b.le	0x1003388c4 <_stream_parsing_unescape_bmp_run+0xe8>
-10033897c:     	b	0x1003389b8 <_stream_parsing_unescape_bmp_run+0x1dc>
-100338980:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
-100338984:     	ldr	q0, [x8, #0xe20]
-100338988:     	orn.16b	v0, v0, v30
-10033898c:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
-100338990:     	ldr	q1, [x8, #0xe30]
-100338994:     	orr.16b	v1, v28, v1
-100338998:     	and.16b	v0, v1, v0
-10033899c:     	shl.16b	v0, v0, #0x7
-1003389a0:     	cmlt.16b	v0, v0, #0
-1003389a4:     	uminv.16b	b0, v0
-1003389a8:     	fmov	w8, s0
-1003389ac:     	tbz	w8, #0x0, 0x1003389b8 <_stream_parsing_unescape_bmp_run+0x1dc>
-1003389b0:     	str	q29, [x2]
-1003389b4:     	add	x1, x1, #0xc
-1003389b8:     	ldp	d9, d8, [sp, #0x20]
-1003389bc:     	ldp	d11, d10, [sp, #0x10]
-1003389c0:     	ldp	d13, d12, [sp], #0x30
-1003389c4:     	b	0x10033882c <_stream_parsing_unescape_bmp_run+0x50>
+100338e5c:     	add	x8, x0, x1
+100338e60:     	ldrb	w9, [x8, #0x2]
+100338e64:     	sub	w9, w9, #0x30
+100338e68:     	cmp	w9, #0x34
+100338e6c:     	mov	w10, #0x1               ; =1
+100338e70:     	lsl	x10, x10, x9
+100338e74:     	mov	x9, #0x10000000100000   ; =4503599628419072
+100338e78:     	movk	x9, #0x1
+100338e7c:     	and	x10, x10, x9
+100338e80:     	ccmp	x10, #0x0, #0x4, ls
+100338e84:     	b.ne	0x100338eac <_stream_parsing_unescape_bmp_run+0x50>
+100338e88:     	ldrb	w8, [x8, #0x8]
+100338e8c:     	sub	w8, w8, #0x30
+100338e90:     	cmp	w8, #0x34
+100338e94:     	mov	w10, #0x1               ; =1
+100338e98:     	lsl	x8, x10, x8
+100338e9c:     	and	x8, x8, x9
+100338ea0:     	ccmp	x8, #0x0, #0x4, ls
+100338ea4:     	ccmp	x1, x3, #0x0, eq
+100338ea8:     	b.le	0x100338eb4 <_stream_parsing_unescape_bmp_run+0x58>
+100338eac:     	mov	x0, x1
+100338eb0:     	ret
+100338eb4:     	stp	d13, d12, [sp, #-0x30]!
+100338eb8:     	stp	d11, d10, [sp, #0x10]
+100338ebc:     	stp	d9, d8, [sp, #0x20]
+100338ec0:     	movi.16b	v0, #0xd0
+100338ec4:     	adrp	x8, 0x1005f0000 <_stream_parsing_pow10_128_storage+0x1d00>
+100338ec8:     	ldr	q1, [x8, #0xea0]
+100338ecc:     	adrp	x8, 0x1005f0000 <_stream_parsing_pow10_128_storage+0x1d00>
+100338ed0:     	ldr	q2, [x8, #0xeb0]
+100338ed4:     	movi.16b	v3, #0x20
+100338ed8:     	movi.16b	v4, #0x9f
+100338edc:     	adrp	x8, 0x1005f0000 <_stream_parsing_pow10_128_storage+0x1d00>
+100338ee0:     	ldr	q5, [x8, #0xec0]
+100338ee4:     	adrp	x8, 0x1005f0000 <_stream_parsing_pow10_128_storage+0x1d00>
+100338ee8:     	ldr	q6, [x8, #0xed0]
+100338eec:     	movi.16b	v7, #0xa
+100338ef0:     	movi.16b	v16, #0x6
+100338ef4:     	adrp	x8, 0x1005f0000 <_stream_parsing_pow10_128_storage+0x1d00>
+100338ef8:     	ldr	q17, [x8, #0xee0]
+100338efc:     	movi.16b	v18, #0xa9
+100338f00:     	adrp	x8, 0x1005f0000 <_stream_parsing_pow10_128_storage+0x1d00>
+100338f04:     	ldr	q19, [x8, #0xef0]
+100338f08:     	adrp	x8, 0x1005f0000 <_stream_parsing_pow10_128_storage+0x1d00>
+100338f0c:     	ldr	q20, [x8, #0xf00]
+100338f10:     	adrp	x8, 0x1005f0000 <_stream_parsing_pow10_128_storage+0x1d00>
+100338f14:     	ldr	q21, [x8, #0xf10]
+100338f18:     	adrp	x8, 0x1005f0000 <_stream_parsing_pow10_128_storage+0x1d00>
+100338f1c:     	ldr	q22, [x8, #0xf20]
+100338f20:     	adrp	x8, 0x1005f0000 <_stream_parsing_pow10_128_storage+0x1d00>
+100338f24:     	ldr	q23, [x8, #0xf30]
+100338f28:     	adrp	x8, 0x1005f0000 <_stream_parsing_pow10_128_storage+0x1d00>
+100338f2c:     	ldr	q24, [x8, #0xf40]
+100338f30:     	movi.16b	v25, #0x7
+100338f34:     	movi.16b	v26, #0xd
+100338f38:     	adrp	x8, 0x1005f0000 <_stream_parsing_pow10_128_storage+0x1d00>
+100338f3c:     	ldr	q27, [x8, #0xf50]
+100338f40:     	mov	w8, #0xff               ; =255
+100338f44:     	add	x9, x0, x1
+100338f48:     	ldp	q28, q29, [x9]
+100338f4c:     	add.16b	v30, v28, v0
+100338f50:     	add.16b	v31, v29, v0
+100338f54:     	orr.16b	v8, v28, v3
+100338f58:     	add.16b	v9, v8, v4
+100338f5c:     	orr.16b	v10, v29, v3
+100338f60:     	add.16b	v11, v10, v4
+100338f64:     	cmhi.16b	v12, v7, v30
+100338f68:     	cmhi.16b	v13, v7, v31
+100338f6c:     	cmhi.16b	v9, v16, v9
+100338f70:     	orr.16b	v9, v12, v9
+100338f74:     	cmhi.16b	v11, v16, v11
+100338f78:     	orr.16b	v11, v13, v11
+100338f7c:     	cmeq.16b	v28, v28, v1
+100338f80:     	bif.16b	v28, v9, v2
+100338f84:     	cmeq.16b	v29, v29, v5
+100338f88:     	bit.16b	v29, v11, v6
+100338f8c:     	orr.16b	v9, v29, v17
+100338f90:     	add.16b	v29, v8, v18
+100338f94:     	bit.16b	v29, v30, v12
+100338f98:     	add.16b	v8, v10, v18
+100338f9c:     	mov.16b	v30, v13
+100338fa0:     	bsl.16b	v30, v31, v8
+100338fa4:     	tbl.16b	v31, { v29, v30 }, v19
+100338fa8:     	tbl.16b	v29, { v29, v30 }, v20
+100338fac:     	and.16b	v30, v31, v21
+100338fb0:     	ushl.16b	v30, v30, v22
+100338fb4:     	ushl.16b	v29, v29, v23
+100338fb8:     	orr.16b	v29, v29, v24
+100338fbc:     	orr.16b	v29, v30, v29
+100338fc0:     	ext.16b	v30, v31, v31, #0x1
+100338fc4:     	cmhi.16b	v30, v30, v25
+100338fc8:     	and.16b	v30, v30, v26
+100338fcc:     	cmeq.16b	v30, v31, v30
+100338fd0:     	orn.16b	v31, v27, v30
+100338fd4:     	and.16b	v8, v28, v9
+100338fd8:     	and.16b	v31, v8, v31
+100338fdc:     	uminv.16b	b31, v31
+100338fe0:     	fmov	w9, s31
+100338fe4:     	bics	wzr, w8, w9
+100338fe8:     	b.ne	0x100339000 <_stream_parsing_unescape_bmp_run+0x1a4>
+100338fec:     	str	q29, [x2], #0xc
+100338ff0:     	add	x1, x1, #0x18
+100338ff4:     	cmp	x1, x3
+100338ff8:     	b.le	0x100338f44 <_stream_parsing_unescape_bmp_run+0xe8>
+100338ffc:     	b	0x100339038 <_stream_parsing_unescape_bmp_run+0x1dc>
+100339000:     	adrp	x8, 0x1005f0000 <_stream_parsing_pow10_128_storage+0x1d00>
+100339004:     	ldr	q0, [x8, #0xf60]
+100339008:     	orn.16b	v0, v0, v30
+10033900c:     	adrp	x8, 0x1005f0000 <_stream_parsing_pow10_128_storage+0x1d00>
+100339010:     	ldr	q1, [x8, #0xf70]
+100339014:     	orr.16b	v1, v28, v1
+100339018:     	and.16b	v0, v1, v0
+10033901c:     	shl.16b	v0, v0, #0x7
+100339020:     	cmlt.16b	v0, v0, #0
+100339024:     	uminv.16b	b0, v0
+100339028:     	fmov	w8, s0
+10033902c:     	tbz	w8, #0x0, 0x100339038 <_stream_parsing_unescape_bmp_run+0x1dc>
+100339030:     	str	q29, [x2]
+100339034:     	add	x1, x1, #0xc
+100339038:     	ldp	d9, d8, [sp, #0x20]
+10033903c:     	ldp	d11, d10, [sp, #0x10]
+100339040:     	ldp	d13, d12, [sp], #0x30
+100339044:     	b	0x100338eac <_stream_parsing_unescape_bmp_run+0x50>

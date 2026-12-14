@@ -3,204 +3,204 @@
 ; 201 instructions
 ; llvm-objdump -d, release benchmark binary
 
-100391ff4:     	sub	x9, x2, x1
-100391ff8:     	cmp	x9, #0x1
-100391ffc:     	b.lt	0x100392018 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x24>
-100392000:     	add	x8, x0, x2
-100392004:     	ldurb	w10, [x8, #-0x1]
-100392008:     	cmp	w10, #0xbf
-10039200c:     	b.ls	0x100392020 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x2c>
-100392010:     	mov	w0, #0x0                ; =0
-100392014:     	ret
-100392018:     	mov	w0, #0x1                ; =1
-10039201c:     	ret
-100392020:     	subs	x11, x9, #0x1
-100392024:     	b.ne	0x100392054 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x60>
-100392028:     	cmp	x2, #0x10
-10039202c:     	b.lt	0x100392068 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x74>
-100392030:     	ldur	q0, [x8, #-0x10]
-100392034:     	mov	w8, #0x10               ; =16
-100392038:     	sub	w8, w8, w9
-10039203c:     	dup.16b	v1, w8
-100392040:     	adrp	x8, 0x1005f3000 <_$ss5SIMD3VyxG17StreamParsingCore0B9ParseableA2D0B13InitializableRzAD0B17NumberConvertibleRzrlMc+0x14>
-100392044:     	ldr	q2, [x8, #0x680]
-100392048:     	cmhi.16b	v1, v2, v1
-10039204c:     	and.16b	v0, v1, v0
-100392050:     	b	0x100392114 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x120>
-100392054:     	ldurb	w10, [x8, #-0x2]
-100392058:     	cmp	w10, #0xdf
-10039205c:     	b.ls	0x100392088 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x94>
-100392060:     	mov	w0, #0x0                ; =0
-100392064:     	ret
-100392068:     	add	x12, x0, x1
-10039206c:     	cmp	x9, #0x8
-100392070:     	b.lo	0x1003920a4 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0xb0>
-100392074:     	ldr	x11, [x12]
-100392078:     	cmp	x9, #0x8
-10039207c:     	b.ne	0x1003920cc <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0xd8>
-100392080:     	mov	x10, #0x0               ; =0
-100392084:     	b	0x10039210c <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x118>
-100392088:     	cmp	x9, #0x3
-10039208c:     	b.lo	0x100392028 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x34>
-100392090:     	ldurb	w10, [x8, #-0x3]
-100392094:     	cmp	w10, #0xef
-100392098:     	b.ls	0x100392198 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x1a4>
-10039209c:     	mov	w0, #0x0                ; =0
-1003920a0:     	ret
-1003920a4:     	cmp	x9, #0x4
-1003920a8:     	b.lo	0x1003920e0 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0xec>
-1003920ac:     	mov	x10, #0x0               ; =0
-1003920b0:     	ldr	w11, [x12]
-1003920b4:     	ldur	w8, [x8, #-0x4]
-1003920b8:     	lsl	x9, x9, #3
-1003920bc:     	sub	x9, x9, #0x20
-1003920c0:     	lsl	x8, x8, x9
-1003920c4:     	orr	x11, x8, x11
-1003920c8:     	b	0x10039210c <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x118>
-1003920cc:     	ldur	x8, [x8, #-0x8]
-1003920d0:     	lsl	x9, x9, #3
-1003920d4:     	neg	x9, x9
-1003920d8:     	lsr	x10, x8, x9
-1003920dc:     	b	0x10039210c <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x118>
-1003920e0:     	mov	x10, #0x0               ; =0
-1003920e4:     	ldrb	w8, [x12]
-1003920e8:     	lsr	x9, x9, #1
-1003920ec:     	ldrb	w13, [x12, x9]
-1003920f0:     	lsl	x9, x9, #3
-1003920f4:     	lsl	x9, x13, x9
-1003920f8:     	orr	x8, x9, x8
-1003920fc:     	ldrb	w9, [x12, x11]
-100392100:     	lsl	x11, x11, #3
-100392104:     	lsl	x9, x9, x11
-100392108:     	orr	x11, x8, x9
-10039210c:     	fmov	d0, x11
-100392110:     	mov.d	v0[1], x10
-100392114:     	movi.2d	v1, #0000000000000000
-100392118:     	ext.16b	v2, v1, v0, #0xf
-10039211c:     	ext.16b	v3, v1, v0, #0xe
-100392120:     	ext.16b	v1, v1, v0, #0xd
-100392124:     	ushr.16b	v4, v2, #0x4
-100392128:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
-10039212c:     	ldr	q5, [x8, #0xd30]
-100392130:     	tbl.16b	v4, { v5 }, v4
-100392134:     	movi.16b	v5, #0xf
-100392138:     	and.16b	v2, v2, v5
-10039213c:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
-100392140:     	ldr	q5, [x8, #0xd40]
-100392144:     	tbl.16b	v2, { v5 }, v2
-100392148:     	and.16b	v2, v2, v4
-10039214c:     	ushr.16b	v0, v0, #0x4
-100392150:     	adrp	x8, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
-100392154:     	ldr	q4, [x8, #0xd50]
-100392158:     	tbl.16b	v0, { v4 }, v0
-10039215c:     	and.16b	v0, v2, v0
-100392160:     	movi.16b	v2, #0x60
-100392164:     	uqsub.16b	v2, v3, v2
-100392168:     	movi.16b	v3, #0x70
-10039216c:     	uqsub.16b	v1, v1, v3
-100392170:     	orr.16b	v1, v1, v2
-100392174:     	movi.16b	v2, #0x80
-100392178:     	and.16b	v1, v1, v2
-10039217c:     	eor.16b	v0, v1, v0
-100392180:     	dup.2d	v1, v0[1]
-100392184:     	orr.16b	v0, v1, v0
-100392188:     	fmov	x8, d0
-10039218c:     	cmp	x8, #0x0
-100392190:     	cset	w0, eq
-100392194:     	ret
-100392198:     	cmp	x9, #0xf
-10039219c:     	b.ls	0x100392028 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x34>
-1003921a0:     	ldr	q4, [x0, x1]
-1003921a4:     	movi.2d	v0, #0000000000000000
-1003921a8:     	ext.16b	v5, v0, v4, #0xf
-1003921ac:     	ext.16b	v6, v0, v4, #0xe
-1003921b0:     	ext.16b	v0, v0, v4, #0xd
-1003921b4:     	ushr.16b	v2, v5, #0x4
-1003921b8:     	adrp	x10, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
-1003921bc:     	ldr	q1, [x10, #0xd30]
-1003921c0:     	tbl.16b	v3, { v1 }, v2
-1003921c4:     	movi.16b	v7, #0xf
-1003921c8:     	and.16b	v16, v5, v7
-1003921cc:     	adrp	x10, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
-1003921d0:     	ldr	q2, [x10, #0xd40]
-1003921d4:     	tbl.16b	v16, { v2 }, v16
-1003921d8:     	and.16b	v16, v16, v3
-1003921dc:     	ushr.16b	v17, v4, #0x4
-1003921e0:     	adrp	x10, 0x1005ed000 <_stream_parsing_pow10_128_storage+0x1e40>
-1003921e4:     	ldr	q3, [x10, #0xd50]
-1003921e8:     	tbl.16b	v17, { v3 }, v17
-1003921ec:     	and.16b	v19, v16, v17
-1003921f0:     	movi.16b	v16, #0x60
-1003921f4:     	uqsub.16b	v18, v6, v16
-1003921f8:     	movi.16b	v17, #0x70
-1003921fc:     	uqsub.16b	v0, v0, v17
-100392200:     	orr.16b	v0, v0, v18
-100392204:     	movi.16b	v18, #0x80
-100392208:     	and.16b	v0, v0, v18
-10039220c:     	eor.16b	v0, v0, v19
-100392210:     	add	x10, x1, #0x20
-100392214:     	cmp	x10, x2
-100392218:     	b.le	0x100392224 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x230>
-10039221c:     	add	x10, x1, #0x10
-100392220:     	b	0x10039228c <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x298>
-100392224:     	add	x10, x0, #0xd
-100392228:     	add	x11, x10, x1
-10039222c:     	ldur	q19, [x11, #0x3]
-100392230:     	ldur	q20, [x11, #0x2]
-100392234:     	ldur	q21, [x11, #0x1]
-100392238:     	ldr	q22, [x11]
-10039223c:     	ushr.16b	v23, v20, #0x4
-100392240:     	tbl.16b	v23, { v1 }, v23
-100392244:     	and.16b	v20, v20, v7
-100392248:     	tbl.16b	v20, { v2 }, v20
-10039224c:     	and.16b	v20, v20, v23
-100392250:     	ushr.16b	v19, v19, #0x4
-100392254:     	tbl.16b	v19, { v3 }, v19
-100392258:     	and.16b	v19, v20, v19
-10039225c:     	uqsub.16b	v20, v21, v16
-100392260:     	uqsub.16b	v21, v22, v17
-100392264:     	orr.16b	v20, v21, v20
-100392268:     	and.16b	v20, v20, v18
-10039226c:     	eor.16b	v19, v20, v19
-100392270:     	orr.16b	v0, v19, v0
-100392274:     	add	x11, x1, #0x10
-100392278:     	add	x12, x1, #0x30
-10039227c:     	mov	x1, x11
-100392280:     	cmp	x12, x2
-100392284:     	b.le	0x100392228 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x234>
-100392288:     	add	x10, x11, #0x10
-10039228c:     	cmp	x10, x2
-100392290:     	b.ge	0x100392180 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x18c>
-100392294:     	cmp	x9, #0x13
-100392298:     	b.lo	0x1003922a8 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x2b4>
-10039229c:     	ldur	q4, [x8, #-0x12]
-1003922a0:     	ldur	q6, [x8, #-0x13]
-1003922a4:     	b	0x1003922c4 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x2d0>
-1003922a8:     	fmov	d7, x9
-1003922ac:     	mov	w9, #0x12               ; =18
-1003922b0:     	fmov	d16, x9
-1003922b4:     	cmeq.2d	v7, v7, v16
-1003922b8:     	dup.2d	v7, v7[0]
-1003922bc:     	bit.16b	v6, v5, v7
-1003922c0:     	bif.16b	v4, v5, v7
-1003922c4:     	ldur	q5, [x8, #-0x10]
-1003922c8:     	ldur	q7, [x8, #-0x11]
-1003922cc:     	ushr.16b	v16, v7, #0x4
-1003922d0:     	tbl.16b	v1, { v1 }, v16
-1003922d4:     	movi.16b	v16, #0xf
-1003922d8:     	and.16b	v7, v7, v16
-1003922dc:     	tbl.16b	v2, { v2 }, v7
-1003922e0:     	and.16b	v1, v2, v1
-1003922e4:     	ushr.16b	v2, v5, #0x4
-1003922e8:     	tbl.16b	v2, { v3 }, v2
-1003922ec:     	and.16b	v1, v1, v2
-1003922f0:     	movi.16b	v2, #0x60
-1003922f4:     	uqsub.16b	v2, v4, v2
-1003922f8:     	movi.16b	v3, #0x70
-1003922fc:     	uqsub.16b	v3, v6, v3
-100392300:     	orr.16b	v2, v3, v2
-100392304:     	movi.16b	v3, #0x80
-100392308:     	and.16b	v2, v2, v3
-10039230c:     	eor.16b	v1, v2, v1
-100392310:     	orr.16b	v0, v1, v0
-100392314:     	b	0x100392180 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x18c>
+100394d4c:     	sub	x9, x2, x1
+100394d50:     	cmp	x9, #0x1
+100394d54:     	b.lt	0x100394d70 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x24>
+100394d58:     	add	x8, x0, x2
+100394d5c:     	ldurb	w10, [x8, #-0x1]
+100394d60:     	cmp	w10, #0xbf
+100394d64:     	b.ls	0x100394d78 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x2c>
+100394d68:     	mov	w0, #0x0                ; =0
+100394d6c:     	ret
+100394d70:     	mov	w0, #0x1                ; =1
+100394d74:     	ret
+100394d78:     	subs	x11, x9, #0x1
+100394d7c:     	b.ne	0x100394dac <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x60>
+100394d80:     	cmp	x2, #0x10
+100394d84:     	b.lt	0x100394dc0 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x74>
+100394d88:     	ldur	q0, [x8, #-0x10]
+100394d8c:     	mov	w8, #0x10               ; =16
+100394d90:     	sub	w8, w8, w9
+100394d94:     	dup.16b	v1, w8
+100394d98:     	adrp	x8, 0x1005f6000 <_$ss5SIMD2VyxG17StreamParsingCore0B7PartialA2D0B13InitializableRzAD0B17NumberConvertibleRzrlMc+0x20>
+100394d9c:     	ldr	q2, [x8, #0x7e0]
+100394da0:     	cmhi.16b	v1, v2, v1
+100394da4:     	and.16b	v0, v1, v0
+100394da8:     	b	0x100394e6c <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x120>
+100394dac:     	ldurb	w10, [x8, #-0x2]
+100394db0:     	cmp	w10, #0xdf
+100394db4:     	b.ls	0x100394de0 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x94>
+100394db8:     	mov	w0, #0x0                ; =0
+100394dbc:     	ret
+100394dc0:     	add	x12, x0, x1
+100394dc4:     	cmp	x9, #0x8
+100394dc8:     	b.lo	0x100394dfc <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0xb0>
+100394dcc:     	ldr	x11, [x12]
+100394dd0:     	cmp	x9, #0x8
+100394dd4:     	b.ne	0x100394e24 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0xd8>
+100394dd8:     	mov	x10, #0x0               ; =0
+100394ddc:     	b	0x100394e64 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x118>
+100394de0:     	cmp	x9, #0x3
+100394de4:     	b.lo	0x100394d80 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x34>
+100394de8:     	ldurb	w10, [x8, #-0x3]
+100394dec:     	cmp	w10, #0xef
+100394df0:     	b.ls	0x100394ef0 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x1a4>
+100394df4:     	mov	w0, #0x0                ; =0
+100394df8:     	ret
+100394dfc:     	cmp	x9, #0x4
+100394e00:     	b.lo	0x100394e38 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0xec>
+100394e04:     	mov	x10, #0x0               ; =0
+100394e08:     	ldr	w11, [x12]
+100394e0c:     	ldur	w8, [x8, #-0x4]
+100394e10:     	lsl	x9, x9, #3
+100394e14:     	sub	x9, x9, #0x20
+100394e18:     	lsl	x8, x8, x9
+100394e1c:     	orr	x11, x8, x11
+100394e20:     	b	0x100394e64 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x118>
+100394e24:     	ldur	x8, [x8, #-0x8]
+100394e28:     	lsl	x9, x9, #3
+100394e2c:     	neg	x9, x9
+100394e30:     	lsr	x10, x8, x9
+100394e34:     	b	0x100394e64 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x118>
+100394e38:     	mov	x10, #0x0               ; =0
+100394e3c:     	ldrb	w8, [x12]
+100394e40:     	lsr	x9, x9, #1
+100394e44:     	ldrb	w13, [x12, x9]
+100394e48:     	lsl	x9, x9, #3
+100394e4c:     	lsl	x9, x13, x9
+100394e50:     	orr	x8, x9, x8
+100394e54:     	ldrb	w9, [x12, x11]
+100394e58:     	lsl	x11, x11, #3
+100394e5c:     	lsl	x9, x9, x11
+100394e60:     	orr	x11, x8, x9
+100394e64:     	fmov	d0, x11
+100394e68:     	mov.d	v0[1], x10
+100394e6c:     	movi.2d	v1, #0000000000000000
+100394e70:     	ext.16b	v2, v1, v0, #0xf
+100394e74:     	ext.16b	v3, v1, v0, #0xe
+100394e78:     	ext.16b	v1, v1, v0, #0xd
+100394e7c:     	ushr.16b	v4, v2, #0x4
+100394e80:     	adrp	x8, 0x1005f0000 <_stream_parsing_pow10_128_storage+0x1d00>
+100394e84:     	ldr	q5, [x8, #0xe70]
+100394e88:     	tbl.16b	v4, { v5 }, v4
+100394e8c:     	movi.16b	v5, #0xf
+100394e90:     	and.16b	v2, v2, v5
+100394e94:     	adrp	x8, 0x1005f0000 <_stream_parsing_pow10_128_storage+0x1d00>
+100394e98:     	ldr	q5, [x8, #0xe80]
+100394e9c:     	tbl.16b	v2, { v5 }, v2
+100394ea0:     	and.16b	v2, v2, v4
+100394ea4:     	ushr.16b	v0, v0, #0x4
+100394ea8:     	adrp	x8, 0x1005f0000 <_stream_parsing_pow10_128_storage+0x1d00>
+100394eac:     	ldr	q4, [x8, #0xe90]
+100394eb0:     	tbl.16b	v0, { v4 }, v0
+100394eb4:     	and.16b	v0, v2, v0
+100394eb8:     	movi.16b	v2, #0x60
+100394ebc:     	uqsub.16b	v2, v3, v2
+100394ec0:     	movi.16b	v3, #0x70
+100394ec4:     	uqsub.16b	v1, v1, v3
+100394ec8:     	orr.16b	v1, v1, v2
+100394ecc:     	movi.16b	v2, #0x80
+100394ed0:     	and.16b	v1, v1, v2
+100394ed4:     	eor.16b	v0, v1, v0
+100394ed8:     	dup.2d	v1, v0[1]
+100394edc:     	orr.16b	v0, v1, v0
+100394ee0:     	fmov	x8, d0
+100394ee4:     	cmp	x8, #0x0
+100394ee8:     	cset	w0, eq
+100394eec:     	ret
+100394ef0:     	cmp	x9, #0xf
+100394ef4:     	b.ls	0x100394d80 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x34>
+100394ef8:     	ldr	q4, [x0, x1]
+100394efc:     	movi.2d	v0, #0000000000000000
+100394f00:     	ext.16b	v5, v0, v4, #0xf
+100394f04:     	ext.16b	v6, v0, v4, #0xe
+100394f08:     	ext.16b	v0, v0, v4, #0xd
+100394f0c:     	ushr.16b	v2, v5, #0x4
+100394f10:     	adrp	x10, 0x1005f0000 <_stream_parsing_pow10_128_storage+0x1d00>
+100394f14:     	ldr	q1, [x10, #0xe70]
+100394f18:     	tbl.16b	v3, { v1 }, v2
+100394f1c:     	movi.16b	v7, #0xf
+100394f20:     	and.16b	v16, v5, v7
+100394f24:     	adrp	x10, 0x1005f0000 <_stream_parsing_pow10_128_storage+0x1d00>
+100394f28:     	ldr	q2, [x10, #0xe80]
+100394f2c:     	tbl.16b	v16, { v2 }, v16
+100394f30:     	and.16b	v16, v16, v3
+100394f34:     	ushr.16b	v17, v4, #0x4
+100394f38:     	adrp	x10, 0x1005f0000 <_stream_parsing_pow10_128_storage+0x1d00>
+100394f3c:     	ldr	q3, [x10, #0xe90]
+100394f40:     	tbl.16b	v17, { v3 }, v17
+100394f44:     	and.16b	v19, v16, v17
+100394f48:     	movi.16b	v16, #0x60
+100394f4c:     	uqsub.16b	v18, v6, v16
+100394f50:     	movi.16b	v17, #0x70
+100394f54:     	uqsub.16b	v0, v0, v17
+100394f58:     	orr.16b	v0, v0, v18
+100394f5c:     	movi.16b	v18, #0x80
+100394f60:     	and.16b	v0, v0, v18
+100394f64:     	eor.16b	v0, v0, v19
+100394f68:     	add	x10, x1, #0x20
+100394f6c:     	cmp	x10, x2
+100394f70:     	b.le	0x100394f7c <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x230>
+100394f74:     	add	x10, x1, #0x10
+100394f78:     	b	0x100394fe4 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x298>
+100394f7c:     	add	x10, x0, #0xd
+100394f80:     	add	x11, x10, x1
+100394f84:     	ldur	q19, [x11, #0x3]
+100394f88:     	ldur	q20, [x11, #0x2]
+100394f8c:     	ldur	q21, [x11, #0x1]
+100394f90:     	ldr	q22, [x11]
+100394f94:     	ushr.16b	v23, v20, #0x4
+100394f98:     	tbl.16b	v23, { v1 }, v23
+100394f9c:     	and.16b	v20, v20, v7
+100394fa0:     	tbl.16b	v20, { v2 }, v20
+100394fa4:     	and.16b	v20, v20, v23
+100394fa8:     	ushr.16b	v19, v19, #0x4
+100394fac:     	tbl.16b	v19, { v3 }, v19
+100394fb0:     	and.16b	v19, v20, v19
+100394fb4:     	uqsub.16b	v20, v21, v16
+100394fb8:     	uqsub.16b	v21, v22, v17
+100394fbc:     	orr.16b	v20, v21, v20
+100394fc0:     	and.16b	v20, v20, v18
+100394fc4:     	eor.16b	v19, v20, v19
+100394fc8:     	orr.16b	v0, v19, v0
+100394fcc:     	add	x11, x1, #0x10
+100394fd0:     	add	x12, x1, #0x30
+100394fd4:     	mov	x1, x11
+100394fd8:     	cmp	x12, x2
+100394fdc:     	b.le	0x100394f80 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x234>
+100394fe0:     	add	x10, x11, #0x10
+100394fe4:     	cmp	x10, x2
+100394fe8:     	b.ge	0x100394ed8 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x18c>
+100394fec:     	cmp	x9, #0x13
+100394ff0:     	b.lo	0x100395000 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x2b4>
+100394ff4:     	ldur	q4, [x8, #-0x12]
+100394ff8:     	ldur	q6, [x8, #-0x13]
+100394ffc:     	b	0x10039501c <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x2d0>
+100395000:     	fmov	d7, x9
+100395004:     	mov	w9, #0x12               ; =18
+100395008:     	fmov	d16, x9
+10039500c:     	cmeq.2d	v7, v7, v16
+100395010:     	dup.2d	v7, v7[0]
+100395014:     	bit.16b	v6, v5, v7
+100395018:     	bif.16b	v4, v5, v7
+10039501c:     	ldur	q5, [x8, #-0x10]
+100395020:     	ldur	q7, [x8, #-0x11]
+100395024:     	ushr.16b	v16, v7, #0x4
+100395028:     	tbl.16b	v1, { v1 }, v16
+10039502c:     	movi.16b	v16, #0xf
+100395030:     	and.16b	v7, v7, v16
+100395034:     	tbl.16b	v2, { v2 }, v7
+100395038:     	and.16b	v1, v2, v1
+10039503c:     	ushr.16b	v2, v5, #0x4
+100395040:     	tbl.16b	v2, { v3 }, v2
+100395044:     	and.16b	v1, v1, v2
+100395048:     	movi.16b	v2, #0x60
+10039504c:     	uqsub.16b	v2, v4, v2
+100395050:     	movi.16b	v3, #0x70
+100395054:     	uqsub.16b	v3, v6, v3
+100395058:     	orr.16b	v2, v3, v2
+10039505c:     	movi.16b	v3, #0x80
+100395060:     	and.16b	v2, v2, v3
+100395064:     	eor.16b	v1, v2, v1
+100395068:     	orr.16b	v0, v1, v0
+10039506c:     	b	0x100394ed8 <_$s17StreamParsingCore18streamValidateUTF84base4from2toSbSV_S2itF+0x18c>

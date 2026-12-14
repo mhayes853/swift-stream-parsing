@@ -1564,6 +1564,22 @@
       "startLine" : 188,
       "symbol" : "`A state taken mid-stream does not change afterwards`"
     },
+    "StreamValueTests.swift:A state taken while a key list is being matched does not change afterwards" : {
+      "attributes" : [
+        "@Test"
+      ],
+      "code" : "@Test\n  func `A state taken while a key list is being matched does not change afterwards`() throws {\n    let json =\n      #\"{\"rows\":[{\"id\":1,\"name\":\"a\",\"tags\":[\"x\"],\"geo\":{\"lat\":1.5,\"lon\":2}},\"#\n      + #\"{\"id\":2,\"name\":\"b\",\"tags\":[],\"geo\":{\"lat\":3,\"lon\":4.5}},{\"id\":3,\"name\":\"c\"},\"#\n      + #\"{\"id\":4,\"other\":true,\"geo\":{\"lat\":5,\"lon\":6}}]}\"#\n    var stream = PartialsStream<StreamValue>(from: .json())\n    var kept = [(rendering: String, value: StreamValue)]()\n    let bytes = Array(json.utf8)\n    for (offset, byte) in bytes.enumerated() {\n      try stream.next(byte)\n      let snapshot = stream.current\n      kept.append((String(describing: snapshot), snapshot))\n      let (whole, _) = try values(afterPrefix: String(decoding: bytes[...offset], as: UTF8.self))\n      guard snapshot == whole else {\n        Issue.record(\"the byte-fed state differs from the whole-fed one after byte \\(offset)\")\n        return\n      }\n    }\n    let finished = try stream.finish()\n    for (offset, state) in kept.enumerated() where String(describing: state.value) != state.rendering {\n      Issue.record(\"the state taken after byte \\(offset) changed after the fact\")\n      return\n    }\n    expectNoDifference(finished, try json.utf8.parse(StreamValue.self, from: .json()))\n  }",
+      "comment" : "Every state on the way through objects that share a key list, against a stream fed the same\nprefix whole: an object mid-way through an adopted list is copied into the value at the end of\neach call, and the copy has to stay what it was while the list goes on being matched.",
+      "endLine" : 411,
+      "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
+      "kind" : "func",
+      "members" : [
+
+      ],
+      "qualifiedName" : "`StreamValue tests`.`A state taken while a key list is being matched does not change afterwards`",
+      "startLine" : 386,
+      "symbol" : "`A state taken while a key list is being matched does not change afterwards`"
+    },
     "StreamValueTests.swift:Every chunk boundary produces the same value" : {
       "attributes" : [
         "@Test"
@@ -1579,6 +1595,38 @@
       "qualifiedName" : "`StreamValue tests`.`Every chunk boundary produces the same value`",
       "startLine" : 175,
       "symbol" : "`Every chunk boundary produces the same value`"
+    },
+    "StreamValueTests.swift:Objects that repeat a key list parse to the same value as ones that do not" : {
+      "attributes" : [
+        "@Test(arguments: [\n    (\n      #\"[{\"a\":1,\"b\":2,\"c\":3},{\"a\":4,\"b\":5,\"c\":6},{\"a\":7,\"b\":8,\"c\":9}]\"#,\n      [[\"a\": 1, \"b\": 2, \"c\": 3], [\"a\": 4, \"b\": 5, \"c\": 6], [\"a\": 7, \"b\": 8, \"c\": 9]]\n    ),\n    (#\"[{\"a\":1,\"b\":2,\"c\":3},{\"a\":4},{\"a\":5,\"b\":6}]\"#, [[\"a\": 1, \"b\": 2, \"c\": 3], [\"a\": 4], [\"a\": 5, \"b\": 6]]),\n    (#\"[{\"a\":1},{\"a\":2,\"b\":3},{\"a\":4,\"b\":5,\"c\":6}]\"#, [[\"a\": 1], [\"a\": 2, \"b\": 3], [\"a\": 4, \"b\": 5, \"c\": 6]]),\n    (\n      #\"[{\"a\":1,\"b\":2,\"c\":3},{\"a\":4,\"x\":5,\"c\":6},{\"a\":7,\"b\":8,\"c\":9}]\"#,\n      [[\"a\": 1, \"b\": 2, \"c\": 3], [\"a\": 4, \"x\": 5, \"c\": 6], [\"a\": 7, \"b\": 8, \"c\": 9]]\n    ),\n    (\n      #\"[{\"t\":\"text\",\"text\":\"x\"},{\"t\":\"tool\",\"id\":1,\"in\":{}},{\"t\":\"text\",\"text\":\"y\"},{\"t\":\"tool\",\"id\":2,\"in\":{\"k\":[]}},{\"t\":\"text\",\"text\":\"z\"}]\"#,\n      [\n        [\"t\": \"text\", \"text\": \"x\"], [\"t\": \"tool\", \"id\": 1, \"in\": [:]], [\"t\": \"text\", \"text\": \"y\"],\n        [\"t\": \"tool\", \"id\": 2, \"in\": [\"k\": []]], [\"t\": \"text\", \"text\": \"z\"],\n      ]\n    ),\n    (\n      #\"[{\"a\":1,\"b\":2},{\"a\":3,\"a\":4,\"b\":5},{\"a\":6,\"b\":7,\"a\":8},{\"a\":9,\"b\":10,\"b\":11}]\"#,\n      [[\"a\": 1, \"b\": 2], [\"a\": 4, \"b\": 5], [\"a\": 8, \"b\": 7], [\"a\": 9, \"b\": 11]]\n    ),\n    (\n      #\"[{\"k0\":0,\"k1\":1,\"k2\":2,\"k3\":3,\"k4\":4,\"k5\":5,\"k6\":6,\"k7\":7,\"k8\":8,\"k9\":9,\"k10\":10,\"k11\":11},\"#\n        + #\"{\"k0\":0,\"k1\":1,\"k2\":2,\"k3\":3,\"k4\":4},\"#\n        + #\"{\"k0\":0,\"k1\":1,\"k2\":2,\"k3\":3,\"k4\":4,\"k5\":5,\"k6\":6,\"k7\":7,\"k8\":8,\"k9\":9,\"k10\":10,\"k11\":11,\"k12\":12},\"#\n        + #\"{\"k0\":0,\"k1\":1,\"k2\":2,\"k3\":3,\"k4\":4,\"k5\":5,\"k6\":6,\"k7\":7,\"k8\":8,\"k9\":9,\"zz\":10,\"k11\":11}]\"#,\n      [\n        [\n          \"k0\": 0, \"k1\": 1, \"k2\": 2, \"k3\": 3, \"k4\": 4, \"k5\": 5, \"k6\": 6, \"k7\": 7, \"k8\": 8, \"k9\": 9,\n          \"k10\": 10, \"k11\": 11,\n        ],\n        [\"k0\": 0, \"k1\": 1, \"k2\": 2, \"k3\": 3, \"k4\": 4],\n        [\n          \"k0\": 0, \"k1\": 1, \"k2\": 2, \"k3\": 3, \"k4\": 4, \"k5\": 5, \"k6\": 6, \"k7\": 7, \"k8\": 8, \"k9\": 9,\n          \"k10\": 10, \"k11\": 11, \"k12\": 12,\n        ],\n        [\n          \"k0\": 0, \"k1\": 1, \"k2\": 2, \"k3\": 3, \"k4\": 4, \"k5\": 5, \"k6\": 6, \"k7\": 7, \"k8\": 8, \"k9\": 9,\n          \"zz\": 10, \"k11\": 11,\n        ],\n      ]\n    ),\n    (\n      #\"{\"p\":{\"id\":1,\"q\":{\"id\":2,\"n\":\"x\"},\"z\":true},\"r\":{\"id\":3,\"q\":{\"id\":4,\"n\":\"y\"},\"z\":false}}\"#,\n      [\n        \"p\": [\"id\": 1, \"q\": [\"id\": 2, \"n\": \"x\"], \"z\": true],\n        \"r\": [\"id\": 3, \"q\": [\"id\": 4, \"n\": \"y\"], \"z\": false],\n      ]\n    ),\n  ] as [(String, StreamValue)])"
+      ],
+      "code" : "@Test(arguments: [\n    (\n      #\"[{\"a\":1,\"b\":2,\"c\":3},{\"a\":4,\"b\":5,\"c\":6},{\"a\":7,\"b\":8,\"c\":9}]\"#,\n      [[\"a\": 1, \"b\": 2, \"c\": 3], [\"a\": 4, \"b\": 5, \"c\": 6], [\"a\": 7, \"b\": 8, \"c\": 9]]\n    ),\n    (#\"[{\"a\":1,\"b\":2,\"c\":3},{\"a\":4},{\"a\":5,\"b\":6}]\"#, [[\"a\": 1, \"b\": 2, \"c\": 3], [\"a\": 4], [\"a\": 5, \"b\": 6]]),\n    (#\"[{\"a\":1},{\"a\":2,\"b\":3},{\"a\":4,\"b\":5,\"c\":6}]\"#, [[\"a\": 1], [\"a\": 2, \"b\": 3], [\"a\": 4, \"b\": 5, \"c\": 6]]),\n    (\n      #\"[{\"a\":1,\"b\":2,\"c\":3},{\"a\":4,\"x\":5,\"c\":6},{\"a\":7,\"b\":8,\"c\":9}]\"#,\n      [[\"a\": 1, \"b\": 2, \"c\": 3], [\"a\": 4, \"x\": 5, \"c\": 6], [\"a\": 7, \"b\": 8, \"c\": 9]]\n    ),\n    (\n      #\"[{\"t\":\"text\",\"text\":\"x\"},{\"t\":\"tool\",\"id\":1,\"in\":{}},{\"t\":\"text\",\"text\":\"y\"},{\"t\":\"tool\",\"id\":2,\"in\":{\"k\":[]}},{\"t\":\"text\",\"text\":\"z\"}]\"#,\n      [\n        [\"t\": \"text\", \"text\": \"x\"], [\"t\": \"tool\", \"id\": 1, \"in\": [:]], [\"t\": \"text\", \"text\": \"y\"],\n        [\"t\": \"tool\", \"id\": 2, \"in\": [\"k\": []]], [\"t\": \"text\", \"text\": \"z\"],\n      ]\n    ),\n    (\n      #\"[{\"a\":1,\"b\":2},{\"a\":3,\"a\":4,\"b\":5},{\"a\":6,\"b\":7,\"a\":8},{\"a\":9,\"b\":10,\"b\":11}]\"#,\n      [[\"a\": 1, \"b\": 2], [\"a\": 4, \"b\": 5], [\"a\": 8, \"b\": 7], [\"a\": 9, \"b\": 11]]\n    ),\n    (\n      #\"[{\"k0\":0,\"k1\":1,\"k2\":2,\"k3\":3,\"k4\":4,\"k5\":5,\"k6\":6,\"k7\":7,\"k8\":8,\"k9\":9,\"k10\":10,\"k11\":11},\"#\n        + #\"{\"k0\":0,\"k1\":1,\"k2\":2,\"k3\":3,\"k4\":4},\"#\n        + #\"{\"k0\":0,\"k1\":1,\"k2\":2,\"k3\":3,\"k4\":4,\"k5\":5,\"k6\":6,\"k7\":7,\"k8\":8,\"k9\":9,\"k10\":10,\"k11\":11,\"k12\":12},\"#\n        + #\"{\"k0\":0,\"k1\":1,\"k2\":2,\"k3\":3,\"k4\":4,\"k5\":5,\"k6\":6,\"k7\":7,\"k8\":8,\"k9\":9,\"zz\":10,\"k11\":11}]\"#,\n      [\n        [\n          \"k0\": 0, \"k1\": 1, \"k2\": 2, \"k3\": 3, \"k4\": 4, \"k5\": 5, \"k6\": 6, \"k7\": 7, \"k8\": 8, \"k9\": 9,\n          \"k10\": 10, \"k11\": 11,\n        ],\n        [\"k0\": 0, \"k1\": 1, \"k2\": 2, \"k3\": 3, \"k4\": 4],\n        [\n          \"k0\": 0, \"k1\": 1, \"k2\": 2, \"k3\": 3, \"k4\": 4, \"k5\": 5, \"k6\": 6, \"k7\": 7, \"k8\": 8, \"k9\": 9,\n          \"k10\": 10, \"k11\": 11, \"k12\": 12,\n        ],\n        [\n          \"k0\": 0, \"k1\": 1, \"k2\": 2, \"k3\": 3, \"k4\": 4, \"k5\": 5, \"k6\": 6, \"k7\": 7, \"k8\": 8, \"k9\": 9,\n          \"zz\": 10, \"k11\": 11,\n        ],\n      ]\n    ),\n    (\n      #\"{\"p\":{\"id\":1,\"q\":{\"id\":2,\"n\":\"x\"},\"z\":true},\"r\":{\"id\":3,\"q\":{\"id\":4,\"n\":\"y\"},\"z\":false}}\"#,\n      [\n        \"p\": [\"id\": 1, \"q\": [\"id\": 2, \"n\": \"x\"], \"z\": true],\n        \"r\": [\"id\": 3, \"q\": [\"id\": 4, \"n\": \"y\"], \"z\": false],\n      ]\n    ),\n  ] as [(String, StreamValue)])\n  func `Objects that repeat a key list parse to the same value as ones that do not`(\n    json: String, expected: StreamValue\n  ) throws {\n    expectNoDifference(try json.utf8.parse(StreamValue.self, from: .json()), expected)\n    try expectChunkBoundaryEquivalence(json, as: StreamValue.self)\n  }",
+      "comment" : "An object adopts the key list of an earlier object with the same first key and shares its\nstorage, so each of these is a way the two can then differ: not at all, shorter, longer,\ndiverging part way, two variants alternating, a key repeated inside the adopted list, and wide\nenough to carry a slot table. The expected values are literals, which never share anything.",
+      "endLine" : 322,
+      "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
+      "kind" : "func",
+      "members" : [
+
+      ],
+      "qualifiedName" : "`StreamValue tests`.`Objects that repeat a key list parse to the same value as ones that do not`",
+      "startLine" : 266,
+      "symbol" : "`Objects that repeat a key list parse to the same value as ones that do not`"
+    },
+    "StreamValueTests.swift:Writing to an object that shares a key list leaves the other alone" : {
+      "attributes" : [
+        "@Test"
+      ],
+      "code" : "@Test\n  func `Writing to an object that shares a key list leaves the other alone`() throws {\n    let json = #\"[{\"a\":1,\"b\":2,\"c\":3},{\"a\":4,\"b\":5,\"c\":6},{\"a\":7}]\"#\n    let parsed = try json.utf8.parse(StreamValue.self, from: .json())\n    var first = try #require(parsed[0]?.objectValue)\n    var second = try #require(parsed[1]?.objectValue)\n    var short = try #require(parsed[2]?.objectValue)\n\n    first[\"z\"] = 9\n    second[\"b\"] = 50\n    short[\"c\"] = 70\n    short[\"new\"] = 71\n    short.reserveCapacity(64)\n\n    expectNoDifference(first, [\"a\": 1, \"b\": 2, \"c\": 3, \"z\": 9])\n    expectNoDifference(second, [\"a\": 4, \"b\": 50, \"c\": 6])\n    expectNoDifference(short, [\"a\": 7, \"c\": 70, \"new\": 71])\n    expectNoDifference(\n      parsed, [[\"a\": 1, \"b\": 2, \"c\": 3], [\"a\": 4, \"b\": 5, \"c\": 6], [\"a\": 7]]\n    )\n  }",
+      "comment" : "Writing to an object that shares its key list must not reach the object it shares it with,\nwhichever of the two is written and whether the key is new, present, or one of the shared\nlist's keys this object does not have.",
+      "endLine" : 367,
+      "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
+      "kind" : "func",
+      "members" : [
+
+      ],
+      "qualifiedName" : "`StreamValue tests`.`Writing to an object that shares a key list leaves the other alone`",
+      "startLine" : 347,
+      "symbol" : "`Writing to an object that shares a key list leaves the other alone`"
     },
     "StreamViewTests.swift:A container read from a view does not change afterwards" : {
       "attributes" : [
@@ -1837,7 +1885,7 @@
       "symbol" : "oracle"
     }
   },
-  "generatedAt" : "2026-12-14T16:08:58Z",
+  "generatedAt" : "2026-12-14T16:19:00Z",
   "guides" : {
     "macro-support" : {
       "path" : "Sources/StreamParsingMacroSupport/Documentation.docc/StreamParsingMacroSupport.md",
@@ -9654,8 +9702,71 @@
       },
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
+        "key" : "StreamValueTests.swift:Objects that repeat a key list parse to the same value as ones that do not",
+        "line" : 266,
+        "name" : "Objects that repeat a key list parse to the same value as ones that do not",
+        "parameterized" : true,
+        "suite" : "StreamValue tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
+        "key" : "StreamValueTests.swift:An object shorter than the list it adopted has only its own keys",
+        "line" : 327,
+        "name" : "An object shorter than the list it adopted has only its own keys",
+        "parameterized" : true,
+        "suite" : "StreamValue tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
+        "key" : "StreamValueTests.swift:Writing to an object that shares a key list leaves the other alone",
+        "line" : 347,
+        "name" : "Writing to an object that shares a key list leaves the other alone",
+        "parameterized" : false,
+        "suite" : "StreamValue tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
+        "key" : "StreamValueTests.swift:A key equivalent to the predicted one but spelled differently is its own key",
+        "line" : 371,
+        "name" : "A key equivalent to the predicted one but spelled differently is its own key",
+        "parameterized" : false,
+        "suite" : "StreamValue tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
+        "key" : "StreamValueTests.swift:A state taken while a key list is being matched does not change afterwards",
+        "line" : 386,
+        "name" : "A state taken while a key list is being matched does not change afterwards",
+        "parameterized" : false,
+        "suite" : "StreamValue tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
+        "key" : "StreamValueTests.swift:A reused stream parses objects it has seen the shape of",
+        "line" : 415,
+        "name" : "A reused stream parses objects it has seen the shape of",
+        "parameterized" : false,
+        "suite" : "StreamValue tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
+        "key" : "StreamValueTests.swift:Typed containers of values share key lists like a value's own",
+        "line" : 439,
+        "name" : "Typed containers of values share key lists like a value's own",
+        "parameterized" : false,
+        "suite" : "StreamValue tests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:The deepest legal nesting parses and one level deeper is rejected",
-        "line" : 264,
+        "line" : 457,
         "name" : "The deepest legal nesting parses and one level deeper is rejected",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9664,7 +9775,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:A stream reset mid-document parses the next one cleanly",
-        "line" : 283,
+        "line" : 476,
         "name" : "A stream reset mid-document parses the next one cleanly",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9673,7 +9784,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:A malformed document inside open containers fails without leaking its partial",
-        "line" : 294,
+        "line" : 487,
         "name" : "A malformed document inside open containers fails without leaking its partial",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9682,7 +9793,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:A member takes every shape of value",
-        "line" : 313,
+        "line" : 506,
         "name" : "A member takes every shape of value",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9691,7 +9802,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:A null clears an optional member and is a case everywhere else",
-        "line" : 335,
+        "line" : 528,
         "name" : "A null clears an optional member and is a case everywhere else",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9700,7 +9811,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:A member streams like the value does",
-        "line" : 355,
+        "line" : 548,
         "name" : "A member streams like the value does",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9709,7 +9820,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:An initialised member takes every shape of value",
-        "line" : 366,
+        "line" : 559,
         "name" : "An initialised member takes every shape of value",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9718,7 +9829,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:Typed arrays and dictionaries hold values of mixed shape",
-        "line" : 378,
+        "line" : 571,
         "name" : "Typed arrays and dictionaries hold values of mixed shape",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9727,7 +9838,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:A generic member bound to StreamValue takes every shape of value",
-        "line" : 394,
+        "line" : 587,
         "name" : "A generic member bound to StreamValue takes every shape of value",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9736,7 +9847,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:An optional value is nil for null and the value otherwise",
-        "line" : 408,
+        "line" : 601,
         "name" : "An optional value is nil for null and the value otherwise",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9745,7 +9856,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:Other destinations still reject a container they cannot hold",
-        "line" : 420,
+        "line" : 613,
         "name" : "Other destinations still reject a container they cannot hold",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9754,7 +9865,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:Subscripts and accessors read one case and answer nil for the rest",
-        "line" : 430,
+        "line" : 623,
         "name" : "Subscripts and accessors read one case and answer nil for the rest",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9763,7 +9874,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:A value round-trips through Codable as the JSON it stands for",
-        "line" : 451,
+        "line" : 644,
         "name" : "A value round-trips through Codable as the JSON it stands for",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -9772,7 +9883,7 @@
       {
         "file" : "Tests/StreamParsingTests/Parseable/StreamValueTests.swift",
         "key" : "StreamValueTests.swift:The description follows the document's layout",
-        "line" : 463,
+        "line" : 656,
         "name" : "The description follows the document's layout",
         "parameterized" : false,
         "suite" : "StreamValue tests",
@@ -13296,9 +13407,9 @@
       {
         "files" : 96,
         "name" : "StreamParsingTests",
-        "parameterized" : 230,
+        "parameterized" : 232,
         "path" : "Tests/StreamParsingTests",
-        "tests" : 973
+        "tests" : 980
       },
       {
         "files" : 2,
