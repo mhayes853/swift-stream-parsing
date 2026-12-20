@@ -3,30 +3,30 @@
 ; 27 instructions
 ; llvm-objdump -d, release benchmark binary
 
-1002f0748:     	cbz	x2, 0x1002f078c <_$s17StreamParsingCore22streamFieldTailMatches_8keyBytes_SbSPyAA0aE5EntryVG_SPys5UInt8VGs4SpanVyAHGtF+0x44>
-1002f074c:     	ldr	w8, [x0, #0x18]
-1002f0750:     	add	x8, x1, x8
-1002f0754:     	sub	x9, x3, #0x8
-1002f0758:     	cmp	x3, #0x11
-1002f075c:     	b.lo	0x1002f0780 <_$s17StreamParsingCore22streamFieldTailMatches_8keyBytes_SbSPyAA0aE5EntryVG_SPys5UInt8VGs4SpanVyAHGtF+0x38>
-1002f0760:     	mov	w10, #0x8               ; =8
-1002f0764:     	ldr	x11, [x8, x10]
-1002f0768:     	ldr	x12, [x2, x10]
-1002f076c:     	cmp	x11, x12
-1002f0770:     	b.ne	0x1002f07ac <_$s17StreamParsingCore22streamFieldTailMatches_8keyBytes_SbSPyAA0aE5EntryVG_SPys5UInt8VGs4SpanVyAHGtF+0x64>
-1002f0774:     	add	x10, x10, #0x8
-1002f0778:     	cmp	x10, x9
-1002f077c:     	b.lt	0x1002f0764 <_$s17StreamParsingCore22streamFieldTailMatches_8keyBytes_SbSPyAA0aE5EntryVG_SPys5UInt8VGs4SpanVyAHGtF+0x1c>
-1002f0780:     	ldr	x8, [x8, x9]
-1002f0784:     	ldr	x9, [x2, x9]
-1002f0788:     	b	0x1002f07a0 <_$s17StreamParsingCore22streamFieldTailMatches_8keyBytes_SbSPyAA0aE5EntryVG_SPys5UInt8VGs4SpanVyAHGtF+0x58>
-1002f078c:     	ldr	w8, [x0, #0x18]
-1002f0790:     	add	x8, x1, x8
-1002f0794:     	ldur	x8, [x8, #-0x8]
-1002f0798:     	mov	x9, #-0x8               ; =-8
-1002f079c:     	ldr	x9, [x9]
-1002f07a0:     	cmp	x8, x9
-1002f07a4:     	cset	w0, eq
-1002f07a8:     	ret
-1002f07ac:     	mov	w0, #0x0                ; =0
-1002f07b0:     	ret
+100377374:     	cbz	x2, 0x1003773b8 <_$s17StreamParsingCore22streamFieldTailMatches_8keyBytes_SbSPyAA0aE5EntryVG_SPys5UInt8VGs4SpanVyAHGtF+0x44>
+100377378:     	ldr	w8, [x0, #0x18]
+10037737c:     	add	x8, x1, x8
+100377380:     	sub	x9, x3, #0x8
+100377384:     	cmp	x3, #0x11
+100377388:     	b.lo	0x1003773ac <_$s17StreamParsingCore22streamFieldTailMatches_8keyBytes_SbSPyAA0aE5EntryVG_SPys5UInt8VGs4SpanVyAHGtF+0x38>
+10037738c:     	mov	w10, #0x8               ; =8
+100377390:     	ldr	x11, [x8, x10]
+100377394:     	ldr	x12, [x2, x10]
+100377398:     	cmp	x11, x12
+10037739c:     	b.ne	0x1003773d8 <_$s17StreamParsingCore22streamFieldTailMatches_8keyBytes_SbSPyAA0aE5EntryVG_SPys5UInt8VGs4SpanVyAHGtF+0x64>
+1003773a0:     	add	x10, x10, #0x8
+1003773a4:     	cmp	x10, x9
+1003773a8:     	b.lt	0x100377390 <_$s17StreamParsingCore22streamFieldTailMatches_8keyBytes_SbSPyAA0aE5EntryVG_SPys5UInt8VGs4SpanVyAHGtF+0x1c>
+1003773ac:     	ldr	x8, [x8, x9]
+1003773b0:     	ldr	x9, [x2, x9]
+1003773b4:     	b	0x1003773cc <_$s17StreamParsingCore22streamFieldTailMatches_8keyBytes_SbSPyAA0aE5EntryVG_SPys5UInt8VGs4SpanVyAHGtF+0x58>
+1003773b8:     	ldr	w8, [x0, #0x18]
+1003773bc:     	add	x8, x1, x8
+1003773c0:     	ldur	x8, [x8, #-0x8]
+1003773c4:     	mov	x9, #-0x8               ; =-8
+1003773c8:     	ldr	x9, [x9]
+1003773cc:     	cmp	x8, x9
+1003773d0:     	cset	w0, eq
+1003773d4:     	ret
+1003773d8:     	mov	w0, #0x0                ; =0
+1003773dc:     	ret

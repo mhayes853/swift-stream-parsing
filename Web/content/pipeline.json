@@ -4868,7 +4868,17 @@
           "landed-typed-array-numbers-and-simd-lanes-finish-in-a-frameless-partialsink-number",
           "landed-typed-array-numbers-and-simd-lanes-finish-in-a-frameless-partialsink-number/measured",
           "landed-typed-array-numbers-and-simd-lanes-finish-in-a-frameless-partialsink-number/rejected-one-count-store-in-streamarray-advance",
-          "landed-typed-array-numbers-and-simd-lanes-finish-in-a-frameless-partialsink-number/measured-the-gate"
+          "landed-typed-array-numbers-and-simd-lanes-finish-in-a-frameless-partialsink-number/measured-the-gate",
+          "landed-streamvalue-a-value-whose-shape-the-document-decides",
+          "landed-streamvalue-a-value-whose-shape-the-document-decides/measured",
+          "landed-x86-pmovmskb-lazy-dynamic-unseal-streamvalue-leaf-routes-and-streamdictionary-growth",
+          "landed-x86-pmovmskb-lazy-dynamic-unseal-streamvalue-leaf-routes-and-streamdictionary-growth/measured",
+          "landed-arm64-streamvalue-fast-paths-hardware-crc-32c-hashing-trivial-block-destruction-and-dictionary-key-ownership",
+          "landed-arm64-streamvalue-fast-paths-hardware-crc-32c-hashing-trivial-block-destruction-and-dictionary-key-ownership/measured",
+          "landed-a-streamvalue-array-that-has-held-only-numbers-widens-its-first-block",
+          "landed-a-streamvalue-array-that-has-held-only-numbers-widens-its-first-block/measured",
+          "landed-streamvalue-objects-adopt-the-key-list-of-an-earlier-object",
+          "landed-streamvalue-objects-adopt-the-key-list-of-an-earlier-object/measured"
         ],
         "source": [
           "PartialSink.swift:PartialSink",
@@ -4879,7 +4889,15 @@
           "PartialSink.swift:numberRouted",
           "PartialSink.swift:storeSIMDDoubleLaneByKernel",
           "PartialSink.swift:openSIMDDoubleElementIfReady",
-          "PartialSink.swift:endArray"
+          "PartialSink.swift:endArray",
+          "StreamValue.swift:StreamValue",
+          "PartialSink.swift:openDynamicContainer",
+          "PartialSink.swift:openNestedDynamicContainer",
+          "PartialSink.swift:sealDynamicState",
+          "PartialSink.swift:unsealDynamicState",
+          "PartialSink.swift:closeTopDynamicContainer",
+          "PartialSink.swift:dictionaryKey",
+          "PartialSink.swift:dynamicShapes"
         ],
         "asm": [
           "PartialSink.key",
@@ -4928,6 +4946,81 @@
               "kind": "branch",
               "label": "a number in an array or a SIMD element",
               "when": "The frame's route word says `[Double]`, `[Int]` or a `SIMD2/3/4<Double>` lane, so there is no key and the value goes straight to the next slot."
+            },
+            {
+              "to": "dynamic",
+              "kind": "branch",
+              "label": "a container arrives for a `StreamValue`",
+              "when": "The destination's schema cannot hold the container's shape and is marked `isDynamicValue`, which is the branch that records a type mismatch for every other schema."
+            }
+          ]
+        },
+        {
+          "id": "dynamic",
+          "title": "openDynamicContainer",
+          "kicker": "built beside the value",
+          "detail": "A `StreamValue` is an enum whose string, array and object cases are `indirect`, so payloads live in compiler-owned boxes with no address for a frame to hold. Open containers and an open chunked string therefore live in one lazily allocated `dynamicStorage` buffer (`DynamicContainerRecord` stack, container cells and a `StreamString` cell), and container frames carry `.arrayStreamValue` or `.dictionaryStreamValue` routes so scalars, keys and nested containers take closed fast paths.",
+          "source": "PartialSink.swift:openDynamicContainer",
+          "ordering": "unordered",
+          "next": [
+            {
+              "to": "dynkey",
+              "kind": "branch",
+              "label": "a key arrives in a `StreamValue` object",
+              "when": "The frame's route is `.dictionaryStreamValue`."
+            },
+            {
+              "to": "seal",
+              "kind": "branch",
+              "label": "the parse call ends with dirty dynamic state",
+              "when": "`commit()` finds `dynamicState > 0`."
+            },
+            {
+              "to": "pop",
+              "kind": "step",
+              "label": "the container closes: moved into the value"
+            }
+          ]
+        },
+        {
+          "id": "dynkey",
+          "title": "dictionaryKey",
+          "kicker": "compare, don't hash",
+          "detail": "`dynamicStorage` carries 32 sets of two key lists, indexed by the hash of an object's first key and filled by `closeTopDynamicContainer` as objects close. An object's first key looks its set up and adopts a match; every later key is compared with the entry the adopted list predicts, inline in this function, and a match advances `entryCount` and opens the value slot. 96.6% of Twitter's keys are predicted this way, and the `StreamValue` row goes from 270 to 440 MB/s. The cache outlives `reset()`, so a reused stream starts with the shapes it has seen.",
+          "source": "PartialSink.swift:dictionaryKey",
+          "next": [
+            {
+              "to": "dynamic",
+              "kind": "return",
+              "label": "the value is stored in the opened slot"
+            }
+          ]
+        },
+        {
+          "id": "seal",
+          "title": "sealDynamicState",
+          "kicker": "one box per open level",
+          "detail": "An open dynamic string and every container still open are copied into their `StreamValue` destinations, innermost first, so the destination reads as the document so far between calls; `dynamicState` is negated to mark it sealed, and `homogeneousStringStorage` is cleared so the next chunk unseals lazily.",
+          "source": "PartialSink.swift:sealDynamicState",
+          "next": [
+            {
+              "to": "unseal",
+              "kind": "step",
+              "label": "a dynamic route mutates state in a later call"
+            }
+          ]
+        },
+        {
+          "id": "unseal",
+          "title": "unsealDynamicState",
+          "kicker": "lazy unseal on dynamic routes",
+          "detail": "Each destination goes back to `null` (outermost first), dropping the copies the last commit wrote so the live cells stay uniquely referenced and append in place. Non-mutating calls (whitespace, keys, digits) leave `dynamicState < 0` and skip both unseal and commit sealing.",
+          "source": "PartialSink.swift:unsealDynamicState",
+          "next": [
+            {
+              "to": "dynamic",
+              "kind": "return",
+              "label": "the call appends to the cell"
             }
           ]
         },
@@ -5281,7 +5374,18 @@
           "landed-the-sink-s-array-appends-prove-the-tail-unique-once-per-parse-call",
           "landed-the-sink-s-array-appends-prove-the-tail-unique-once-per-parse-call/measured",
           "landed-a-frameless-partialsink-key-string-opens-constructed-in-place-mid-size-template-copies-through-one-witness-call",
-          "landed-typed-array-numbers-and-simd-lanes-finish-in-a-frameless-partialsink-number"
+          "landed-typed-array-numbers-and-simd-lanes-finish-in-a-frameless-partialsink-number",
+          "landed-streamvalue-a-value-whose-shape-the-document-decides",
+          "landed-x86-pmovmskb-lazy-dynamic-unseal-streamvalue-leaf-routes-and-streamdictionary-growth",
+          "landed-arm64-streamvalue-fast-paths-hardware-crc-32c-hashing-trivial-block-destruction-and-dictionary-key-ownership",
+          "landed-arm64-streamvalue-fast-paths-hardware-crc-32c-hashing-trivial-block-destruction-and-dictionary-key-ownership/measured",
+          "landed-a-streamvalue-array-that-has-held-only-numbers-widens-its-first-block",
+          "landed-a-streamvalue-array-that-has-held-only-numbers-widens-its-first-block/measured",
+          "landed-streamvalue-objects-adopt-the-key-list-of-an-earlier-object",
+          "landed-streamvalue-objects-adopt-the-key-list-of-an-earlier-object/measured",
+          "rejected-streamdictionary-entrycount-in-the-padding-in-front-of-table",
+          "rejected-streamdictionary-entrycount-in-the-padding-in-front-of-table/what-a-streamvalue-tree-retains",
+          "rejected-streamdictionary-entrycount-in-the-padding-in-front-of-table/measured"
         ],
         "source": [
           "StreamArray.swift:StreamArray",
@@ -5296,7 +5400,15 @@
           "StreamArray.swift:copySharedTail",
           "PartialSink.swift:commit",
           "StreamArray.swift:appendClosedIfReady",
-          "StreamArray.swift:openElementIfReady"
+          "StreamArray.swift:openElementIfReady",
+          "StreamArray.swift:prepareTrivialSlot",
+          "StreamArray.swift:trivialBlockShift",
+          "StreamDictionary.swift:StreamDictionaryShape",
+          "StreamDictionary.swift:switchShape",
+          "StreamDictionary.swift:detachShape",
+          "StreamDictionary.swift:_installShape",
+          "StreamArray.swift:reserveFirstTail",
+          "StreamScanners.swift:streamKeyBytesEqual"
         ],
         "asm": []
       },
@@ -5345,6 +5457,12 @@
               "label": "what a block is"
             },
             {
+              "to": "widen",
+              "kind": "branch",
+              "label": "the first block filled with numbers only",
+              "when": "The tail holds `defaultBlockCapacity` elements, no block is sealed yet and the tail's `allTrivial` flag is still set."
+            },
+            {
               "to": "snapshot",
               "kind": "step",
               "label": "and that is already a snapshot"
@@ -5358,6 +5476,14 @@
           "kicker": "one allocation",
           "detail": "A `ManagedBuffer` with the elements tail-allocated, not a `ContiguousArray`. An array never exposes its spare capacity, so committing meant handing the element to `append` and letting the array copy it in — and a shared array copies *all* of its elements before the first of those writes. Owning the capacity outright is what lets the parser write the element into the slot it will live in, and what bounds the copy a shared tail now takes to one block. One object rather than two: the two-allocation form doubled the malloc count of every number-heavy corpus (Canada 2,659 → 5,109) and cost them 10–28%. The header is read through its pointer rather than as a stored class property, which from outside its module is a dynamic `swift_beginAccess` even in release, and it is deliberately not generic over the element, because a generic header makes the elements' offset a metadata question wherever the block is reached unspecialised — 7–8% on GitHub and GSoC. A block's `deinit` is emitted once, generically, so it destroys its elements with one counted `deinitialize(count:)` — a `move()` loop there lowered to an alloca, a take and a destroy per element, 1.19 MB of memmove per Twitter full parse.",
           "source": "StreamBlock.swift:StreamBlock",
+          "next": []
+        },
+        {
+          "id": "widen",
+          "title": "prepareTrivialSlot",
+          "kicker": "32 → 128 elements",
+          "detail": "An element type that is not trivial gets 32-element blocks, because a block of them is destroyed one element at a time. A `StreamValue` array that has held only numbers has nothing to destroy, so when its first block fills it moves its shift to `trivialBlockShift` — the 2 KB target a trivial element type gets — and promotes the tail instead of sealing it. The shift can only change while nothing is sealed, so this is decided once, on the 33rd element. Measured on Mesh's `StreamValue` row: 9,450 allocations to 7,903, 427 to 472 MB/s.",
+          "source": "StreamArray.swift:prepareTrivialSlot",
           "next": []
         },
         {
@@ -5377,6 +5503,11 @@
               "to": "dictvalues",
               "kind": "detail",
               "label": "where the values live"
+            },
+            {
+              "to": "shape",
+              "kind": "detail",
+              "label": "when sibling objects repeat their keys"
             },
             {
               "to": "snapshot",
@@ -5399,6 +5530,30 @@
           "kicker": "a StreamArray",
           "detail": "`storedValues` is a `StreamArray`, for the reason the elements are: a snapshot shares the sealed blocks instead of copying them. That reverses one of the two guesses above — a flat `[Value]` makes a snapshot-per-byte parse copy the whole value array per byte, measured at 58% off the dictionary snapshot rows, and the 2× finding had no snapshot row in front of it. The dictionary still keeps its *own* open value rather than borrowing the array's, because a repeated key's open value is an element the array already holds, and unlike an append a write into one of those is a write a kept state can see. That write happens inside the drain, with the block it lands in made unique first, so no state can be taken between the check and the write.",
           "source": "StreamDictionary.swift:StreamDictionary",
+          "next": []
+        },
+        {
+          "id": "shape",
+          "title": "StreamDictionaryShape",
+          "kicker": "a prefix of a shared list",
+          "detail": "A dictionary's keys are the first `entryCount` entries of its entry buffer, not all of it, so two dictionaries can hold one buffer by reference and differ in how much of it is theirs. A `StreamValue` object whose first key matches the key list of an object that closed earlier takes that list and its slot table instead of building its own, and each later key is one comparison against the entry the list predicts: no hash, no probe, no `String`. A key the list did not predict goes through the ordinary lookup against the prefix, and an append copies the prefix out first (`detachShape`), which is also what a write through the public API does — the sharing is not observable.",
+          "source": "StreamDictionary.swift:StreamDictionaryShape",
+          "ordering": "ordered",
+          "next": [
+            {
+              "to": "shapeswitch",
+              "kind": "branch",
+              "label": "the key is not the predicted one",
+              "when": "The key's bytes differ from the entry at `entryCount`, or the list has no entry there."
+            }
+          ]
+        },
+        {
+          "id": "shapeswitch",
+          "title": "switchShape",
+          "kicker": "two ways per first key",
+          "detail": "The cache holds two key lists per first-key hash, because documents interleave objects that open with the same key and then differ: with one way 79.3% of LLM message's keys were predicted, against 98.8% with two. `switchShape` moves the object onto the other list when that list has this key at this position and the same keys before it. `_installShape` keeps the most recently closed list in the first way, so the common variant is the first one tried.",
+          "source": "StreamDictionary.swift:switchShape",
           "next": []
         },
         {

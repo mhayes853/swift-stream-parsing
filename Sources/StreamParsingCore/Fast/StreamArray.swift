@@ -55,6 +55,18 @@ public struct StreamArray<Element> {
 
   @usableFromInline static var defaultBlockCapacity: Int { 1 &<< Self.defaultBlockShift }
 
+  // The shift an array of a non-trivial element type widens to once its first default block has
+  // filled with trivial values only (`prepareTrivialSlot`): the same 2 KB byte target, so a
+  // `StreamValue` array of numbers gets 128-element blocks where an array of objects keeps 32.
+  @usableFromInline static var trivialBlockShift: Int {
+    Swift.max(
+      Self.defaultBlockShift,
+      Swift.min(
+        Self.maximumBlockShift, Self.strideBlockShiftCap, Self.blockByteShift &- Self.strideShift
+      )
+    )
+  }
+
   @usableFromInline static var defaultBlockShift: Int {
     let base = Swift.min(Self.blockShift, Self.strideBlockShiftCap)
     let stride = MemoryLayout<Element>.stride
@@ -93,9 +105,10 @@ public struct StreamArray<Element> {
 
   @inlinable var currentBlockCapacity: Int { Int(self.blockCapacityBits) }
 
-  // `@inlinable`, not `@usableFromInline`: `StreamDictionary.drainPending` specialises in the
-  // client module, and otherwise called this generic getter once per key through runtime metadata.
+  // `@inline(__always)` as well as `@inlinable`: otherwise `StreamDictionary.drainPending` called
+  // this out of line on every dictionary key just to shift `blocks.count`.
   @inlinable
+  @inline(__always)
   var sealedCount: Int {
     // Against the *default* shift: a per-element-type constant, carried by every unhinted array.
     if _fastPath(self.blockShiftBits == UInt8(Self.defaultBlockShift)) {
@@ -106,6 +119,7 @@ public struct StreamArray<Element> {
 
   // The elements in blocks; the open one is not among them.
   @inlinable
+  @inline(__always)
   var closedCount: Int { self.sealedCount &+ self.tailCount }
 
   @usableFromInline
@@ -139,9 +153,53 @@ public struct StreamArray<Element> {
       // to an outlined `ensureUniqueTail`, its frame was 4.6% of typed Mesh on top of the runtime
       // call itself.
       if _slowPath(!isKnownUniquelyReferenced(&self.tail)) { self.copySharedTail() }
+      if !_isPOD(Element.self) { self.tail.unsafelyUnwrapped.headerPointer.pointee.allTrivial = 0 }
       return self.tail.unsafelyUnwrapped.base + self.tailCount
     }
     return self.prepareSlot()
+  }
+
+  // Same as `prepareSlot`, allocating any new block with `allTrivial = true` and preserving
+  // `allTrivial` when promoting the initial small tail. Only called by trivial-element appends.
+  @inlinable
+  @inline(never)
+  mutating func prepareTrivialSlot() -> UnsafeMutablePointer<Element> {
+    var blockCapacity = Int(self.blockCapacityBits)
+    if self.tail != nil {
+      // The first full block of an array that has held nothing but trivial values (a mesh's
+      // positions, a row of numbers) widens instead of sealing: nothing is sealed yet, so the shift
+      // is still free to change, and a block of trivial values costs a `memcpy` to copy and nothing
+      // to destroy. Measured: at 32 elements Mesh's 300K numbers were 9,450 allocations.
+      if self.tailCount == blockCapacity, self.blocks.isEmpty,
+        Int(self.blockShiftBits) < Self.trivialBlockShift,
+        self.tail.unsafelyUnwrapped.headerPointer.pointee.allTrivial != 0
+      {
+        self.blockShiftBits = UInt8(Self.trivialBlockShift)
+        blockCapacity = 1 &<< Self.trivialBlockShift
+        self.blockCapacityBits = UInt16(blockCapacity)
+      }
+      if self.tailCount == blockCapacity {
+        self.blocks.append(self.tail.unsafelyUnwrapped)
+        self.tail = nil
+        self.tailCount = 0
+      } else {
+        let unique = isKnownUniquelyReferenced(&self.tail)
+        let old = self.tail.unsafelyUnwrapped
+        let count = self.tailCount
+        self.tail =
+          unique
+          ? old.moved(count: count, capacity: blockCapacity)
+          : old.copy(count: count, capacity: blockCapacity)
+      }
+    }
+    if self.tail == nil {
+      self.tail = StreamBlock.make(
+        capacity: self.blocks.isEmpty
+          ? Swift.min(Self.initialTailCapacity, blockCapacity) : blockCapacity,
+        allTrivial: true
+      )
+    }
+    return self.tail.unsafelyUnwrapped.base + self.tailCount
   }
 
   @inlinable
@@ -171,8 +229,22 @@ public struct StreamArray<Element> {
         capacity: self.blocks.isEmpty
           ? Swift.min(Self.initialTailCapacity, blockCapacity) : blockCapacity
       )
+    } else if !_isPOD(Element.self) {
+      self.tail.unsafelyUnwrapped.headerPointer.pointee.allTrivial = 0
     }
     return self.tail.unsafelyUnwrapped.base + self.tailCount
+  }
+
+  // Allocates the first tail for an array whose final count is predicted -- a dictionary's values,
+  // once it has adopted a shape -- so a count between the initial tail and a block neither
+  // promotes (an allocation, a move and a free) nor holds a block it will not fill. Marked all
+  // trivial, like every fresh tail the trivial path makes: a non-trivial store clears it.
+  @inlinable
+  mutating func reserveFirstTail(_ expected: Int) {
+    guard self.tail == nil, self.blocks.isEmpty else { return }
+    self.tail = StreamBlock.make(
+      capacity: Swift.min(expected, Int(self.blockCapacityBits)), allTrivial: true
+    )
   }
 
   // Counts a slot written by `nextSlot` as this array's, and as initialised in the block.
@@ -237,14 +309,17 @@ public struct StreamArray<Element> {
       let block = self.blocks[index]
       self.blocks[index] = block.copy(count: block.count, capacity: block.slotCapacity)
     }
-    return self.blocks[index]
+    let block = self.blocks[index]
+    if !_isPOD(Element.self) { block.headerPointer.pointee.allTrivial = 0 }
+    return block
   }
 
   // The same for the filling block, for both element replacement and appending.
   @inlinable
   mutating func ensureUniqueTail() {
-    guard self.tail != nil, !isKnownUniquelyReferenced(&self.tail) else { return }
-    self.copySharedTail()
+    guard self.tail != nil else { return }
+    if !isKnownUniquelyReferenced(&self.tail) { self.copySharedTail() }
+    if !_isPOD(Element.self) { self.tail.unsafelyUnwrapped.headerPointer.pointee.allTrivial = 0 }
   }
 
   // Replaces a shared, non-nil tail with a copy of its initialized elements.
@@ -753,9 +828,29 @@ extension StreamArray {
     if self.tailBits == known, self.tailCount < self.tail.unsafelyUnwrapped.slotCapacity {
       // Debug builds ask the runtime anyway, so every test that appends checks the claim.
       assert(isKnownUniquelyReferenced(&self.tail), "A remembered unique tail is shared")
+      if !_isPOD(Element.self) { self.tail.unsafelyUnwrapped.headerPointer.pointee.allTrivial = 0 }
       return self.tail.unsafelyUnwrapped.base + self.tailCount
     }
     let slot = self.nextSlot()
+    known = self.tailBits
+    return slot
+  }
+
+  // `nextSlot(knownUniqueTail:)` for elements known to hold no references (trivial `StreamValue`
+  // cases): preserves `allTrivial` on existing tails and marks freshly allocated tails `allTrivial`.
+  @inlinable
+  @inline(__always)
+  mutating func nextTrivialSlot(knownUniqueTail known: inout UInt) -> UnsafeMutablePointer<Element> {
+    if self.tailBits == known, self.tailCount < self.tail.unsafelyUnwrapped.slotCapacity {
+      assert(isKnownUniquelyReferenced(&self.tail), "A remembered unique tail is shared")
+      return self.tail.unsafelyUnwrapped.base + self.tailCount
+    }
+    if self.tail != nil, self.tailCount < self.tail.unsafelyUnwrapped.slotCapacity {
+      if _slowPath(!isKnownUniquelyReferenced(&self.tail)) { self.copySharedTail() }
+      known = self.tailBits
+      return self.tail.unsafelyUnwrapped.base + self.tailCount
+    }
+    let slot = self.prepareTrivialSlot()
     known = self.tailBits
     return slot
   }
@@ -780,6 +875,22 @@ extension StreamArray {
     else { return false }
     // Debug builds ask the runtime anyway, as `nextSlot(knownUniqueTail:)` does.
     assert(isKnownUniquelyReferenced(&self.tail), "A remembered unique tail is shared")
+    if !_isPOD(Element.self) { self.tail.unsafelyUnwrapped.headerPointer.pointee.allTrivial = 0 }
+    (self.tail.unsafelyUnwrapped.base + self.tailCount).initialize(to: element)
+    self.advance()
+    return true
+  }
+
+  // `appendClosedIfReady` for trivial elements (no references): preserves `allTrivial`.
+  @inlinable
+  @inline(__always)
+  mutating func appendTrivialClosedIfReady(
+    _ element: Element, knownUniqueTail known: UInt
+  ) -> Bool {
+    guard self.pending == nil, self.tailBits == known,
+      self.tailCount < self.tail.unsafelyUnwrapped.slotCapacity
+    else { return false }
+    assert(isKnownUniquelyReferenced(&self.tail), "A remembered unique tail is shared")
     (self.tail.unsafelyUnwrapped.base + self.tailCount).initialize(to: element)
     self.advance()
     return true
@@ -797,6 +908,7 @@ extension StreamArray {
       guard self.tailBits == known, self.tailCount < self.tail.unsafelyUnwrapped.slotCapacity
       else { return nil }
       assert(isKnownUniquelyReferenced(&self.tail), "A remembered unique tail is shared")
+      if !_isPOD(Element.self) { self.tail.unsafelyUnwrapped.headerPointer.pointee.allTrivial = 0 }
       self.movePending(to: self.tail.unsafelyUnwrapped.base + self.tailCount)
     }
     self.pending = initial
@@ -810,7 +922,12 @@ extension StreamArray {
     _ initial: Element, knownUniqueTail known: inout UInt
   ) -> UnsafeMutableRawPointer {
     if self.pending != nil { self.movePending(to: self.nextSlot(knownUniqueTail: &known)) }
-    self.pending = initial
-    return withUnsafeMutablePointer(to: &self.pending) { UnsafeMutableRawPointer($0) }
+    // `pending` is `nil` here (already `nil` or just re-marked `nil` by `movePending`), so
+    // initialising directly skips an `assign` destroy witness on non-trivial elements like
+    // `StreamValue`.
+    return withUnsafeMutablePointer(to: &self.pending) { box in
+      box.initialize(to: initial)
+      return UnsafeMutableRawPointer(box)
+    }
   }
 }

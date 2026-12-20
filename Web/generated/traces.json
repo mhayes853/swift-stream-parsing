@@ -1723,71 +1723,71 @@
       "lookups" : [
         {
           "buckets" : [
-            22
+            27
           ],
           "found" : true,
-          "hash" : "0xA2723AA8C588B5B6",
+          "hash" : "0x8F334A5AE356D05B",
           "key" : "id",
           "slot" : 0
         },
         {
           "buckets" : [
-            4
+            14
           ],
           "found" : true,
-          "hash" : "0x55700E3F0B2449C4",
+          "hash" : "0x1C1663D5F3A2A62E",
           "key" : "text",
           "slot" : 1
         },
         {
           "buckets" : [
-            16
+            4
           ],
           "found" : false,
-          "hash" : "0xDD7C09E795E3DD30",
+          "hash" : "0xD344210673FAFC84",
           "key" : "absent",
           "slot" : -1
         }
       ],
       "slots" : [
-        3,
+        -1,
+        4,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        6,
         -1,
         -1,
         -1,
         1,
-        4,
+        2,
+        3,
+        -1,
+        -1,
+        -1,
+        9,
+        7,
         8,
         -1,
         -1,
         -1,
         -1,
-        -1,
-        -1,
-        -1,
-        -1,
-        -1,
-        -1,
-        -1,
-        -1,
-        -1,
-        -1,
-        5,
         0,
         -1,
+        5,
         -1,
-        -1,
-        2,
-        6,
-        7,
-        -1,
-        9,
         -1
       ],
       "steps" : [
         {
           "entryCount" : 1,
           "event" : "open",
-          "hash" : "0xA2723AA8C588B5B6",
+          "hash" : "0x8F334A5AE356D05B",
           "key" : "id",
           "pendingSlot" : 0,
           "storedValueCount" : 0,
@@ -1796,7 +1796,7 @@
         {
           "entryCount" : 2,
           "event" : "open",
-          "hash" : "0x55700E3F0B2449C4",
+          "hash" : "0x1C1663D5F3A2A62E",
           "key" : "text",
           "pendingSlot" : 1,
           "storedValueCount" : 1,
@@ -1805,7 +1805,7 @@
         {
           "entryCount" : 3,
           "event" : "open",
-          "hash" : "0x3E86E6239D3D745A",
+          "hash" : "0xB9186E8AF3A2A62E",
           "key" : "user",
           "pendingSlot" : 2,
           "storedValueCount" : 2,
@@ -1814,7 +1814,7 @@
         {
           "entryCount" : 4,
           "event" : "open",
-          "hash" : "0x7F7EB52118086540",
+          "hash" : "0xC8EC813CF3A2A62E",
           "key" : "lang",
           "pendingSlot" : 3,
           "storedValueCount" : 3,
@@ -1823,7 +1823,7 @@
         {
           "entryCount" : 5,
           "event" : "open",
-          "hash" : "0x47557E7C5D4BD8E4",
+          "hash" : "0x2BD249AD6972E1C1",
           "key" : "source",
           "pendingSlot" : 4,
           "storedValueCount" : 4,
@@ -1832,7 +1832,7 @@
         {
           "entryCount" : 6,
           "event" : "open",
-          "hash" : "0x5FC5C930758D9F55",
+          "hash" : "0xE538F60B3A8C221D",
           "key" : "truncated",
           "pendingSlot" : 5,
           "storedValueCount" : 5,
@@ -1841,7 +1841,7 @@
         {
           "entryCount" : 7,
           "event" : "open",
-          "hash" : "0x518E578F8042ADDA",
+          "hash" : "0xD7B50B394171222A",
           "key" : "favorited",
           "pendingSlot" : 6,
           "storedValueCount" : 6,
@@ -1850,7 +1850,7 @@
         {
           "entryCount" : 8,
           "event" : "open",
-          "hash" : "0xF056E34CE7F405FA",
+          "hash" : "0x101C1C987DFBFBD5",
           "key" : "retweeted",
           "pendingSlot" : 7,
           "storedValueCount" : 7,
@@ -1859,7 +1859,7 @@
         {
           "entryCount" : 9,
           "event" : "index",
-          "hash" : "0x9B718D6186BCB826",
+          "hash" : "0x83332685AC1DFF16",
           "key" : "entities",
           "pendingSlot" : 8,
           "storedValueCount" : 8,
@@ -1868,7 +1868,7 @@
         {
           "entryCount" : 10,
           "event" : "open",
-          "hash" : "0x43AF27835A16C7FE",
+          "hash" : "0xFE70F05365DBFD14",
           "key" : "metadata",
           "pendingSlot" : 9,
           "storedValueCount" : 9,
@@ -2820,7 +2820,7 @@
               109,
               101
             ],
-            "bytesHash" : "0xF9E234562A029945",
+            "bytesHash" : "0xA2577AD3F3A2A62E",
             "hash" : "0x5C5769A8B2247B22",
             "key" : "name",
             "length" : 4,
@@ -2876,7 +2876,7 @@
               114,
               101
             ],
-            "bytesHash" : "0x015EE1BFE409C91C",
+            "bytesHash" : "0x6AEB589C5A614F62",
             "hash" : "0x2B48401CF3AF5E1B",
             "key" : "score",
             "length" : 5,
@@ -2952,7 +2952,7 @@
               115,
               115
             ],
-            "bytesHash" : "0x2E9197AC43CF44E4",
+            "bytesHash" : "0x5E8CE6E908443EAA",
             "hash" : "0xC3B1B5F1C8EACB33",
             "key" : "address",
             "length" : 7,
@@ -3019,7 +3019,7 @@
               110,
               103
             ],
-            "bytesHash" : "0xA9C7C9AFC29E5808",
+            "bytesHash" : "0x67E7079A62D8745C",
             "hash" : "0x747CD38D149B075D",
             "key" : "missing",
             "length" : 7,
@@ -3511,7 +3511,7 @@
               109,
               101
             ],
-            "bytesHash" : "0x713BFEB3AEB2B225",
+            "bytesHash" : "0xB549F321F22760FD",
             "hash" : "0x5BDF32C4676117FE",
             "key" : "screen_name",
             "length" : 11,
@@ -3554,7 +3554,7 @@
               97,
               116
             ],
-            "bytesHash" : "0x30EBA5DEB56E602C",
+            "bytesHash" : "0xE73075DC5F79435D",
             "hash" : "0xE7BBE6F3CE935441",
             "key" : "created_at",
             "length" : 10,
@@ -3621,7 +3621,7 @@
               110,
               116
             ],
-            "bytesHash" : "0xFB6107925556AB64",
+            "bytesHash" : "0xFED5CF78AE8D8991",
             "hash" : "0xFD83347DBF2C4277",
             "key" : "favourites_count",
             "length" : 16,
@@ -3683,7 +3683,7 @@
               109,
               101
             ],
-            "bytesHash" : "0x578F4DF7F9369BA8",
+            "bytesHash" : "0xB549F3211BC7A82F",
             "hash" : "0x5BDF32C4676117FE",
             "key" : "screen_nome",
             "length" : 11,
@@ -3741,7 +3741,7 @@
               110,
               103
             ],
-            "bytesHash" : "0xA9C7C9AFC29E5808",
+            "bytesHash" : "0x67E7079A62D8745C",
             "hash" : "0x747CD38D149B075D",
             "key" : "missing",
             "length" : 7,
@@ -4277,7 +4277,7 @@
     ],
     "verified" : true
   },
-  "generatedAt" : "2026-11-10T11:48:46Z",
+  "generatedAt" : "2026-12-14T17:07:54Z",
   "number" : {
     "cases" : [
       {

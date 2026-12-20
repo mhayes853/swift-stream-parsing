@@ -401,7 +401,10 @@ extension Optional: StreamPartial where Wrapped: StreamPartial {
       // No materialising closure in front of the table's store: `prepareRoot` materialises the
       // optional root before any frame is pushed over it.
       fields: wrapped.fields,
-      completedValue: wrapped.completedValue
+      completedValue: wrapped.completedValue,
+      // A `StreamValue?` takes a container as its payload does: `prepareRoot` above materialises
+      // the optional, and the payload sits at the same address.
+      dynamicValue: wrapped.isDynamicValue
     )
   }
 }
