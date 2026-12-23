@@ -1,84 +1,82 @@
 ; StreamParsingCore.streamStringRun(base: Swift.UnsafeRawPointer, from: Swift.Int, to: Swift.Int) -> StreamParsingCore.StreamStringRun
 ; _$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF
-; 79 instructions
+; 77 instructions
 ; llvm-objdump -d, release benchmark binary
 
-10037a2e8:     	mov	x8, x1
-10037a2ec:     	cmp	x1, x2
-10037a2f0:     	b.ge	0x10037a31c <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x34>
-10037a2f4:     	mov	w9, #0x0                ; =0
-10037a2f8:     	ldrb	w10, [x0, x8]
-10037a2fc:     	cmp	w10, #0x22
-10037a300:     	b.eq	0x10037a418 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x130>
-10037a304:     	cmp	w10, #0x5c
-10037a308:     	b.eq	0x10037a418 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x130>
-10037a30c:     	cmp	w10, #0x20
-10037a310:     	b.hs	0x10037a31c <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x34>
-10037a314:     	mov	w9, #0x0                ; =0
-10037a318:     	b	0x10037a418 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x130>
-10037a31c:     	add	x9, x8, #0x10
-10037a320:     	movi.2d	v0, #0000000000000000
-10037a324:     	cmp	x2, x9
-10037a328:     	b.ge	0x10037a334 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x4c>
-10037a32c:     	mov	x10, x8
-10037a330:     	b	0x10037a37c <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x94>
-10037a334:     	movi.16b	v1, #0x22
-10037a338:     	movi.16b	v2, #0x5c
-10037a33c:     	movi.16b	v3, #0x20
-10037a340:     	ldr	q4, [x0, x8]
-10037a344:     	cmeq.16b	v5, v4, v1
-10037a348:     	cmeq.16b	v6, v4, v2
-10037a34c:     	orr.16b	v5, v5, v6
-10037a350:     	cmhi.16b	v6, v3, v4
-10037a354:     	orr.16b	v5, v6, v5
-10037a358:     	umaxv.16b	b6, v5
-10037a35c:     	fmov	w9, s6
-10037a360:     	tbnz	w9, #0x0, 0x10037a3d8 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0xf0>
-10037a364:     	orr.16b	v0, v4, v0
-10037a368:     	add	x10, x8, #0x10
-10037a36c:     	add	x9, x8, #0x20
-10037a370:     	mov	x8, x10
-10037a374:     	cmp	x2, x9
-10037a378:     	b.ge	0x10037a340 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x58>
-10037a37c:     	umaxv.16b	b0, v0
-10037a380:     	smov.b	w8, v0[0]
-10037a384:     	cmp	w8, #0x0
-10037a388:     	cset	w9, lt
-10037a38c:     	cmp	x10, x2
-10037a390:     	b.ge	0x10037a3d0 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0xe8>
-10037a394:     	mov	x8, x10
-10037a398:     	ldrb	w10, [x0, x8]
-10037a39c:     	cmp	w10, #0x22
-10037a3a0:     	b.eq	0x10037a418 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x130>
-10037a3a4:     	cmp	w10, #0x5c
-10037a3a8:     	b.eq	0x10037a418 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x130>
-10037a3ac:     	cmp	w10, #0x20
-10037a3b0:     	b.lo	0x10037a418 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x130>
-10037a3b4:     	sxtb	w10, w10
-10037a3b8:     	cmp	w10, #0x0
-10037a3bc:     	cset	w10, lt
-10037a3c0:     	orr	w9, w9, w10
-10037a3c4:     	add	x8, x8, #0x1
-10037a3c8:     	cmp	x2, x8
-10037a3cc:     	b.ne	0x10037a398 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0xb0>
-10037a3d0:     	mov	x8, x2
-10037a3d4:     	b	0x10037a418 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x130>
-10037a3d8:     	shrn.8b	v1, v5, #0x4
-10037a3dc:     	fmov	x9, d1
-10037a3e0:     	rbit	x9, x9
-10037a3e4:     	clz	x9, x9
-10037a3e8:     	lsr	x9, x9, #2
-10037a3ec:     	dup.16b	v1, w9
-10037a3f0:     	adrp	x10, 0x1005d8000 <_$sSaySSGMR>
-10037a3f4:     	ldr	q2, [x10, #0xa60]
-10037a3f8:     	cmhi.16b	v1, v1, v2
-10037a3fc:     	add	x8, x9, x8
-10037a400:     	and.16b	v1, v1, v4
-10037a404:     	orr.16b	v0, v1, v0
-10037a408:     	umaxv.16b	b0, v0
-10037a40c:     	smov.b	w9, v0[0]
-10037a410:     	cmp	w9, #0x0
-10037a414:     	cset	w9, lt
-10037a418:     	and	w1, w9, #0x1
-10037a41c:     	mov	x0, x8
-10037a420:     	ret
+100375b18:     	mov	x8, x1
+100375b1c:     	cmp	x1, x2
+100375b20:     	b.ge	0x100375b4c <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x34>
+100375b24:     	mov	w9, #0x0                ; =0
+100375b28:     	ldrb	w10, [x0, x8]
+100375b2c:     	cmp	w10, #0x22
+100375b30:     	b.eq	0x100375c40 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x128>
+100375b34:     	cmp	w10, #0x5c
+100375b38:     	b.eq	0x100375c40 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x128>
+100375b3c:     	cmp	w10, #0x20
+100375b40:     	b.hs	0x100375b4c <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x34>
+100375b44:     	mov	w9, #0x0                ; =0
+100375b48:     	b	0x100375c40 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x128>
+100375b4c:     	add	x9, x8, #0x10
+100375b50:     	movi.2d	v0, #0000000000000000
+100375b54:     	cmp	x2, x9
+100375b58:     	b.ge	0x100375b64 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x4c>
+100375b5c:     	mov	x10, x8
+100375b60:     	b	0x100375ba8 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x90>
+100375b64:     	movi.16b	v1, #0x2
+100375b68:     	movi.16b	v2, #0x21
+100375b6c:     	movi.16b	v3, #0x5c
+100375b70:     	ldr	q4, [x0, x8]
+100375b74:     	eor.16b	v5, v4, v1
+100375b78:     	cmhi.16b	v5, v2, v5
+100375b7c:     	cmeq.16b	v6, v4, v3
+100375b80:     	orr.16b	v5, v6, v5
+100375b84:     	shrn.8b	v5, v5, #0x4
+100375b88:     	fmov	x9, d5
+100375b8c:     	cbnz	x9, 0x100375c04 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0xec>
+100375b90:     	orr.16b	v0, v4, v0
+100375b94:     	add	x10, x8, #0x10
+100375b98:     	add	x9, x8, #0x20
+100375b9c:     	mov	x8, x10
+100375ba0:     	cmp	x2, x9
+100375ba4:     	b.ge	0x100375b70 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x58>
+100375ba8:     	umaxv.16b	b0, v0
+100375bac:     	smov.b	w8, v0[0]
+100375bb0:     	cmp	w8, #0x0
+100375bb4:     	cset	w9, lt
+100375bb8:     	cmp	x10, x2
+100375bbc:     	b.ge	0x100375bfc <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0xe4>
+100375bc0:     	mov	x8, x10
+100375bc4:     	ldrb	w10, [x0, x8]
+100375bc8:     	cmp	w10, #0x22
+100375bcc:     	b.eq	0x100375c40 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x128>
+100375bd0:     	cmp	w10, #0x5c
+100375bd4:     	b.eq	0x100375c40 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x128>
+100375bd8:     	cmp	w10, #0x20
+100375bdc:     	b.lo	0x100375c40 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x128>
+100375be0:     	sxtb	w10, w10
+100375be4:     	cmp	w10, #0x0
+100375be8:     	cset	w10, lt
+100375bec:     	orr	w9, w9, w10
+100375bf0:     	add	x8, x8, #0x1
+100375bf4:     	cmp	x2, x8
+100375bf8:     	b.ne	0x100375bc4 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0xac>
+100375bfc:     	mov	x8, x2
+100375c00:     	b	0x100375c40 <_$s17StreamParsingCore15streamStringRun4base4from2toAA0aeF0VSV_S2itF+0x128>
+100375c04:     	rbit	x10, x9
+100375c08:     	clz	x10, x10
+100375c0c:     	sub	x11, x9, #0x1
+100375c10:     	cmlt.16b	v1, v4, #0
+100375c14:     	shrn.8b	v1, v1, #0x4
+100375c18:     	fmov	x12, d1
+100375c1c:     	bic	x9, x12, x9
+100375c20:     	and	x9, x9, x11
+100375c24:     	cmlt.16b	v0, v0, #0
+100375c28:     	shrn.8b	v0, v0, #0x4
+100375c2c:     	fmov	x11, d0
+100375c30:     	orr	x9, x9, x11
+100375c34:     	cmp	x9, #0x0
+100375c38:     	cset	w9, ne
+100375c3c:     	add	x8, x8, x10, lsr #2
+100375c40:     	and	w1, w9, #0x1
+100375c44:     	mov	x0, x8
+100375c48:     	ret

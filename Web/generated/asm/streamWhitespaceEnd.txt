@@ -3,30 +3,30 @@
 ; 27 instructions
 ; llvm-objdump -d, release benchmark binary
 
-10037a0e8:     	subs	x8, x2, x1
-10037a0ec:     	b.le	0x10037a140 <_$s17StreamParsingCore19streamWhitespaceEnd4base4from2toSiSV_S2itF+0x58>
-10037a0f0:     	ldrb	w9, [x0, x1]
-10037a0f4:     	cmp	w9, #0x20
-10037a0f8:     	b.hi	0x10037a148 <_$s17StreamParsingCore19streamWhitespaceEnd4base4from2toSiSV_S2itF+0x60>
-10037a0fc:     	cmp	x8, #0xf
-10037a100:     	b.gt	0x10037a150 <_$s17StreamParsingCore19streamWhitespaceEnd4base4from2toSiSV_S2itF+0x68>
-10037a104:     	mov	w8, #0x1                ; =1
-10037a108:     	mov	x9, #0x2600             ; =9728
-10037a10c:     	movk	x9, #0x1, lsl #32
-10037a110:     	ldrb	w10, [x0, x1]
-10037a114:     	cmp	w10, #0x20
-10037a118:     	lsl	x10, x8, x10
-10037a11c:     	and	x10, x10, x9
-10037a120:     	ccmp	x10, #0x0, #0x4, ls
-10037a124:     	b.eq	0x10037a148 <_$s17StreamParsingCore19streamWhitespaceEnd4base4from2toSiSV_S2itF+0x60>
-10037a128:     	add	x1, x1, #0x1
-10037a12c:     	cmp	x2, x1
-10037a130:     	b.ne	0x10037a110 <_$s17StreamParsingCore19streamWhitespaceEnd4base4from2toSiSV_S2itF+0x28>
-10037a134:     	mov	x1, x2
-10037a138:     	mov	x0, x1
-10037a13c:     	ret
-10037a140:     	cmp	x8, #0x10
-10037a144:     	b.ge	0x10037a150 <_$s17StreamParsingCore19streamWhitespaceEnd4base4from2toSiSV_S2itF+0x68>
-10037a148:     	mov	x0, x1
-10037a14c:     	ret
-10037a150:     	b	0x10037b064 <_$s17StreamParsingCore22streamWhitespaceRunEnd4base4from2toSiSV_S2itF>
+100375920:     	subs	x8, x2, x1
+100375924:     	b.le	0x100375978 <_$s17StreamParsingCore19streamWhitespaceEnd4base4from2toSiSV_S2itF+0x58>
+100375928:     	ldrb	w9, [x0, x1]
+10037592c:     	cmp	w9, #0x20
+100375930:     	b.hi	0x100375980 <_$s17StreamParsingCore19streamWhitespaceEnd4base4from2toSiSV_S2itF+0x60>
+100375934:     	cmp	x8, #0xf
+100375938:     	b.gt	0x100375988 <_$s17StreamParsingCore19streamWhitespaceEnd4base4from2toSiSV_S2itF+0x68>
+10037593c:     	mov	w8, #0x1                ; =1
+100375940:     	mov	x9, #0x2600             ; =9728
+100375944:     	movk	x9, #0x1, lsl #32
+100375948:     	ldrb	w10, [x0, x1]
+10037594c:     	cmp	w10, #0x20
+100375950:     	lsl	x10, x8, x10
+100375954:     	and	x10, x10, x9
+100375958:     	ccmp	x10, #0x0, #0x4, ls
+10037595c:     	b.eq	0x100375980 <_$s17StreamParsingCore19streamWhitespaceEnd4base4from2toSiSV_S2itF+0x60>
+100375960:     	add	x1, x1, #0x1
+100375964:     	cmp	x2, x1
+100375968:     	b.ne	0x100375948 <_$s17StreamParsingCore19streamWhitespaceEnd4base4from2toSiSV_S2itF+0x28>
+10037596c:     	mov	x1, x2
+100375970:     	mov	x0, x1
+100375974:     	ret
+100375978:     	cmp	x8, #0x10
+10037597c:     	b.ge	0x100375988 <_$s17StreamParsingCore19streamWhitespaceEnd4base4from2toSiSV_S2itF+0x68>
+100375980:     	mov	x0, x1
+100375984:     	ret
+100375988:     	b	0x100376a3c <_$s17StreamParsingCore22streamWhitespaceRunEnd4base4from2toSiSV_S2itF>

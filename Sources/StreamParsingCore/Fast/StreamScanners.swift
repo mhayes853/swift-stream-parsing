@@ -89,11 +89,17 @@ package func streamStringRun(base: UnsafeRawPointer, from: Int, to: Int) -> Stre
     }
   }
 
+#if arch(arm64)
+  let two = SIMD16<UInt8>(repeating: 2)
+  let backslash = SIMD16<UInt8>(repeating: .asciiBackslash)
+  let space = SIMD16<UInt8>(repeating: .asciiSpace)
+#else
   let quote = SIMD16<UInt8>(repeating: .asciiQuote)
   let backslash = SIMD16<UInt8>(repeating: .asciiBackslash)
   let space = SIMD16<UInt8>(repeating: .asciiSpace)
 #if !arch(x86_64)
   let lanes = SIMD16<UInt8>(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)
+#endif
 #endif
 
   var scanned = SIMD16<UInt8>.zero
@@ -109,6 +115,21 @@ package func streamStringRun(base: UnsafeRawPointer, from: Int, to: Int) -> Stre
 #endif
   while i &+ streamScannerVectorWidth <= narrowLimit {
     let chunk = base.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)
+#if arch(arm64)
+    // `(chunk ^ 2) <= 0x20` matches `0x00...0x1F` and `"` (0x22) in two ops instead of three,
+    // and one `shrn` movemask answers both "any hit" and "which lane" in one V->GP transfer
+    // while prefix non-ASCII stays in GP (`(mask - 1) & ~mask`) with no `lanes` vector.
+    let hit = (chunk ^ two) .<= space .| chunk .== backslash
+    let mask = stream_parsing_movemask_u8(streamMaskBytes(hit))
+    if mask != 0 {
+      let lane = mask.trailingZeroBitCount &>> 2
+      let prefixMask = (mask &- 1) & ~mask
+      let nonASCII =
+        ((stream_parsing_high_movemask_u8(chunk) & prefixMask)
+          | stream_parsing_high_movemask_u8(scanned)) != 0
+      return StreamStringRun(end: i &+ lane, containsNonASCII: nonASCII)
+    }
+#else
     let hit = chunk .== quote .| chunk .== backslash .| chunk .< space
     // Measured: inlined into `consumeStructuralRun` through the transparent step, the library's
     // `any` on a composed mask loses its specialisation and becomes a `bl` to the generic
@@ -124,17 +145,8 @@ package func streamStringRun(base: UnsafeRawPointer, from: Int, to: Int) -> Stre
       )
     }
 #else
-#if arch(arm64)
-    let anyHit = streamVectorContainsNonASCII(streamMaskBytes(hit))
-#else
-    let anyHit = any(hit)
-#endif
-    if anyHit {
-#if arch(arm64)
-      let lane = streamFirstHitLaneNEON(hit)
-#else
+    if any(hit) {
       let lane = streamFirstHitLane(hit)
-#endif
       let beforeHit = lanes .< SIMD16<UInt8>(repeating: UInt8(truncatingIfNeeded: lane))
       let prefix = SIMD16<UInt8>.zero.replacing(with: chunk, where: beforeHit)
       return StreamStringRun(
@@ -142,6 +154,7 @@ package func streamStringRun(base: UnsafeRawPointer, from: Int, to: Int) -> Stre
         containsNonASCII: streamVectorContainsNonASCII(scanned | prefix)
       )
     }
+#endif
 #endif
     scanned |= chunk
     i &+= streamScannerVectorWidth
@@ -186,11 +199,17 @@ package func streamStringRunStaging(
     }
   }
 
+#if arch(arm64)
+  let two = SIMD16<UInt8>(repeating: 2)
+  let backslash = SIMD16<UInt8>(repeating: .asciiBackslash)
+  let space = SIMD16<UInt8>(repeating: .asciiSpace)
+#else
   let quote = SIMD16<UInt8>(repeating: .asciiQuote)
   let backslash = SIMD16<UInt8>(repeating: .asciiBackslash)
   let space = SIMD16<UInt8>(repeating: .asciiSpace)
 #if !arch(x86_64)
   let lanes = SIMD16<UInt8>(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)
+#endif
 #endif
 
   var scanned = SIMD16<UInt8>.zero
@@ -204,6 +223,21 @@ package func streamStringRunStaging(
   while i &+ streamScannerVectorWidth <= limit {
     let chunk = base.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)
     staging.storeBytes(of: chunk, toByteOffset: i &- from, as: SIMD16<UInt8>.self)
+#if arch(arm64)
+    let hit = (chunk ^ two) .<= space .| chunk .== backslash
+    let mask = stream_parsing_movemask_u8(streamMaskBytes(hit))
+    if mask != 0 {
+      let lane = mask.trailingZeroBitCount &>> 2
+      let prefixMask = (mask &- 1) & ~mask
+      let nonASCII =
+        ((stream_parsing_high_movemask_u8(chunk) & prefixMask)
+          | stream_parsing_high_movemask_u8(scanned)) != 0
+      return (
+        StreamStringRun(end: i &+ lane, containsNonASCII: nonASCII),
+        i &+ lane &- from
+      )
+    }
+#else
     let hit = chunk .== quote .| chunk .== backslash .| chunk .< space
 #if arch(x86_64)
     let hitMask = stream_parsing_movemask_x86(streamMaskBytes(hit))
@@ -219,17 +253,8 @@ package func streamStringRunStaging(
       )
     }
 #else
-#if arch(arm64)
-    let anyHit = streamVectorContainsNonASCII(streamMaskBytes(hit))
-#else
-    let anyHit = any(hit)
-#endif
-    if anyHit {
-#if arch(arm64)
-      let lane = streamFirstHitLaneNEON(hit)
-#else
+    if any(hit) {
       let lane = streamFirstHitLane(hit)
-#endif
       let beforeHit = lanes .< SIMD16<UInt8>(repeating: UInt8(truncatingIfNeeded: lane))
       let prefix = SIMD16<UInt8>.zero.replacing(with: chunk, where: beforeHit)
       return (
@@ -240,6 +265,7 @@ package func streamStringRunStaging(
         i &+ lane &- from
       )
     }
+#endif
 #endif
     scanned |= chunk
     i &+= streamScannerVectorWidth
@@ -351,8 +377,9 @@ package func streamWhitespaceRunEnd(base: UnsafeRawPointer, from: Int, to: Int) 
     let chunk = base.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)
     let miss = streamWhitespaceMissMask(chunk)
 #if arch(arm64)
-    if streamVectorContainsNonASCII(streamMaskBytes(miss)) {
-      return i &+ streamFirstHitLaneNEON(miss)
+    let mask = stream_parsing_movemask_u8(streamMaskBytes(miss))
+    if mask != 0 {
+      return i &+ (mask.trailingZeroBitCount &>> 2)
     }
 #elseif arch(x86_64)
     let missMask = stream_parsing_movemask_x86(streamMaskBytes(miss))
@@ -385,8 +412,9 @@ package func streamWhitespaceRunEndInline(base: UnsafeRawPointer, from: Int, to:
     let chunk = base.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)
     let miss = streamWhitespaceMissMask(chunk)
 #if arch(arm64)
-    if streamVectorContainsNonASCII(streamMaskBytes(miss)) {
-      return i &+ streamFirstHitLaneNEON(miss)
+    let mask = stream_parsing_movemask_u8(streamMaskBytes(miss))
+    if mask != 0 {
+      return i &+ (mask.trailingZeroBitCount &>> 2)
     }
 #elseif arch(x86_64)
     let missMask = stream_parsing_movemask_x86(streamMaskBytes(miss))

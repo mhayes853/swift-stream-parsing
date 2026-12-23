@@ -3,56 +3,56 @@
 ; 53 instructions
 ; llvm-objdump -d, release benchmark binary
 
-10037a424:     	add	x8, x1, #0x10
-10037a428:     	cmp	x2, x8
-10037a42c:     	b.ge	0x10037a438 <_$s17StreamParsingCore18streamNumberRunEnd4base4from2toSiSV_S2itF+0x14>
-10037a430:     	mov	x8, x1
-10037a434:     	b	0x10037a494 <_$s17StreamParsingCore18streamNumberRunEnd4base4from2toSiSV_S2itF+0x70>
-10037a438:     	adrp	x8, 0x1005d8000 <_$sSaySSGMR>
-10037a43c:     	ldr	q0, [x8, #0xa40]
-10037a440:     	movi.16b	v1, #0xf
-10037a444:     	adrp	x8, 0x1005d8000 <_$sSaySSGMR>
-10037a448:     	ldr	q2, [x8, #0xa50]
-10037a44c:     	ldr	q3, [x0, x1]
-10037a450:     	ushr.16b	v4, v3, #0x4
-10037a454:     	tbl.16b	v4, { v0 }, v4
-10037a458:     	and.16b	v3, v3, v1
-10037a45c:     	tbl.16b	v3, { v2 }, v3
-10037a460:     	cmtst.16b	v3, v3, v4
-10037a464:     	shrn.8b	v3, v3, #0x4
-10037a468:     	fmov	x8, d3
-10037a46c:     	mvn	x8, x8
-10037a470:     	rbit	x8, x8
-10037a474:     	clz	x8, x8
-10037a478:     	cmp	x8, #0x3f
-10037a47c:     	b.ls	0x10037a4ec <_$s17StreamParsingCore18streamNumberRunEnd4base4from2toSiSV_S2itF+0xc8>
-10037a480:     	add	x8, x1, #0x10
-10037a484:     	add	x9, x1, #0x20
-10037a488:     	mov	x1, x8
-10037a48c:     	cmp	x2, x9
-10037a490:     	b.ge	0x10037a44c <_$s17StreamParsingCore18streamNumberRunEnd4base4from2toSiSV_S2itF+0x28>
-10037a494:     	cmp	x8, x2
-10037a498:     	b.ge	0x10037a4f0 <_$s17StreamParsingCore18streamNumberRunEnd4base4from2toSiSV_S2itF+0xcc>
-10037a49c:     	mov	w9, #0x1                ; =1
-10037a4a0:     	mov	x10, #0x680000000000    ; =114349209288704
-10037a4a4:     	b	0x10037a4b4 <_$s17StreamParsingCore18streamNumberRunEnd4base4from2toSiSV_S2itF+0x90>
-10037a4a8:     	add	x8, x8, #0x1
-10037a4ac:     	cmp	x2, x8
-10037a4b0:     	b.eq	0x10037a4f0 <_$s17StreamParsingCore18streamNumberRunEnd4base4from2toSiSV_S2itF+0xcc>
-10037a4b4:     	ldrb	w11, [x0, x8]
-10037a4b8:     	sub	w12, w11, #0x30
-10037a4bc:     	cmp	w12, #0xa
-10037a4c0:     	b.lo	0x10037a4a8 <_$s17StreamParsingCore18streamNumberRunEnd4base4from2toSiSV_S2itF+0x84>
-10037a4c4:     	cmp	w11, #0x2e
-10037a4c8:     	lsl	x12, x9, x11
-10037a4cc:     	and	x12, x12, x10
-10037a4d0:     	ccmp	x12, #0x0, #0x4, ls
-10037a4d4:     	b.ne	0x10037a4a8 <_$s17StreamParsingCore18streamNumberRunEnd4base4from2toSiSV_S2itF+0x84>
-10037a4d8:     	and	w11, w11, #0xffffffdf
-10037a4dc:     	cmp	w11, #0x45
-10037a4e0:     	b.eq	0x10037a4a8 <_$s17StreamParsingCore18streamNumberRunEnd4base4from2toSiSV_S2itF+0x84>
-10037a4e4:     	mov	x0, x8
-10037a4e8:     	ret
-10037a4ec:     	add	x2, x1, x8, lsr #2
-10037a4f0:     	mov	x0, x2
-10037a4f4:     	ret
+100375c4c:     	add	x8, x1, #0x10
+100375c50:     	cmp	x2, x8
+100375c54:     	b.ge	0x100375c60 <_$s17StreamParsingCore18streamNumberRunEnd4base4from2toSiSV_S2itF+0x14>
+100375c58:     	mov	x8, x1
+100375c5c:     	b	0x100375cbc <_$s17StreamParsingCore18streamNumberRunEnd4base4from2toSiSV_S2itF+0x70>
+100375c60:     	adrp	x8, 0x1005c9000 <_$s23StreamParsingBenchmarks22BenchmarkGitHubPayloadV10CodingKeys33_5416B021FE73E7AC8C4855A62A631F6ELLOSYAAMc+0xc>
+100375c64:     	ldr	q0, [x8, #0x5c0]
+100375c68:     	movi.16b	v1, #0xf
+100375c6c:     	adrp	x8, 0x1005c9000 <_$s23StreamParsingBenchmarks22BenchmarkGitHubPayloadV10CodingKeys33_5416B021FE73E7AC8C4855A62A631F6ELLOSYAAMc+0xc>
+100375c70:     	ldr	q2, [x8, #0x5d0]
+100375c74:     	ldr	q3, [x0, x1]
+100375c78:     	ushr.16b	v4, v3, #0x4
+100375c7c:     	tbl.16b	v4, { v0 }, v4
+100375c80:     	and.16b	v3, v3, v1
+100375c84:     	tbl.16b	v3, { v2 }, v3
+100375c88:     	cmtst.16b	v3, v3, v4
+100375c8c:     	shrn.8b	v3, v3, #0x4
+100375c90:     	fmov	x8, d3
+100375c94:     	mvn	x8, x8
+100375c98:     	rbit	x8, x8
+100375c9c:     	clz	x8, x8
+100375ca0:     	cmp	x8, #0x3f
+100375ca4:     	b.ls	0x100375d14 <_$s17StreamParsingCore18streamNumberRunEnd4base4from2toSiSV_S2itF+0xc8>
+100375ca8:     	add	x8, x1, #0x10
+100375cac:     	add	x9, x1, #0x20
+100375cb0:     	mov	x1, x8
+100375cb4:     	cmp	x2, x9
+100375cb8:     	b.ge	0x100375c74 <_$s17StreamParsingCore18streamNumberRunEnd4base4from2toSiSV_S2itF+0x28>
+100375cbc:     	cmp	x8, x2
+100375cc0:     	b.ge	0x100375d18 <_$s17StreamParsingCore18streamNumberRunEnd4base4from2toSiSV_S2itF+0xcc>
+100375cc4:     	mov	w9, #0x1                ; =1
+100375cc8:     	mov	x10, #0x680000000000    ; =114349209288704
+100375ccc:     	b	0x100375cdc <_$s17StreamParsingCore18streamNumberRunEnd4base4from2toSiSV_S2itF+0x90>
+100375cd0:     	add	x8, x8, #0x1
+100375cd4:     	cmp	x2, x8
+100375cd8:     	b.eq	0x100375d18 <_$s17StreamParsingCore18streamNumberRunEnd4base4from2toSiSV_S2itF+0xcc>
+100375cdc:     	ldrb	w11, [x0, x8]
+100375ce0:     	sub	w12, w11, #0x30
+100375ce4:     	cmp	w12, #0xa
+100375ce8:     	b.lo	0x100375cd0 <_$s17StreamParsingCore18streamNumberRunEnd4base4from2toSiSV_S2itF+0x84>
+100375cec:     	cmp	w11, #0x2e
+100375cf0:     	lsl	x12, x9, x11
+100375cf4:     	and	x12, x12, x10
+100375cf8:     	ccmp	x12, #0x0, #0x4, ls
+100375cfc:     	b.ne	0x100375cd0 <_$s17StreamParsingCore18streamNumberRunEnd4base4from2toSiSV_S2itF+0x84>
+100375d00:     	and	w11, w11, #0xffffffdf
+100375d04:     	cmp	w11, #0x45
+100375d08:     	b.eq	0x100375cd0 <_$s17StreamParsingCore18streamNumberRunEnd4base4from2toSiSV_S2itF+0x84>
+100375d0c:     	mov	x0, x8
+100375d10:     	ret
+100375d14:     	add	x2, x1, x8, lsr #2
+100375d18:     	mov	x0, x2
+100375d1c:     	ret

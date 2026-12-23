@@ -1,774 +1,772 @@
 ; StreamParsingCore.JSONParser.consumeStructural<A where A: StreamParsingCore.StreamParseSink, A: ~Swift.Copyable>(_: Swift.UInt8, base: Swift.UnsafeRawPointer, cursor: inout Swift.Int, to: Swift.Int, state: inout StreamParsingCore.JSONParser.State, depth: inout Swift.Int, containers: inout Swift.UInt64, into: inout A) throws(StreamParsingCore.JSONParsingError) -> Swift.Bool
 ; _$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF
-; 769 instructions
+; 767 instructions
 ; llvm-objdump -d, release benchmark binary
 
-10034894c:     	sub	sp, sp, #0x90
-100348950:     	str	x28, [sp, #0x30]
-100348954:     	stp	x27, x26, [sp, #0x40]
-100348958:     	stp	x25, x24, [sp, #0x50]
-10034895c:     	stp	x23, x22, [sp, #0x60]
-100348960:     	stp	x20, x19, [sp, #0x70]
-100348964:     	stp	x29, x30, [sp, #0x80]
-100348968:     	add	x29, sp, #0x80
-10034896c:     	ldp	x22, x19, [x29, #0x10]
-100348970:     	and	w9, w0, #0xff
-100348974:     	ldr	x23, [x2]
-100348978:     	ldrb	w8, [x4]
-10034897c:     	cmp	w9, #0x22
-100348980:     	ccmp	w8, #0x4, #0x2, eq
-100348984:     	ccmp	w8, #0x2, #0x4, ls
-100348988:     	b.ne	0x100348a08 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xbc>
-10034898c:     	sub	x24, x23, #0x1
-100348990:     	cmp	w8, #0x1
-100348994:     	b.hi	0x100348af4 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x1a8>
-100348998:     	cmp	w9, #0x65
-10034899c:     	b.le	0x100348b88 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x23c>
-1003489a0:     	cmp	w9, #0x73
-1003489a4:     	b.gt	0x100348d8c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x440>
-1003489a8:     	cmp	w9, #0x66
-1003489ac:     	b.eq	0x100349004 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x6b8>
-1003489b0:     	cmp	w9, #0x6e
-1003489b4:     	b.ne	0x100348f08 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x5bc>
-1003489b8:     	sub	x8, x3, x24
-1003489bc:     	cmp	x8, #0x4
-1003489c0:     	b.lt	0x100349188 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x83c>
-1003489c4:     	ldr	w8, [x1, x24]
-1003489c8:     	mov	w9, #0x756e             ; =30062
-1003489cc:     	movk	w9, #0x6c6c, lsl #16
-1003489d0:     	cmp	w8, w9
-1003489d4:     	b.ne	0x100349188 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x83c>
-1003489d8:     	mov	x27, x2
-1003489dc:     	mov	x28, x20
-1003489e0:     	mov	x26, x4
-1003489e4:     	mov	x24, x21
-1003489e8:     	add	x25, x23, #0x3
-1003489ec:     	ldr	x8, [x19, #0x60]
-1003489f0:     	mov	x20, x7
-1003489f4:     	mov	x0, x22
-1003489f8:     	mov	x1, x19
-1003489fc:     	mov	x23, x7
-100348a00:     	blr	x8
-100348a04:     	b	0x100349094 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x748>
-100348a08:     	cmp	x23, x3
-100348a0c:     	b.ge	0x100348a40 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xf4>
-100348a10:     	mov	w9, #0x0                ; =0
-100348a14:     	ldrb	w10, [x1, x23]
-100348a18:     	mov	x24, x23
-100348a1c:     	cmp	w10, #0x5c
-100348a20:     	b.eq	0x100348c58 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x30c>
-100348a24:     	cmp	w10, #0x22
-100348a28:     	b.eq	0x100348c58 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x30c>
-100348a2c:     	cmp	w10, #0x20
-100348a30:     	b.hs	0x100348a40 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xf4>
-100348a34:     	mov	w9, #0x0                ; =0
-100348a38:     	mov	x24, x23
-100348a3c:     	b	0x100348c58 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x30c>
-100348a40:     	add	x9, x23, #0x10
-100348a44:     	movi.2d	v0, #0000000000000000
-100348a48:     	mov	x24, x23
-100348a4c:     	cmp	x3, x9
-100348a50:     	b.lt	0x100348aa0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x154>
-100348a54:     	movi.16b	v1, #0x22
-100348a58:     	movi.16b	v2, #0x5c
-100348a5c:     	mov	x9, x23
-100348a60:     	movi.16b	v3, #0x20
-100348a64:     	ldr	q4, [x1, x9]
-100348a68:     	cmeq.16b	v5, v4, v1
-100348a6c:     	cmeq.16b	v6, v4, v2
-100348a70:     	orr.16b	v5, v5, v6
-100348a74:     	cmhi.16b	v6, v3, v4
-100348a78:     	orr.16b	v5, v6, v5
-100348a7c:     	umaxv.16b	b6, v5
-100348a80:     	fmov	w10, s6
-100348a84:     	tbnz	w10, #0x0, 0x100348c18 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x2cc>
-100348a88:     	orr.16b	v0, v4, v0
-100348a8c:     	add	x24, x9, #0x10
-100348a90:     	add	x10, x9, #0x20
-100348a94:     	mov	x9, x24
-100348a98:     	cmp	x3, x10
-100348a9c:     	b.ge	0x100348a64 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x118>
-100348aa0:     	cmp	x24, x3
-100348aa4:     	b.ge	0x100348d04 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x3b8>
-100348aa8:     	umaxv.16b	b0, v0
-100348aac:     	smov.b	w9, v0[0]
-100348ab0:     	cmp	w9, #0x0
-100348ab4:     	cset	w9, lt
-100348ab8:     	ldrb	w10, [x1, x24]
-100348abc:     	cmp	w10, #0x22
-100348ac0:     	b.eq	0x100348c58 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x30c>
-100348ac4:     	cmp	w10, #0x5c
-100348ac8:     	b.eq	0x100348c58 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x30c>
-100348acc:     	cmp	w10, #0x20
-100348ad0:     	b.lo	0x100348c58 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x30c>
-100348ad4:     	sxtb	w10, w10
-100348ad8:     	cmp	w10, #0x0
-100348adc:     	cset	w10, lt
-100348ae0:     	orr	w9, w9, w10
-100348ae4:     	add	x24, x24, #0x1
-100348ae8:     	cmp	x3, x24
-100348aec:     	b.ne	0x100348ab8 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x16c>
-100348af0:     	b	0x100348d04 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x3b8>
-100348af4:     	cmp	w8, #0x2
-100348af8:     	b.ne	0x100348b40 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x1f4>
-100348afc:     	cmp	w9, #0x7d
-100348b00:     	b.eq	0x100348b58 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x20c>
-100348b04:     	cmp	w9, #0x5d
-100348b08:     	b.eq	0x100348fd8 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x68c>
-100348b0c:     	cmp	w9, #0x2c
-100348b10:     	b.ne	0x100348ff0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x6a4>
-100348b14:     	ldr	x8, [x5]
-100348b18:     	cmp	x8, #0x1
-100348b1c:     	b.lt	0x100348ff0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x6a4>
-100348b20:     	mov	w0, #0x0                ; =0
-100348b24:     	sub	w8, w8, #0x1
-100348b28:     	ldr	x9, [x6]
-100348b2c:     	lsr	x8, x9, x8
-100348b30:     	tst	x8, #0x1
-100348b34:     	mov	w8, #0x3                ; =3
-100348b38:     	csel	w8, wzr, w8, eq
-100348b3c:     	b	0x100349198 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x84c>
-100348b40:     	cmp	w8, #0x4
-100348b44:     	b.hi	0x100348e40 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x4f4>
-100348b48:     	cmp	w9, #0x7d
-100348b4c:     	b.ne	0x100348ff0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x6a4>
-100348b50:     	cmp	w8, #0x4
-100348b54:     	b.ne	0x100348ff0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x6a4>
-100348b58:     	ldr	x8, [x5]
-100348b5c:     	subs	x26, x8, #0x1
-100348b60:     	b.lt	0x100348ff0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x6a4>
-100348b64:     	ldr	x8, [x6]
-100348b68:     	lsr	x8, x8, x26
-100348b6c:     	tbz	w8, #0x0, 0x100348ff0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x6a4>
-100348b70:     	mov	x28, x5
-100348b74:     	mov	x27, x20
-100348b78:     	str	x4, [sp, #0x38]
-100348b7c:     	mov	x24, x21
-100348b80:     	ldr	x8, [x19, #0x10]
-100348b84:     	b	0x100349380 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xa34>
-100348b88:     	cmp	w9, #0x2d
-100348b8c:     	b.eq	0x100348f14 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x5c8>
-100348b90:     	cmp	w9, #0x5b
-100348b94:     	b.eq	0x1003490c8 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x77c>
-100348b98:     	cmp	w9, #0x5d
-100348b9c:     	b.ne	0x100348f08 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x5bc>
-100348ba0:     	cmp	w8, #0x1
-100348ba4:     	b.ne	0x100348ff0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x6a4>
-100348ba8:     	ldr	x8, [x5]
-100348bac:     	subs	x26, x8, #0x1
-100348bb0:     	b.lt	0x100348bc4 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x278>
-100348bb4:     	ldr	x9, [x6]
-100348bb8:     	sub	w8, w8, #0x1
-100348bbc:     	lsr	x8, x9, x8
-100348bc0:     	tbnz	w8, #0x0, 0x100348ff0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x6a4>
-100348bc4:     	mov	x27, x5
-100348bc8:     	mov	x28, x20
-100348bcc:     	str	x4, [sp, #0x38]
-100348bd0:     	mov	x24, x21
-100348bd4:     	ldr	x8, [x19, #0x20]
-100348bd8:     	mov	x20, x7
-100348bdc:     	mov	x0, x22
-100348be0:     	mov	x1, x19
-100348be4:     	mov	x25, x7
-100348be8:     	blr	x8
-100348bec:     	ldr	x8, [x19, #0x70]
-100348bf0:     	mov	x20, x25
-100348bf4:     	mov	x0, x22
-100348bf8:     	mov	x1, x19
-100348bfc:     	blr	x8
-100348c00:     	and	w8, w0, #0xff
-100348c04:     	cmp	w8, #0x4
-100348c08:     	b.ne	0x1003493f8 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xaac>
-100348c0c:     	mov	w0, #0x0                ; =0
-100348c10:     	str	x26, [x27]
-100348c14:     	b	0x1003493bc <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xa70>
-100348c18:     	shrn.8b	v1, v5, #0x4
-100348c1c:     	fmov	x10, d1
-100348c20:     	rbit	x10, x10
-100348c24:     	clz	x10, x10
-100348c28:     	lsr	x10, x10, #2
-100348c2c:     	dup.16b	v1, w10
-100348c30:     	adrp	x11, 0x1005d8000 <_$sSaySSGMR>
-100348c34:     	ldr	q2, [x11, #0xa60]
-100348c38:     	cmhi.16b	v1, v1, v2
-100348c3c:     	add	x24, x10, x9
-100348c40:     	and.16b	v1, v1, v4
-100348c44:     	orr.16b	v0, v1, v0
-100348c48:     	umaxv.16b	b0, v0
-100348c4c:     	smov.b	w9, v0[0]
-100348c50:     	cmp	w9, #0x0
-100348c54:     	cset	w9, lt
-100348c58:     	cmp	x24, x3
-100348c5c:     	b.ge	0x100348d04 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x3b8>
-100348c60:     	ldrb	w10, [x1, x24]
-100348c64:     	cmp	w8, #0x2
-100348c68:     	b.hs	0x100348d24 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x3d8>
-100348c6c:     	strb	wzr, [x20, #0x1]
-100348c70:     	cmp	w10, #0x22
-100348c74:     	b.ne	0x100348e64 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x518>
-100348c78:     	mov	x27, x2
-100348c7c:     	mov	x28, x4
-100348c80:     	str	x20, [sp, #0x20]
-100348c84:     	tbz	w9, #0x0, 0x100348ea8 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x55c>
-100348c88:     	mov	x0, x1
-100348c8c:     	mov	x26, x1
-100348c90:     	mov	x1, x23
-100348c94:     	mov	x2, x24
-100348c98:     	mov	x3, #0x0                ; =0
-100348c9c:     	mov	w4, #0x1                ; =1
-100348ca0:     	mov	x25, x7
-100348ca4:     	bl	0x10034d028 <_$s17StreamParsingCore10JSONParserV19validateNonASCIIRun4base4from2to8reportAtySV_S3iSgtAA16JSONParsingErrorVYKF>
-100348ca8:     	mov	x7, x25
-100348cac:     	mov	x25, x1
-100348cb0:     	mov	x1, x26
-100348cb4:     	cbz	x21, 0x100348ea8 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x55c>
-100348cb8:     	mov	x24, x0
-100348cbc:     	ldr	x8, [x19, #0x30]
-100348cc0:     	mov	x20, x7
-100348cc4:     	mov	x0, x22
-100348cc8:     	mov	x1, x19
-100348ccc:     	mov	x26, x7
-100348cd0:     	blr	x8
-100348cd4:     	ldr	x8, [x19, #0x70]
-100348cd8:     	mov	x20, x26
-100348cdc:     	mov	x0, x22
-100348ce0:     	mov	x1, x19
-100348ce4:     	blr	x8
-100348ce8:     	and	w8, w0, #0xff
-100348cec:     	cmp	w8, #0x4
-100348cf0:     	b.ne	0x1003493e4 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xa98>
-100348cf4:     	mov	x0, x24
-100348cf8:     	mov	x1, x25
-100348cfc:     	mov	x21, #0x0               ; =0
-100348d00:     	b	0x100348ffc <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x6b0>
-100348d04:     	cmp	w8, #0x2
-100348d08:     	b.hs	0x100348d74 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x428>
-100348d0c:     	mov	w0, #0x0                ; =0
-100348d10:     	strb	wzr, [x20, #0x1]
-100348d14:     	mov	w8, #0x1                ; =1
-100348d18:     	strb	w8, [x20, #0x3]
-100348d1c:     	mov	w8, #0x7                ; =7
-100348d20:     	b	0x100349198 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x84c>
-100348d24:     	cmp	w10, #0x22
-100348d28:     	b.ne	0x100348d74 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x428>
-100348d2c:     	mov	x27, x2
-100348d30:     	str	x4, [sp, #0x38]
-100348d34:     	tbz	w9, #0x0, 0x1003491a0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x854>
-100348d38:     	mov	x0, x1
-100348d3c:     	mov	x25, x1
-100348d40:     	mov	x1, x23
-100348d44:     	mov	x2, x24
-100348d48:     	mov	x3, x24
-100348d4c:     	mov	w4, #0x0                ; =0
-100348d50:     	mov	x28, x20
-100348d54:     	mov	x26, x7
-100348d58:     	bl	0x10034d028 <_$s17StreamParsingCore10JSONParserV19validateNonASCIIRun4base4from2to8reportAtySV_S3iSgtAA16JSONParsingErrorVYKF>
-100348d5c:     	mov	x7, x26
-100348d60:     	mov	x2, x1
-100348d64:     	mov	x1, x25
-100348d68:     	cbz	x21, 0x1003491a4 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x858>
-100348d6c:     	mov	x1, x2
-100348d70:     	b	0x100349408 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xabc>
-100348d74:     	mov	w0, #0x0                ; =0
-100348d78:     	mov	w8, #0x1                ; =1
-100348d7c:     	sturh	w8, [x20, #0x1]
-100348d80:     	str	wzr, [x20, #0x10]
-100348d84:     	mov	w8, #0x8                ; =8
-100348d88:     	b	0x100349198 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x84c>
-100348d8c:     	cmp	w9, #0x74
-100348d90:     	b.eq	0x100349044 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x6f8>
-100348d94:     	cmp	w9, #0x7b
-100348d98:     	b.ne	0x100348f08 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x5bc>
-100348d9c:     	str	x6, [sp, #0x28]
-100348da0:     	mov	x26, x5
-100348da4:     	mov	x28, x20
-100348da8:     	str	x4, [sp, #0x38]
-100348dac:     	mov	x25, x21
-100348db0:     	ldr	x8, [x19, #0x8]
-100348db4:     	mov	x20, x7
-100348db8:     	mov	x0, x22
-100348dbc:     	mov	x1, x19
-100348dc0:     	mov	x27, x7
-100348dc4:     	blr	x8
-100348dc8:     	str	w0, [sp, #0x18]
-100348dcc:     	ldr	x8, [x19, #0x70]
-100348dd0:     	mov	x20, x27
-100348dd4:     	mov	x0, x22
-100348dd8:     	mov	x1, x19
-100348ddc:     	blr	x8
-100348de0:     	and	w8, w0, #0xff
-100348de4:     	cmp	w8, #0x4
-100348de8:     	b.ne	0x100349168 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x81c>
-100348dec:     	mov	x9, x26
-100348df0:     	ldr	x8, [x26]
-100348df4:     	cmp	x8, #0x3f
-100348df8:     	mov	x21, x25
-100348dfc:     	ldr	x26, [sp, #0x38]
-100348e00:     	b.gt	0x10034923c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x8f0>
-100348e04:     	mov	w10, #0x1               ; =1
-100348e08:     	lsl	x10, x10, x8
-100348e0c:     	ldr	x11, [sp, #0x28]
-100348e10:     	ldr	x12, [x11]
-100348e14:     	orr	x10, x12, x10
-100348e18:     	str	x10, [x11]
-100348e1c:     	add	x10, x8, #0x1
-100348e20:     	str	x10, [x9]
-100348e24:     	ldr	w9, [sp, #0x18]
-100348e28:     	tst	w9, #0xff
-100348e2c:     	b.eq	0x10034942c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xae0>
-100348e30:     	mov	w0, #0x0                ; =0
-100348e34:     	strb	w8, [x28, #0x8]
-100348e38:     	mov	w8, #0xd                ; =13
-100348e3c:     	b	0x100349434 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xae8>
-100348e40:     	cmp	w8, #0x6
-100348e44:     	b.eq	0x10034920c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x8c0>
-100348e48:     	cmp	w8, #0x5
-100348e4c:     	b.ne	0x100348ff0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x6a4>
-100348e50:     	cmp	w9, #0x3a
-100348e54:     	b.ne	0x100348ff0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x6a4>
-100348e58:     	mov	w0, #0x0                ; =0
-100348e5c:     	strb	wzr, [x4]
-100348e60:     	b	0x10034940c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xac0>
-100348e64:     	mov	x26, x2
-100348e68:     	mov	x25, x4
-100348e6c:     	str	x19, [sp]
-100348e70:     	and	w5, w9, #0x1
-100348e74:     	mov	x0, x1
-100348e78:     	mov	x2, x23
-100348e7c:     	mov	x4, x24
-100348e80:     	mov	x6, x7
-100348e84:     	mov	x7, x22
-100348e88:     	mov	x19, x20
-100348e8c:     	bl	0x100349550 <_$s17StreamParsingCore10JSONParserV25consumeEscapedStringInRun4base7quoteAt4from2to3run4intoSiSV_S3iAA0agI0VxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF>
-100348e90:     	cbnz	x21, 0x100349408 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xabc>
-100348e94:     	str	x0, [x26]
-100348e98:     	ldrb	w8, [x19]
-100348e9c:     	strb	w8, [x25]
-100348ea0:     	mov	w0, #0x0                ; =0
-100348ea4:     	b	0x10034940c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xac0>
-100348ea8:     	mov	x25, x21
-100348eac:     	sub	x8, x24, x23
-100348eb0:     	ldr	x9, [x19, #0x48]
-100348eb4:     	add	x0, x1, x23
-100348eb8:     	mov	x1, x8
-100348ebc:     	mov	x20, x7
-100348ec0:     	mov	x2, x22
-100348ec4:     	mov	x3, x19
-100348ec8:     	mov	x26, x7
-100348ecc:     	blr	x9
-100348ed0:     	ldr	x8, [x19, #0x70]
-100348ed4:     	mov	x20, x26
-100348ed8:     	mov	x0, x22
-100348edc:     	mov	x1, x19
-100348ee0:     	blr	x8
-100348ee4:     	and	w8, w0, #0xff
-100348ee8:     	cmp	w8, #0x4
-100348eec:     	b.ne	0x10034921c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x8d0>
-100348ef0:     	mov	w0, #0x0                ; =0
-100348ef4:     	add	x8, x24, #0x1
-100348ef8:     	str	x8, [x27]
-100348efc:     	mov	w8, #0x2                ; =2
-100348f00:     	strb	w8, [x28]
-100348f04:     	b	0x100349204 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x8b8>
-100348f08:     	sub	w8, w9, #0x30
-100348f0c:     	cmp	w8, #0x9
-100348f10:     	b.hi	0x100348ff0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x6a4>
-100348f14:     	add	x8, x23, #0xf
-100348f18:     	mov	x23, x24
-100348f1c:     	cmp	x3, x8
-100348f20:     	b.lt	0x100348f84 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x638>
-100348f24:     	adrp	x8, 0x1005d8000 <_$sSaySSGMR>
-100348f28:     	ldr	q0, [x8, #0xa40]
-100348f2c:     	movi.16b	v1, #0xf
-100348f30:     	adrp	x8, 0x1005d8000 <_$sSaySSGMR>
-100348f34:     	ldr	q2, [x8, #0xa50]
-100348f38:     	mov	x8, x24
-100348f3c:     	ldr	q3, [x1, x8]
-100348f40:     	ushr.16b	v4, v3, #0x4
-100348f44:     	tbl.16b	v4, { v0 }, v4
-100348f48:     	and.16b	v3, v3, v1
-100348f4c:     	tbl.16b	v3, { v2 }, v3
-100348f50:     	cmtst.16b	v3, v3, v4
-100348f54:     	shrn.8b	v3, v3, #0x4
-100348f58:     	fmov	x9, d3
-100348f5c:     	mvn	x9, x9
-100348f60:     	rbit	x9, x9
-100348f64:     	clz	x9, x9
-100348f68:     	cmp	x9, #0x3f
-100348f6c:     	b.ls	0x10034924c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x900>
-100348f70:     	add	x23, x8, #0x10
-100348f74:     	add	x9, x8, #0x20
-100348f78:     	mov	x8, x23
-100348f7c:     	cmp	x3, x9
-100348f80:     	b.ge	0x100348f3c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x5f0>
-100348f84:     	cmp	x23, x3
-100348f88:     	b.ge	0x10034934c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xa00>
-100348f8c:     	mov	w8, #0x1                ; =1
-100348f90:     	mov	x9, #0x680000000000     ; =114349209288704
-100348f94:     	b	0x100348fa4 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x658>
-100348f98:     	add	x23, x23, #0x1
-100348f9c:     	cmp	x3, x23
-100348fa0:     	b.eq	0x10034934c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xa00>
-100348fa4:     	ldrb	w10, [x1, x23]
-100348fa8:     	sub	w11, w10, #0x30
-100348fac:     	cmp	w11, #0xa
-100348fb0:     	b.lo	0x100348f98 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x64c>
-100348fb4:     	cmp	w10, #0x2e
-100348fb8:     	lsl	x11, x8, x10
-100348fbc:     	and	x11, x11, x9
-100348fc0:     	ccmp	x11, #0x0, #0x4, ls
-100348fc4:     	b.ne	0x100348f98 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x64c>
-100348fc8:     	and	w10, w10, #0xffffffdf
-100348fcc:     	cmp	w10, #0x45
-100348fd0:     	b.eq	0x100348f98 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x64c>
-100348fd4:     	b	0x100349250 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x904>
-100348fd8:     	ldr	x8, [x5]
-100348fdc:     	subs	x26, x8, #0x1
-100348fe0:     	b.lt	0x100348ff0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x6a4>
-100348fe4:     	ldr	x8, [x6]
-100348fe8:     	lsr	x8, x8, x26
-100348fec:     	tbz	w8, #0x0, 0x10034936c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xa20>
-100348ff0:     	ldr	x8, [x20, #0x38]
-100348ff4:     	add	x1, x8, x24
-100348ff8:     	mov	w0, #0x4                ; =4
-100348ffc:     	bl	0x10034daf0 <_$s17StreamParsingCore10JSONParserV4failys5NeverOAA16JSONParsingErrorVAHYKFZTf4nd_nTm>
-100349000:     	b	0x100349408 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xabc>
-100349004:     	sub	x8, x3, x24
-100349008:     	cmp	x8, #0x5
-10034900c:     	b.lt	0x100349170 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x824>
-100349010:     	ldr	w8, [x1, x23]
-100349014:     	mov	w9, #0x6c61             ; =27745
-100349018:     	movk	w9, #0x6573, lsl #16
-10034901c:     	cmp	w8, w9
-100349020:     	b.ne	0x100349170 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x824>
-100349024:     	mov	x27, x2
-100349028:     	mov	x28, x20
-10034902c:     	mov	x26, x4
-100349030:     	mov	x24, x21
-100349034:     	add	x25, x23, #0x4
-100349038:     	ldr	x8, [x19, #0x58]
-10034903c:     	mov	w0, #0x0                ; =0
-100349040:     	b	0x100349080 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x734>
-100349044:     	sub	x8, x3, x24
-100349048:     	cmp	x8, #0x4
-10034904c:     	b.lt	0x10034917c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x830>
-100349050:     	ldr	w8, [x1, x24]
-100349054:     	mov	w9, #0x7274             ; =29300
-100349058:     	movk	w9, #0x6575, lsl #16
-10034905c:     	cmp	w8, w9
-100349060:     	b.ne	0x10034917c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x830>
-100349064:     	mov	x27, x2
-100349068:     	mov	x28, x20
-10034906c:     	mov	x26, x4
-100349070:     	mov	x24, x21
-100349074:     	add	x25, x23, #0x3
-100349078:     	ldr	x8, [x19, #0x58]
-10034907c:     	mov	w0, #0x1                ; =1
-100349080:     	mov	x20, x7
-100349084:     	mov	x1, x22
-100349088:     	mov	x2, x19
-10034908c:     	mov	x23, x7
-100349090:     	blr	x8
-100349094:     	ldr	x8, [x19, #0x70]
-100349098:     	mov	x20, x23
-10034909c:     	mov	x0, x22
-1003490a0:     	mov	x1, x19
-1003490a4:     	blr	x8
-1003490a8:     	and	w8, w0, #0xff
-1003490ac:     	cmp	w8, #0x4
-1003490b0:     	b.ne	0x100349360 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xa14>
-1003490b4:     	mov	w0, #0x0                ; =0
-1003490b8:     	str	x25, [x27]
-1003490bc:     	mov	w8, #0x2                ; =2
-1003490c0:     	strb	w8, [x26]
-1003490c4:     	b	0x1003493d4 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xa88>
-1003490c8:     	str	x6, [sp, #0x28]
-1003490cc:     	mov	x26, x5
-1003490d0:     	mov	x28, x20
-1003490d4:     	str	x4, [sp, #0x38]
-1003490d8:     	mov	x25, x21
-1003490dc:     	ldr	x8, [x19, #0x18]
-1003490e0:     	mov	x20, x7
-1003490e4:     	mov	x0, x22
-1003490e8:     	mov	x1, x19
-1003490ec:     	mov	x27, x7
-1003490f0:     	blr	x8
-1003490f4:     	str	w0, [sp, #0x18]
-1003490f8:     	ldr	x8, [x19, #0x70]
-1003490fc:     	mov	x20, x27
-100349100:     	mov	x0, x22
-100349104:     	mov	x1, x19
-100349108:     	blr	x8
-10034910c:     	and	w8, w0, #0xff
-100349110:     	cmp	w8, #0x4
-100349114:     	b.ne	0x100349168 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x81c>
-100349118:     	ldr	x8, [x26]
-10034911c:     	cmp	x8, #0x3f
-100349120:     	mov	x21, x25
-100349124:     	b.gt	0x10034923c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x8f0>
-100349128:     	mov	x9, #-0x1               ; =-1
-10034912c:     	lsl	x9, x9, x8
-100349130:     	sub	x9, x9, #0x1
-100349134:     	ldr	x10, [sp, #0x28]
-100349138:     	ldr	x11, [x10]
-10034913c:     	and	x9, x11, x9
-100349140:     	str	x9, [x10]
-100349144:     	add	x9, x8, #0x1
-100349148:     	str	x9, [x26]
-10034914c:     	ldr	w9, [sp, #0x18]
-100349150:     	tst	w9, #0xff
-100349154:     	b.eq	0x10034943c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xaf0>
-100349158:     	mov	w0, #0x0                ; =0
-10034915c:     	strb	w8, [x28, #0x8]
-100349160:     	mov	w9, #0xd                ; =13
-100349164:     	b	0x100349444 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xaf8>
-100349168:     	ldr	x8, [x28, #0x38]
-10034916c:     	b	0x100349224 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x8d8>
-100349170:     	mov	w0, #0x0                ; =0
-100349174:     	mov	w8, #0x101              ; =257
-100349178:     	b	0x100349190 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x844>
-10034917c:     	mov	w0, #0x0                ; =0
-100349180:     	mov	w8, #0x100              ; =256
-100349184:     	b	0x100349190 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x844>
-100349188:     	mov	w0, #0x0                ; =0
-10034918c:     	mov	w8, #0x102              ; =258
-100349190:     	strh	w8, [x20, #0x4]
-100349194:     	mov	w8, #0xc                ; =12
-100349198:     	strb	w8, [x4]
-10034919c:     	b	0x10034940c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xac0>
-1003491a0:     	mov	x28, x20
-1003491a4:     	mov	x25, x21
-1003491a8:     	sub	x8, x24, x23
-1003491ac:     	add	x24, x24, #0x1
-1003491b0:     	ldr	x9, [x19, #0x28]
-1003491b4:     	add	x0, x1, x23
-1003491b8:     	mov	x1, x8
-1003491bc:     	mov	x20, x7
-1003491c0:     	mov	x2, x22
-1003491c4:     	mov	x3, x19
-1003491c8:     	mov	x23, x7
-1003491cc:     	blr	x9
-1003491d0:     	ldr	x8, [x19, #0x70]
-1003491d4:     	mov	x20, x23
-1003491d8:     	mov	x0, x22
-1003491dc:     	mov	x1, x19
-1003491e0:     	blr	x8
-1003491e4:     	and	w8, w0, #0xff
-1003491e8:     	cmp	w8, #0x4
-1003491ec:     	b.ne	0x10034922c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x8e0>
-1003491f0:     	mov	w0, #0x0                ; =0
-1003491f4:     	str	x24, [x27]
-1003491f8:     	mov	w9, #0x5                ; =5
-1003491fc:     	ldr	x8, [sp, #0x38]
-100349200:     	strb	w9, [x8]
-100349204:     	mov	x21, x25
-100349208:     	b	0x10034940c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xac0>
-10034920c:     	ldr	x8, [x20, #0x38]
-100349210:     	add	x1, x8, x24
-100349214:     	mov	w0, #0xb                ; =11
-100349218:     	b	0x100348ffc <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x6b0>
-10034921c:     	ldr	x8, [sp, #0x20]
-100349220:     	ldr	x8, [x8, #0x38]
-100349224:     	add	x1, x8, x23
-100349228:     	b	0x100349234 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x8e8>
-10034922c:     	ldr	x8, [x28, #0x38]
-100349230:     	add	x1, x8, x24
-100349234:     	mov	x21, x25
-100349238:     	b	0x100349404 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xab8>
-10034923c:     	ldr	x8, [x28, #0x38]
-100349240:     	add	x1, x8, x24
-100349244:     	mov	w0, #0xc                ; =12
-100349248:     	b	0x100348ffc <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x6b0>
-10034924c:     	add	x23, x8, x9, lsr #2
-100349250:     	cmp	x23, x3
-100349254:     	b.ge	0x10034934c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xa00>
-100349258:     	stp	x20, x6, [sp, #0x20]
-10034925c:     	mov	x26, x3
-100349260:     	mov	x28, x5
-100349264:     	str	x2, [sp, #0x18]
-100349268:     	str	x4, [sp, #0x38]
-10034926c:     	cmp	x23, #0x8
-100349270:     	b.lt	0x1003492d4 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x988>
-100349274:     	sub	x8, x23, x24
-100349278:     	cmp	x8, #0x8
-10034927c:     	b.gt	0x1003492d4 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x988>
-100349280:     	cmp	x8, #0x1
-100349284:     	b.eq	0x100349294 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x948>
-100349288:     	ldrb	w9, [x1, x24]
-10034928c:     	cmp	w9, #0x30
-100349290:     	b.eq	0x1003492d4 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x988>
-100349294:     	add	x9, x1, x23
-100349298:     	ldur	x9, [x9, #-0x8]
-10034929c:     	lsl	w10, w8, #6
-1003492a0:     	sub	w10, w10, w8, lsl #3
-1003492a4:     	and	x10, x10, #0x38
-1003492a8:     	mov	x11, #-0x1              ; =-1
-1003492ac:     	lsl	x10, x11, x10
-1003492b0:     	and	x9, x9, x10
-1003492b4:     	and	x10, x10, #0x3030303030303030
-1003492b8:     	mov	x11, #0x6666666666666666 ; =7378697629483820646
-1003492bc:     	orr	x11, x11, #0x7070707070707070
-1003492c0:     	sub	x9, x9, x10
-1003492c4:     	add	x10, x9, x11
-1003492c8:     	orr	x10, x10, x9
-1003492cc:     	tst	x10, #0x8080808080808080
-1003492d0:     	b.eq	0x100349450 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xb04>
-1003492d4:     	mov	x25, x1
-1003492d8:     	mov	x0, x1
-1003492dc:     	mov	x1, x24
-1003492e0:     	mov	x2, x23
-1003492e4:     	mov	x24, x7
-1003492e8:     	mov	x3, x7
-1003492ec:     	mov	x4, x23
-1003492f0:     	mov	x5, x22
-1003492f4:     	mov	x6, x19
-1003492f8:     	bl	0x10034c848 <_$s17StreamParsingCore10JSONParserV17emitGeneralNumber4base4from2to4into8reportAtySV_S2ixzSitAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF>
-1003492fc:     	cbnz	x21, 0x100349408 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xabc>
-100349300:     	ldr	x8, [x28]
-100349304:     	cmp	x8, #0x1
-100349308:     	b.lt	0x100349338 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x9ec>
-10034930c:     	add	x9, x23, #0x1
-100349310:     	cmp	x9, x26
-100349314:     	b.ge	0x100349338 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x9ec>
-100349318:     	ldrb	w9, [x25, x23]
-10034931c:     	cmp	w9, #0x2c
-100349320:     	b.ne	0x100349338 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x9ec>
-100349324:     	sub	w9, w8, #0x1
-100349328:     	ldr	x8, [sp, #0x28]
-10034932c:     	ldr	x8, [x8]
-100349330:     	lsr	x8, x8, x9
-100349334:     	tbz	w8, #0x0, 0x1003494f0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xba4>
-100349338:     	mov	w0, #0x0                ; =0
-10034933c:     	ldr	x8, [sp, #0x18]
-100349340:     	str	x23, [x8]
-100349344:     	mov	w9, #0x2                ; =2
-100349348:     	b	0x100349444 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xaf8>
-10034934c:     	str	wzr, [x20, #0x10]
-100349350:     	mov	w8, #0xb                ; =11
-100349354:     	strb	w8, [x4]
-100349358:     	mov	w0, #0x1                ; =1
-10034935c:     	b	0x10034940c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xac0>
-100349360:     	ldr	x8, [x28, #0x38]
-100349364:     	add	x1, x8, x25
-100349368:     	b	0x100349400 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xab4>
-10034936c:     	mov	x28, x5
-100349370:     	mov	x27, x20
-100349374:     	str	x4, [sp, #0x38]
-100349378:     	mov	x24, x21
-10034937c:     	ldr	x8, [x19, #0x20]
-100349380:     	mov	x20, x7
-100349384:     	mov	x0, x22
-100349388:     	mov	x1, x19
-10034938c:     	mov	x25, x7
-100349390:     	blr	x8
-100349394:     	ldr	x8, [x19, #0x70]
-100349398:     	mov	x20, x25
-10034939c:     	mov	x0, x22
-1003493a0:     	mov	x1, x19
-1003493a4:     	blr	x8
-1003493a8:     	and	w8, w0, #0xff
-1003493ac:     	cmp	w8, #0x4
-1003493b0:     	b.ne	0x1003493dc <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xa90>
-1003493b4:     	mov	w0, #0x0                ; =0
-1003493b8:     	str	x26, [x28]
-1003493bc:     	cmp	x26, #0x0
-1003493c0:     	mov	w8, #0x2                ; =2
-1003493c4:     	mov	w9, #0x6                ; =6
-1003493c8:     	csel	w9, w9, w8, eq
-1003493cc:     	ldr	x8, [sp, #0x38]
-1003493d0:     	strb	w9, [x8]
-1003493d4:     	mov	x21, x24
-1003493d8:     	b	0x10034940c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xac0>
-1003493dc:     	ldr	x8, [x27, #0x38]
-1003493e0:     	b	0x1003493fc <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xab0>
-1003493e4:     	ldr	x8, [sp, #0x20]
-1003493e8:     	ldr	x8, [x8, #0x38]
-1003493ec:     	add	x1, x8, x23
-1003493f0:     	mov	x21, #0x0               ; =0
-1003493f4:     	b	0x100349404 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xab8>
-1003493f8:     	ldr	x8, [x28, #0x38]
-1003493fc:     	add	x1, x8, x23
-100349400:     	mov	x21, x24
-100349404:     	bl	0x10034fe14 <_$s17StreamParsingCore10JSONParserV17failSinkRejection_10byteOffsets5NeverOAA0aF7FailureV_SitAA16JSONParsingErrorVYKFZTf4nnd_n>
-100349408:     	mov	w21, #0x1               ; =1
-10034940c:     	ldp	x29, x30, [sp, #0x80]
-100349410:     	ldp	x20, x19, [sp, #0x70]
-100349414:     	ldp	x23, x22, [sp, #0x60]
-100349418:     	ldp	x25, x24, [sp, #0x50]
-10034941c:     	ldp	x27, x26, [sp, #0x40]
-100349420:     	ldr	x28, [sp, #0x30]
-100349424:     	add	sp, sp, #0x90
-100349428:     	ret
-10034942c:     	mov	w0, #0x0                ; =0
-100349430:     	mov	w8, #0x4                ; =4
-100349434:     	strb	w8, [x26]
-100349438:     	b	0x10034940c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xac0>
-10034943c:     	mov	w0, #0x0                ; =0
-100349440:     	mov	w9, #0x1                ; =1
-100349444:     	ldr	x8, [sp, #0x38]
-100349448:     	strb	w9, [x8]
-10034944c:     	b	0x10034940c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xac0>
-100349450:     	str	x21, [sp, #0x10]
-100349454:     	mov	w10, #0xa01             ; =2561
-100349458:     	mul	x9, x9, x10
-10034945c:     	lsr	x9, x9, #8
-100349460:     	and	x9, x9, #0xff00ff00ff00ff
-100349464:     	mov	w10, #0x1               ; =1
-100349468:     	movk	w10, #0x64, lsl #16
-10034946c:     	mul	x9, x9, x10
-100349470:     	lsr	x9, x9, #16
-100349474:     	and	x9, x9, #0xffff0000ffff
-100349478:     	mov	x10, #0x1               ; =1
-10034947c:     	movk	x10, #0x2710, lsl #32
-100349480:     	mul	x9, x9, x10
-100349484:     	lsr	x2, x9, #32
-100349488:     	ldr	x9, [x19, #0x50]
-10034948c:     	lsl	w3, w8, #16
-100349490:     	mov	x25, x1
-100349494:     	add	x0, x1, x24
-100349498:     	mov	x1, x8
-10034949c:     	mov	x20, x7
-1003494a0:     	mov	x4, x22
-1003494a4:     	mov	x5, x19
-1003494a8:     	mov	x27, x7
-1003494ac:     	blr	x9
-1003494b0:     	ldr	x8, [x19, #0x70]
-1003494b4:     	mov	x24, x27
-1003494b8:     	mov	x20, x27
-1003494bc:     	mov	x0, x22
-1003494c0:     	mov	x1, x19
-1003494c4:     	blr	x8
-1003494c8:     	and	w8, w0, #0xff
-1003494cc:     	cmp	w8, #0x4
-1003494d0:     	b.ne	0x1003494dc <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xb90>
-1003494d4:     	ldr	x21, [sp, #0x10]
-1003494d8:     	b	0x100349300 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x9b4>
-1003494dc:     	ldr	x8, [sp, #0x20]
-1003494e0:     	ldr	x8, [x8, #0x38]
-1003494e4:     	add	x1, x8, x23
-1003494e8:     	ldr	x21, [sp, #0x10]
-1003494ec:     	b	0x100349404 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xab8>
-1003494f0:     	mov	x0, x25
-1003494f4:     	mov	x1, x23
-1003494f8:     	mov	x2, x26
-1003494fc:     	mov	x3, x24
-100349500:     	mov	x4, x22
-100349504:     	mov	x5, x19
-100349508:     	ldr	x20, [sp, #0x20]
-10034950c:     	bl	0x100349cec <_$s17StreamParsingCore10JSONParserV13fuseNumberRun4base5comma2to4intoSiSV_S2ixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF>
-100349510:     	mov	x8, x0
-100349514:     	cbz	x21, 0x100349520 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xbd4>
-100349518:     	mov	x0, x8
-10034951c:     	b	0x100349408 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xabc>
-100349520:     	tbnz	x8, #0x3f, 0x100349534 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xbe8>
-100349524:     	mov	w0, #0x0                ; =0
-100349528:     	ldr	x9, [sp, #0x18]
-10034952c:     	str	x8, [x9]
-100349530:     	b	0x100349344 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x9f8>
-100349534:     	mov	w10, #0xb               ; =11
-100349538:     	ldr	x9, [sp, #0x38]
-10034953c:     	strb	w10, [x9]
-100349540:     	neg	x9, x8
-100349544:     	ldr	x8, [sp, #0x18]
-100349548:     	str	x9, [x8]
-10034954c:     	b	0x100349358 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xa0c>
+100346a7c:     	sub	sp, sp, #0x90
+100346a80:     	str	x28, [sp, #0x30]
+100346a84:     	stp	x27, x26, [sp, #0x40]
+100346a88:     	stp	x25, x24, [sp, #0x50]
+100346a8c:     	stp	x23, x22, [sp, #0x60]
+100346a90:     	stp	x20, x19, [sp, #0x70]
+100346a94:     	stp	x29, x30, [sp, #0x80]
+100346a98:     	add	x29, sp, #0x80
+100346a9c:     	ldp	x22, x19, [x29, #0x10]
+100346aa0:     	and	w9, w0, #0xff
+100346aa4:     	ldr	x23, [x2]
+100346aa8:     	ldrb	w8, [x4]
+100346aac:     	cmp	w9, #0x22
+100346ab0:     	ccmp	w8, #0x4, #0x2, eq
+100346ab4:     	ccmp	w8, #0x2, #0x4, ls
+100346ab8:     	b.ne	0x100346b38 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xbc>
+100346abc:     	sub	x24, x23, #0x1
+100346ac0:     	cmp	w8, #0x1
+100346ac4:     	b.hi	0x100346c20 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x1a4>
+100346ac8:     	cmp	w9, #0x65
+100346acc:     	b.le	0x100346cb4 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x238>
+100346ad0:     	cmp	w9, #0x73
+100346ad4:     	b.gt	0x100346eb4 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x438>
+100346ad8:     	cmp	w9, #0x66
+100346adc:     	b.eq	0x10034712c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x6b0>
+100346ae0:     	cmp	w9, #0x6e
+100346ae4:     	b.ne	0x100347030 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x5b4>
+100346ae8:     	sub	x8, x3, x24
+100346aec:     	cmp	x8, #0x4
+100346af0:     	b.lt	0x1003472b0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x834>
+100346af4:     	ldr	w8, [x1, x24]
+100346af8:     	mov	w9, #0x756e             ; =30062
+100346afc:     	movk	w9, #0x6c6c, lsl #16
+100346b00:     	cmp	w8, w9
+100346b04:     	b.ne	0x1003472b0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x834>
+100346b08:     	mov	x27, x2
+100346b0c:     	mov	x28, x20
+100346b10:     	mov	x26, x4
+100346b14:     	mov	x24, x21
+100346b18:     	add	x25, x23, #0x3
+100346b1c:     	ldr	x8, [x19, #0x60]
+100346b20:     	mov	x20, x7
+100346b24:     	mov	x0, x22
+100346b28:     	mov	x1, x19
+100346b2c:     	mov	x23, x7
+100346b30:     	blr	x8
+100346b34:     	b	0x1003471bc <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x740>
+100346b38:     	cmp	x23, x3
+100346b3c:     	b.ge	0x100346b70 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xf4>
+100346b40:     	mov	w9, #0x0                ; =0
+100346b44:     	ldrb	w10, [x1, x23]
+100346b48:     	mov	x24, x23
+100346b4c:     	cmp	w10, #0x5c
+100346b50:     	b.eq	0x100346d80 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x304>
+100346b54:     	cmp	w10, #0x22
+100346b58:     	b.eq	0x100346d80 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x304>
+100346b5c:     	cmp	w10, #0x20
+100346b60:     	b.hs	0x100346b70 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xf4>
+100346b64:     	mov	w9, #0x0                ; =0
+100346b68:     	mov	x24, x23
+100346b6c:     	b	0x100346d80 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x304>
+100346b70:     	add	x9, x23, #0x10
+100346b74:     	movi.2d	v0, #0000000000000000
+100346b78:     	mov	x24, x23
+100346b7c:     	cmp	x3, x9
+100346b80:     	b.lt	0x100346bcc <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x150>
+100346b84:     	movi.16b	v1, #0x2
+100346b88:     	movi.16b	v2, #0x21
+100346b8c:     	mov	x10, x23
+100346b90:     	movi.16b	v3, #0x5c
+100346b94:     	ldr	q4, [x1, x10]
+100346b98:     	eor.16b	v5, v4, v1
+100346b9c:     	cmhi.16b	v5, v2, v5
+100346ba0:     	cmeq.16b	v6, v4, v3
+100346ba4:     	orr.16b	v5, v6, v5
+100346ba8:     	shrn.8b	v5, v5, #0x4
+100346bac:     	fmov	x9, d5
+100346bb0:     	cbnz	x9, 0x100346d44 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x2c8>
+100346bb4:     	orr.16b	v0, v4, v0
+100346bb8:     	add	x24, x10, #0x10
+100346bbc:     	add	x9, x10, #0x20
+100346bc0:     	mov	x10, x24
+100346bc4:     	cmp	x3, x9
+100346bc8:     	b.ge	0x100346b94 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x118>
+100346bcc:     	cmp	x24, x3
+100346bd0:     	b.ge	0x100346e2c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x3b0>
+100346bd4:     	umaxv.16b	b0, v0
+100346bd8:     	smov.b	w9, v0[0]
+100346bdc:     	cmp	w9, #0x0
+100346be0:     	cset	w9, lt
+100346be4:     	ldrb	w10, [x1, x24]
+100346be8:     	cmp	w10, #0x22
+100346bec:     	b.eq	0x100346d80 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x304>
+100346bf0:     	cmp	w10, #0x5c
+100346bf4:     	b.eq	0x100346d80 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x304>
+100346bf8:     	cmp	w10, #0x20
+100346bfc:     	b.lo	0x100346d80 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x304>
+100346c00:     	sxtb	w10, w10
+100346c04:     	cmp	w10, #0x0
+100346c08:     	cset	w10, lt
+100346c0c:     	orr	w9, w9, w10
+100346c10:     	add	x24, x24, #0x1
+100346c14:     	cmp	x3, x24
+100346c18:     	b.ne	0x100346be4 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x168>
+100346c1c:     	b	0x100346e2c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x3b0>
+100346c20:     	cmp	w8, #0x2
+100346c24:     	b.ne	0x100346c6c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x1f0>
+100346c28:     	cmp	w9, #0x7d
+100346c2c:     	b.eq	0x100346c84 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x208>
+100346c30:     	cmp	w9, #0x5d
+100346c34:     	b.eq	0x100347100 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x684>
+100346c38:     	cmp	w9, #0x2c
+100346c3c:     	b.ne	0x100347118 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x69c>
+100346c40:     	ldr	x8, [x5]
+100346c44:     	cmp	x8, #0x1
+100346c48:     	b.lt	0x100347118 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x69c>
+100346c4c:     	mov	w0, #0x0                ; =0
+100346c50:     	sub	w8, w8, #0x1
+100346c54:     	ldr	x9, [x6]
+100346c58:     	lsr	x8, x9, x8
+100346c5c:     	tst	x8, #0x1
+100346c60:     	mov	w8, #0x3                ; =3
+100346c64:     	csel	w8, wzr, w8, eq
+100346c68:     	b	0x1003472c0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x844>
+100346c6c:     	cmp	w8, #0x4
+100346c70:     	b.hi	0x100346f68 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x4ec>
+100346c74:     	cmp	w9, #0x7d
+100346c78:     	b.ne	0x100347118 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x69c>
+100346c7c:     	cmp	w8, #0x4
+100346c80:     	b.ne	0x100347118 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x69c>
+100346c84:     	ldr	x8, [x5]
+100346c88:     	subs	x26, x8, #0x1
+100346c8c:     	b.lt	0x100347118 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x69c>
+100346c90:     	ldr	x8, [x6]
+100346c94:     	lsr	x8, x8, x26
+100346c98:     	tbz	w8, #0x0, 0x100347118 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x69c>
+100346c9c:     	mov	x28, x5
+100346ca0:     	mov	x27, x20
+100346ca4:     	str	x4, [sp, #0x38]
+100346ca8:     	mov	x24, x21
+100346cac:     	ldr	x8, [x19, #0x10]
+100346cb0:     	b	0x1003474a8 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xa2c>
+100346cb4:     	cmp	w9, #0x2d
+100346cb8:     	b.eq	0x10034703c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x5c0>
+100346cbc:     	cmp	w9, #0x5b
+100346cc0:     	b.eq	0x1003471f0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x774>
+100346cc4:     	cmp	w9, #0x5d
+100346cc8:     	b.ne	0x100347030 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x5b4>
+100346ccc:     	cmp	w8, #0x1
+100346cd0:     	b.ne	0x100347118 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x69c>
+100346cd4:     	ldr	x8, [x5]
+100346cd8:     	subs	x26, x8, #0x1
+100346cdc:     	b.lt	0x100346cf0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x274>
+100346ce0:     	ldr	x9, [x6]
+100346ce4:     	sub	w8, w8, #0x1
+100346ce8:     	lsr	x8, x9, x8
+100346cec:     	tbnz	w8, #0x0, 0x100347118 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x69c>
+100346cf0:     	mov	x27, x5
+100346cf4:     	mov	x28, x20
+100346cf8:     	str	x4, [sp, #0x38]
+100346cfc:     	mov	x24, x21
+100346d00:     	ldr	x8, [x19, #0x20]
+100346d04:     	mov	x20, x7
+100346d08:     	mov	x0, x22
+100346d0c:     	mov	x1, x19
+100346d10:     	mov	x25, x7
+100346d14:     	blr	x8
+100346d18:     	ldr	x8, [x19, #0x70]
+100346d1c:     	mov	x20, x25
+100346d20:     	mov	x0, x22
+100346d24:     	mov	x1, x19
+100346d28:     	blr	x8
+100346d2c:     	and	w8, w0, #0xff
+100346d30:     	cmp	w8, #0x4
+100346d34:     	b.ne	0x100347520 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xaa4>
+100346d38:     	mov	w0, #0x0                ; =0
+100346d3c:     	str	x26, [x27]
+100346d40:     	b	0x1003474e4 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xa68>
+100346d44:     	rbit	x11, x9
+100346d48:     	clz	x11, x11
+100346d4c:     	sub	x12, x9, #0x1
+100346d50:     	cmlt.16b	v1, v4, #0
+100346d54:     	shrn.8b	v1, v1, #0x4
+100346d58:     	fmov	x13, d1
+100346d5c:     	bic	x9, x13, x9
+100346d60:     	and	x9, x9, x12
+100346d64:     	cmlt.16b	v0, v0, #0
+100346d68:     	shrn.8b	v0, v0, #0x4
+100346d6c:     	fmov	x12, d0
+100346d70:     	orr	x9, x9, x12
+100346d74:     	cmp	x9, #0x0
+100346d78:     	cset	w9, ne
+100346d7c:     	add	x24, x10, x11, lsr #2
+100346d80:     	cmp	x24, x3
+100346d84:     	b.ge	0x100346e2c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x3b0>
+100346d88:     	ldrb	w10, [x1, x24]
+100346d8c:     	cmp	w8, #0x2
+100346d90:     	b.hs	0x100346e4c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x3d0>
+100346d94:     	strb	wzr, [x20, #0x1]
+100346d98:     	cmp	w10, #0x22
+100346d9c:     	b.ne	0x100346f8c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x510>
+100346da0:     	mov	x27, x2
+100346da4:     	mov	x28, x4
+100346da8:     	str	x20, [sp, #0x20]
+100346dac:     	tbz	w9, #0x0, 0x100346fd0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x554>
+100346db0:     	mov	x0, x1
+100346db4:     	mov	x26, x1
+100346db8:     	mov	x1, x23
+100346dbc:     	mov	x2, x24
+100346dc0:     	mov	x3, #0x0                ; =0
+100346dc4:     	mov	w4, #0x1                ; =1
+100346dc8:     	mov	x25, x7
+100346dcc:     	bl	0x10034b358 <_$s17StreamParsingCore10JSONParserV19validateNonASCIIRun4base4from2to8reportAtySV_S3iSgtAA16JSONParsingErrorVYKF>
+100346dd0:     	mov	x7, x25
+100346dd4:     	mov	x25, x1
+100346dd8:     	mov	x1, x26
+100346ddc:     	cbz	x21, 0x100346fd0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x554>
+100346de0:     	mov	x24, x0
+100346de4:     	ldr	x8, [x19, #0x30]
+100346de8:     	mov	x20, x7
+100346dec:     	mov	x0, x22
+100346df0:     	mov	x1, x19
+100346df4:     	mov	x26, x7
+100346df8:     	blr	x8
+100346dfc:     	ldr	x8, [x19, #0x70]
+100346e00:     	mov	x20, x26
+100346e04:     	mov	x0, x22
+100346e08:     	mov	x1, x19
+100346e0c:     	blr	x8
+100346e10:     	and	w8, w0, #0xff
+100346e14:     	cmp	w8, #0x4
+100346e18:     	b.ne	0x10034750c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xa90>
+100346e1c:     	mov	x0, x24
+100346e20:     	mov	x1, x25
+100346e24:     	mov	x21, #0x0               ; =0
+100346e28:     	b	0x100347124 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x6a8>
+100346e2c:     	cmp	w8, #0x2
+100346e30:     	b.hs	0x100346e9c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x420>
+100346e34:     	mov	w0, #0x0                ; =0
+100346e38:     	strb	wzr, [x20, #0x1]
+100346e3c:     	mov	w8, #0x1                ; =1
+100346e40:     	strb	w8, [x20, #0x3]
+100346e44:     	mov	w8, #0x7                ; =7
+100346e48:     	b	0x1003472c0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x844>
+100346e4c:     	cmp	w10, #0x22
+100346e50:     	b.ne	0x100346e9c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x420>
+100346e54:     	mov	x27, x2
+100346e58:     	str	x4, [sp, #0x38]
+100346e5c:     	tbz	w9, #0x0, 0x1003472c8 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x84c>
+100346e60:     	mov	x0, x1
+100346e64:     	mov	x25, x1
+100346e68:     	mov	x1, x23
+100346e6c:     	mov	x2, x24
+100346e70:     	mov	x3, x24
+100346e74:     	mov	w4, #0x0                ; =0
+100346e78:     	mov	x28, x20
+100346e7c:     	mov	x26, x7
+100346e80:     	bl	0x10034b358 <_$s17StreamParsingCore10JSONParserV19validateNonASCIIRun4base4from2to8reportAtySV_S3iSgtAA16JSONParsingErrorVYKF>
+100346e84:     	mov	x7, x26
+100346e88:     	mov	x2, x1
+100346e8c:     	mov	x1, x25
+100346e90:     	cbz	x21, 0x1003472cc <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x850>
+100346e94:     	mov	x1, x2
+100346e98:     	b	0x100347530 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xab4>
+100346e9c:     	mov	w0, #0x0                ; =0
+100346ea0:     	mov	w8, #0x1                ; =1
+100346ea4:     	sturh	w8, [x20, #0x1]
+100346ea8:     	str	wzr, [x20, #0x10]
+100346eac:     	mov	w8, #0x8                ; =8
+100346eb0:     	b	0x1003472c0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x844>
+100346eb4:     	cmp	w9, #0x74
+100346eb8:     	b.eq	0x10034716c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x6f0>
+100346ebc:     	cmp	w9, #0x7b
+100346ec0:     	b.ne	0x100347030 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x5b4>
+100346ec4:     	str	x6, [sp, #0x28]
+100346ec8:     	mov	x26, x5
+100346ecc:     	mov	x28, x20
+100346ed0:     	str	x4, [sp, #0x38]
+100346ed4:     	mov	x25, x21
+100346ed8:     	ldr	x8, [x19, #0x8]
+100346edc:     	mov	x20, x7
+100346ee0:     	mov	x0, x22
+100346ee4:     	mov	x1, x19
+100346ee8:     	mov	x27, x7
+100346eec:     	blr	x8
+100346ef0:     	str	w0, [sp, #0x18]
+100346ef4:     	ldr	x8, [x19, #0x70]
+100346ef8:     	mov	x20, x27
+100346efc:     	mov	x0, x22
+100346f00:     	mov	x1, x19
+100346f04:     	blr	x8
+100346f08:     	and	w8, w0, #0xff
+100346f0c:     	cmp	w8, #0x4
+100346f10:     	b.ne	0x100347290 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x814>
+100346f14:     	mov	x9, x26
+100346f18:     	ldr	x8, [x26]
+100346f1c:     	cmp	x8, #0x3f
+100346f20:     	mov	x21, x25
+100346f24:     	ldr	x26, [sp, #0x38]
+100346f28:     	b.gt	0x100347364 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x8e8>
+100346f2c:     	mov	w10, #0x1               ; =1
+100346f30:     	lsl	x10, x10, x8
+100346f34:     	ldr	x11, [sp, #0x28]
+100346f38:     	ldr	x12, [x11]
+100346f3c:     	orr	x10, x12, x10
+100346f40:     	str	x10, [x11]
+100346f44:     	add	x10, x8, #0x1
+100346f48:     	str	x10, [x9]
+100346f4c:     	ldr	w9, [sp, #0x18]
+100346f50:     	tst	w9, #0xff
+100346f54:     	b.eq	0x100347554 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xad8>
+100346f58:     	mov	w0, #0x0                ; =0
+100346f5c:     	strb	w8, [x28, #0x8]
+100346f60:     	mov	w8, #0xd                ; =13
+100346f64:     	b	0x10034755c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xae0>
+100346f68:     	cmp	w8, #0x6
+100346f6c:     	b.eq	0x100347334 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x8b8>
+100346f70:     	cmp	w8, #0x5
+100346f74:     	b.ne	0x100347118 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x69c>
+100346f78:     	cmp	w9, #0x3a
+100346f7c:     	b.ne	0x100347118 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x69c>
+100346f80:     	mov	w0, #0x0                ; =0
+100346f84:     	strb	wzr, [x4]
+100346f88:     	b	0x100347534 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xab8>
+100346f8c:     	mov	x26, x2
+100346f90:     	mov	x25, x4
+100346f94:     	str	x19, [sp]
+100346f98:     	and	w5, w9, #0x1
+100346f9c:     	mov	x0, x1
+100346fa0:     	mov	x2, x23
+100346fa4:     	mov	x4, x24
+100346fa8:     	mov	x6, x7
+100346fac:     	mov	x7, x22
+100346fb0:     	mov	x19, x20
+100346fb4:     	bl	0x100347678 <_$s17StreamParsingCore10JSONParserV25consumeEscapedStringInRun4base7quoteAt4from2to3run4intoSiSV_S3iAA0agI0VxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF>
+100346fb8:     	cbnz	x21, 0x100347530 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xab4>
+100346fbc:     	str	x0, [x26]
+100346fc0:     	ldrb	w8, [x19]
+100346fc4:     	strb	w8, [x25]
+100346fc8:     	mov	w0, #0x0                ; =0
+100346fcc:     	b	0x100347534 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xab8>
+100346fd0:     	mov	x25, x21
+100346fd4:     	sub	x8, x24, x23
+100346fd8:     	ldr	x9, [x19, #0x48]
+100346fdc:     	add	x0, x1, x23
+100346fe0:     	mov	x1, x8
+100346fe4:     	mov	x20, x7
+100346fe8:     	mov	x2, x22
+100346fec:     	mov	x3, x19
+100346ff0:     	mov	x26, x7
+100346ff4:     	blr	x9
+100346ff8:     	ldr	x8, [x19, #0x70]
+100346ffc:     	mov	x20, x26
+100347000:     	mov	x0, x22
+100347004:     	mov	x1, x19
+100347008:     	blr	x8
+10034700c:     	and	w8, w0, #0xff
+100347010:     	cmp	w8, #0x4
+100347014:     	b.ne	0x100347344 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x8c8>
+100347018:     	mov	w0, #0x0                ; =0
+10034701c:     	add	x8, x24, #0x1
+100347020:     	str	x8, [x27]
+100347024:     	mov	w8, #0x2                ; =2
+100347028:     	strb	w8, [x28]
+10034702c:     	b	0x10034732c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x8b0>
+100347030:     	sub	w8, w9, #0x30
+100347034:     	cmp	w8, #0x9
+100347038:     	b.hi	0x100347118 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x69c>
+10034703c:     	add	x8, x23, #0xf
+100347040:     	mov	x23, x24
+100347044:     	cmp	x3, x8
+100347048:     	b.lt	0x1003470ac <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x630>
+10034704c:     	adrp	x8, 0x1005c9000 <_$s23StreamParsingBenchmarks22BenchmarkGitHubPayloadV10CodingKeys33_5416B021FE73E7AC8C4855A62A631F6ELLOSYAAMc+0xc>
+100347050:     	ldr	q0, [x8, #0x5c0]
+100347054:     	movi.16b	v1, #0xf
+100347058:     	adrp	x8, 0x1005c9000 <_$s23StreamParsingBenchmarks22BenchmarkGitHubPayloadV10CodingKeys33_5416B021FE73E7AC8C4855A62A631F6ELLOSYAAMc+0xc>
+10034705c:     	ldr	q2, [x8, #0x5d0]
+100347060:     	mov	x8, x24
+100347064:     	ldr	q3, [x1, x8]
+100347068:     	ushr.16b	v4, v3, #0x4
+10034706c:     	tbl.16b	v4, { v0 }, v4
+100347070:     	and.16b	v3, v3, v1
+100347074:     	tbl.16b	v3, { v2 }, v3
+100347078:     	cmtst.16b	v3, v3, v4
+10034707c:     	shrn.8b	v3, v3, #0x4
+100347080:     	fmov	x9, d3
+100347084:     	mvn	x9, x9
+100347088:     	rbit	x9, x9
+10034708c:     	clz	x9, x9
+100347090:     	cmp	x9, #0x3f
+100347094:     	b.ls	0x100347374 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x8f8>
+100347098:     	add	x23, x8, #0x10
+10034709c:     	add	x9, x8, #0x20
+1003470a0:     	mov	x8, x23
+1003470a4:     	cmp	x3, x9
+1003470a8:     	b.ge	0x100347064 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x5e8>
+1003470ac:     	cmp	x23, x3
+1003470b0:     	b.ge	0x100347474 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x9f8>
+1003470b4:     	mov	w8, #0x1                ; =1
+1003470b8:     	mov	x9, #0x680000000000     ; =114349209288704
+1003470bc:     	b	0x1003470cc <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x650>
+1003470c0:     	add	x23, x23, #0x1
+1003470c4:     	cmp	x3, x23
+1003470c8:     	b.eq	0x100347474 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x9f8>
+1003470cc:     	ldrb	w10, [x1, x23]
+1003470d0:     	sub	w11, w10, #0x30
+1003470d4:     	cmp	w11, #0xa
+1003470d8:     	b.lo	0x1003470c0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x644>
+1003470dc:     	cmp	w10, #0x2e
+1003470e0:     	lsl	x11, x8, x10
+1003470e4:     	and	x11, x11, x9
+1003470e8:     	ccmp	x11, #0x0, #0x4, ls
+1003470ec:     	b.ne	0x1003470c0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x644>
+1003470f0:     	and	w10, w10, #0xffffffdf
+1003470f4:     	cmp	w10, #0x45
+1003470f8:     	b.eq	0x1003470c0 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x644>
+1003470fc:     	b	0x100347378 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x8fc>
+100347100:     	ldr	x8, [x5]
+100347104:     	subs	x26, x8, #0x1
+100347108:     	b.lt	0x100347118 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x69c>
+10034710c:     	ldr	x8, [x6]
+100347110:     	lsr	x8, x8, x26
+100347114:     	tbz	w8, #0x0, 0x100347494 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xa18>
+100347118:     	ldr	x8, [x20, #0x38]
+10034711c:     	add	x1, x8, x24
+100347120:     	mov	w0, #0x4                ; =4
+100347124:     	bl	0x10034be20 <_$s17StreamParsingCore10JSONParserV4failys5NeverOAA16JSONParsingErrorVAHYKFZTf4nd_nTm>
+100347128:     	b	0x100347530 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xab4>
+10034712c:     	sub	x8, x3, x24
+100347130:     	cmp	x8, #0x5
+100347134:     	b.lt	0x100347298 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x81c>
+100347138:     	ldr	w8, [x1, x23]
+10034713c:     	mov	w9, #0x6c61             ; =27745
+100347140:     	movk	w9, #0x6573, lsl #16
+100347144:     	cmp	w8, w9
+100347148:     	b.ne	0x100347298 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x81c>
+10034714c:     	mov	x27, x2
+100347150:     	mov	x28, x20
+100347154:     	mov	x26, x4
+100347158:     	mov	x24, x21
+10034715c:     	add	x25, x23, #0x4
+100347160:     	ldr	x8, [x19, #0x58]
+100347164:     	mov	w0, #0x0                ; =0
+100347168:     	b	0x1003471a8 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x72c>
+10034716c:     	sub	x8, x3, x24
+100347170:     	cmp	x8, #0x4
+100347174:     	b.lt	0x1003472a4 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x828>
+100347178:     	ldr	w8, [x1, x24]
+10034717c:     	mov	w9, #0x7274             ; =29300
+100347180:     	movk	w9, #0x6575, lsl #16
+100347184:     	cmp	w8, w9
+100347188:     	b.ne	0x1003472a4 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x828>
+10034718c:     	mov	x27, x2
+100347190:     	mov	x28, x20
+100347194:     	mov	x26, x4
+100347198:     	mov	x24, x21
+10034719c:     	add	x25, x23, #0x3
+1003471a0:     	ldr	x8, [x19, #0x58]
+1003471a4:     	mov	w0, #0x1                ; =1
+1003471a8:     	mov	x20, x7
+1003471ac:     	mov	x1, x22
+1003471b0:     	mov	x2, x19
+1003471b4:     	mov	x23, x7
+1003471b8:     	blr	x8
+1003471bc:     	ldr	x8, [x19, #0x70]
+1003471c0:     	mov	x20, x23
+1003471c4:     	mov	x0, x22
+1003471c8:     	mov	x1, x19
+1003471cc:     	blr	x8
+1003471d0:     	and	w8, w0, #0xff
+1003471d4:     	cmp	w8, #0x4
+1003471d8:     	b.ne	0x100347488 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xa0c>
+1003471dc:     	mov	w0, #0x0                ; =0
+1003471e0:     	str	x25, [x27]
+1003471e4:     	mov	w8, #0x2                ; =2
+1003471e8:     	strb	w8, [x26]
+1003471ec:     	b	0x1003474fc <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xa80>
+1003471f0:     	str	x6, [sp, #0x28]
+1003471f4:     	mov	x26, x5
+1003471f8:     	mov	x28, x20
+1003471fc:     	str	x4, [sp, #0x38]
+100347200:     	mov	x25, x21
+100347204:     	ldr	x8, [x19, #0x18]
+100347208:     	mov	x20, x7
+10034720c:     	mov	x0, x22
+100347210:     	mov	x1, x19
+100347214:     	mov	x27, x7
+100347218:     	blr	x8
+10034721c:     	str	w0, [sp, #0x18]
+100347220:     	ldr	x8, [x19, #0x70]
+100347224:     	mov	x20, x27
+100347228:     	mov	x0, x22
+10034722c:     	mov	x1, x19
+100347230:     	blr	x8
+100347234:     	and	w8, w0, #0xff
+100347238:     	cmp	w8, #0x4
+10034723c:     	b.ne	0x100347290 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x814>
+100347240:     	ldr	x8, [x26]
+100347244:     	cmp	x8, #0x3f
+100347248:     	mov	x21, x25
+10034724c:     	b.gt	0x100347364 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x8e8>
+100347250:     	mov	x9, #-0x1               ; =-1
+100347254:     	lsl	x9, x9, x8
+100347258:     	sub	x9, x9, #0x1
+10034725c:     	ldr	x10, [sp, #0x28]
+100347260:     	ldr	x11, [x10]
+100347264:     	and	x9, x11, x9
+100347268:     	str	x9, [x10]
+10034726c:     	add	x9, x8, #0x1
+100347270:     	str	x9, [x26]
+100347274:     	ldr	w9, [sp, #0x18]
+100347278:     	tst	w9, #0xff
+10034727c:     	b.eq	0x100347564 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xae8>
+100347280:     	mov	w0, #0x0                ; =0
+100347284:     	strb	w8, [x28, #0x8]
+100347288:     	mov	w9, #0xd                ; =13
+10034728c:     	b	0x10034756c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xaf0>
+100347290:     	ldr	x8, [x28, #0x38]
+100347294:     	b	0x10034734c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x8d0>
+100347298:     	mov	w0, #0x0                ; =0
+10034729c:     	mov	w8, #0x101              ; =257
+1003472a0:     	b	0x1003472b8 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x83c>
+1003472a4:     	mov	w0, #0x0                ; =0
+1003472a8:     	mov	w8, #0x100              ; =256
+1003472ac:     	b	0x1003472b8 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x83c>
+1003472b0:     	mov	w0, #0x0                ; =0
+1003472b4:     	mov	w8, #0x102              ; =258
+1003472b8:     	strh	w8, [x20, #0x4]
+1003472bc:     	mov	w8, #0xc                ; =12
+1003472c0:     	strb	w8, [x4]
+1003472c4:     	b	0x100347534 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xab8>
+1003472c8:     	mov	x28, x20
+1003472cc:     	mov	x25, x21
+1003472d0:     	sub	x8, x24, x23
+1003472d4:     	add	x24, x24, #0x1
+1003472d8:     	ldr	x9, [x19, #0x28]
+1003472dc:     	add	x0, x1, x23
+1003472e0:     	mov	x1, x8
+1003472e4:     	mov	x20, x7
+1003472e8:     	mov	x2, x22
+1003472ec:     	mov	x3, x19
+1003472f0:     	mov	x23, x7
+1003472f4:     	blr	x9
+1003472f8:     	ldr	x8, [x19, #0x70]
+1003472fc:     	mov	x20, x23
+100347300:     	mov	x0, x22
+100347304:     	mov	x1, x19
+100347308:     	blr	x8
+10034730c:     	and	w8, w0, #0xff
+100347310:     	cmp	w8, #0x4
+100347314:     	b.ne	0x100347354 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x8d8>
+100347318:     	mov	w0, #0x0                ; =0
+10034731c:     	str	x24, [x27]
+100347320:     	mov	w9, #0x5                ; =5
+100347324:     	ldr	x8, [sp, #0x38]
+100347328:     	strb	w9, [x8]
+10034732c:     	mov	x21, x25
+100347330:     	b	0x100347534 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xab8>
+100347334:     	ldr	x8, [x20, #0x38]
+100347338:     	add	x1, x8, x24
+10034733c:     	mov	w0, #0xb                ; =11
+100347340:     	b	0x100347124 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x6a8>
+100347344:     	ldr	x8, [sp, #0x20]
+100347348:     	ldr	x8, [x8, #0x38]
+10034734c:     	add	x1, x8, x23
+100347350:     	b	0x10034735c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x8e0>
+100347354:     	ldr	x8, [x28, #0x38]
+100347358:     	add	x1, x8, x24
+10034735c:     	mov	x21, x25
+100347360:     	b	0x10034752c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xab0>
+100347364:     	ldr	x8, [x28, #0x38]
+100347368:     	add	x1, x8, x24
+10034736c:     	mov	w0, #0xc                ; =12
+100347370:     	b	0x100347124 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x6a8>
+100347374:     	add	x23, x8, x9, lsr #2
+100347378:     	cmp	x23, x3
+10034737c:     	b.ge	0x100347474 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x9f8>
+100347380:     	stp	x20, x6, [sp, #0x20]
+100347384:     	mov	x26, x3
+100347388:     	mov	x28, x5
+10034738c:     	str	x2, [sp, #0x18]
+100347390:     	str	x4, [sp, #0x38]
+100347394:     	cmp	x23, #0x8
+100347398:     	b.lt	0x1003473fc <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x980>
+10034739c:     	sub	x8, x23, x24
+1003473a0:     	cmp	x8, #0x8
+1003473a4:     	b.gt	0x1003473fc <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x980>
+1003473a8:     	cmp	x8, #0x1
+1003473ac:     	b.eq	0x1003473bc <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x940>
+1003473b0:     	ldrb	w9, [x1, x24]
+1003473b4:     	cmp	w9, #0x30
+1003473b8:     	b.eq	0x1003473fc <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x980>
+1003473bc:     	add	x9, x1, x23
+1003473c0:     	ldur	x9, [x9, #-0x8]
+1003473c4:     	lsl	w10, w8, #6
+1003473c8:     	sub	w10, w10, w8, lsl #3
+1003473cc:     	and	x10, x10, #0x38
+1003473d0:     	mov	x11, #-0x1              ; =-1
+1003473d4:     	lsl	x10, x11, x10
+1003473d8:     	and	x9, x9, x10
+1003473dc:     	and	x10, x10, #0x3030303030303030
+1003473e0:     	mov	x11, #0x6666666666666666 ; =7378697629483820646
+1003473e4:     	orr	x11, x11, #0x7070707070707070
+1003473e8:     	sub	x9, x9, x10
+1003473ec:     	add	x10, x9, x11
+1003473f0:     	orr	x10, x10, x9
+1003473f4:     	tst	x10, #0x8080808080808080
+1003473f8:     	b.eq	0x100347578 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xafc>
+1003473fc:     	mov	x25, x1
+100347400:     	mov	x0, x1
+100347404:     	mov	x1, x24
+100347408:     	mov	x2, x23
+10034740c:     	mov	x24, x7
+100347410:     	mov	x3, x7
+100347414:     	mov	x4, x23
+100347418:     	mov	x5, x22
+10034741c:     	mov	x6, x19
+100347420:     	bl	0x10034ab78 <_$s17StreamParsingCore10JSONParserV17emitGeneralNumber4base4from2to4into8reportAtySV_S2ixzSitAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF>
+100347424:     	cbnz	x21, 0x100347530 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xab4>
+100347428:     	ldr	x8, [x28]
+10034742c:     	cmp	x8, #0x1
+100347430:     	b.lt	0x100347460 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x9e4>
+100347434:     	add	x9, x23, #0x1
+100347438:     	cmp	x9, x26
+10034743c:     	b.ge	0x100347460 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x9e4>
+100347440:     	ldrb	w9, [x25, x23]
+100347444:     	cmp	w9, #0x2c
+100347448:     	b.ne	0x100347460 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x9e4>
+10034744c:     	sub	w9, w8, #0x1
+100347450:     	ldr	x8, [sp, #0x28]
+100347454:     	ldr	x8, [x8]
+100347458:     	lsr	x8, x8, x9
+10034745c:     	tbz	w8, #0x0, 0x100347618 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xb9c>
+100347460:     	mov	w0, #0x0                ; =0
+100347464:     	ldr	x8, [sp, #0x18]
+100347468:     	str	x23, [x8]
+10034746c:     	mov	w9, #0x2                ; =2
+100347470:     	b	0x10034756c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xaf0>
+100347474:     	str	wzr, [x20, #0x10]
+100347478:     	mov	w8, #0xb                ; =11
+10034747c:     	strb	w8, [x4]
+100347480:     	mov	w0, #0x1                ; =1
+100347484:     	b	0x100347534 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xab8>
+100347488:     	ldr	x8, [x28, #0x38]
+10034748c:     	add	x1, x8, x25
+100347490:     	b	0x100347528 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xaac>
+100347494:     	mov	x28, x5
+100347498:     	mov	x27, x20
+10034749c:     	str	x4, [sp, #0x38]
+1003474a0:     	mov	x24, x21
+1003474a4:     	ldr	x8, [x19, #0x20]
+1003474a8:     	mov	x20, x7
+1003474ac:     	mov	x0, x22
+1003474b0:     	mov	x1, x19
+1003474b4:     	mov	x25, x7
+1003474b8:     	blr	x8
+1003474bc:     	ldr	x8, [x19, #0x70]
+1003474c0:     	mov	x20, x25
+1003474c4:     	mov	x0, x22
+1003474c8:     	mov	x1, x19
+1003474cc:     	blr	x8
+1003474d0:     	and	w8, w0, #0xff
+1003474d4:     	cmp	w8, #0x4
+1003474d8:     	b.ne	0x100347504 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xa88>
+1003474dc:     	mov	w0, #0x0                ; =0
+1003474e0:     	str	x26, [x28]
+1003474e4:     	cmp	x26, #0x0
+1003474e8:     	mov	w8, #0x2                ; =2
+1003474ec:     	mov	w9, #0x6                ; =6
+1003474f0:     	csel	w9, w9, w8, eq
+1003474f4:     	ldr	x8, [sp, #0x38]
+1003474f8:     	strb	w9, [x8]
+1003474fc:     	mov	x21, x24
+100347500:     	b	0x100347534 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xab8>
+100347504:     	ldr	x8, [x27, #0x38]
+100347508:     	b	0x100347524 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xaa8>
+10034750c:     	ldr	x8, [sp, #0x20]
+100347510:     	ldr	x8, [x8, #0x38]
+100347514:     	add	x1, x8, x23
+100347518:     	mov	x21, #0x0               ; =0
+10034751c:     	b	0x10034752c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xab0>
+100347520:     	ldr	x8, [x28, #0x38]
+100347524:     	add	x1, x8, x23
+100347528:     	mov	x21, x24
+10034752c:     	bl	0x10034e194 <_$s17StreamParsingCore10JSONParserV17failSinkRejection_10byteOffsets5NeverOAA0aF7FailureV_SitAA16JSONParsingErrorVYKFZTf4nnd_n>
+100347530:     	mov	w21, #0x1               ; =1
+100347534:     	ldp	x29, x30, [sp, #0x80]
+100347538:     	ldp	x20, x19, [sp, #0x70]
+10034753c:     	ldp	x23, x22, [sp, #0x60]
+100347540:     	ldp	x25, x24, [sp, #0x50]
+100347544:     	ldp	x27, x26, [sp, #0x40]
+100347548:     	ldr	x28, [sp, #0x30]
+10034754c:     	add	sp, sp, #0x90
+100347550:     	ret
+100347554:     	mov	w0, #0x0                ; =0
+100347558:     	mov	w8, #0x4                ; =4
+10034755c:     	strb	w8, [x26]
+100347560:     	b	0x100347534 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xab8>
+100347564:     	mov	w0, #0x0                ; =0
+100347568:     	mov	w9, #0x1                ; =1
+10034756c:     	ldr	x8, [sp, #0x38]
+100347570:     	strb	w9, [x8]
+100347574:     	b	0x100347534 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xab8>
+100347578:     	str	x21, [sp, #0x10]
+10034757c:     	mov	w10, #0xa01             ; =2561
+100347580:     	mul	x9, x9, x10
+100347584:     	lsr	x9, x9, #8
+100347588:     	and	x9, x9, #0xff00ff00ff00ff
+10034758c:     	mov	w10, #0x1               ; =1
+100347590:     	movk	w10, #0x64, lsl #16
+100347594:     	mul	x9, x9, x10
+100347598:     	lsr	x9, x9, #16
+10034759c:     	and	x9, x9, #0xffff0000ffff
+1003475a0:     	mov	x10, #0x1               ; =1
+1003475a4:     	movk	x10, #0x2710, lsl #32
+1003475a8:     	mul	x9, x9, x10
+1003475ac:     	lsr	x2, x9, #32
+1003475b0:     	ldr	x9, [x19, #0x50]
+1003475b4:     	lsl	w3, w8, #16
+1003475b8:     	mov	x25, x1
+1003475bc:     	add	x0, x1, x24
+1003475c0:     	mov	x1, x8
+1003475c4:     	mov	x20, x7
+1003475c8:     	mov	x4, x22
+1003475cc:     	mov	x5, x19
+1003475d0:     	mov	x27, x7
+1003475d4:     	blr	x9
+1003475d8:     	ldr	x8, [x19, #0x70]
+1003475dc:     	mov	x24, x27
+1003475e0:     	mov	x20, x27
+1003475e4:     	mov	x0, x22
+1003475e8:     	mov	x1, x19
+1003475ec:     	blr	x8
+1003475f0:     	and	w8, w0, #0xff
+1003475f4:     	cmp	w8, #0x4
+1003475f8:     	b.ne	0x100347604 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xb88>
+1003475fc:     	ldr	x21, [sp, #0x10]
+100347600:     	b	0x100347428 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x9ac>
+100347604:     	ldr	x8, [sp, #0x20]
+100347608:     	ldr	x8, [x8, #0x38]
+10034760c:     	add	x1, x8, x23
+100347610:     	ldr	x21, [sp, #0x10]
+100347614:     	b	0x10034752c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xab0>
+100347618:     	mov	x0, x25
+10034761c:     	mov	x1, x23
+100347620:     	mov	x2, x26
+100347624:     	mov	x3, x24
+100347628:     	mov	x4, x22
+10034762c:     	mov	x5, x19
+100347630:     	ldr	x20, [sp, #0x20]
+100347634:     	bl	0x100347e04 <_$s17StreamParsingCore10JSONParserV13fuseNumberRun4base5comma2to4intoSiSV_S2ixztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF>
+100347638:     	mov	x8, x0
+10034763c:     	cbz	x21, 0x100347648 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xbcc>
+100347640:     	mov	x0, x8
+100347644:     	b	0x100347530 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xab4>
+100347648:     	tbnz	x8, #0x3f, 0x10034765c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xbe0>
+10034764c:     	mov	w0, #0x0                ; =0
+100347650:     	ldr	x9, [sp, #0x18]
+100347654:     	str	x8, [x9]
+100347658:     	b	0x10034746c <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0x9f0>
+10034765c:     	mov	w10, #0xb               ; =11
+100347660:     	ldr	x9, [sp, #0x38]
+100347664:     	strb	w10, [x9]
+100347668:     	neg	x9, x8
+10034766c:     	ldr	x8, [sp, #0x18]
+100347670:     	str	x9, [x8]
+100347674:     	b	0x100347480 <_$s17StreamParsingCore10JSONParserV17consumeStructural_4base6cursor2to5state5depth10containers4intoSbs5UInt8V_SVSizSiAC5StateOzSizs6UInt64VzxztAA16JSONParsingErrorVYKAA0A9ParseSinkRzRi_zlF+0xa04>

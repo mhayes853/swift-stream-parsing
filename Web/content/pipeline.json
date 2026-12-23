@@ -1020,7 +1020,9 @@
           "rejected-six-reworks-of-the-structural-block-walk/rejected-the-mask-advanced-before-the-emit",
           "rejected-six-reworks-of-the-structural-block-walk/rejected-the-comma-taken-with-an-in-block-string-value",
           "rejected-six-reworks-of-the-structural-block-walk/rejected-the-stack-that-wins-the-raw-rows",
-          "rejected-six-reworks-of-the-structural-block-walk/measured-byte-fed-rows-that-moved-without-their-code"
+          "rejected-six-reworks-of-the-structural-block-walk/measured-byte-fed-rows-that-moved-without-their-code",
+          "landed-code-based-escape-mask-and-pre-pmull-string-interior-check-in-the-block-classifiers",
+          "landed-code-based-escape-mask-and-pre-pmull-string-interior-check-in-the-block-classifiers/measured"
         ],
         "source": [
           "JSONParserBlocks.swift:consumeStructuralBlocks",
@@ -1028,7 +1030,8 @@
           "JSONParser.swift:structuralBlocksFromLadder",
           "JSONParser.swift:signalsBlockWalk",
           "JSONParser.swift:fuseNumberRun",
-          "JSONParser.swift:emitNumber"
+          "JSONParser.swift:emitNumber",
+          "StreamParsingShims.h:stream_parsing_find_escaped"
         ],
         "asm": [
           "JSONParser.consumeStructuralBlocks"
@@ -1818,7 +1821,8 @@
       "evidence": {
         "doc": [
           "design-decisions/runs-not-bytes",
-          "cheap-first-tiers-one-of-three-landed-and-the-census-said-which"
+          "cheap-first-tiers-one-of-three-landed-and-the-census-said-which",
+          "landed-single-shrn-arm64-scanner-movemask-and-gp-domain-prefix-non-ascii"
         ],
         "source": [
           "StreamScanners.swift:streamWhitespaceRunEnd",
@@ -1949,14 +1953,17 @@
           "porting-streamstringrun-to-c-the-kernel-got-better-and-the-parse-got-slower",
           "cheap-first-tiers-one-of-three-landed-and-the-census-said-which/rejected-a-swar-first-word-in-front-of-the-string-scanner",
           "inter-block-ilp-on-arm64-reduction-removal-pays-latency-removal-does-not/rejected-the-string-run-hit-path-where-the-chain-was-real-and-the-cost-was-not",
-          "design-notes-relocated-from-source-comments/scanners-and-c-shims-streamscanners-swift-streamparsingshims/the-x86-escalation-bound-in-streamstringrun"
+          "design-notes-relocated-from-source-comments/scanners-and-c-shims-streamscanners-swift-streamparsingshims/the-x86-escalation-bound-in-streamstringrun",
+          "landed-single-shrn-arm64-scanner-movemask-and-gp-domain-prefix-non-ascii",
+          "landed-single-shrn-arm64-scanner-movemask-and-gp-domain-prefix-non-ascii/measured"
         ],
         "source": [
           "StreamScanners.swift:streamStringRun",
           "StreamScanners.swift:StreamStringRun",
           "StreamScanners.swift:streamVectorContainsNonASCII",
           "JSONParser.swift:consumeStringRun",
-          "JSONParser.swift:stringRunBody"
+          "JSONParser.swift:stringRunBody",
+          "StreamParsingShims.h:stream_parsing_high_movemask_u8"
         ],
         "asm": [
           "JSONParser.consumeStringRun",
@@ -2078,7 +2085,7 @@
           "id": "hit",
           "title": "mask off the lanes past the hit",
           "kicker": "replacing(where:)",
-          "detail": "`lanes .< lane` selects the bytes *before* the terminator, and only those are ORed into the accumulator. That is what makes the non-ASCII flag exact rather than conservative — a `\"` followed by high bytes in the same block does not poison the run that ended before them.",
+          "detail": "On arm64, `(mask &- 1) & ~mask` masks `stream_parsing_high_movemask_u8(chunk)` in GP registers (ORed with `stream_parsing_high_movemask_u8(scanned)`), with no `lanes` constant vector and no GP→NEON→GP round-trip; on portable/x86, `lanes .< lane` selects the bytes *before* the terminator before ORing into `scanned`. Either way the non-ASCII flag is exact rather than conservative — a `\"` followed by high bytes in the same block does not poison the run that ended before them.",
           "source": "StreamScanners.swift:streamStringRun",
           "next": [
             {
@@ -2159,13 +2166,15 @@
           "inter-block-ilp-on-arm64-reduction-removal-pays-latency-removal-does-not/landed-the-arm64-movemask-and-the-lane-the-mask-already-held",
           "inter-block-ilp-on-arm64-reduction-removal-pays-latency-removal-does-not/two-methodology-notes",
           "inter-block-ilp-in-the-avx2-scanners",
-          "design-notes-relocated-from-source-comments/scanners-and-c-shims-streamscanners-swift-streamparsingshims/the-first-hit-lane-a-branchless-combination-because-x86-un-does-cmov"
+          "design-notes-relocated-from-source-comments/scanners-and-c-shims-streamscanners-swift-streamparsingshims/the-first-hit-lane-a-branchless-combination-because-x86-un-does-cmov",
+          "landed-single-shrn-arm64-scanner-movemask-and-gp-domain-prefix-non-ascii"
         ],
         "source": [
           "StreamScanners.swift:streamFirstHitLane",
           "StreamScanners.swift:streamFirstHitLaneNEON",
           "StreamScanners.swift:streamMaskBytes",
-          "StreamParsingShims.h:stream_parsing_movemask_u8"
+          "StreamParsingShims.h:stream_parsing_movemask_u8",
+          "StreamParsingShims.h:stream_parsing_high_movemask_u8"
         ],
         "asm": [
           "streamFirstHitLane"
@@ -2919,7 +2928,8 @@
           "inter-block-ilp-on-arm64-reduction-removal-pays-latency-removal-does-not/landed-the-arm64-movemask-and-the-lane-the-mask-already-held",
           "cheap-first-tiers-one-of-three-landed-and-the-census-said-which/rejected-a-bitmap-peel-in-front-of-the-number-scanner",
           "one-parse-path-windowed-mode-removed-number-extents-from-the-block-masks/number-extents-from-the-block-masks",
-          "landed-a-chunk-cut-number-hands-the-rest-of-its-array-back-to-fusenumberrun"
+          "landed-a-chunk-cut-number-hands-the-rest-of-its-array-back-to-fusenumberrun",
+          "rejected-direct-single-pass-swar-number-parsing-in-consumestructural-and-fusenumberrun"
         ],
         "source": [
           "StreamScanners.swift:streamNumberRunEnd",
@@ -3094,7 +3104,9 @@
           "separators-after-the-token-number-arrays-and-the-key-s-colon/landed-indented-number-arrays-leave-the-walk-for-fusenumberrun-with-a-predicted-indent",
           "separators-after-the-token-number-arrays-and-the-key-s-colon/measured-the-whole-series-against-where-it-started",
           "separators-after-the-token-number-arrays-and-the-key-s-colon",
-          "landed-a-chunk-cut-number-hands-the-rest-of-its-array-back-to-fusenumberrun"
+          "landed-a-chunk-cut-number-hands-the-rest-of-its-array-back-to-fusenumberrun",
+          "rejected-direct-single-pass-swar-number-parsing-in-consumestructural-and-fusenumberrun",
+          "rejected-out-of-line-scanandemitnumber-and-peeled-first-integer-word-in-emitgeneralnumber"
         ],
         "source": [
           "JSONParser.swift:fuseNumberRun",
@@ -4402,13 +4414,15 @@
           "design-notes-relocated-from-source-comments/raw-parser-jsonparser-swift/the-skip-block-scanner",
           "design-notes-relocated-from-source-comments/scanners-and-c-shims-streamscanners-swift-streamparsingshims/find_escaped-stays-scalar",
           "landed-the-skip-classifier-s-masks-from-a-deinterleaved-load",
-          "landed-the-skip-classifier-s-masks-from-a-deinterleaved-load/measured-the-gate"
+          "landed-the-skip-classifier-s-masks-from-a-deinterleaved-load/measured-the-gate",
+          "landed-code-based-escape-mask-and-pre-pmull-string-interior-check-in-the-block-classifiers"
         ],
         "source": [
           "JSONParserSkip.swift:consumeSkipBlocks",
           "StreamParsingShims.h:stream_parsing_classify_skip_block",
           "JSONParserSkip.swift:consumeSkipRun",
-          "StreamParsingShims.h:stream_parsing_movemask4_deinterleaved"
+          "StreamParsingShims.h:stream_parsing_movemask4_deinterleaved",
+          "StreamParsingShims.h:stream_parsing_find_escaped"
         ],
         "asm": [
           "JSONParser.consumeSkipBlocks"
