@@ -7867,3 +7867,67 @@ references. One interleaved pass, p50 MB/s:
 | GSoC 2018 - bulk | 3529 | 3637 | +3.1% |
 | Twitter spaced - bulk | 1414 | 1412 | −0.1% |
 | GitHub events - bulk | 1924 | 1965 | +2.1% |
+
+## Landed: the skip loop in C on x86-64
+
+*Recorded 2026-12-23.*
+
+`consumeSkipBlocks` called the AVX2 classifier once a block, which rebuilt ten vector constants, returned
+its answer through memory and ran `vzeroupper` each time. On x86-64 the whole loop is now
+`stream_parsing_skip_blocks_avx2`, with the classifier inlined and the constants in registers. It handles
+accepted blocks, matching brackets and well formed UTF-8, and stops at anything else: a block for the
+scalar loop, a bracket that closes the container or is in error, or an invalid sequence. The Swift side
+settles that in the order it always did. arm64, where the classifier is inlined already, keeps the Swift
+loop. One interleaved pass against the walk change above: Twitter discarding 1728 → 1825 MB/s (+5.6%); the
+five raw rows, which skip nothing, −0.2..+0.6%.
+
+## Rejected: a 64-byte string run scanner on x86-64
+
+*Recorded 2026-12-23.*
+
+`stream_parsing_string_run_avx2` at 64 bytes and one branch an iteration with arm64's
+`(c ^ 2) <= 0x20 || c == '\\'` test, and the same test in the inlined 16-byte tier. The kernel gained at
+almost every length; the parse did not (three interleaved passes: GSoC +0.3%, Twitter discarding −0.4%).
+
+| Run, average | before | after |
+| --- | ---: | ---: |
+| 10 B | 4.11 | 4.23 |
+| 40 B | 6.45 | 4.75 |
+| 100 B | 9.15 | 7.58 |
+| 500 B | 27.2 | 19.5 |
+| 2000 B | 105.5 | 83.0 |
+
+(ns a run, i7-10710U.)
+
+## Rejected: the short-ASCII dictionary key path on x86-64
+
+*Recorded 2026-12-23.*
+
+`_streamMakeKeyString`'s arm64 path (word loads, then `String(unsafeUninitializedCapacity:)`) against
+`String(decoding:as:)` over twelve Twitter keys: 29.9 against 29.8 ns a key. Not built into the library.
+
+## Measured: the four x86-64 changes together
+
+*Recorded 2026-12-23.*
+
+i7-10710U, pinned-layout builds, one interleaved pass, p50 MB/s. `before` is `df532560`, `unescape` adds
+the escaped tail kernel, `after` adds the validator, the classifier, the walk's masks and the skip loop:
+
+| Row | before | unescape | after | Δ |
+| --- | ---: | ---: | ---: | ---: |
+| Twitter - bulk | 1470 | 1553 | 1657 | +12.7% |
+| Twitter - bulk discarding | 1562 | 1611 | 1818 | +16.4% |
+| Twitter - 16KB chunks discarding | 1503 | 1544 | 1734 | +15.4% |
+| Twitter escaped - bulk | 1134 | 1256 | 1250 | +10.2% |
+| CITM catalog - bulk | 1839 | 1800 | 1989 | +8.2% |
+| CITM catalog - bulk discarding | 710 | 714 | 746 | +5.1% |
+| GSoC 2018 - bulk discarding | 1161 | 1184 | 1195 | +2.9% |
+| GitHub events - bulk discarding | 1166 | 1166 | 1266 | +8.6% |
+| Canada - bulk | 708 | 715 | 715 | +1.0% |
+| Canada - bulk discarding | 464 | 467 | 468 | +0.9% |
+| Mesh - bulk | 667 | 668 | 670 | +0.4% |
+| LLM message - bulk | 2535 | 3701 | 3679 | +45.1% |
+| Qwen 3 workspace edit tool call - bulk | 1418 | 1409 | 1351 | −4.7% |
+
+Qwen's 564 bytes are placement: every function its raw row runs is instruction for instruction the same in
+the last three builds, at other addresses, and it reads 1441, 1403 and 1364 in them.

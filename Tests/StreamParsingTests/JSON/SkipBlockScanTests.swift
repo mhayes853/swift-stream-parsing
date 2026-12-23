@@ -182,6 +182,12 @@ struct SkipBlockScanTests {
     add("mismatched close", #"[1,2},"a""#)
     add("mismatched close in object", #"{"a":1],"b":2"#)
     add("unterminated string", #""a","b"#)
+    // Two faults: the earlier one is reported, whichever of the block path's checks finds each.
+    add("invalid UTF-8 then mismatched close", Array("\"a".utf8) + [0x80] + Array("b\",[1}".utf8))
+    add("mismatched close then invalid UTF-8", Array("[1},\"a".utf8) + [0x80] + Array("b\"".utf8))
+    add("invalid UTF-8 then stray byte", Array("\"a".utf8) + [0xC0, 0x80] + Array("b\",#".utf8))
+    add("invalid UTF-8 then clean blocks",
+      Array("\"a".utf8) + [0xE2, 0x28] + Array("\(String(repeating: "x", count: 150))\",1".utf8))
     add("trailing backslash", #""a","b\"#)
     return cases
   }()

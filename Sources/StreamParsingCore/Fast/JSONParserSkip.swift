@@ -165,75 +165,118 @@ extension JSONParser {
       into sink: inout Sink
     ) throws(JSONParsingError) -> Int {
       let skipEnd = Int(self.skipEndDepth)
-      // Both carries describe the byte at `p`: `inStringCarry` is all ones inside a string, and
-      // `endsOddCarry` is one when the byte before `p` was an unescaped backslash. They are
-      // updated only after a block is accepted, so a block handed to the scalar loop is handed
-      // to it with the state of its *first* byte.
-      var inStringCarry: UInt64 = 0
-      var endsOddCarry: UInt64 = 0
-      // Deferred UTF-8 validation: the first block with a non-ASCII byte since the last settlement,
-      // or -1. Settled at the first all-ASCII block -- short-ranged, and safe because a sequence
-      // cannot straddle a block with no high bit in it.
-      var validateFrom = -1
-      var p = from
-      while p &+ 64 <= to {
-        let classes = stream_parsing_classify_skip_block(
-          base.advanced(by: p).assumingMemoryBound(to: UInt8.self), inStringCarry, endsOddCarry
+      #if arch(x86_64)
+        // The loop below, in C (AVX2.c): there a call per block costs as much as the bookkeeping.
+        // It stops at whatever is not a valid interior, and at the close, which are settled here.
+        var walk = stream_parsing_skip_state()
+        walk.position = from
+        walk.depth = depth
+        walk.containers = containers
+        let stop = stream_parsing_skip_blocks_avx2(
+          base.assumingMemoryBound(to: UInt8.self), to, skipEnd, &walk
         )
-        // Anything unusual is the scalar loop's, from this block's first byte, so the byte an
-        // error names is the byte the scalar loop names.
-        if classes.needs_scalar != 0 { break }
-
-        if classes.non_ascii != 0 {
-          if validateFrom < 0 { validateFrom = p }
-        } else {
+        depth = walk.depth
+        containers = walk.containers
+        var p = walk.position
+        var validateFrom = walk.validate_from
+        let inStringCarry = walk.in_string
+        let endsOddCarry = walk.ends_odd
+        if stop != STREAM_PARSING_SKIP_HANDOVER {
+          // Everything outstanding is earlier in the document than the byte the loop stopped at, so
+          // it is reported first — the order a byte-fed parse would have found them in. For
+          // `INVALID` this is the throw.
           validateFrom = try self.settleValidation(base: base, from: validateFrom, to: p)
         }
-
-        var brackets = classes.brackets
-        while brackets != 0 {
-          let at = p &+ brackets.trailingZeroBitCount
-          brackets &= brackets &- 1
-          // The byte spells its kind: openers carry bit 1, braces bit 5. One load from a line the
-          // classifier just read beats two more movemasks.
-          let byte = base.load(fromByteOffset: at, as: UInt8.self)
+        if stop == STREAM_PARSING_SKIP_BRACKET {
+          let byte = base.load(fromByteOffset: p, as: UInt8.self)
           let isObject = byte & 0x20 != 0
-          if byte & 0x02 != 0 {
-            // The cap is checked per open, as the scalar loop checks it, so it reports at the
-            // breaching bracket; a per-block popcount verdict costs four instructions every block.
-            guard depth < Self.maximumDepth else {
-              validateFrom = try self.settleValidation(base: base, from: validateFrom, to: at)
-              try Self.fail(.depthExceeded, byteOffset: self.consumedByteCount &+ at)
-            }
-            Self.pushContainer(object: isObject, depth: &depth, containers: &containers)
-          } else {
-            guard depth > 0, isObject == Self.topIsObject(depth: depth, containers: containers)
-            else {
-              // Everything outstanding is earlier in the document than this bracket, so it is
-              // reported first — the order a byte-fed parse would have found them in.
-              validateFrom = try self.settleValidation(base: base, from: validateFrom, to: at)
-              try Self.fail(.unexpectedToken, byteOffset: self.consumedByteCount &+ at)
-            }
-            if depth &- 1 == skipEnd {
-              validateFrom = try self.settleValidation(base: base, from: validateFrom, to: at)
-              // The event precedes the depth/state updates, exactly as the structural run orders
-              // them, so a failure the check surfaces leaves the same parser state behind.
-              try self.record(
-                isObject ? .endObject : .endArray,
-                start: at, length: 1, end: at &+ 1, base: base, into: &sink
-              )
-              depth &-= 1
-              state = depth == 0 ? .done : .afterValue
-              return at &+ 1
-            }
-            depth &-= 1
+          guard byte & 0x02 == 0 else {
+            try Self.fail(.depthExceeded, byteOffset: self.consumedByteCount &+ p)
           }
+          guard depth > 0, isObject == Self.topIsObject(depth: depth, containers: containers) else {
+            try Self.fail(.unexpectedToken, byteOffset: self.consumedByteCount &+ p)
+          }
+          // The event precedes the depth/state updates, exactly as the structural run orders them,
+          // so a failure the check surfaces leaves the same parser state behind.
+          try self.record(
+            isObject ? .endObject : .endArray,
+            start: p, length: 1, end: p &+ 1, base: base, into: &sink
+          )
+          depth &-= 1
+          state = depth == 0 ? .done : .afterValue
+          return p &+ 1
         }
+      #else
+        // Both carries describe the byte at `p`: `inStringCarry` is all ones inside a string, and
+        // `endsOddCarry` is one when the byte before `p` was an unescaped backslash. They are
+        // updated only after a block is accepted, so a block handed to the scalar loop is handed
+        // to it with the state of its *first* byte.
+        var inStringCarry: UInt64 = 0
+        var endsOddCarry: UInt64 = 0
+        // Deferred UTF-8 validation: the first block with a non-ASCII byte since the last settlement,
+        // or -1. Settled at the first all-ASCII block -- short-ranged, and safe because a sequence
+        // cannot straddle a block with no high bit in it.
+        var validateFrom = -1
+        var p = from
+        while p &+ 64 <= to {
+          let classes = stream_parsing_classify_skip_block(
+            base.advanced(by: p).assumingMemoryBound(to: UInt8.self), inStringCarry, endsOddCarry
+          )
+          // Anything unusual is the scalar loop's, from this block's first byte, so the byte an
+          // error names is the byte the scalar loop names.
+          if classes.needs_scalar != 0 { break }
 
-        inStringCarry = classes.in_string
-        endsOddCarry = classes.ends_odd
-        p &+= 64
-      }
+          if classes.non_ascii != 0 {
+            if validateFrom < 0 { validateFrom = p }
+          } else {
+            validateFrom = try self.settleValidation(base: base, from: validateFrom, to: p)
+          }
+
+          var brackets = classes.brackets
+          while brackets != 0 {
+            let at = p &+ brackets.trailingZeroBitCount
+            brackets &= brackets &- 1
+            // The byte spells its kind: openers carry bit 1, braces bit 5. One load from a line the
+            // classifier just read beats two more movemasks.
+            let byte = base.load(fromByteOffset: at, as: UInt8.self)
+            let isObject = byte & 0x20 != 0
+            if byte & 0x02 != 0 {
+              // The cap is checked per open, as the scalar loop checks it, so it reports at the
+              // breaching bracket; a per-block popcount verdict costs four instructions every block.
+              guard depth < Self.maximumDepth else {
+                validateFrom = try self.settleValidation(base: base, from: validateFrom, to: at)
+                try Self.fail(.depthExceeded, byteOffset: self.consumedByteCount &+ at)
+              }
+              Self.pushContainer(object: isObject, depth: &depth, containers: &containers)
+            } else {
+              guard depth > 0, isObject == Self.topIsObject(depth: depth, containers: containers)
+              else {
+                // Everything outstanding is earlier in the document than this bracket, so it is
+                // reported first — the order a byte-fed parse would have found them in.
+                validateFrom = try self.settleValidation(base: base, from: validateFrom, to: at)
+                try Self.fail(.unexpectedToken, byteOffset: self.consumedByteCount &+ at)
+              }
+              if depth &- 1 == skipEnd {
+                validateFrom = try self.settleValidation(base: base, from: validateFrom, to: at)
+                // The event precedes the depth/state updates, exactly as the structural run orders
+                // them, so a failure the check surfaces leaves the same parser state behind.
+                try self.record(
+                  isObject ? .endObject : .endArray,
+                  start: at, length: 1, end: at &+ 1, base: base, into: &sink
+                )
+                depth &-= 1
+                state = depth == 0 ? .done : .afterValue
+                return at &+ 1
+              }
+              depth &-= 1
+            }
+          }
+
+          inStringCarry = classes.in_string
+          endsOddCarry = classes.ends_odd
+          p &+= 64
+        }
+      #endif
 
       // Hand over at `p`, with the state the carries describe. A byte after an unescaped
       // backslash is an escape selector whatever else it is; otherwise the parity says it.

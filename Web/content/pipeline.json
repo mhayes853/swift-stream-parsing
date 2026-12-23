@@ -1025,7 +1025,8 @@
           "landed-code-based-escape-mask-and-pre-pmull-string-interior-check-in-the-block-classifiers",
           "landed-code-based-escape-mask-and-pre-pmull-string-interior-check-in-the-block-classifiers/measured",
           "landed-a-cheaper-structural-classifier-on-x86-64",
-          "landed-the-block-walk-s-masks-without-variable-shifts-on-x86-64"
+          "landed-the-block-walk-s-masks-without-variable-shifts-on-x86-64",
+          "measured-the-four-x86-64-changes-together"
         ],
         "source": [
           "JSONParserBlocks.swift:consumeStructuralBlocks",
@@ -1962,7 +1963,8 @@
           "inter-block-ilp-on-arm64-reduction-removal-pays-latency-removal-does-not/rejected-the-string-run-hit-path-where-the-chain-was-real-and-the-cost-was-not",
           "design-notes-relocated-from-source-comments/scanners-and-c-shims-streamscanners-swift-streamparsingshims/the-x86-escalation-bound-in-streamstringrun",
           "landed-single-shrn-arm64-scanner-movemask-and-gp-domain-prefix-non-ascii",
-          "landed-single-shrn-arm64-scanner-movemask-and-gp-domain-prefix-non-ascii/measured"
+          "landed-single-shrn-arm64-scanner-movemask-and-gp-domain-prefix-non-ascii/measured",
+          "rejected-a-64-byte-string-run-scanner-on-x86-64"
         ],
         "source": [
           "StreamScanners.swift:streamStringRun",
@@ -4421,7 +4423,8 @@
         "A 64-byte skipped block reduces to the brackets outside strings. String contents, escape selectors, numbers, literal letters, whitespace, commas and colons never enter the inner loop; the four bracket bytes spell open versus close and object versus array from their own bits.",
         "The classifier loads its block with `vld4q_u8`, so each vector holds every fourth byte, and builds its five masks with `stream_parsing_movemask4_deinterleaved`: three shift-right-inserts, a fourth to copy the nibble, and `shrn`. Only bit 7 of a lane is read, so the bracket class needs no test. The kernel alone: Twitter 8.56 → 7.61 ns a block, CITM 8.03 → 6.75; typed Twitter +2.7%. The skip loop advances by 64 whatever the masks say, so the load's extra latency is hidden here; the structural walk waits on `starts`, and its classifier keeps plain loads.",
         "Quote parity and odd-backslash state carry across accepted blocks. At a handoff they become `.skippingString` or `.skippingEscape`, so the scalar edge resumes at the same byte and with the same validation obligations. Non-ASCII validation is deferred across adjacent blocks, then settled at an all-ASCII block or before the close/error that would overtake it.",
-        "The function is forced out of line. Inlining its classifier hoists tables and splats into callee-saved vector registers, enlarging the scalar skip function's prologue; that measured 5.1% slower on byte-fed escaped Twitter, which can never execute a whole block."
+        "The function is forced out of line. Inlining its classifier hoists tables and splats into callee-saved vector registers, enlarging the scalar skip function's prologue; that measured 5.1% slower on byte-fed escaped Twitter, which can never execute a whole block.",
+        "On x86-64 the classifier cannot be inlined into Swift, and a call per block cost as much as the loop's own work. The loop is C there, `stream_parsing_skip_blocks_avx2`: it runs until a block needs the scalar loop, a bracket closes the container or is in error, or a deferred UTF-8 check fails, and `consumeSkipBlocks` settles that (typed Twitter +5.6%)."
       ],
       "evidence": {
         "doc": [
@@ -4430,14 +4433,17 @@
           "design-notes-relocated-from-source-comments/scanners-and-c-shims-streamscanners-swift-streamparsingshims/find_escaped-stays-scalar",
           "landed-the-skip-classifier-s-masks-from-a-deinterleaved-load",
           "landed-the-skip-classifier-s-masks-from-a-deinterleaved-load/measured-the-gate",
-          "landed-code-based-escape-mask-and-pre-pmull-string-interior-check-in-the-block-classifiers"
+          "landed-code-based-escape-mask-and-pre-pmull-string-interior-check-in-the-block-classifiers",
+          "landed-the-skip-loop-in-c-on-x86-64"
         ],
         "source": [
           "JSONParserSkip.swift:consumeSkipBlocks",
           "StreamParsingShims.h:stream_parsing_classify_skip_block",
           "JSONParserSkip.swift:consumeSkipRun",
           "StreamParsingShims.h:stream_parsing_movemask4_deinterleaved",
-          "StreamParsingShims.h:stream_parsing_find_escaped"
+          "StreamParsingShims.h:stream_parsing_find_escaped",
+          "AVX2.c:stream_parsing_skip_blocks_avx2",
+          "AVX2.c:stream_parsing_skip_block_classes"
         ],
         "asm": [
           "JSONParser.consumeSkipBlocks"
@@ -4464,7 +4470,7 @@
           "id": "classify",
           "title": "classify 64 skipped bytes",
           "kicker": "vld4, brackets + 2 carries",
-          "detail": "The C kernel removes escaped quotes, prefix-XORs the remaining quote mask, and returns only brackets outside the resulting string regions, plus `in_string`, `ends_odd`, non-ASCII and scalar-decline flags. On x86 the same walk runs on the AVX2 twin when the CPU has it. The masks come from a deinterleaved load (`vld4q_u8` + `stream_parsing_movemask4_deinterleaved`): five vector instructions a mask against `movemask4`'s seven, and the accepted test is one `cmtst`.",
+          "detail": "The C kernel removes escaped quotes, prefix-XORs the remaining quote mask, and returns only brackets outside the resulting string regions, plus `in_string`, `ends_odd`, non-ASCII and scalar-decline flags. On x86-64 with AVX2 the steps of this chart are one C loop, `stream_parsing_skip_blocks_avx2`, around the same classification. The masks come from a deinterleaved load (`vld4q_u8` + `stream_parsing_movemask4_deinterleaved`): five vector instructions a mask against `movemask4`'s seven, and the accepted test is one `cmtst`.",
           "source": "StreamParsingShims.h:stream_parsing_classify_skip_block",
           "ordering": "ordered",
           "next": [
@@ -5414,7 +5420,8 @@
           "landed-streamvalue-objects-adopt-the-key-list-of-an-earlier-object/measured",
           "rejected-streamdictionary-entrycount-in-the-padding-in-front-of-table",
           "rejected-streamdictionary-entrycount-in-the-padding-in-front-of-table/what-a-streamvalue-tree-retains",
-          "rejected-streamdictionary-entrycount-in-the-padding-in-front-of-table/measured"
+          "rejected-streamdictionary-entrycount-in-the-padding-in-front-of-table/measured",
+          "rejected-the-short-ascii-dictionary-key-path-on-x86-64"
         ],
         "source": [
           "StreamArray.swift:StreamArray",

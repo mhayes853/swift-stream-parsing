@@ -938,6 +938,33 @@ stream_parsing_skip_classes stream_parsing_classify_skip_block(
 stream_parsing_structural_classes stream_parsing_classify_structural_block(
     const uint8_t *p, uint64_t in_string_carry, uint64_t ends_odd_carry);
 
+// Why `stream_parsing_skip_blocks_avx2` stopped. `HANDOVER`: fewer than 64 bytes are left, or the
+// block at `position` holds a byte for the scalar loop. `BRACKET`: the bracket at `position` is the
+// skipped container's close, or is in error (past the depth cap, or closing the wrong kind).
+// `INVALID`: the bytes from `validate_from` to `position` are not well formed UTF-8.
+typedef enum {
+  STREAM_PARSING_SKIP_HANDOVER = 0,
+  STREAM_PARSING_SKIP_BRACKET = 1,
+  STREAM_PARSING_SKIP_INVALID = 2
+} stream_parsing_skip_stop;
+
+typedef struct {
+  // In: the first byte to read, outside every string. Out: where the loop stopped.
+  ptrdiff_t position;
+  ptrdiff_t depth;
+  uint64_t containers;
+  // Out: the start of the bytes not yet checked as UTF-8, which run to `position`, or -1.
+  ptrdiff_t validate_from;
+  // Out, for `HANDOVER`: the two carries at `position` (`stream_parsing_skip_classes`).
+  uint64_t in_string;
+  uint64_t ends_odd;
+} stream_parsing_skip_state;
+
+// The skip scanner's block loop, whole: 64-byte blocks of `[position, to)` for as long as nothing
+// needs the caller. Precondition: `stream_parsing_has_avx2_block_kernels()`.
+stream_parsing_skip_stop stream_parsing_skip_blocks_avx2(
+    const uint8_t *base, ptrdiff_t to, ptrdiff_t end_depth, stream_parsing_skip_state *state);
+
 // The base64 decoder's wide tier (`StreamBase64Data`): decodes whole groups of four characters from
 // `source`, eight at a time, until fewer than eight remain or a block of eight holds a byte outside
 // the standard alphabet (`=` included), and returns how many it decoded: a multiple of eight, or all

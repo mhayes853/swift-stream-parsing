@@ -1182,14 +1182,14 @@
         "@Test(arguments: Self.interiors.indices)"
       ],
       "code" : "@Test(arguments: Self.interiors.indices)\n  func `Block and scalar skips agree at every alignment`(index: Int) {\n    let interior = Self.interiors[index]\n    for pad in 0..<70 {\n      // Whitespace padding moves the interior across the grid; string padding does the same with\n      // the grid falling inside a string instead.\n      let spaces = Array(repeating: UInt8(0x20), count: pad)\n      let quoted = pad == 0 ? [UInt8]() : Array(\"\\\"\\(String(repeating: \"x\", count: pad - 1))\\\",\".utf8)\n      for (style, prefix) in [(\"spaces\", spaces), (\"string\", quoted)] {\n        let document =\n          Array(#\"{\"u\":[\"#.utf8) + prefix + interior.bytes + Array(#\"],\"k\":1}\"#.utf8)\n        Self.expectAgreement(document, \"\\(interior.name) \\(style) pad \\(pad)\")\n      }\n    }\n  }",
-      "endLine" : 203,
+      "endLine" : 209,
       "file" : "Tests/StreamParsingTests/JSON/SkipBlockScanTests.swift",
       "kind" : "func",
       "members" : [
 
       ],
       "qualifiedName" : "SkipBlockScanTests.`Block and scalar skips agree at every alignment`",
-      "startLine" : 189,
+      "startLine" : 195,
       "symbol" : "`Block and scalar skips agree at every alignment`"
     },
     "SnapshotStabilityTests.swift:Array states stay stable" : {
@@ -1886,7 +1886,7 @@
       "symbol" : "oracle"
     }
   },
-  "generatedAt" : "2026-12-23T18:38:45Z",
+  "generatedAt" : "2026-12-23T18:39:26Z",
   "guides" : {
     "macro-support" : {
       "path" : "Sources/StreamParsingMacroSupport/Documentation.docc/StreamParsingMacroSupport.md",
@@ -7823,7 +7823,7 @@
       {
         "file" : "Tests/StreamParsingTests/JSON/SkipBlockScanTests.swift",
         "key" : "SkipBlockScanTests.swift:Block and scalar skips agree at every alignment",
-        "line" : 189,
+        "line" : 195,
         "name" : "Block and scalar skips agree at every alignment",
         "parameterized" : true,
         "suite" : "SkipBlockScanTests",
@@ -7832,7 +7832,7 @@
       {
         "file" : "Tests/StreamParsingTests/JSON/SkipBlockScanTests.swift",
         "key" : "SkipBlockScanTests.swift:Blocks entirely inside a string agree with the scalar loop",
-        "line" : 208,
+        "line" : 214,
         "name" : "Blocks entirely inside a string agree with the scalar loop",
         "parameterized" : false,
         "suite" : "SkipBlockScanTests",
@@ -7841,7 +7841,7 @@
       {
         "file" : "Tests/StreamParsingTests/JSON/SkipBlockScanTests.swift",
         "key" : "SkipBlockScanTests.swift:The depth cap reports the same byte at every chunking",
-        "line" : 225,
+        "line" : 231,
         "name" : "The depth cap reports the same byte at every chunking",
         "parameterized" : false,
         "suite" : "SkipBlockScanTests",
@@ -7850,7 +7850,7 @@
       {
         "file" : "Tests/StreamParsingTests/JSON/SkipBlockScanTests.swift",
         "key" : "SkipBlockScanTests.swift:Every truncation of a swept document agrees",
-        "line" : 240,
+        "line" : 246,
         "name" : "Every truncation of a swept document agrees",
         "parameterized" : false,
         "suite" : "SkipBlockScanTests",
@@ -7859,7 +7859,7 @@
       {
         "file" : "Tests/StreamParsingTests/JSON/SkipBlockScanTests.swift",
         "key" : "SkipBlockScanTests.swift:Resource documents skip identically on both paths",
-        "line" : 256,
+        "line" : 262,
         "name" : "Resource documents skip identically on both paths",
         "parameterized" : true,
         "suite" : "SkipBlockScanTests",
@@ -7868,7 +7868,7 @@
       {
         "file" : "Tests/StreamParsingTests/JSON/SkipBlockScanTests.swift",
         "key" : "SkipBlockScanTests.swift:The matching close is found at every offset in a block",
-        "line" : 268,
+        "line" : 274,
         "name" : "The matching close is found at every offset in a block",
         "parameterized" : false,
         "suite" : "SkipBlockScanTests",

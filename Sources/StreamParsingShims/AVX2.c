@@ -305,8 +305,8 @@ static const uint8_t stream_parsing_skip_hi_table[16] = {
   0, 0, 0, 0, 0, 0, 0, 0
 };
 
-STREAM_PARSING_BLOCK_FN stream_parsing_skip_classes
-stream_parsing_classify_skip_block(
+STREAM_PARSING_BLOCK_FN static inline __attribute__((always_inline)) stream_parsing_skip_classes
+stream_parsing_skip_block_classes(
   const uint8_t *p, uint64_t in_string_carry, uint64_t ends_odd_carry
 ) {
   const __m256i v0 = _mm256_loadu_si256((const __m256i *)p);
@@ -362,6 +362,83 @@ stream_parsing_classify_skip_block(
   out.brackets = brackets & ~in_string;
   out.needs_scalar = ((control & in_string) | (unaccepted & ~in_string)) != 0;
   return out;
+}
+
+// One block on its own, for the tests and the trace recorder; the parser takes the loop below.
+STREAM_PARSING_BLOCK_FN stream_parsing_skip_classes
+stream_parsing_classify_skip_block(
+  const uint8_t *p, uint64_t in_string_carry, uint64_t ends_odd_carry
+) {
+  return stream_parsing_skip_block_classes(p, in_string_carry, ends_odd_carry);
+}
+
+// `JSONParser.consumeSkipBlocks`' loop. In Swift it was a call per block, which rebuilt the
+// kernel's ten constants, returned its answer through memory and cleared the upper halves each
+// time; here they stay in registers, and the per-bracket shifts are BMI2's. It handles what a
+// valid document has -- blocks accepted, brackets that match, UTF-8 that is well formed -- and
+// stops at anything else with the state of the byte it stopped at, for the Swift side to settle.
+STREAM_PARSING_BLOCK_FN stream_parsing_skip_stop
+stream_parsing_skip_blocks_avx2(const uint8_t *base, ptrdiff_t to, ptrdiff_t end_depth,
+                                stream_parsing_skip_state *state) {
+  ptrdiff_t p = state->position;
+  ptrdiff_t depth = state->depth;
+  uint64_t containers = state->containers;
+  uint64_t in_string = 0;
+  uint64_t ends_odd = 0;
+  ptrdiff_t validate_from = -1;
+  stream_parsing_skip_stop stop = STREAM_PARSING_SKIP_HANDOVER;
+
+  for (; p + 64 <= to; p += 64) {
+    const stream_parsing_skip_classes classes =
+        stream_parsing_skip_block_classes(base + p, in_string, ends_odd);
+    if (__builtin_expect(classes.needs_scalar != 0, 0)) break;
+
+    if (classes.non_ascii != 0) {
+      if (validate_from < 0) validate_from = p;
+    } else if (validate_from >= 0) {
+      if (!stream_parsing_utf8_validate(base, validate_from, p)) {
+        stop = STREAM_PARSING_SKIP_INVALID;
+        break;
+      }
+      validate_from = -1;
+    }
+
+    for (uint64_t brackets = classes.brackets; brackets != 0; brackets &= brackets - 1) {
+      const ptrdiff_t at = p + (ptrdiff_t)__builtin_ctzll(brackets);
+      const uint8_t byte = base[at];
+      // The byte spells its kind: openers carry bit 1, braces bit 5.
+      const uint64_t object = (byte >> 5) & 1;
+      if (byte & 0x02) {
+        if (__builtin_expect(depth >= 64, 0)) {
+          p = at;
+          stop = STREAM_PARSING_SKIP_BRACKET;
+          goto done;
+        }
+        containers = (containers & ~(1ULL << depth)) | (object << depth);
+        depth += 1;
+      } else {
+        if (depth - 1 == end_depth || __builtin_expect(depth <= 0, 0)
+            || __builtin_expect(((containers >> (depth - 1)) & 1) != object, 0)) {
+          p = at;
+          stop = STREAM_PARSING_SKIP_BRACKET;
+          goto done;
+        }
+        depth -= 1;
+      }
+    }
+
+    in_string = classes.in_string;
+    ends_odd = classes.ends_odd;
+  }
+
+done:
+  state->position = p;
+  state->depth = depth;
+  state->containers = containers;
+  state->validate_from = validate_from;
+  state->in_string = in_string;
+  state->ends_odd = ends_odd;
+  return stop;
 }
 
 // The structural classifier's two tables, each naming for a low nibble the one byte of its class a
