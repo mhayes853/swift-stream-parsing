@@ -68,6 +68,8 @@ package func streamFirstHitLane(_ mask: SIMDMask<SIMD16<Int8>>) -> Int {
 package func streamVectorContainsNonASCII(_ bytes: SIMD16<UInt8>) -> Bool {
   #if arch(arm64)
     return stream_parsing_any_high_u8(bytes) != 0
+  #elseif arch(x86_64)
+    return stream_parsing_movemask_x86(bytes) != 0
   #else
     // No horizontal reduction from the Apple-only `simd` module. The high bit of each byte is
     // invariant under the word reinterpretation, and this avoids the out-of-line `SIMD.min` call
@@ -95,7 +97,9 @@ package func streamStringRun(base: UnsafeRawPointer, from: Int, to: Int) -> Stre
   let quote = SIMD16<UInt8>(repeating: .asciiQuote)
   let backslash = SIMD16<UInt8>(repeating: .asciiBackslash)
   let space = SIMD16<UInt8>(repeating: .asciiSpace)
+#if !arch(x86_64)
   let lanes = SIMD16<UInt8>(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)
+#endif
 #endif
 
   var scanned = SIMD16<UInt8>.zero
@@ -127,6 +131,20 @@ package func streamStringRun(base: UnsafeRawPointer, from: Int, to: Int) -> Stre
     }
 #else
     let hit = chunk .== quote .| chunk .== backslash .| chunk .< space
+    // Measured: inlined into `consumeStructuralRun` through the transparent step, the library's
+    // `any` on a composed mask loses its specialisation and becomes a `bl` to the generic
+    // `SIMD.min` per sixteen bytes. A hit lane is 0xFF, so "any high bit" is the same test.
+#if arch(x86_64)
+    let hitMask = stream_parsing_movemask_x86(streamMaskBytes(hit))
+    if hitMask != 0 {
+      let lane = hitMask.trailingZeroBitCount
+      let prefixHigh = stream_parsing_movemask_x86(chunk) & ((UInt32(1) &<< lane) &- 1)
+      return StreamStringRun(
+        end: i &+ lane,
+        containsNonASCII: (stream_parsing_movemask_x86(scanned) | prefixHigh) != 0
+      )
+    }
+#else
     if any(hit) {
       let lane = streamFirstHitLane(hit)
       let beforeHit = lanes .< SIMD16<UInt8>(repeating: UInt8(truncatingIfNeeded: lane))
@@ -136,6 +154,7 @@ package func streamStringRun(base: UnsafeRawPointer, from: Int, to: Int) -> Stre
         containsNonASCII: streamVectorContainsNonASCII(scanned | prefix)
       )
     }
+#endif
 #endif
     scanned |= chunk
     i &+= streamScannerVectorWidth
@@ -188,7 +207,9 @@ package func streamStringRunStaging(
   let quote = SIMD16<UInt8>(repeating: .asciiQuote)
   let backslash = SIMD16<UInt8>(repeating: .asciiBackslash)
   let space = SIMD16<UInt8>(repeating: .asciiSpace)
+#if !arch(x86_64)
   let lanes = SIMD16<UInt8>(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)
+#endif
 #endif
 
   var scanned = SIMD16<UInt8>.zero
@@ -218,6 +239,20 @@ package func streamStringRunStaging(
     }
 #else
     let hit = chunk .== quote .| chunk .== backslash .| chunk .< space
+#if arch(x86_64)
+    let hitMask = stream_parsing_movemask_x86(streamMaskBytes(hit))
+    if hitMask != 0 {
+      let lane = hitMask.trailingZeroBitCount
+      let prefixHigh = stream_parsing_movemask_x86(chunk) & ((UInt32(1) &<< lane) &- 1)
+      return (
+        StreamStringRun(
+          end: i &+ lane,
+          containsNonASCII: (stream_parsing_movemask_x86(scanned) | prefixHigh) != 0
+        ),
+        i &+ lane &- from
+      )
+    }
+#else
     if any(hit) {
       let lane = streamFirstHitLane(hit)
       let beforeHit = lanes .< SIMD16<UInt8>(repeating: UInt8(truncatingIfNeeded: lane))
@@ -230,6 +265,7 @@ package func streamStringRunStaging(
         i &+ lane &- from
       )
     }
+#endif
 #endif
     scanned |= chunk
     i &+= streamScannerVectorWidth
@@ -345,6 +381,9 @@ package func streamWhitespaceRunEnd(base: UnsafeRawPointer, from: Int, to: Int) 
     if mask != 0 {
       return i &+ (mask.trailingZeroBitCount &>> 2)
     }
+#elseif arch(x86_64)
+    let missMask = stream_parsing_movemask_x86(streamMaskBytes(miss))
+    if missMask != 0 { return i &+ missMask.trailingZeroBitCount }
 #else
     if any(miss) { return i &+ streamFirstHitLane(miss) }
 #endif
@@ -377,6 +416,9 @@ package func streamWhitespaceRunEndInline(base: UnsafeRawPointer, from: Int, to:
     if mask != 0 {
       return i &+ (mask.trailingZeroBitCount &>> 2)
     }
+#elseif arch(x86_64)
+    let missMask = stream_parsing_movemask_x86(streamMaskBytes(miss))
+    if missMask != 0 { return i &+ missMask.trailingZeroBitCount }
 #else
     if any(miss) { return i &+ streamFirstHitLane(miss) }
 #endif
@@ -415,20 +457,19 @@ package func streamStringRunNarrow(
   let quote = SIMD16<UInt8>(repeating: .asciiQuote)
   let backslash = SIMD16<UInt8>(repeating: .asciiBackslash)
   let space = SIMD16<UInt8>(repeating: .asciiSpace)
-  let lanes = SIMD16<UInt8>(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)
 
   var scanned = SIMD16<UInt8>.zero
   var i = from
   while i &+ streamScannerVectorWidth <= to {
     let chunk = base.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)
     let hit = chunk .== quote .| chunk .== backslash .| chunk .< space
-    if any(hit) {
-      let lane = streamFirstHitLane(hit)
-      let beforeHit = lanes .< SIMD16<UInt8>(repeating: UInt8(truncatingIfNeeded: lane))
-      let prefix = SIMD16<UInt8>.zero.replacing(with: chunk, where: beforeHit)
+    let hitMask = stream_parsing_movemask_x86(streamMaskBytes(hit))
+    if hitMask != 0 {
+      let lane = hitMask.trailingZeroBitCount
+      let prefixHigh = stream_parsing_movemask_x86(chunk) & ((UInt32(1) &<< lane) &- 1)
       return StreamStringRun(
         end: i &+ lane,
-        containsNonASCII: nonASCIISoFar || streamVectorContainsNonASCII(scanned | prefix)
+        containsNonASCII: nonASCIISoFar || (stream_parsing_movemask_x86(scanned) | prefixHigh) != 0
       )
     }
     scanned |= chunk
@@ -521,28 +562,37 @@ extension Span where Element == UInt8 {
 @inlinable
 @inline(__always)
 package func streamHashBytes(base: UnsafeRawPointer, count: Int) -> UInt64 {
+  #if arch(arm64)
+    return stream_parsing_hash_bytes_arm64(base, count)
+  #else
   let prime0: UInt64 = 0x9E37_79B9_7F4A_7C15
   let prime1: UInt64 = 0xC2B2_AE3D_27D4_EB4F
 
   var a = prime0 ^ UInt64(UInt(bitPattern: count))
   var b = prime1
 
-  var i = 0
-  while i &+ 16 <= count {
-    let block = unsafeBitCast(
-      base.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self), to: SIMD2<UInt64>.self
-    )
-    a = (a ^ block[0]) &* prime0
-    b = (b ^ block[1]) &* prime1
-    i &+= 16
-  }
+  if _fastPath(count <= 8) {
+    if count > 0 {
+      a = (a ^ streamPaddedWord(base: base, from: 0, to: count)) &* prime0
+    }
+  } else {
+    var i = 0
+    while i &+ 16 <= count {
+      let block = unsafeBitCast(
+        base.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self), to: SIMD2<UInt64>.self
+      )
+      a = (a ^ block[0]) &* prime0
+      b = (b ^ block[1]) &* prime1
+      i &+= 16
+    }
 
-  if i < count {
-    let width = Swift.min(count &- i, 8)
-    a = (a ^ streamPaddedWord(base: base, from: i, to: i &+ width)) &* prime0
-    i &+= width
     if i < count {
-      b = (b ^ streamPaddedWord(base: base, from: i, to: count)) &* prime1
+      let width = Swift.min(count &- i, 8)
+      a = (a ^ streamPaddedWord(base: base, from: i, to: i &+ width)) &* prime0
+      i &+= width
+      if i < count {
+        b = (b ^ streamPaddedWord(base: base, from: i, to: count)) &* prime1
+      }
     }
   }
 
@@ -553,6 +603,7 @@ package func streamHashBytes(base: UnsafeRawPointer, count: Int) -> UInt64 {
   hash = hash &* 0xFF51_AFD7_ED55_8CCD
   hash ^= hash >> 29
   return hash
+  #endif
 }
 
 // Byte equality, sixteen bytes at a time. The lanes are xored and the difference read as two words
@@ -579,6 +630,56 @@ package func streamBytesEqual(
     i &+= width
   }
   return true
+}
+
+// `streamBytesEqual` for a dictionary key: two buffers of exactly `count` bytes, where `count` is
+// usually under sixteen. Both ends are loaded and the loads overlap in the middle, so every length
+// in a tier costs the same two compares and nothing is assembled byte by byte. Measured: the
+// padded-word tail above was 6% of a `StreamValue` Twitter parse once every object key was
+// compared against a predicted one.
+@inlinable
+@inline(__always)
+package func streamKeyBytesEqual(
+  _ lhs: UnsafeRawPointer, _ rhs: UnsafeRawPointer, count: Int
+) -> Bool {
+  if count >= 16 {
+    var i = 0
+    while i &+ 16 <= count {
+      let left = lhs.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)
+      let right = rhs.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)
+      let difference = unsafeBitCast(left ^ right, to: SIMD2<UInt64>.self)
+      guard difference[0] | difference[1] == 0 else { return false }
+      i &+= 16
+    }
+    let left = lhs.loadUnaligned(fromByteOffset: count &- 16, as: SIMD16<UInt8>.self)
+    let right = rhs.loadUnaligned(fromByteOffset: count &- 16, as: SIMD16<UInt8>.self)
+    let difference = unsafeBitCast(left ^ right, to: SIMD2<UInt64>.self)
+    return difference[0] | difference[1] == 0
+  }
+  if count >= 8 {
+    let head = lhs.loadUnaligned(as: UInt64.self) ^ rhs.loadUnaligned(as: UInt64.self)
+    let tail =
+      lhs.loadUnaligned(fromByteOffset: count &- 8, as: UInt64.self)
+      ^ rhs.loadUnaligned(fromByteOffset: count &- 8, as: UInt64.self)
+    return head | tail == 0
+  }
+  if count >= 4 {
+    let head = lhs.loadUnaligned(as: UInt32.self) ^ rhs.loadUnaligned(as: UInt32.self)
+    let tail =
+      lhs.loadUnaligned(fromByteOffset: count &- 4, as: UInt32.self)
+      ^ rhs.loadUnaligned(fromByteOffset: count &- 4, as: UInt32.self)
+    return head | tail == 0
+  }
+  if count == 0 { return true }
+  // One to three bytes: the first, the middle and the last cover all of them.
+  let first = lhs.load(as: UInt8.self) ^ rhs.load(as: UInt8.self)
+  let middle =
+    lhs.load(fromByteOffset: count &>> 1, as: UInt8.self)
+    ^ rhs.load(fromByteOffset: count &>> 1, as: UInt8.self)
+  let last =
+    lhs.load(fromByteOffset: count &- 1, as: UInt8.self)
+    ^ rhs.load(fromByteOffset: count &- 1, as: UInt8.self)
+  return first | middle | last == 0
 }
 
 // Lexicographic byte ordering, sixteen bytes at a time. The return follows `memcmp`: negative,
@@ -759,6 +860,10 @@ package func streamNumberRunEndScalar(base: UnsafeRawPointer, from: Int, to: Int
     hit .|= (chunk | caseBit) .== lowerE
     hit .|= chunk .== plus
     hit .|= chunk .== dash
+#if arch(x86_64)
+    let missMask = (~stream_parsing_movemask_x86(streamMaskBytes(hit))) & 0xFFFF
+    if missMask != 0 { return i &+ missMask.trailingZeroBitCount }
+#else
     if !all(hit) {
       // Measured: a `uminv` reduction here lost (`citm_catalog` +10.5%, nested arrays +11% for the
       // non-reduction form) — its `bsl`/`uminv`/`fmov` chain is dependent latency a short number
@@ -766,6 +871,7 @@ package func streamNumberRunEndScalar(base: UnsafeRawPointer, from: Int, to: Int
       // and no per-lane ladder.
       return i &+ streamFirstHitLane(.!hit)
     }
+#endif
     i &+= streamScannerVectorWidth
   }
   return streamNumberRunEndTail(base: base, from: i, to: to)

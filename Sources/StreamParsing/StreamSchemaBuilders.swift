@@ -278,6 +278,24 @@ public func _streamFieldRoute<Strategy>(
   StreamParsingCore._streamDelegatedFieldRoute(&value)
 }
 
+// A `StreamValue` member takes every token kind. Its scalars are applied through its own schema at
+// the member's address, which is what `delegated` means, and the sink enters its containers from
+// the same entry. An optional member goes through `Optional`'s root schema, so a whole-value null
+// clears it to `nil` rather than writing `.null`.
+@inlinable
+public func _streamFieldRoute(
+  _ value: inout StreamValue?, schema: StreamSchema?
+) -> _StreamFieldRoute {
+  _StreamFieldRoute(.delegated, optional: true, schema: Optional<StreamValue>.streamSchema)
+}
+
+@inlinable
+public func _streamFieldRoute(
+  _ value: inout StreamValue, schema: StreamSchema?
+) -> _StreamFieldRoute {
+  _StreamFieldRoute(.delegated, optional: false, schema: StreamValue.streamSchema)
+}
+
 // A type none of the protocols describe stays on the closures.
 @_disfavoredOverload
 @inlinable

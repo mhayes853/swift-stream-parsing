@@ -53,6 +53,9 @@ declaration.
 | RW-5 | Integers past 2^53 survive exactly | Twitter ids that have no exact `Double` come back exact, which shows numbers never pass through floating point. |
 | RW-6 | A model that reads a few fields skips the rest of a real document | A three-field model over each Twitter variant matches `JSONDecoder`, so skipping unknown subtrees never disturbs what is read. |
 | RW-7 | The snake case key strategy reads keys the way JSONDecoder's does | `.convertFromSnakeCase` on GitHub events matches `JSONDecoder`'s own strategy. |
+| RW-8 | A StreamValue parse of every corpus equals JSONDecoder's tree | All nine corpora parsed into `StreamValue`, with no model, reproduce `JSONDecoder`'s plain tree. |
+| RW-9 | Integers past 2^53 survive exactly in a StreamValue | The Twitter ids of RW-5, read as `.int` through a `StreamValue`, come back exact. |
+| RW-10 | A StreamValue parse does not depend on chunking | Twitter, the LLM message and CITM give the same `StreamValue` at 1 byte, 17 bytes and a variable schedule as in one call, so writing open containers back at each call boundary changes nothing. |
 
 ## 2. Chunking invariance
 

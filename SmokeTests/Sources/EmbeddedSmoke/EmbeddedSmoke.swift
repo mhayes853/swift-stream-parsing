@@ -302,6 +302,23 @@ func checkDelegatedRoutes() {
   precondition(plain == nil)
 }
 
+// MARK: - Dynamic values
+
+// `StreamValue` is an indirect enum over the streaming collections, so the type, its literals and
+// its readers must lower here. Parsing into one is left to the host tests: its number route ends
+// in the same `strtod` fallback the note on `ConversionSmokeSink` describes, which this SDK does
+// not link, and its containers are `PartialSink`'s.
+func checkStreamValue() {
+  let elements: StreamValue = [1, 2.5, true, nil, [7]]
+  precondition(elements[0]?.intValue == 1)
+  precondition(elements[1]?.doubleValue == 2.5)
+  precondition(elements[2] == .bool(true))
+  precondition(elements[3]?.isNull == true)
+  precondition(elements[4]?[0] == .int(7))
+  precondition(elements[5] == nil)
+  precondition(elements.arrayValue?.count == 5)
+}
+
 // MARK: - Base64
 
 // The decoder reads its table from C `.rodata` and appends through a stack block, neither of which
@@ -399,6 +416,7 @@ struct EmbeddedSmoke {
     checkDelegatedRoutes()
     checkSchemaCache()
     checkBase64()
+    checkStreamValue()
     let payload: StaticString = """
       {"id":4217,"name":"Blob","tags":["a","b"],"active":true,"score":-1.5e2,\
       "address":{"city":"Brooklyn"},"missing":null}
