@@ -3,7 +3,7 @@ import Testing
 import StreamParsingCore
 import StreamParsingShims
 
-// On arm64 an escaped string value's tail is taken 64 bytes at a time by
+// On arm64, and on x86-64 with AVX2, an escaped string value's tail is taken 64 bytes at a time by
 // `stream_parsing_unescape_blocks` (Unescape.c) wherever at least 140 bytes of the chunk lie ahead,
 // and by the per-run loop everywhere else. The block kernel has its own copy of the escape table,
 // its own `\uXXXX` decoder, its own driver for the UTF-8 lookup (one vector placed at a block's
@@ -448,7 +448,7 @@ struct `Escaped tail block tests` {
 
   // The kernel keeps its own copy of the UTF-8 validator's three nibble tables, so that it does
   // not take them as arguments; the Swift ones stay the source.
-  #if arch(arm64)
+  #if arch(arm64) || arch(x86_64)
     @Test
     func `The kernel's UTF-8 tables are the validator's`() {
       let tables = [streamUTF8PreviousHighTable, streamUTF8PreviousLowTable, streamUTF8CurrentHighTable]

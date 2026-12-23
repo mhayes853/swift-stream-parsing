@@ -663,60 +663,6 @@ stream_parsing_base64_decode_neon(const void *source, ptrdiff_t groups, void *ou
   return group;
 }
 
-// MARK: - The escaped string tail's block kernel (Unescape.c)
-
-// Why the kernel returned. `POSITIONAL`: the source or the target ran out of slack, mid-content.
-// `STOP`: `source[consumed]` is a quote, a control byte, or the backslash of an escape with a
-// diagnostic (an unknown selector, bad hex, a surrogate without its pair). `INVALID`: the block at `source[consumed]` failed the UTF-8 check, which covers
-// all 64 of its bytes and so says only that the caller must look for itself. `QUIET`: mid-content
-// again, after `STREAM_PARSING_UNESCAPE_QUIET_RUN` blocks without an escape -- text the caller's
-// own scan is faster on.
-#define STREAM_PARSING_UNESCAPE_POSITIONAL 0u
-#define STREAM_PARSING_UNESCAPE_STOP 1u
-#define STREAM_PARSING_UNESCAPE_INVALID 2u
-#define STREAM_PARSING_UNESCAPE_QUIET 3u
-
-// A block is taken only while this many source bytes are readable and this many target bytes
-// writable from the cursors: the block, a surrogate pair begun on its last byte (eleven more),
-// and the 64-byte recopy that follows an escape. An escape decoded at position 64, which is how
-// an absent one is spelled, reads less: its selector is byte 65 and its recopy starts at byte 66.
-#define STREAM_PARSING_UNESCAPE_SOURCE_SLACK 140
-#define STREAM_PARSING_UNESCAPE_TARGET_SLACK 140
-
-// The four bytes in front of `source` must be readable too: the UTF-8 check loads them.
-#define STREAM_PARSING_UNESCAPE_SOURCE_LEAD 4
-
-// How many blocks are validated from one that holds a non-ASCII byte, itself included.
-#define STREAM_PARSING_UNESCAPE_VALIDATION_RUN 16
-
-// How many blocks in a row without an escape end the call.
-#define STREAM_PARSING_UNESCAPE_QUIET_RUN 16
-
-// Two words, so the result comes back in registers. Measured on values that end inside their
-// first block (`Qwen 3 workspace edit`, 96 of them): returned through a pointer, the caller's
-// reload sat behind the kernel's store and its frame grew a stack protector for the
-// address-taken local, 3.0% of the typed parse in the caller alone.
-typedef struct {
-  // Source bytes taken.
-  ptrdiff_t consumed;
-  // Bytes written, shifted left two, with the reason in the low two bits. The two counts differ
-  // by what the escapes decoded removed.
-  ptrdiff_t produced_and_reason;
-} stream_parsing_unescape_result;
-
-// Copies string content from `source` to `target` in whole 64-byte blocks, decoding escapes
-// (`\uXXXX` and surrogate pairs included) and validating UTF-8 (with
-// `stream_parsing_utf8_block_errors` and the kernel's own copy of the three tables). Nothing past
-// `count` is read and nothing past `room` written; bytes past `produced` in the target are junk.
-// Everything up to `consumed` is valid UTF-8 ending on a sequence boundary.
-stream_parsing_unescape_result stream_parsing_unescape_blocks(
-    const uint8_t *source, ptrdiff_t count, uint8_t *target, ptrdiff_t room);
-
-// Byte `nibble` of the kernel's copy of UTF-8 table `table` (0: previous byte's high nibble,
-// 1: its low nibble, 2: the current byte's high nibble), for the test that holds it to the
-// Swift tables.
-uint8_t stream_parsing_unescape_utf8_table(int table, int nibble);
-
 // MARK: - The UUID decoder (`StreamUUIDPartial`)
 //
 // A whole 36-character UUID string, `8-4-4-4-12` hex digits of either case, to its sixteen bytes;
@@ -875,6 +821,71 @@ stream_parsing_hash_bytes_arm64(const void *base, ptrdiff_t count) {
 }
 #endif
 
+// MARK: - The escaped string tail's block kernel (Unescape.c)
+#if (defined(__aarch64__) && defined(__ARM_NEON)) || defined(__x86_64__)
+
+#include <stddef.h>
+
+// Why the kernel returned. `POSITIONAL`: the source or the target ran out of slack, mid-content.
+// `STOP`: `source[consumed]` is a quote, a control byte, or the backslash of an escape with a
+// diagnostic (an unknown selector, bad hex, a surrogate without its pair). `INVALID`: the block at `source[consumed]` failed the UTF-8 check, which covers
+// all 64 of its bytes and so says only that the caller must look for itself. `QUIET`: mid-content
+// again, after `STREAM_PARSING_UNESCAPE_QUIET_RUN` blocks without an escape -- text the caller's
+// own scan is faster on.
+#define STREAM_PARSING_UNESCAPE_POSITIONAL 0u
+#define STREAM_PARSING_UNESCAPE_STOP 1u
+#define STREAM_PARSING_UNESCAPE_INVALID 2u
+#define STREAM_PARSING_UNESCAPE_QUIET 3u
+
+// A block is taken only while this many source bytes are readable and this many target bytes
+// writable from the cursors: the block, a surrogate pair begun on its last byte (eleven more),
+// and the 64-byte recopy that follows an escape. An escape decoded at position 64, which is how
+// an absent one is spelled, reads less: its selector is byte 65 and its recopy starts at byte 66.
+#define STREAM_PARSING_UNESCAPE_SOURCE_SLACK 140
+#define STREAM_PARSING_UNESCAPE_TARGET_SLACK 140
+
+// The four bytes in front of `source` must be readable too: the UTF-8 check loads them.
+#define STREAM_PARSING_UNESCAPE_SOURCE_LEAD 4
+
+// How many blocks are validated from one that holds a non-ASCII byte, itself included.
+#define STREAM_PARSING_UNESCAPE_VALIDATION_RUN 16
+
+// How many blocks in a row without an escape end the call.
+#define STREAM_PARSING_UNESCAPE_QUIET_RUN 16
+
+// Two words, so the result comes back in registers. Measured on values that end inside their
+// first block (`Qwen 3 workspace edit`, 96 of them): returned through a pointer, the caller's
+// reload sat behind the kernel's store and its frame grew a stack protector for the
+// address-taken local, 3.0% of the typed parse in the caller alone.
+typedef struct {
+  // Source bytes taken.
+  ptrdiff_t consumed;
+  // Bytes written, shifted left two, with the reason in the low two bits. The two counts differ
+  // by what the escapes decoded removed.
+  ptrdiff_t produced_and_reason;
+} stream_parsing_unescape_result;
+
+// Copies string content from `source` to `target` in whole 64-byte blocks, decoding escapes
+// (`\uXXXX` and surrogate pairs included) and validating UTF-8 (with
+// `stream_parsing_utf8_block_errors` and the kernel's own copy of the three tables). Nothing past
+// `count` is read and nothing past `room` written; bytes past `produced` in the target are junk.
+// Everything up to `consumed` is valid UTF-8 ending on a sequence boundary.
+#if defined(__x86_64__)
+// The AVX2 kernel, same contract. Precondition: `stream_parsing_has_avx2_block_kernels()`.
+stream_parsing_unescape_result stream_parsing_unescape_blocks_avx2(
+    const uint8_t *source, ptrdiff_t count, uint8_t *target, ptrdiff_t room);
+#else
+stream_parsing_unescape_result stream_parsing_unescape_blocks(
+    const uint8_t *source, ptrdiff_t count, uint8_t *target, ptrdiff_t room);
+#endif
+
+// Byte `nibble` of the kernel's copy of UTF-8 table `table` (0: previous byte's high nibble,
+// 1: its low nibble, 2: the current byte's high nibble), for the test that holds it to the
+// Swift tables.
+uint8_t stream_parsing_unescape_utf8_table(int table, int nibble);
+
+#endif
+
 // MARK: - x86: the AVX2 tier
 //
 // Defined in AVX2.c, not here: a modular header including `immintrin.h` forces `_Builtin_intrinsics`,
@@ -909,10 +920,10 @@ int stream_parsing_utf8_validate(const void *base, ptrdiff_t from, ptrdiff_t to)
 ptrdiff_t stream_parsing_string_run_avx2(const void *base, ptrdiff_t from, ptrdiff_t to,
                                          int *out_non_ascii);
 
-// Whether the two block classifiers below may be called: AVX2 plus PCLMULQDQ (the quote parity)
-// and POPCNT (no longer used by either kernel; every AVX2 part has it). A separate question from
-// `stream_parsing_has_avx2` so a (hypothetical) AVX2 part without either keeps the validator and
-// the string scanner. Resolved on first use and cached with the same probe.
+// Whether the two block classifiers below and `stream_parsing_unescape_blocks_avx2` may be called:
+// AVX2 plus PCLMULQDQ (the quote parity), BMI1 and BMI2 (the unescape kernel) and POPCNT (no longer
+// used by any of them; every AVX2 part has it). A separate question from `stream_parsing_has_avx2`
+// so a (hypothetical) AVX2 part without one of them keeps the validator and the string scanner. Resolved on first use and cached with the same probe.
 int stream_parsing_has_avx2_block_kernels(void);
 
 // The two 64-byte block classifiers with the NEON kernels' names, signatures and results, so the

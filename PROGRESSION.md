@@ -7752,3 +7752,44 @@ p50 in payload MB/s (ns where a row has no payload rate), wall-clock time Δ at 
 | Leaf Dictionary String - bulk | 377 | 378 | +0.0% | +0.2% |
 | String values Dictionary short - bulk | 378 | 377 | +0.3% | +0.1% |
 | Fast Dictionary - byte by byte | 101 | 101 | −0.7% | +0.2% |
+
+## Landed: the unescape kernel on x86-64, 32 bytes a register
+
+*Recorded 2026-12-23.*
+
+`stream_parsing_unescape_blocks_avx2` (`Unescape.c`) restates the arm64 kernel for AVX2, and
+`coalescedEscapedStringTail` now takes its block path on x86-64 when `blockKernelsAvailable` (whose
+probe asks for BMI1 and BMI2 as well). Same slots, walk, carry, quiet and validation rules; the scalar
+helpers and tables are shared, the arm64 object code is byte-identical. What differs:
+
+- `vpmovmskb` gives exact positions, `tzcnt` answers 64 for the absent slot by itself.
+- UTF-8: both 32-byte registers of a block in full, no window. Placing one register at the first
+  non-ASCII byte (two when the span passes 30 bytes) measured level: LLM 15.1–15.4 against
+  15.6–16.1 ns a block, Twitter escaped 35.9–36.6 against 34.7–36.3.
+- A run of three-byte `\u` escapes decodes four at a time as two per 128-bit lane, joined to 32-bit
+  code units by `vpmaddubsw` and `vpmaddwd`; one evaluation answers four, two or none.
+
+The kernel alone over every escaped tail: LLM message 15.1 ns a block, GSoC 13.0 (about 145
+instructions, 68% of slots retiring, so bound by uop count).
+
+### Rejected: the escape walk out of line
+
+*Recorded 2026-12-23.*
+
+The walk of a block's third escape, stop or `\u` as its own function, to free the block loop of about
+fourteen spills: LLM 15.1 → 16.4 ns a block, GSoC 13.2 → 14.0, Twitter escaped 35.9 → 37.4.
+
+### Measured
+
+*Recorded 2026-12-23.*
+
+x86 (i7-10710U), pinned-layout builds against `df532560`, one interleaved pass, p50 MB/s:
+
+| Row | before | after | Δ |
+| --- | ---: | ---: | ---: |
+| LLM message - bulk | 2517 | 3621 | +43.9% |
+| LLM message - bulk discarding | 1805 | 2315 | +28.3% |
+| Twitter escaped - bulk | 1136 | 1251 | +10.1% |
+| GSoC 2018 - bulk | 3171 | 3433 | +8.3% |
+| Twitter - bulk | 1478 | 1550 | +4.9% |
+| Qwen 3 workspace edit - bulk | 1417 | 1408 | −0.6% |

@@ -107555,28 +107555,387 @@
         ],
         "title" : "Measured",
         "verdict" : "neutral"
+      },
+      {
+        "chapter" : "Landed: the unescape kernel on x86-64, 32 bytes a register",
+        "codeBlocks" : [
+
+        ],
+        "level" : 2,
+        "line" : 7756,
+        "markdown" : "*Recorded 2026-12-23.*\n\n`stream_parsing_unescape_blocks_avx2` (`Unescape.c`) restates the arm64 kernel for AVX2, and\n`coalescedEscapedStringTail` now takes its block path on x86-64 when `blockKernelsAvailable` (whose\nprobe asks for BMI1 and BMI2 as well). Same slots, walk, carry, quiet and validation rules; the scalar\nhelpers and tables are shared, the arm64 object code is byte-identical. What differs:\n\n- `vpmovmskb` gives exact positions, `tzcnt` answers 64 for the absent slot by itself.\n- UTF-8: both 32-byte registers of a block in full, no window. Placing one register at the first\n  non-ASCII byte (two when the span passes 30 bytes) measured level: LLM 15.1–15.4 against\n  15.6–16.1 ns a block, Twitter escaped 35.9–36.6 against 34.7–36.3.\n- A run of three-byte `\\u` escapes decodes four at a time as two per 128-bit lane, joined to 32-bit\n  code units by `vpmaddubsw` and `vpmaddwd`; one evaluation answers four, two or none.\n\nThe kernel alone over every escaped tail: LLM message 15.1 ns a block, GSoC 13.0 (about 145\ninstructions, 68% of slots retiring, so bound by uop count).",
+        "measurements" : [
+
+        ],
+        "path" : "landed-the-unescape-kernel-on-x86-64-32-bytes-a-register",
+        "slug" : "landed-the-unescape-kernel-on-x86-64-32-bytes-a-register",
+        "summary" : "stream_parsing_unescape_blocks_avx2 (Unescape.c) restates the arm64 kernel for AVX2, and coalescedEscapedStringTail now takes its block path on x86-64 when blockKernelsAvailable (whose probe asks for BMI1 and BMI2 as well). Same slots, walk, carry, quiet and…",
+        "tables" : [
+
+        ],
+        "title" : "Landed: the unescape kernel on x86-64, 32 bytes a register",
+        "verdict" : "landed"
+      },
+      {
+        "chapter" : "Landed: the unescape kernel on x86-64, 32 bytes a register",
+        "codeBlocks" : [
+
+        ],
+        "level" : 3,
+        "line" : 7775,
+        "markdown" : "*Recorded 2026-12-23.*\n\nThe walk of a block's third escape, stop or `\\u` as its own function, to free the block loop of about\nfourteen spills: LLM 15.1 → 16.4 ns a block, GSoC 13.2 → 14.0, Twitter escaped 35.9 → 37.4.",
+        "measurements" : [
+
+        ],
+        "parentPath" : "landed-the-unescape-kernel-on-x86-64-32-bytes-a-register",
+        "path" : "landed-the-unescape-kernel-on-x86-64-32-bytes-a-register/rejected-the-escape-walk-out-of-line",
+        "slug" : "rejected-the-escape-walk-out-of-line",
+        "summary" : "The walk of a block's third escape, stop or \\u as its own function, to free the block loop of about fourteen spills: LLM 15.1 → 16.4 ns a block, GSoC 13.2 → 14.0, Twitter escaped 35.9 → 37.4.",
+        "tables" : [
+
+        ],
+        "title" : "Rejected: the escape walk out of line",
+        "verdict" : "rejected"
+      },
+      {
+        "chapter" : "Landed: the unescape kernel on x86-64, 32 bytes a register",
+        "codeBlocks" : [
+
+        ],
+        "level" : 3,
+        "line" : 7782,
+        "markdown" : "*Recorded 2026-12-23.*\n\nx86 (i7-10710U), pinned-layout builds against `df532560`, one interleaved pass, p50 MB/s:\n\n| Row | before | after | Δ |\n| --- | ---: | ---: | ---: |\n| LLM message - bulk | 2517 | 3621 | +43.9% |\n| LLM message - bulk discarding | 1805 | 2315 | +28.3% |\n| Twitter escaped - bulk | 1136 | 1251 | +10.1% |\n| GSoC 2018 - bulk | 3171 | 3433 | +8.3% |\n| Twitter - bulk | 1478 | 1550 | +4.9% |\n| Qwen 3 workspace edit - bulk | 1417 | 1408 | −0.6% |",
+        "measurements" : [
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk",
+            "value" : 2517
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk",
+            "value" : 3621
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk",
+            "unit" : "%",
+            "value" : 43.9
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk discarding",
+            "value" : 1805
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk discarding",
+            "value" : 2315
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk discarding",
+            "unit" : "%",
+            "value" : 28.3
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped - bulk",
+            "value" : 1136
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped - bulk",
+            "value" : 1251
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped - bulk",
+            "unit" : "%",
+            "value" : 10.1
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk",
+            "value" : 3171
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk",
+            "value" : 3433
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk",
+            "unit" : "%",
+            "value" : 8.3
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "value" : 1478
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "value" : 1550
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "unit" : "%",
+            "value" : 4.9
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit - bulk",
+            "value" : 1417
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit - bulk",
+            "value" : 1408
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit - bulk",
+            "unit" : "%",
+            "value" : -0.6
+          }
+        ],
+        "parentPath" : "landed-the-unescape-kernel-on-x86-64-32-bytes-a-register",
+        "path" : "landed-the-unescape-kernel-on-x86-64-32-bytes-a-register/measured",
+        "slug" : "measured",
+        "summary" : "x86 (i7-10710U), pinned-layout builds against df532560, one interleaved pass, p50 MB/s:",
+        "tables" : [
+          {
+            "headers" : [
+              "Row",
+              "before",
+              "after",
+              "Δ"
+            ],
+            "labelColumn" : 0,
+            "rows" : [
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "LLM message - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2517",
+                  "value" : 2517
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3621",
+                  "value" : 3621
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+43.9%",
+                  "unit" : "%",
+                  "value" : 43.9
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "LLM message - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1805",
+                  "value" : 1805
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2315",
+                  "value" : 2315
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+28.3%",
+                  "unit" : "%",
+                  "value" : 28.3
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter escaped - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1136",
+                  "value" : 1136
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1251",
+                  "value" : 1251
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+10.1%",
+                  "unit" : "%",
+                  "value" : 10.1
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GSoC 2018 - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3171",
+                  "value" : 3171
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3433",
+                  "value" : 3433
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+8.3%",
+                  "unit" : "%",
+                  "value" : 8.3
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1478",
+                  "value" : 1478
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1550",
+                  "value" : 1550
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+4.9%",
+                  "unit" : "%",
+                  "value" : 4.9
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Qwen 3 workspace edit - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1417",
+                  "value" : 1417
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1408",
+                  "value" : 1408
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.6%",
+                  "unit" : "%",
+                  "value" : -0.6
+                }
+              ]
+            ]
+          }
+        ],
+        "title" : "Measured",
+        "verdict" : "neutral"
       }
     ],
     "title" : "Progression"
   },
-  "generatedAt" : "2026-12-23T08:33:04Z",
+  "generatedAt" : "2026-12-23T18:04:49Z",
   "sources" : {
 
   },
   "stats" : {
     "codeBlockCount" : 1,
     "datedSections" : 465,
-    "declCount" : 2394,
+    "declCount" : 2402,
     "fileCount" : 77,
     "firstRecorded" : "2026-08-11T21:38:05-07:00",
     "lastRecorded" : "2026-12-23T00:33:04-08:00",
-    "sectionCount" : 465,
-    "tableCount" : 254,
+    "sectionCount" : 468,
+    "tableCount" : 255,
     "verdictCounts" : {
-      "landed" : 62,
+      "landed" : 63,
       "mixed" : 5,
-      "neutral" : 338,
-      "rejected" : 60
+      "neutral" : 339,
+      "rejected" : 61
     }
   }
 }

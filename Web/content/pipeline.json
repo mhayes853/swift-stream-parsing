@@ -2262,7 +2262,7 @@
       ],
       "prose": [
         "An escape ends the zero-copy string run. From a string value's first backslash on, `coalescedEscapedStringTail` decodes each escape into the parser's own buffer, and the scan that finds the literal run between two escapes copies it in behind as it reads — each sixteen-byte block is stored from the register the terminator test already loaded. The sink gets one `stringChunk` per buffer-full rather than one per fragment. `\\uXXXX` sequences are decoded to UTF-8 bytes inside the parser — including surrogate pairs, which have to be held across the gap between the two halves and can be cut by a chunk boundary in the middle.",
-        "On arm64 the tail takes whole 64-byte blocks first. `stream_parsing_unescape_blocks` stores each block to the buffer whole, decodes two escapes whether or not the block has two, and validates UTF-8 over the source in the same pass, so nothing branches on where the escapes are; the per-run loop takes what it hands back. LLM message +43.5% raw / +25.4% typed, Twitter escaped +12.9% / +5.8%.",
+        "On arm64, and on x86-64 with AVX2, the tail takes whole 64-byte blocks first. `stream_parsing_unescape_blocks` stores each block to the buffer whole, decodes two escapes whether or not the block has two, and validates UTF-8 over the source in the same pass, so nothing branches on where the escapes are; the per-run loop takes what it hands back. LLM message +43.5% raw / +25.4% typed, Twitter escaped +12.9% / +5.8%. On x86-64 with AVX2 the same kernel runs on two 32-byte registers (`stream_parsing_unescape_blocks_avx2`): LLM message +43.9% raw / +28.3% typed, Twitter escaped +10.1%.",
         "`\\u` escapes come in runs: `twitterescaped` holds 31,818 of them in 1,715 runs. In the kernel, a `\\u` whose bytes 6 and 18 on are backslashes enters `stream_parsing_unescape_bmp_run`, which checks the shape of four escapes with NEON and writes the UTF-8 of four three-byte scalars from two `tbl` gathers (Twitter escaped +19.3% raw / +12.6% typed). On the per-run loop, `coalescedUnicodeEscapeEnd` keeps decoding while the next bytes are another escape it can take whole, and `streamHexQuad` decodes four digits in one general-purpose register (+29.4% raw / +16.8% typed, measured before the kernel's run decode).",
         "Every sink takes that path. The fragments an escape leaves are tiny — 57% of `llm_message`'s string chunks were a single byte — so an accumulating sink saves many times the copy in calls it no longer makes, while a sink whose calls are nearly free pays for the copy (`FastCountingSink` on LLM message reads ~11% slower). That was judged a better price than a second delivery mode: chunk boundaries were never promised.",
         "Nothing here produces a `Unicode.Scalar` or a `String`. That keeps the Unicode data tables out of the binary, which is what lets the core build under Embedded Swift."
@@ -2295,7 +2295,10 @@
           "landed-runs-of-three-byte-u-escapes-decoded-four-at-a-time-in-the-unescape-kernel/rejected-a-branch-free-walk-decoding-every-escape",
           "landed-runs-of-three-byte-u-escapes-decoded-four-at-a-time-in-the-unescape-kernel/rejected-the-lead-digit-test-at-the-call",
           "landed-runs-of-three-byte-u-escapes-decoded-four-at-a-time-in-the-unescape-kernel/rejected-the-run-inline-with-opaque-constants",
-          "landed-runs-of-three-byte-u-escapes-decoded-four-at-a-time-in-the-unescape-kernel/measured-the-typed-second-copy"
+          "landed-runs-of-three-byte-u-escapes-decoded-four-at-a-time-in-the-unescape-kernel/measured-the-typed-second-copy",
+          "landed-the-unescape-kernel-on-x86-64-32-bytes-a-register",
+          "landed-the-unescape-kernel-on-x86-64-32-bytes-a-register/rejected-the-escape-walk-out-of-line",
+          "landed-the-unescape-kernel-on-x86-64-32-bytes-a-register/measured"
         ],
         "source": [
           "JSONParser.swift:consumeEscape",
@@ -2317,6 +2320,8 @@
           "JSONParser.swift:coalescedUnicodeEscapeEnd",
           "Unescape.c:stream_parsing_unescape_bmp_run",
           "Unescape.c:stream_parsing_unescape_four_bmp",
+          "Unescape.c:stream_parsing_unescape_blocks_avx2",
+          "Unescape.c:stream_parsing_unescape_four_bmp_avx2",
           "StreamParsingShims.h:stream_parsing_unescape_utf8_table"
         ],
         "asm": [
@@ -2516,7 +2521,7 @@
           "id": "runs",
           "title": "streamStringRunStaging",
           "kicker": "the load is the copy",
-          "detail": "What the per-run loop scans: the end of the value, the end of the chunk, anything with a diagnostic, the rest of a run too long for a block to pay, and every tail on x86_64 and the portable build. `streamStringRun` with one store added: each sixteen-byte block is written behind `bufferCount` from the register the terminator test reads, so when the scan knows where the run ends the run is already in the buffer. Whole blocks are stored, and the lanes past a terminator are junk that nothing counts until `bufferCount` moves over them — after the surrogate and UTF-8 checks, so a throw leaves the buffer as it was. Before, each run was paid for twice: the scan, then a `memmove` of a different length every time. LLM message +5.7% raw / +5.8% typed. A block is staged only while all sixteen bytes fit under the capacity and before the chunk end; what is left goes through `bufferStringRun`, which flushes before it copies, so a run as long as the buffer now passes through it rather than going to the sink in place. Lending `StreamString`'s own tail to this scan, to remove the flush copy too, was built and measured at -0.04% mean, and not kept.",
+          "detail": "What the per-run loop scans: the end of the value, the end of the chunk, anything with a diagnostic, the rest of a run too long for a block to pay, and every tail on the portable build and on x86-64 without AVX2. `streamStringRun` with one store added: each sixteen-byte block is written behind `bufferCount` from the register the terminator test reads, so when the scan knows where the run ends the run is already in the buffer. Whole blocks are stored, and the lanes past a terminator are junk that nothing counts until `bufferCount` moves over them — after the surrogate and UTF-8 checks, so a throw leaves the buffer as it was. Before, each run was paid for twice: the scan, then a `memmove` of a different length every time. LLM message +5.7% raw / +5.8% typed. A block is staged only while all sixteen bytes fit under the capacity and before the chunk end; what is left goes through `bufferStringRun`, which flushes before it copies, so a run as long as the buffer now passes through it rather than going to the sink in place. Lending `StreamString`'s own tail to this scan, to remove the flush copy too, was built and measured at -0.04% mean, and not kept.",
           "source": "StreamScanners.swift:streamStringRunStaging",
           "next": [
             {

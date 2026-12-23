@@ -663,6 +663,7 @@ static int stream_parsing_x86_features(void) {
     int avx2 = 0;
     int clmul = 0;
     int popcnt = 0;
+    int bmi = 0;
     int regs[4] = { 0, 0, 0, 0 };
     stream_parsing_cpuid(regs, 0, 0);
     if (regs[0] >= 7) {  // leaf 7, where the AVX2 bit lives, has to exist at all
@@ -680,10 +681,11 @@ static int stream_parsing_x86_features(void) {
       if (avx && os_saves_ymm) {
         stream_parsing_cpuid(regs, 7, 0);
         avx2 = (regs[1] >> 5) & 1;  // EBX bit 5 = AVX2
+        bmi = (regs[1] >> 3) & (regs[1] >> 8) & 1;  // EBX bits 3 and 8 = BMI1, BMI2
       }
     }
     cached = STREAM_X86_PROBED | (avx2 ? STREAM_X86_AVX2 : 0)
-        | (avx2 && clmul && popcnt ? STREAM_X86_BLOCK_KERNELS : 0);
+        | (avx2 && clmul && popcnt && bmi ? STREAM_X86_BLOCK_KERNELS : 0);
     // Racy by design: every thread computes the same value, so the last writer wins with nothing
     // to order against. See the note on the declaration for why it is still spelled atomically.
     STREAM_PARSING_RELAXED_STORE(&features, cached);
@@ -697,8 +699,8 @@ int stream_parsing_has_avx2(void) {
   return (stream_parsing_x86_features() & STREAM_X86_AVX2) != 0;
 }
 
-// Whether the block classifiers may be called. Read once per parser, into `JSONParser`'s own
-// flags, never per block.
+// Whether the block classifiers and the unescape kernel (Unescape.c) may be called. Read once per
+// parser, into `JSONParser`'s own flags, never per block.
 int stream_parsing_has_avx2_block_kernels(void) {
   return (stream_parsing_x86_features() & STREAM_X86_BLOCK_KERNELS) != 0;
 }
