@@ -7793,3 +7793,55 @@ x86 (i7-10710U), pinned-layout builds against `df532560`, one interleaved pass, 
 | GSoC 2018 - bulk | 3171 | 3433 | +8.3% |
 | Twitter - bulk | 1478 | 1550 | +4.9% |
 | Qwen 3 workspace edit - bulk | 1417 | 1408 | −0.6% |
+
+## Landed: the x86-64 UTF-8 validator keeps every byte in registers
+
+*Recorded 2026-12-23.*
+
+What the arm64 validator already did (above), for `stream_parsing_utf8_validate_avx2`: no zero-padded
+stack scratch. A run under 32 bytes is the 32 bytes ending at `to` with the lanes before `from` cleared,
+the first block's previous-byte views are `vpalignr` against zero, the tail is the last 32 bytes again,
+and the errors are ORed and tested once at the end. Runs of 33 and 34 bytes borrow the first block's
+views; a run within the first 35 bytes of its buffer still goes through a scratch. 4M random runs agree
+with the scalar validator.
+
+Kernel alone (i7-10710U), ns a call:
+
+| Run | before | after |
+| --- | ---: | ---: |
+| 6–30 B | 13.5 | 5.9 |
+| 33 B | 23.4 | 7.2 |
+| 60 B | 24.1 | 6.3 |
+| 120 B | 26.9 | 9.5 |
+| 600 B | 51.6 | 36.6 |
+| 3000 B | 184 | 164 |
+
+End to end, one interleaved pass, p50: Twitter +2.0% raw / +0.9% typed, Twitter spaced +2.8%,
+GitHub +0.4%, CITM +0.4%, GSoC −0.3%.
+
+## Landed: a cheaper structural classifier on x86-64
+
+*Recorded 2026-12-23.*
+
+`vpmovmskb` and the compares in front of it share ports 0 and 1, and they bound the AVX2 classifier. It
+now makes five masks, whitespace and separators each from one table lookup and one compare (separators
+with bit 5 set, simdjson's folding), where it made six and classified every byte into eight sets. The sixth mask was the
+bytes outside strings that start no token. Such a byte now stays in `starts`, and the walk rejects it in
+order, at the ladder's offset and for its reason; `needs_scalar` is left with control bytes inside
+strings. `:`, form feed and 0x1A join `scalar_end`. arm64 is unchanged, and so is the skip classifier,
+whose loop looks at no byte that could reject one.
+
+Kernel alone: 14.5 → 11.3 ns a block (throughput), 13.8 → 12.9 (latency). End to end with the validator
+above, one interleaved pass, p50:
+
+| Row | before | after | Δ |
+| --- | ---: | ---: | ---: |
+| Twitter - bulk | 1556 | 1657 | +6.5% |
+| Twitter - bulk discarding | 1606 | 1676 | +4.4% |
+| CITM catalog - bulk | 1795 | 1915 | +6.7% |
+| GSoC 2018 - bulk | 3429 | 3551 | +3.6% |
+| Twitter spaced - bulk | 1322 | 1415 | +7.0% |
+| GitHub events - bulk | 1826 | 1923 | +5.3% |
+
+`BlockClassifierTests` now runs on x86-64 too, and `StructuralBlockWalkTests` writes every byte value over
+every position of a block and compares the error with the ladder's.

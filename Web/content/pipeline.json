@@ -996,7 +996,7 @@
         "It replaces two of the ladder's scans, whitespace runs and string extents, and nothing else pays for the classifier: a block of numbers with lone separator spaces runs faster on the ladder. So the walk runs where one of those two scans is about to happen — the ladder signals on indentation or a string after whitespace — and hands back any block that holds neither. Both tests read only the bytes at hand; nothing is counted or remembered between blocks."
       ],
       "prose": [
-        "One classification replaces the whitespace scan before every token, the string scan before every in-place key or value, the number scan, and the per-string high-bit reduction. `starts` holds the first byte of each token; `quote` pairs string extents; `backslash` decides whether an extent can stay in place; `scalar_end` — whitespace, `,` and the brackets — gives a number's end as the first set bit above it. On arm64 the NEON kernel is inlined at the call site; on x86 the AVX2 twin is a call per block.",
+        "One classification replaces the whitespace scan before every token, the string scan before every in-place key or value, the number scan, and the per-string high-bit reduction. `starts` holds the first byte of each token; `quote` pairs string extents; `backslash` decides whether an extent can stay in place; `scalar_end` — whitespace, `,` and the brackets — gives a number's end as the first set bit above it. On arm64 the NEON kernel is inlined at the call site; on x86 the AVX2 twin is a call per block. That twin makes one mask fewer: it leaves a byte that starts no token in `starts` for the walk to reject, where the NEON kernel declines the block (Twitter +4.4% raw / +3.5% typed).",
         "The grid moves with completed tokens. If a long string or token crosses byte 64, its existing scanner finishes it and the next classification begins at that end rather than at the old fixed boundary. Every classification therefore starts with zero quote and escape carries, and long string interiors are not classified again.",
         "A token takes the separator after it where that saves a trip round the mask loop. A key whose colon sits against its closing quote moves straight to `.value` (typed Twitter +5.9%, CITM +4.5%). A number in an array whose comma follows it hands the rest of the array to `fuseNumberRun`, which walks an indented array ~80 instructions a number cheaper than the mask loop did (numbers indented +45% raw / +37% typed). The same fusion for a value's comma was measured, +0.5% typed for seven copies of the tail, and not kept.",
         "`ladder_block` is the classifier's verdict that a block holds nothing to buy: no whitespace outside a string, or no string and no whitespace run. The walk returns such a block to the ladder, which comes back at the next indentation or string after whitespace. It replaced a strike gate that counted blocks, gave up after four and re-armed after 64 KB of chunks — which parsed the same document differently at 2 KB chunks than at 8 KB. Against it, typed rows +0.3..+2.7% and Mesh typed -5.5%: Mesh's separators now put every number through the signal test on the way to the scan.",
@@ -1022,7 +1022,8 @@
           "rejected-six-reworks-of-the-structural-block-walk/rejected-the-stack-that-wins-the-raw-rows",
           "rejected-six-reworks-of-the-structural-block-walk/measured-byte-fed-rows-that-moved-without-their-code",
           "landed-code-based-escape-mask-and-pre-pmull-string-interior-check-in-the-block-classifiers",
-          "landed-code-based-escape-mask-and-pre-pmull-string-interior-check-in-the-block-classifiers/measured"
+          "landed-code-based-escape-mask-and-pre-pmull-string-interior-check-in-the-block-classifiers/measured",
+          "landed-a-cheaper-structural-classifier-on-x86-64"
         ],
         "source": [
           "JSONParserBlocks.swift:consumeStructuralBlocks",
@@ -1031,7 +1032,8 @@
           "JSONParser.swift:signalsBlockWalk",
           "JSONParser.swift:fuseNumberRun",
           "JSONParser.swift:emitNumber",
-          "StreamParsingShims.h:stream_parsing_find_escaped"
+          "StreamParsingShims.h:stream_parsing_find_escaped",
+          "AVX2.c:stream_parsing_classify_structural_block"
         ],
         "asm": [
           "JSONParser.consumeStructuralBlocks"
@@ -2684,7 +2686,7 @@
         "Non-ASCII content is validated in vectors, using Keiser and Lemire's three-nibble-table construction: three table lookups ANDed together, XORed with a continuation requirement derived from leads two and three bytes back. Nonzero lanes are errors.",
         "The one operation Swift cannot express is the byte table lookup itself — on arm64 that is `tbl` — so the block kernel is C, and on arm64 so is the whole run loop: `stream_parsing_utf8_validate_neon`. Composing the block kernel from Swift's SIMD primitives instead ran 2.6× slower, because Swift's SIMD operators are lane loops that LLVM re-vectorizes, and a compare feeding a fifteen-lane shift came out half vectorized with the last lanes patched one at a time.",
         "What landed here was not a better kernel but a deferred reduction: hoisting the per-block reduction out of the loop measured +5.7%, while a 2× unroll of the same loop measured no change.",
-        "No byte goes through memory. The first block's previous-byte views are `ext` against zero, a run shorter than a block is the sixteen bytes ending at `to` with the lanes before `from` cleared, and the tail is the sixteen bytes ending at `to` again. The 32-byte zero-padded stack scratch this replaced compiled to `memcpy` calls whose byte stores fed 16-byte reloads, spilled the tables, and armed the stack protector. `validateNonASCIIRun` inlines the kernel and keeps the scalar walk and the throw out of line, so a valid run is one call with a frame record: LLM message +8.0% raw / +5.5% typed."
+        "No byte goes through memory. The first block's previous-byte views are `ext` against zero, a run shorter than a block is the sixteen bytes ending at `to` with the lanes before `from` cleared, and the tail is the sixteen bytes ending at `to` again. The 32-byte zero-padded stack scratch this replaced compiled to `memcpy` calls whose byte stores fed 16-byte reloads, spilled the tables, and armed the stack protector. `validateNonASCIIRun` inlines the kernel and keeps the scalar walk and the throw out of line, so a valid run is one call with a frame record: LLM message +8.0% raw / +5.5% typed. The AVX2 validator has the same shape at 32 bytes a block: a 6 to 30 byte run went from 13.5 to 5.9 ns."
       ],
       "evidence": {
         "doc": [
@@ -2693,7 +2695,8 @@
           "utf-8-validation-in-vectors-the-three-table-lookups-and-the-one-instruction-swift-cannot-say/measured",
           "inter-block-ilp-on-arm64-reduction-removal-pays-latency-removal-does-not/landed-defer-the-utf-8-validator-s-per-block-reduction",
           "landed-the-arm64-utf-8-validator-keeps-every-byte-in-registers",
-          "landed-the-arm64-utf-8-validator-keeps-every-byte-in-registers/measured"
+          "landed-the-arm64-utf-8-validator-keeps-every-byte-in-registers/measured",
+          "landed-the-x86-64-utf-8-validator-keeps-every-byte-in-registers"
         ],
         "source": [
           "StreamUTF8Validation.swift:streamValidateUTF8",
@@ -2708,7 +2711,9 @@
           "StreamUTF8Validation.swift:streamValidateUTF8Inline",
           "StreamParsingShims.h:stream_parsing_utf8_validate_neon",
           "StreamParsingShims.h:stream_parsing_utf8_first_block_errors",
-          "StreamParsingShims.h:stream_parsing_load_short_u8"
+          "StreamParsingShims.h:stream_parsing_load_short_u8",
+          "AVX2.c:stream_parsing_utf8_validate_avx2",
+          "AVX2.c:stream_parsing_utf8_short_run"
         ],
         "asm": [
           "streamValidateUTF8",

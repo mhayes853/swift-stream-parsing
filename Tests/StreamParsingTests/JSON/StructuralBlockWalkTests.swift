@@ -463,6 +463,26 @@ struct StructuralBlockWalkTests {
     }
   }
 
+  // Every byte value written over every position of one block, in a document with each token kind
+  // in reach of it. The x86-64 classifier leaves a byte that starts no token in `starts` rather
+  // than declining its block, so the walk itself has to reject it where the ladder does.
+  @Test(arguments: 0..<8)
+  func `A wrong byte anywhere in a block reports the same error`(slice: Int) {
+    let text =
+      #"{"lead":  "0123456789012345678901234567890123456789012345678901" , "#
+      + #""k": [12.5e3 , true,null ,"x\"y\u00e9" , {"n":-1 }, "é✓", 7]  , "z": {} ,"w": "tail"  }"#
+    let document = Array(text.utf8) + Array(repeating: UInt8(0x20), count: 64)
+    for byte in UInt8(slice * 32)...UInt8(slice * 32 + 31) {
+      for position in 60..<136 {
+        var bytes = document
+        bytes[position] = byte
+        Self.expectAgreement(
+          bytes, "byte 0x\(String(byte, radix: 16)) at \(position)", chunks: [.max]
+        )
+      }
+    }
+  }
+
   // The depth cap, with the breaching bracket at every offset modulo the grid.
   @Test
   func `The depth cap reports the same byte at every chunking`() {

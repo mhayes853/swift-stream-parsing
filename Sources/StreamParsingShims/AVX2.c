@@ -34,10 +34,6 @@
 // alongside the target attribute rather than be spelled separately at each definition.
 #define STREAM_PARSING_AVX2_FN static __attribute__((target("avx2")))
 
-// Every lane of the block agreed with zero, i.e. no lane carried an error class.
-#define STREAM_PARSING_AVX2_ALL_ZERO(v) \
-  (_mm256_movemask_epi8(_mm256_cmpeq_epi8((v), _mm256_setzero_si256())) == (int)0xFFFFFFFF)
-
 // The error-class bits, and the three nibble tables built from them. These are the Swift tables
 // (`streamUTF8PreviousHighTable`, `streamUTF8PreviousLowTable`, `streamUTF8CurrentHighTable`)
 // byte for byte, kept here so the loop can broadcast them once rather than take them as
@@ -103,12 +99,6 @@ static const uint8_t stream_parsing_utf8_current_high[16] = {
   STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT
 };
 
-// A run's first block, and any run shorter than one, is validated out of a zeroed scratch: zero
-// reads as ASCII, which is exactly what lies before and after a run. Layout mirrors
-// `streamValidateUTF8Scalar`'s, widened to the 32 byte block: [0,3) the three bytes before,
-// [3,35) the block, then zero.
-#define STREAM_PARSING_UTF8_PROLOGUE 3
-
 // Nonzero lanes are errors: the three nibble lookups ANDed (Keiser and Lemire's special cases),
 // XORed with 0x80 where a continuation is required by a three byte lead two back or a four byte
 // lead three back.
@@ -128,17 +118,41 @@ stream_parsing_utf8_errors(__m256i current, __m256i previous1, __m256i previous2
   return _mm256_xor_si256(special, must_continue);
 }
 
-// One block out of `scratch`, whose prologue holds the three bytes before it.
-#define STREAM_PARSING_UTF8_SCRATCH_BLOCK(scratch, ph, pl, ch)                 \
-  stream_parsing_utf8_errors(                                                  \
-      _mm256_loadu_si256((const __m256i *)((scratch) + 3)),                    \
-      _mm256_loadu_si256((const __m256i *)((scratch) + 2)),                    \
-      _mm256_loadu_si256((const __m256i *)((scratch) + 1)),                    \
-      _mm256_loadu_si256((const __m256i *)((scratch) + 0)), (ph), (pl), (ch))
+// The block at `q`, its "previous byte" views read from memory too: overlapping unaligned loads
+// rather than lane shifts off a carried block, because they issue on the load ports, where a shift
+// would compete with the lookups for the one shuffle port. The arm64 shim measures the same choice.
+#define STREAM_PARSING_UTF8_BLOCK(q)                                         \
+  stream_parsing_utf8_errors(_mm256_loadu_si256((const __m256i *)(q)),       \
+                             _mm256_loadu_si256((const __m256i *)((q) - 1)), \
+                             _mm256_loadu_si256((const __m256i *)((q) - 2)), \
+                             _mm256_loadu_si256((const __m256i *)((q) - 3)), ph, pl, ch)
 
+// 35 zeros, then 32 ones: a window on it keeps the last lanes of a register.
+static const uint8_t stream_parsing_utf8_run_mask[35 + 32] = {
+  [35] = 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+  0xFF
+};
+
+// The 32 bytes ending `back` before `end`, the end of a run `count` bytes long, with those ahead of
+// the run read as zero, which is ASCII.
+STREAM_PARSING_AVX2_FN __m256i
+stream_parsing_utf8_short_run(const unsigned char *end, ptrdiff_t count, ptrdiff_t back) {
+  return _mm256_and_si256(
+      _mm256_loadu_si256((const __m256i *)(end - 32 - back)),
+      _mm256_loadu_si256((const __m256i *)(stream_parsing_utf8_run_mask + 3 + count - back)));
+}
+
+// No byte goes through memory, as in the arm64 validator: a run shorter than a block is the 32
+// bytes ending at `to` with the lanes ahead of `from` cleared; a longer one starts with a block
+// whose views are shifted in from zero and ends with the 32 bytes ending at `to`, overlapping
+// bytes already checked. The errors are ORed and reduced once. Nothing outside `[0, to)` is read.
+// Assembling the first block and the tail in a zeroed stack scratch, as this used to, was a
+// variable-length `memcpy` call each, and the four overlapping 32-byte loads behind it spanned its
+// stores, so none of them could be forwarded.
 STREAM_PARSING_AVX2_FN int
 stream_parsing_utf8_validate_avx2(const unsigned char *p, ptrdiff_t from, ptrdiff_t to) {
-  ptrdiff_t count = to - from;
+  const ptrdiff_t count = to - from;
   const __m256i ph =
       _mm256_broadcastsi128_si256(_mm_loadu_si128((const __m128i *)stream_parsing_utf8_previous_high));
   const __m256i pl =
@@ -146,64 +160,56 @@ stream_parsing_utf8_validate_avx2(const unsigned char *p, ptrdiff_t from, ptrdif
   const __m256i ch =
       _mm256_broadcastsi128_si256(_mm_loadu_si128((const __m128i *)stream_parsing_utf8_current_high));
 
-  {
-    // The first block, and any run shorter than one: there is no narrower tier to hand a short
-    // run to, so this path covers every length.
-    unsigned char scratch[64] = { 0 };
-    memcpy(scratch + STREAM_PARSING_UTF8_PROLOGUE, p + from,
-           (size_t)(count < 32 ? count : 32));
-    if (!STREAM_PARSING_AVX2_ALL_ZERO(
-            STREAM_PARSING_UTF8_SCRATCH_BLOCK(scratch, ph, pl, ch))) {
-      return 0;
+  if (count < 32) {
+    unsigned char scratch[35 + 32];
+    const unsigned char *end = p + to;
+    if (__builtin_expect(to < 35, 0)) {
+      // The run sits within the first bytes of its buffer: there are not 35 behind `to` to load.
+      memset(scratch, 0, 35);
+      memcpy(scratch + 35, p + from, (size_t)count);
+      end = scratch + 35 + count;
     }
+    const __m256i errors = stream_parsing_utf8_errors(
+        stream_parsing_utf8_short_run(end, count, 0), stream_parsing_utf8_short_run(end, count, 1),
+        stream_parsing_utf8_short_run(end, count, 2), stream_parsing_utf8_short_run(end, count, 3),
+        ph, pl, ch);
+    return _mm256_testz_si256(errors, errors);
   }
+
+  const __m256i first = _mm256_loadu_si256((const __m256i *)(p + from));
+  // Zero in the low half, `first`'s low half in the high one: what `vpalignr` shifts in from.
+  const __m256i before = _mm256_permute2x128_si256(first, first, 0x08);
+  const __m256i first1 = _mm256_alignr_epi8(first, before, 15);
+  const __m256i first2 = _mm256_alignr_epi8(first, before, 14);
+  __m256i errors = stream_parsing_utf8_errors(
+      first, first1, first2, _mm256_alignr_epi8(first, before, 13), ph, pl, ch);
 
   ptrdiff_t i = from + 32;
+  // Two independent blocks an iteration.
   for (; i + 64 <= to; i += 64) {
-    // Adjacent blocks are independent because each reconstructs its three previous-byte views
-    // with overlapping loads. Keep both error DAGs in flight, then pay one scalar reduction and
-    // branch for the pair. The validator reports only validity; the scalar diagnostic walk finds
-    // the offending byte after a failure, so combining the error vectors loses no information.
-    const unsigned char *q0 = p + i;
-    const unsigned char *q1 = q0 + 32;
-    __m256i err0 = stream_parsing_utf8_errors(
-        _mm256_loadu_si256((const __m256i *)q0),
-        _mm256_loadu_si256((const __m256i *)(q0 - 1)),
-        _mm256_loadu_si256((const __m256i *)(q0 - 2)),
-        _mm256_loadu_si256((const __m256i *)(q0 - 3)), ph, pl, ch);
-    __m256i err1 = stream_parsing_utf8_errors(
-        _mm256_loadu_si256((const __m256i *)q1),
-        _mm256_loadu_si256((const __m256i *)(q1 - 1)),
-        _mm256_loadu_si256((const __m256i *)(q1 - 2)),
-        _mm256_loadu_si256((const __m256i *)(q1 - 3)), ph, pl, ch);
-    if (!STREAM_PARSING_AVX2_ALL_ZERO(_mm256_or_si256(err0, err1))) return 0;
+    const __m256i low = STREAM_PARSING_UTF8_BLOCK(p + i);
+    const __m256i high = STREAM_PARSING_UTF8_BLOCK(p + i + 32);
+    errors = _mm256_or_si256(errors, _mm256_or_si256(low, high));
   }
-
-  for (; i + 32 <= to; i += 32) {
-    // The "previous byte" views are overlapping unaligned loads rather than lane shifts off a
-    // carried block: the loads issue on the load ports, where a shift would compete with the
-    // kernel's own vector ALU work. The arm64 shim's header comment measures the same choice.
-    const unsigned char *q = p + i;
-    __m256i err = stream_parsing_utf8_errors(
-        _mm256_loadu_si256((const __m256i *)q),
-        _mm256_loadu_si256((const __m256i *)(q - 1)),
-        _mm256_loadu_si256((const __m256i *)(q - 2)),
-        _mm256_loadu_si256((const __m256i *)(q - 3)), ph, pl, ch);
-    if (!STREAM_PARSING_AVX2_ALL_ZERO(err)) return 0;
+  if (i + 32 <= to) {
+    errors = _mm256_or_si256(errors, STREAM_PARSING_UTF8_BLOCK(p + i));
+    i += 32;
   }
-
   if (i < to) {
-    // `i >= from + 32`, so the three bytes before the tail are the run's own. The tail is at most
-    // 31 bytes, which one block over a zeroed scratch covers.
-    unsigned char scratch[64] = { 0 };
-    memcpy(scratch, p + i - 3, 3);
-    memcpy(scratch + STREAM_PARSING_UTF8_PROLOGUE, p + i, (size_t)(to - i));
-    if (!STREAM_PARSING_AVX2_ALL_ZERO(
-            STREAM_PARSING_UTF8_SCRATCH_BLOCK(scratch, ph, pl, ch))) {
-      return 0;
+    const unsigned char *q = p + to - 32;
+    if (__builtin_expect(count >= 35, 1)) {
+      errors = _mm256_or_si256(errors, STREAM_PARSING_UTF8_BLOCK(q));
+    } else {
+      // 33 or 34 bytes: the views two and three back would reach ahead of `from`; what belongs
+      // there is `first`'s own views.
+      errors = _mm256_or_si256(
+          errors,
+          stream_parsing_utf8_errors(
+              _mm256_loadu_si256((const __m256i *)q), _mm256_loadu_si256((const __m256i *)(q - 1)),
+              count == 34 ? first : first1, count == 34 ? first1 : first2, ph, pl, ch));
     }
   }
-  return 1;
+  return _mm256_testz_si256(errors, errors);
 }
 
 // MARK: - x86: the string run scanner, wide tier
@@ -248,9 +254,10 @@ stream_parsing_string_run_avx2(const void *base, ptrdiff_t from, ptrdiff_t to,
 
 // MARK: - x86: the 64-byte block classifiers
 //
-// The two NEON kernels in StreamParsingShims.h restated for AVX2 bit for bit. `vpshufb` zeroes any
-// lane whose index byte has its high bit set, so the low-nibble tables take the raw byte.
-#define STREAM_PARSING_BLOCK_FN __attribute__((target("avx2,pclmul,popcnt")))
+// The two NEON kernels in StreamParsingShims.h restated for AVX2: the skip classifier bit for bit,
+// the structural one with a cheaper verdict on malformed bytes (at the kernel). `vpshufb` zeroes
+// any lane whose index byte has its high bit set, so the low-nibble tables take the raw byte.
+#define STREAM_PARSING_BLOCK_FN __attribute__((target("avx2,bmi,bmi2,pclmul")))
 
 // A 16-entry table in both 128-bit halves. From a `static const` array, as the validator's are,
 // so the table is one `vbroadcasti128` from read-only data rather than a 32-byte literal.
@@ -357,23 +364,28 @@ stream_parsing_classify_skip_block(
   return out;
 }
 
-// The structural classifier's tables: StreamParsingShims.h documents the encoding (eight class
-// bits, whitespace on a separate lookup). Byte for byte the NEON kernel's. The whitespace table's
-// fillers need no change for raw-byte indexing: 0xFF equals no byte below 0x80, and row F's 0x00
-// equals no byte with a low nibble of F.
-static const uint8_t stream_parsing_structural_lo_table[16] = {
-  0x12, 0x30, 0x32, 0x30, 0x30, 0x70, 0x30, 0x30,
-  0x30, 0x31, 0x39, 0xA2, 0x24, 0xA3, 0x22, 0x20
-};
-static const uint8_t stream_parsing_structural_hi_table[16] = {
-  0x01, 0x00, 0x06, 0x18, 0x40, 0x80, 0x20, 0x90,
-  0, 0, 0, 0, 0, 0, 0, 0
-};
+// The structural classifier's two tables, each naming for a low nibble the one byte of its class a
+// lane could be, so a lookup and one compare against the byte answer the class (simdjson's spelling).
+// Fillers must differ from every byte that indexes them. `vpshufb` reads zero for a byte >= 0x80,
+// which equals no such byte.
+//
+// Separators are compared with bit 5 set, which folds `[` and `]` onto `{` and `}`. `:` rides along
+// (as `[` and `{` do in the NEON kernel's), and so do form feed and 0x1A, which bit 5 turns into `,`
+// and `:`: a number in front of any of the three ends there and the walk rejects the byte after it,
+// at the offset and for the reason the scalar ladder does.
 static const uint8_t stream_parsing_structural_ws_table[16] = {
   0x20, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
   0xFF, 0x09, 0x0A, 0xFF, 0xFF, 0x0D, 0xFF, 0x00
 };
+static const uint8_t stream_parsing_structural_separator_table[16] = {
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ':', '{', ',', '}', 0, 0
+};
 
+// Not the NEON kernel's table for table: that one classifies every byte into eight sets so that it
+// can also decline a block with a byte outside every string that starts no token. This one leaves
+// such a byte in `starts`, where the walk meets it in order, in a state whose arm rejects it as the
+// ladder would. What that saves is a lane's two 16-entry lookups and a movemask pair; `vpmovmskb`
+// and the compares in front of it share two ports, and they are what bounds the kernel.
 STREAM_PARSING_BLOCK_FN stream_parsing_structural_classes
 stream_parsing_classify_structural_block(
   const uint8_t *p, uint64_t in_string_carry, uint64_t ends_odd_carry
@@ -390,58 +402,31 @@ stream_parsing_classify_structural_block(
   quote &= ~stream_parsing_find_escaped(backslash, &ends_odd_carry);
   uint64_t in_string = stream_parsing_block_prefix_xor(quote) ^ in_string_carry;
 
-  stream_parsing_structural_classes out;
-  out.quote = quote;
-  out.backslash = backslash;
-  out.in_string = (uint64_t)((int64_t)in_string >> 63);
-  out.ends_odd = ends_odd_carry;
-  out.non_ascii = _mm256_movemask_epi8(_mm256_or_si256(v0, v1)) != 0;
-
-  // Edge to edge inside a string. Dead for the structural walk, which always passes zero carries
-  // (see the NEON kernel); kept so the two spellings answer every input alike.
-  if (quote == 0 && in_string == ~(uint64_t)0) {
-    out.ladder_block = 1;
-    out.starts = 0;
-    out.scalar_end = 0;
-    out.needs_scalar = stream_parsing_block_any_control(v0, v1);
-    return out;
-  }
-
-  const __m256i lo_table = STREAM_PARSING_BLOCK_TABLE(stream_parsing_structural_lo_table);
-  const __m256i hi_table = STREAM_PARSING_BLOCK_TABLE(stream_parsing_structural_hi_table);
   const __m256i ws_table = STREAM_PARSING_BLOCK_TABLE(stream_parsing_structural_ws_table);
-  const __m256i low_nibble = _mm256_set1_epi8(0x0F);
-  const __m256i zero = _mm256_setzero_si256();
-
-  __m256i c0 = _mm256_and_si256(
-      _mm256_shuffle_epi8(lo_table, v0),
-      _mm256_shuffle_epi8(hi_table, _mm256_and_si256(_mm256_srli_epi16(v0, 4), low_nibble)));
-  __m256i c1 = _mm256_and_si256(
-      _mm256_shuffle_epi8(lo_table, v1),
-      _mm256_shuffle_epi8(hi_table, _mm256_and_si256(_mm256_srli_epi16(v1, 4), low_nibble)));
-
-  // Every class bit counts as "accepted" here (NEON's `vtstq(c, c)`), for the reason the NEON
-  // kernel gives: every bracket is an accepted byte.
-  uint64_t unaccepted = stream_parsing_block_mask(
-      _mm256_cmpeq_epi8(c0, zero), _mm256_cmpeq_epi8(c1, zero));
+  const __m256i separator_table =
+      STREAM_PARSING_BLOCK_TABLE(stream_parsing_structural_separator_table);
+  const __m256i bit5 = _mm256_set1_epi8(0x20);
   uint64_t whitespace = stream_parsing_block_mask(
       _mm256_cmpeq_epi8(v0, _mm256_shuffle_epi8(ws_table, v0)),
       _mm256_cmpeq_epi8(v1, _mm256_shuffle_epi8(ws_table, v1)));
+  uint64_t separator = stream_parsing_block_mask(
+      _mm256_cmpeq_epi8(_mm256_or_si256(v0, bit5), _mm256_shuffle_epi8(separator_table, v0)),
+      _mm256_cmpeq_epi8(_mm256_or_si256(v1, bit5), _mm256_shuffle_epi8(separator_table, v1)));
   uint64_t control = stream_parsing_block_mask(
       stream_parsing_block_control(v0), stream_parsing_block_control(v1));
-  // COMMA (0x04) and BRACK (0x80), as in the NEON kernel. AVX2 has no `vtst`, so this is the
-  // complement of "neither bit set".
-  const __m256i separator_bits = _mm256_set1_epi8((char)0x84);
-  uint64_t separator = ~stream_parsing_block_mask(
-      _mm256_cmpeq_epi8(_mm256_and_si256(c0, separator_bits), zero),
-      _mm256_cmpeq_epi8(_mm256_and_si256(c1, separator_bits), zero));
 
   uint64_t outer_whitespace = whitespace & ~in_string;
+  stream_parsing_structural_classes out;
+  out.starts = (~(in_string | whitespace | quote)) | (quote & in_string);
+  out.quote = quote;
+  out.backslash = backslash;
+  out.scalar_end = whitespace | separator;
+  out.in_string = (uint64_t)((int64_t)in_string >> 63);
+  out.ends_odd = ends_odd_carry;
+  out.needs_scalar = (control & in_string) != 0;
+  out.non_ascii = (uint32_t)_mm256_movemask_epi8(_mm256_or_si256(v0, v1));
   out.ladder_block =
       (outer_whitespace == 0) | ((quote == 0) & ((outer_whitespace & (outer_whitespace << 1)) == 0));
-  out.starts = (~(in_string | whitespace | quote)) | (quote & in_string);
-  out.scalar_end = whitespace | separator;
-  out.needs_scalar = ((control & in_string) | (unaccepted & ~in_string)) != 0;
   return out;
 }
 

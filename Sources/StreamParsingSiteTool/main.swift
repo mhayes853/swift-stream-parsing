@@ -61,11 +61,12 @@ if only == "all" || only == "content" {
   ]).extract()
 
   var sources = swift.decls
-  // The header holds the inline kernels; `Unescape.c` holds the one out-of-line kernel, whose
-  // comments carry the escaped tail's measurements. Same shape, same extractor.
+  // The header holds the inline kernels; the `.c` files the out-of-line ones, whose
+  // comments carry their measurements. Same shape, same extractor.
   let cFiles = [
     path("Sources", "StreamParsingShims", "include", "StreamParsingShims.h"),
-    path("Sources", "StreamParsingShims", "Unescape.c")
+    path("Sources", "StreamParsingShims", "Unescape.c"),
+    path("Sources", "StreamParsingShims", "AVX2.c")
   ]
   for file in cFiles {
     sources.merge(try CHeaderExtractor(path: file).extract(), uniquingKeysWith: +)

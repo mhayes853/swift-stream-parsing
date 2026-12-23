@@ -72,7 +72,8 @@ typedef struct {
   // outside every string, and the first set bit there is the number's end. The set is disjoint
   // from the number class, so that extent is never shorter than `streamNumberRunEnd`'s; where it
   // is longer the token is malformed (`12abc`), the whole-token parse rejects it, and the walk
-  // hands the token back to the scalar loop, which reports it as it always has.
+  // hands the token back to the scalar loop, which reports it as it always has. On x86-64 `:`, form
+  // feed and 0x1A are in the set too: none is valid after a number, and the walk rejects each there.
   uint64_t scalar_end;
   // Carry out: all ones if the byte after this block lies inside a string, zero otherwise.
   uint64_t in_string;
@@ -81,10 +82,11 @@ typedef struct {
   // Nonzero: the block holds a byte the wide path will not judge -- a control byte inside a
   // string, or, outside one, any byte the scalar ladder does not accept (every non-ASCII byte and
   // every stray backslash included). The caller re-reads the block from its first byte with the
-  // scalar loop, which reports whatever it finds, at the offset it finds it.
+  // scalar loop, which reports whatever it finds, at the offset it finds it. On x86-64 only the
+  // first of the two: a byte no token starts with stays in `starts`, and the walk rejects it there.
   uint32_t needs_scalar;
   // Nonzero: the block holds a byte >= 0x80. With `needs_scalar` zero every such byte is inside a
-  // string, so this is the caller's `containsNonASCII` for the strings it emits; the validator
+  // string (or, on x86-64, stops the walk), so this is the caller's `containsNonASCII` for the strings it emits; the validator
   // then runs each string's own extent and reports at the byte it finds, as the scalar path does.
   uint32_t non_ascii;
   // Nonzero: the block is the scalar ladder's -- it holds nothing the walk buys. The walk replaces
@@ -926,8 +928,9 @@ ptrdiff_t stream_parsing_string_run_avx2(const void *base, ptrdiff_t from, ptrdi
 // so a (hypothetical) AVX2 part without one of them keeps the validator and the string scanner. Resolved on first use and cached with the same probe.
 int stream_parsing_has_avx2_block_kernels(void);
 
-// The two 64-byte block classifiers with the NEON kernels' names, signatures and results, so the
-// Swift walks are one source on both architectures. Out of line where NEON's are inlined: a
+// The two 64-byte block classifiers with the NEON kernels' names and signatures, so the Swift walks
+// are one source on both architectures. The results are the NEON kernels' but for what the
+// structural one declines (`stream_parsing_structural_classes`). Out of line where NEON's are inlined: a
 // `target("avx2")` body cannot be inlined into Swift built for baseline x86-64. AVX2.c documents
 // the encoding differences. Precondition: `stream_parsing_has_avx2_block_kernels()`.
 stream_parsing_skip_classes stream_parsing_classify_skip_block(
