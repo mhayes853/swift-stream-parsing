@@ -1059,7 +1059,11 @@ public struct JSONParser: ~Copyable {
       return i
     }
     i = fused
-    #if arch(arm64) || arch(x86_64)
+    // Spelled per architecture: on arm64, asking the constant `blockKernelsAvailable` here changes
+    // what the optimizer inlines and merges across the whole parser.
+    #if arch(arm64)
+      var blockwise = true
+    #elseif arch(x86_64)
       var blockwise = self.blockKernelsAvailable
     #endif
     while true {
@@ -1096,7 +1100,9 @@ public struct JSONParser: ~Copyable {
             base: base, from: i, to: emitEnd, containsNonASCII: run.containsNonASCII, reportAt: nil
           )
           let count = emitEnd &- i
-          #if arch(arm64) || arch(x86_64)
+          #if arch(arm64)
+            blockwise = count >= 64
+          #elseif arch(x86_64)
             blockwise = count >= 64 && self.blockKernelsAvailable
           #endif
           let staged = Swift.min(scan.staged, count)

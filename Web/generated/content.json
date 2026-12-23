@@ -108762,6 +108762,15 @@
         "codeBlocks" : [
 
         ],
+        "history" : {
+          "recorded" : "2026-12-23T10:40:07-08:00",
+          "recordedCommit" : "d0025aec7",
+          "recordedSubject" : "Run the skip loop in C on x86-64 with AVX2",
+          "revised" : "2026-12-23T10:40:07-08:00",
+          "revisedCommit" : "d0025aec7",
+          "revisedSubject" : "Run the skip loop in C on x86-64 with AVX2",
+          "revisions" : 1
+        },
         "level" : 2,
         "line" : 7871,
         "markdown" : "*Recorded 2026-12-23.*\n\n`consumeSkipBlocks` called the AVX2 classifier once a block, which rebuilt ten vector constants, returned\nits answer through memory and ran `vzeroupper` each time. On x86-64 the whole loop is now\n`stream_parsing_skip_blocks_avx2`, with the classifier inlined and the constants in registers. It handles\naccepted blocks, matching brackets and well formed UTF-8, and stops at anything else: a block for the\nscalar loop, a bracket that closes the container or is in error, or an invalid sequence. The Swift side\nsettles that in the order it always did. arm64, where the classifier is inlined already, keeps the Swift\nloop. One interleaved pass against the walk change above: Twitter discarding 1728 → 1825 MB/s (+5.6%); the\nfive raw rows, which skip nothing, −0.2..+0.6%.",
@@ -108782,6 +108791,15 @@
         "codeBlocks" : [
 
         ],
+        "history" : {
+          "recorded" : "2026-12-23T10:40:07-08:00",
+          "recordedCommit" : "d0025aec7",
+          "recordedSubject" : "Run the skip loop in C on x86-64 with AVX2",
+          "revised" : "2026-12-23T10:40:07-08:00",
+          "revisedCommit" : "d0025aec7",
+          "revisedSubject" : "Run the skip loop in C on x86-64 with AVX2",
+          "revisions" : 1
+        },
         "level" : 2,
         "line" : 7884,
         "markdown" : "*Recorded 2026-12-23.*\n\n`stream_parsing_string_run_avx2` at 64 bytes and one branch an iteration with arm64's\n`(c ^ 2) <= 0x20 || c == '\\\\'` test, and the same test in the inlined 16-byte tier. The kernel gained at\nalmost every length; the parse did not (three interleaved passes: GSoC +0.3%, Twitter discarding −0.4%).\n\n| Run, average | before | after |\n| --- | ---: | ---: |\n| 10 B | 4.11 | 4.23 |\n| 40 B | 6.45 | 4.75 |\n| 100 B | 9.15 | 7.58 |\n| 500 B | 27.2 | 19.5 |\n| 2000 B | 105.5 | 83.0 |\n\n(ns a run, i7-10710U.)",
@@ -108915,6 +108933,15 @@
         "codeBlocks" : [
 
         ],
+        "history" : {
+          "recorded" : "2026-12-23T10:40:07-08:00",
+          "recordedCommit" : "d0025aec7",
+          "recordedSubject" : "Run the skip loop in C on x86-64 with AVX2",
+          "revised" : "2026-12-23T10:40:07-08:00",
+          "revisedCommit" : "d0025aec7",
+          "revisedSubject" : "Run the skip loop in C on x86-64 with AVX2",
+          "revisions" : 1
+        },
         "level" : 2,
         "line" : 7902,
         "markdown" : "*Recorded 2026-12-23.*\n\n`_streamMakeKeyString`'s arm64 path (word loads, then `String(unsafeUninitializedCapacity:)`) against\n`String(decoding:as:)` over twelve Twitter keys: 29.9 against 29.8 ns a key. Not built into the library.",
@@ -108935,6 +108962,15 @@
         "codeBlocks" : [
 
         ],
+        "history" : {
+          "recorded" : "2026-12-23T10:40:07-08:00",
+          "recordedCommit" : "d0025aec7",
+          "recordedSubject" : "Run the skip loop in C on x86-64 with AVX2",
+          "revised" : "2026-12-23T10:40:07-08:00",
+          "revisedCommit" : "d0025aec7",
+          "revisedSubject" : "Run the skip loop in C on x86-64 with AVX2",
+          "revisions" : 1
+        },
         "level" : 2,
         "line" : 7909,
         "markdown" : "*Recorded 2026-12-23.*\n\ni7-10710U, pinned-layout builds, one interleaved pass, p50 MB/s. `before` is `df532560`, `unescape` adds\nthe escaped tail kernel, `after` adds the validator, the classifier, the walk's masks and the skip loop:\n\n| Row | before | unescape | after | Δ |\n| --- | ---: | ---: | ---: | ---: |\n| Twitter - bulk | 1470 | 1553 | 1657 | +12.7% |\n| Twitter - bulk discarding | 1562 | 1611 | 1818 | +16.4% |\n| Twitter - 16KB chunks discarding | 1503 | 1544 | 1734 | +15.4% |\n| Twitter escaped - bulk | 1134 | 1256 | 1250 | +10.2% |\n| CITM catalog - bulk | 1839 | 1800 | 1989 | +8.2% |\n| CITM catalog - bulk discarding | 710 | 714 | 746 | +5.1% |\n| GSoC 2018 - bulk discarding | 1161 | 1184 | 1195 | +2.9% |\n| GitHub events - bulk discarding | 1166 | 1166 | 1266 | +8.6% |\n| Canada - bulk | 708 | 715 | 715 | +1.0% |\n| Canada - bulk discarding | 464 | 467 | 468 | +0.9% |\n| Mesh - bulk | 667 | 668 | 670 | +0.4% |\n| LLM message - bulk | 2535 | 3701 | 3679 | +45.1% |\n| Qwen 3 workspace edit tool call - bulk | 1418 | 1409 | 1351 | −4.7% |\n\nQwen's 564 bytes are placement: every function its raw row runs is instruction for instruction the same in\nthe last three builds, at other addresses, and it reads 1441, 1403 and 1364 in them.",
@@ -109756,17 +109792,17 @@
     ],
     "title" : "Progression"
   },
-  "generatedAt" : "2026-12-23T18:39:26Z",
+  "generatedAt" : "2026-12-23T18:52:53Z",
   "sources" : {
 
   },
   "stats" : {
     "codeBlockCount" : 1,
-    "datedSections" : 471,
+    "datedSections" : 475,
     "declCount" : 2428,
     "fileCount" : 78,
     "firstRecorded" : "2026-08-11T21:38:05-07:00",
-    "lastRecorded" : "2026-12-23T10:39:26-08:00",
+    "lastRecorded" : "2026-12-23T10:40:07-08:00",
     "sectionCount" : 475,
     "tableCount" : 260,
     "verdictCounts" : {

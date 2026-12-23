@@ -1,5 +1,5 @@
 {
-  "generatedAt" : "2026-12-23T18:39:26Z",
+  "generatedAt" : "2026-12-23T18:52:53Z",
   "sources" : {
     "AVX2.c:stream_parsing_base64_block_avx2" : [
       {
@@ -4410,7 +4410,7 @@
         ],
         "code" : "public struct JSONParser: ~Copyable {\n  …\n}",
         "comment" : "An incremental, strict JSON parser that delivers tokens to a ``StreamParseSink``.\n\nFeed input in any chunking, down to a byte at a time: a token or a multibyte scalar can straddle\ntwo calls, and the parser carries what it has seen. Call ``finish(into:)`` when the input ends.\n``PartialsStream`` drives one of these into a typed value; use the parser directly, with a sink\nof your own, to scan JSON without a model.",
-        "endLine" : 2199,
+        "endLine" : 2205,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "struct",
         "members" : [
@@ -4584,14 +4584,14 @@
         ],
         "code" : "@inlinable\n  mutating func appendScratchToBuffer(\n    _ word: UInt64, count: Int, reportAt: Int\n  ) throws(JSONParsingError) {\n    guard Int(self.bufferCount) &+ count <= Int(self.bufferCapacity) else {\n      throw self.error(.bufferExhausted, at: reportAt)\n    }\n    var remaining = word\n    var at = Int(self.bufferCount)\n    for _ in 0..<count {\n      self.bufferBase[at] = UInt8(truncatingIfNeeded: remaining)\n      remaining &>>= 8\n      at &+= 1\n    }\n    self.bufferCount &+= UInt32(count)\n  }",
         "comment" : "The scratch word's low `count` bytes appended to a key being reassembled. Byte stores rather\nthan a `copyMemory` from a stack slot: `count` is one to four and the word is in a register.",
-        "endLine" : 2128,
+        "endLine" : 2134,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.appendScratchToBuffer",
-        "startLine" : 2113,
+        "startLine" : 2119,
         "symbol" : "appendScratchToBuffer"
       }
     ],
@@ -4601,14 +4601,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  mutating func appendToBuffer(\n    base: UnsafeRawPointer, from: Int, count: Int, reportAt: Int\n  ) throws(JSONParsingError) {\n    guard count > 0 else { return }\n    guard Int(self.bufferCount) &+ count <= Int(self.bufferCapacity) else {\n      throw self.error(.bufferExhausted, at: reportAt)\n    }\n    UnsafeMutableRawPointer(self.bufferBase + Int(self.bufferCount))\n      .copyMemory(from: base.advanced(by: from), byteCount: count)\n    self.bufferCount &+= UInt32(count)\n  }",
-        "endLine" : 1735,
+        "endLine" : 1741,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.appendToBuffer",
-        "startLine" : 1724,
+        "startLine" : 1730,
         "symbol" : "appendToBuffer"
       }
     ],
@@ -4769,14 +4769,14 @@
         ],
         "code" : "@inlinable\n  mutating func bufferStringRun<Sink: StreamParseSink & ~Copyable>(\n    base: UnsafeRawPointer, from: Int, count: Int, end: Int, to: Int, into sink: inout Sink\n  ) throws(JSONParsingError) {\n    if Int(self.bufferCount) &+ count > Int(self.bufferCapacity) {\n      try self.flushStringBuffer(into: &sink, end: from)\n      if count >= Int(self.bufferCapacity) {\n        try self.record(\n          .stringChunk, start: from, length: count, end: end, base: base, into: &sink\n        )\n        return\n      }\n    }\n    let at = Int(self.bufferCount)\n    if count <= 16, to &- from >= 16,\n      at &+ 16 <= Int(self.bufferCapacity) &+ Self.scratchByteCount\n    {\n      UnsafeMutableRawPointer(self.bufferBase + at).storeBytes(\n        of: base.loadUnaligned(fromByteOffset: from, as: SIMD16<UInt8>.self),\n        as: SIMD16<UInt8>.self\n      )\n    } else {\n      UnsafeMutableRawPointer(self.bufferBase + at)\n        .copyMemory(from: base.advanced(by: from), byteCount: count)\n    }\n    self.bufferCount &+= UInt32(count)\n  }",
         "comment" : "A run of string content appended to the coalescing buffer; one at least as long as the buffer\ngoes to the sink in place. At most sixteen bytes is one unaligned 16-byte load and store, not\na libc `memmove` call. Both slack checks bound it: sixteen readable bytes before `to` in the\nsource, sixteen writable before the end of the allocation (buffer plus scratch) in the target.",
-        "endLine" : 1769,
+        "endLine" : 1775,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.bufferStringRun",
-        "startLine" : 1743,
+        "startLine" : 1749,
         "symbol" : "bufferStringRun"
       }
     ],
@@ -4787,14 +4787,14 @@
         ],
         "code" : "@inlinable\n  mutating func bufferStringScratch<Sink: StreamParseSink & ~Copyable>(\n    _ word: UInt64, count: Int, into sink: inout Sink, reportAt: Int\n  ) throws(JSONParsingError) {\n    if Int(self.bufferCount) &+ count > Int(self.bufferCapacity) {\n      try self.flushStringBuffer(into: &sink, end: reportAt)\n    }\n    UnsafeMutableRawPointer(self.bufferBase + Int(self.bufferCount))\n      .storeBytes(of: word, as: UInt64.self)\n    self.bufferCount &+= UInt32(count)\n  }",
         "comment" : "One escape's decoded bytes: the whole scratch word in one unaligned 8-byte store. One to four\nbytes are meaningful; the rest land past `bufferCount` and never past the allocation, since\nafter the capacity check `bufferCount` is at most `capacity - 1` and the reserved\n`scratchByteCount` sits behind the buffer. Reached only through the `coalescing: true` literal.",
-        "endLine" : 1785,
+        "endLine" : 1791,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.bufferStringScratch",
-        "startLine" : 1775,
+        "startLine" : 1781,
         "symbol" : "bufferStringScratch"
       }
     ],
@@ -4840,14 +4840,14 @@
         ],
         "code" : "@inlinable\n    @inline(never)\n    mutating func coalescedEscapedBlocks<Sink: StreamParseSink & ~Copyable>(\n      base: UnsafeRawPointer, from: Int, to: Int, into sink: inout Sink\n    ) throws(JSONParsingError) -> Int {\n      var i = from\n      guard self.highSurrogate == 0, i >= Int(STREAM_PARSING_UNESCAPE_SOURCE_LEAD) else { return i }\n      while to &- i >= Int(STREAM_PARSING_UNESCAPE_SOURCE_SLACK) {\n        var at = Int(self.bufferCount)\n        let capacity = Int(self.bufferCapacity)\n        if capacity &- at < Int(STREAM_PARSING_UNESCAPE_TARGET_SLACK) {\n          // Too little room for a block: hand over what is buffered, unless the buffer is a\n          // caller's small one that could never hold a block.\n          guard capacity >= Int(STREAM_PARSING_UNESCAPE_TARGET_SLACK) else { break }\n          try self.flushStringBuffer(into: &sink, end: i)\n          at = 0\n        }\n        let source = base.advanced(by: i).assumingMemoryBound(to: UInt8.self)\n        #if arch(x86_64)\n          let result = stream_parsing_unescape_blocks_avx2(\n            source, to &- i, self.bufferBase + at, capacity &- at\n          )\n        #else\n          let result = stream_parsing_unescape_blocks(\n            source, to &- i, self.bufferBase + at, capacity &- at\n          )\n        #endif\n        self.bufferCount = UInt32(truncatingIfNeeded: at &+ (result.produced_and_reason &>> 2))\n        i &+= result.consumed\n        // Out of source or target slack: flush or leave, as the two tests above decide.\n        guard result.produced_and_reason & 3 == Int(STREAM_PARSING_UNESCAPE_POSITIONAL) else {\n          break\n        }\n      }\n      return i\n    }",
         "comment" : "The tail's content taken 64 bytes at a time by `stream_parsing_unescape_blocks` (Unescape.c;\nits AVX2 twin on x86, where the callers ask `blockKernelsAvailable` first),\nwhich copies into the coalescing buffer, decodes escapes and validates UTF-8 in one pass.\nReturns where the per-run loop takes over: at the closing quote, at anything with a\ndiagnostic, within 139 bytes of the chunk end, or a kilobyte into a run with no escape at\nall (the kernel's own call: the loop's scan is the faster one there). That loop is also the\nfallback for everything this declines, which is why nothing here reports an error of its\nown: a block the kernel will not vouch for is read again by the loop that knows which byte\nto name.\n\nOut of line: it is entered once per value, or once per change of texture within one, and\ninlined it would put the kernel's bookkeeping in the per-run loop's registers.",
-        "endLine" : 1197,
+        "endLine" : 1203,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.coalescedEscapedBlocks",
-        "startLine" : 1162,
+        "startLine" : 1168,
         "symbol" : "coalescedEscapedBlocks"
       }
     ],
@@ -4857,9 +4857,9 @@
           "@inlinable",
           "@inline(never)"
         ],
-        "code" : "@inlinable\n  @inline(never)\n  mutating func coalescedEscapedStringTail<Sink: StreamParseSink & ~Copyable>(\n    base: UnsafeRawPointer, from: Int, to: Int, into sink: inout Sink\n  ) throws(JSONParsingError) -> Int {\n    var i = from\n    // The escape that sent us here, decoded first. A decode that cannot fuse has emitted\n    // nothing, so falling back to the per-byte states is the same fall-back the run body made.\n    guard\n      let fused = try self.fusedEscapeEnd(\n        base: base, from: i, to: to, coalescing: true, into: &sink\n      )\n    else {\n      self.state = .escape\n      return i\n    }\n    i = fused\n    #if arch(arm64) || arch(x86_64)\n      var blockwise = self.blockKernelsAvailable\n    #endif\n    while true {\n      #if arch(arm64) || arch(x86_64)\n        // Whole blocks first, wherever there is room for them. What follows is the loop for what\n        // the block path leaves -- the end of the value, the end of the chunk, anything with a\n        // diagnostic, the rest of a run too long for a block to pay -- and it turns the block path\n        // back on after a run of 64 bytes or more, which is the end of the long run it was handed.\n        if blockwise {\n          blockwise = false\n          i = try self.coalescedEscapedBlocks(base: base, from: i, to: to, into: &sink)\n        }\n      #endif\n      // The scan stores each block it reads behind `bufferCount`, so a run is in the buffer by the\n      // time its end is known (`streamStringRunStaging`). Staged bytes count for nothing until\n      // `bufferCount` moves over them, which is after the checks that can throw. Staging stops\n      // where the buffer's capacity or the chunk does; what is left of the run goes the old way,\n      // behind the staged part, where `bufferStringRun` flushes before it copies.\n      let at = Int(self.bufferCount)\n      let scan = streamStringRunStaging(\n        base: base, from: i, to: to, staging: UnsafeMutableRawPointer(self.bufferBase + at),\n        room: Int(self.bufferCapacity) &- at\n      )\n      let run = scan.run\n      let end = run.end\n\n      if end > i {\n        if self.highSurrogate != 0 {\n          throw Self.loneHighSurrogateError(byteOffset: self.consumedByteCount &+ i)\n        }\n        let emitEnd = end == to ? try self.trimmingIncompleteUTF8(base: base, from: i, to: end) : end\n        if emitEnd > i {\n          try self.validateUTF8IfNeeded(\n            base: base, from: i, to: emitEnd, containsNonASCII: run.containsNonASCII, reportAt: nil\n          )\n          let count = emitEnd &- i\n          #if arch(arm64) || arch(x86_64)\n            blockwise = count >= 64 && self.blockKernelsAvailable\n          #endif\n          let staged = Swift.min(scan.staged, count)\n          self.bufferCount &+= UInt32(staged)\n          if staged < count {\n            try self.bufferStringRun(\n              base: base, from: i &+ staged, count: count &- staged, end: emitEnd, to: to,\n              into: &sink\n            )\n          }\n        }\n        if emitEnd < end {\n          try self.holdPendingUTF8(base: base, from: emitEnd, to: end)\n        }\n        i = end\n      }\n\n      guard i < to else {\n        try self.flushStringBuffer(into: &sink, end: i)\n        return i\n      }\n\n      let byte = base.load(fromByteOffset: i, as: UInt8.self)\n      let byteAt = i\n      i &+= 1\n      if byte == .asciiQuote {\n        if self.highSurrogate != 0 {\n          throw Self.loneHighSurrogateError(byteOffset: self.consumedByteCount &+ byteAt)\n        }\n        try self.flushStringBuffer(into: &sink, end: byteAt)\n        try self.record(.stringEnd, start: byteAt, length: 1, end: i, base: base, into: &sink)\n        self.state = .afterValue\n        return try self.fuseAfterValue(base: base, from: i, to: to, into: &sink)\n      } else if byte == .asciiBackslash {\n        if let next = try self.fusedEscapeEnd(\n          base: base, from: i, to: to, coalescing: true, into: &sink\n        ) {\n          i = next\n          continue\n        }\n        try self.flushStringBuffer(into: &sink, end: i)\n        self.state = .escape\n        return i\n      } else {\n        throw self.error(.unterminatedString, at: byteAt)\n      }\n    }\n  }",
+        "code" : "@inlinable\n  @inline(never)\n  mutating func coalescedEscapedStringTail<Sink: StreamParseSink & ~Copyable>(\n    base: UnsafeRawPointer, from: Int, to: Int, into sink: inout Sink\n  ) throws(JSONParsingError) -> Int {\n    var i = from\n    // The escape that sent us here, decoded first. A decode that cannot fuse has emitted\n    // nothing, so falling back to the per-byte states is the same fall-back the run body made.\n    guard\n      let fused = try self.fusedEscapeEnd(\n        base: base, from: i, to: to, coalescing: true, into: &sink\n      )\n    else {\n      self.state = .escape\n      return i\n    }\n    i = fused\n    // Spelled per architecture: on arm64, asking the constant `blockKernelsAvailable` here changes\n    // what the optimizer inlines and merges across the whole parser.\n    #if arch(arm64)\n      var blockwise = true\n    #elseif arch(x86_64)\n      var blockwise = self.blockKernelsAvailable\n    #endif\n    while true {\n      #if arch(arm64) || arch(x86_64)\n        // Whole blocks first, wherever there is room for them. What follows is the loop for what\n        // the block path leaves -- the end of the value, the end of the chunk, anything with a\n        // diagnostic, the rest of a run too long for a block to pay -- and it turns the block path\n        // back on after a run of 64 bytes or more, which is the end of the long run it was handed.\n        if blockwise {\n          blockwise = false\n          i = try self.coalescedEscapedBlocks(base: base, from: i, to: to, into: &sink)\n        }\n      #endif\n      // The scan stores each block it reads behind `bufferCount`, so a run is in the buffer by the\n      // time its end is known (`streamStringRunStaging`). Staged bytes count for nothing until\n      // `bufferCount` moves over them, which is after the checks that can throw. Staging stops\n      // where the buffer's capacity or the chunk does; what is left of the run goes the old way,\n      // behind the staged part, where `bufferStringRun` flushes before it copies.\n      let at = Int(self.bufferCount)\n      let scan = streamStringRunStaging(\n        base: base, from: i, to: to, staging: UnsafeMutableRawPointer(self.bufferBase + at),\n        room: Int(self.bufferCapacity) &- at\n      )\n      let run = scan.run\n      let end = run.end\n\n      if end > i {\n        if self.highSurrogate != 0 {\n          throw Self.loneHighSurrogateError(byteOffset: self.consumedByteCount &+ i)\n        }\n        let emitEnd = end == to ? try self.trimmingIncompleteUTF8(base: base, from: i, to: end) : end\n        if emitEnd > i {\n          try self.validateUTF8IfNeeded(\n            base: base, from: i, to: emitEnd, containsNonASCII: run.containsNonASCII, reportAt: nil\n          )\n          let count = emitEnd &- i\n          #if arch(arm64)\n            blockwise = count >= 64\n          #elseif arch(x86_64)\n            blockwise = count >= 64 && self.blockKernelsAvailable\n          #endif\n          let staged = Swift.min(scan.staged, count)\n          self.bufferCount &+= UInt32(staged)\n          if staged < count {\n            try self.bufferStringRun(\n              base: base, from: i &+ staged, count: count &- staged, end: emitEnd, to: to,\n              into: &sink\n            )\n          }\n        }\n        if emitEnd < end {\n          try self.holdPendingUTF8(base: base, from: emitEnd, to: end)\n        }\n        i = end\n      }\n\n      guard i < to else {\n        try self.flushStringBuffer(into: &sink, end: i)\n        return i\n      }\n\n      let byte = base.load(fromByteOffset: i, as: UInt8.self)\n      let byteAt = i\n      i &+= 1\n      if byte == .asciiQuote {\n        if self.highSurrogate != 0 {\n          throw Self.loneHighSurrogateError(byteOffset: self.consumedByteCount &+ byteAt)\n        }\n        try self.flushStringBuffer(into: &sink, end: byteAt)\n        try self.record(.stringEnd, start: byteAt, length: 1, end: i, base: base, into: &sink)\n        self.state = .afterValue\n        return try self.fuseAfterValue(base: base, from: i, to: to, into: &sink)\n      } else if byte == .asciiBackslash {\n        if let next = try self.fusedEscapeEnd(\n          base: base, from: i, to: to, coalescing: true, into: &sink\n        ) {\n          i = next\n          continue\n        }\n        try self.flushStringBuffer(into: &sink, end: i)\n        self.state = .escape\n        return i\n      } else {\n        throw self.error(.unterminatedString, at: byteAt)\n      }\n    }\n  }",
         "comment" : "A string value from its first escape on, coalesced into the parser's buffer and handed over per\nbuffer-full; every sink takes it (chunk boundaries were never promised) and every non-throwing\nexit flushes. Measured: inside `stringRunBody` raw llm -52%; the buffered arm selected by a\nruntime flag in `emitScratch` instead of the `coalescing: true` literal, LLM byte-fed -4.9%.",
-        "endLine" : 1147,
+        "endLine" : 1153,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
@@ -4878,14 +4878,14 @@
         ],
         "code" : "@inlinable\n  @inline(never)\n  mutating func coalescedUnicodeEscapeEnd<Sink: StreamParseSink & ~Copyable>(\n    base: UnsafeRawPointer, from: Int, to: Int, into sink: inout Sink\n  ) throws(JSONParsingError) -> Int? {\n    guard var escape = Self.unicodeEscape(base: base, from: from, to: to) else { return nil }\n    // The escape's backslash: a flush delivers everything buffered ahead of it, so it reports one\n    // past that chunk's last content byte, as `bufferStringRun` does.\n    var backslash = from &- 1\n    var count = Int(self.bufferCount)\n    var end: Int\n    while true {\n      let encoded = Self.utf8Word(escape.value)\n      if count &+ encoded.count > Int(self.bufferCapacity) {\n        self.bufferCount = UInt32(truncatingIfNeeded: count)\n        try self.flushStringBuffer(into: &sink, end: backslash)\n        count = 0\n      }\n      // The whole scratch word in one unaligned store, as `bufferStringScratch` does: after the\n      // check `count` is at most `capacity - 1`, and `scratchByteCount` sits behind the buffer.\n      UnsafeMutableRawPointer(self.bufferBase + count).storeBytes(of: encoded.word, as: UInt64.self)\n      count &+= encoded.count\n      end = escape.end\n      // The next escape, if one starts here: another `\\u`, or a simple escape inside the run\n      // (a newline between two lines of escaped text), which `fusedEscapeEnd` would have\n      // buffered the same way.\n      guard end &+ 2 <= to else { break }\n      let pair = UInt16(littleEndian: base.loadUnaligned(fromByteOffset: end, as: UInt16.self))\n      if pair == streamUnicodeEscapePrefix {\n        guard let next = Self.unicodeEscape(base: base, from: end &+ 1, to: to) else { break }\n        escape = next\n      } else {\n        guard UInt8(truncatingIfNeeded: pair) == .asciiBackslash,\n          let decoded = streamDecodeSimpleEscape(UInt8(truncatingIfNeeded: pair &>> 8))\n        else { break }\n        escape = (UInt32(decoded), end &+ 2)\n      }\n      backslash = end\n    }\n    self.bufferCount = UInt32(truncatingIfNeeded: count)\n    return end\n  }",
         "comment" : "A run of `\\uXXXX` escapes, decoded in one call. Text written as escapes is rarely one escape:\nthe escaped corpus averages eighteen in a row. Each one the loop takes is one the tail would\notherwise have answered by scanning a zero-length run, reading the backslash and calling back\nin here; and the buffer's fill count stays in a register for the run rather than being stored\nand reloaded per escape. The loop stops at the first byte that is not an escape it can take\nwhole -- past the chunk, bad hex, a lone or unpaired surrogate, an unknown selector, or no\nbackslash at all -- and returns where that starts, so the tail meets it exactly as it would\nhave: which escapes fall back to the per-byte states, and where anything reports, is unchanged.",
-        "endLine" : 1364,
+        "endLine" : 1370,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.coalescedUnicodeEscapeEnd",
-        "startLine" : 1323,
+        "startLine" : 1329,
         "symbol" : "coalescedUnicodeEscapeEnd"
       }
     ],
@@ -4896,14 +4896,14 @@
         ],
         "code" : "@inlinable\n  mutating func completePendingUTF8<Sink: StreamParseSink & ~Copyable>(\n    base: UnsafeRawPointer, count n: Int, into sink: inout Sink\n  ) throws(JSONParsingError) -> Int {\n    var held = self.pendingUTF8\n    let leadAt = -Int(self.pendingUTF8Count)\n    let lead = UInt8(truncatingIfNeeded: held)\n    let needed = Self.sequenceLength(lead)\n    var have = Int(self.pendingUTF8Count)\n    var i = 0\n    while have < needed && i < n {\n      let byte = base.load(fromByteOffset: i, as: UInt8.self)\n      guard byte >= .utf8ContinuationFloor, byte < .utf8TwoByteFloor else { break }\n      held |= UInt64(byte) &<< (8 &* have)\n      have &+= 1\n      i &+= 1\n    }\n    self.pendingUTF8 = held\n    if have < needed {\n      if i == n {\n        self.pendingUTF8Count = UInt8(have)\n        return n\n      }\n      // The next byte is not a continuation, so the sequence is truncated.\n      throw self.error(.invalidUTF8, at: leadAt)\n    }\n    self.pendingUTF8Count = 0\n    // The fill loop admitted only continuation bytes and the hold rejected invalid leads, so only\n    // the second byte's constraints remain -- the contiguous validator's, without its ASCII\n    // prescan, which measured 32% of byte-fed non-ASCII throughput.\n    if needed > 1 {\n      let second = UInt8(truncatingIfNeeded: held &>> 8)\n      switch lead {\n      case .utf8ThreeByteFloor:\n        guard second >= .utf8ThreeByteLowerBound else { throw self.error(.invalidUTF8, at: leadAt) }\n      case .utf8SurrogateLead:\n        guard second <= .utf8SurrogateCeiling else { throw self.error(.invalidUTF8, at: leadAt) }\n      case .utf8FourByteFloor:\n        guard second >= .utf8FourByteLowerBound else { throw self.error(.invalidUTF8, at: leadAt) }\n      case .utf8MaximumLead:\n        guard second <= .utf8MaximumSecond else { throw self.error(.invalidUTF8, at: leadAt) }\n      default:\n        break\n      }\n    }\n    // A sequence rejoined inside a skipped string is validated and dropped: the skip delivers\n    // nothing, and this is the one emission its string scanner shares with the normal path.\n    if self.state == .skippingString { return i }\n    try self.recordInlineChunk(held, count: needed, end: i, into: &sink)\n    return i\n  }",
         "comment" : "Only continuation bytes are taken, and the sequence goes through the same validation a\ncontiguous one would: filling blindly swallowed the next byte, and emitting unvalidated\naccepted overlongs, encoded surrogates and out-of-range leads.",
-        "endLine" : 1936,
+        "endLine" : 1942,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.completePendingUTF8",
-        "startLine" : 1886,
+        "startLine" : 1892,
         "symbol" : "completePendingUTF8"
       }
     ],
@@ -4913,14 +4913,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  mutating func consumeEscape<Sink: StreamParseSink & ~Copyable>(\n    _ byte: UInt8,\n    at offset: Int,\n    into sink: inout Sink\n  ) throws(JSONParsingError) {\n    if byte == .asciiLowerU {\n      self.unicodeValue = 0\n      self.unicodeRemaining = 4\n      self.state = .unicode\n      return\n    }\n    // A high surrogate must be followed immediately by a low surrogate escape; any other escape\n    // severs the pair, and severing it first is what keeps the content in order around it.\n    if self.highSurrogate != 0 {\n      throw Self.loneHighSurrogateError(byteOffset: self.consumedByteCount &+ (offset &- 1))\n    }\n    guard let decoded = streamDecodeSimpleEscape(byte) else {\n      throw self.error(.invalidEscape, at: offset &- 1)\n    }\n    try self.emitDecoded(byte: decoded, into: &sink, reportAt: offset &- 1)\n    self.state = self.stateAfterEscape\n  }",
-        "endLine" : 1435,
+        "endLine" : 1441,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.consumeEscape",
-        "startLine" : 1413,
+        "startLine" : 1419,
         "symbol" : "consumeEscape"
       }
     ],
@@ -4932,14 +4932,14 @@
         ],
         "code" : "@inlinable\n  @inline(never)\n  mutating func consumeEscapedStringInRun<Sink: StreamParseSink & ~Copyable>(\n    base: UnsafeRawPointer,\n    quoteAt: Int,\n    from: Int,\n    to: Int,\n    run: StreamStringRun,\n    into sink: inout Sink\n  ) throws(JSONParsingError) -> Int {\n    // The resting state for a token this chunk cuts. Entering from the structural run means\n    // nobody has set it yet, and a chunk ending mid-token would otherwise resume structural.\n    self.state = .inString\n    // Declines `fuseAfterValue` -- see above. The run's write-back restores the real depth.\n    self.depth = 0\n    try self.record(.stringBegin, start: quoteAt, length: 1, end: from, base: base, into: &sink)\n    return try self.stringRunBody(base: base, from: from, to: to, run: run, into: &sink)\n  }",
         "comment" : "A string value whose scan stopped on a backslash with the closing quote in the chunk, done\nhere instead of handed back (out of line by force); what it cannot finish it leaves in\n`self.state` for the caller. It must NOT fuse the comma -- the fields hold the run's *entry*\nstack -- so it zeroes `self.depth`; direct spellings measured worse (byte-fed typed -5%).",
-        "endLine" : 1221,
+        "endLine" : 1227,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.consumeEscapedStringInRun",
-        "startLine" : 1204,
+        "startLine" : 1210,
         "symbol" : "consumeEscapedStringInRun"
       }
     ],
@@ -4951,14 +4951,14 @@
         ],
         "code" : "@inlinable\n  @inline(never)\n  mutating func consumeKeyRun<Sink: StreamParseSink & ~Copyable>(\n    base: UnsafeRawPointer,\n    from: Int,\n    to: Int,\n    into sink: inout Sink\n  ) throws(JSONParsingError) -> Int {\n    var i = from\n    while true {\n      let run = streamStringRun(base: base, from: i, to: to)\n      let end = run.end\n\n      if end > i {\n        if self.highSurrogate != 0 {\n          throw Self.loneHighSurrogateError(byteOffset: self.consumedByteCount &+ i)\n        }\n        self.keyContainsNonASCII = self.keyContainsNonASCII || run.containsNonASCII\n        try self.appendToBuffer(base: base, from: i, count: end &- i, reportAt: i)\n        i = end\n      }\n\n      guard i < to else { return i }\n\n      let byte = base.load(fromByteOffset: i, as: UInt8.self)\n      let byteAt = i\n      i &+= 1\n      if byte == .asciiQuote {\n        if self.highSurrogate != 0 {\n          throw Self.loneHighSurrogateError(byteOffset: self.consumedByteCount &+ byteAt)\n        }\n        try self.emitBufferedKey(into: &sink, reportAt: byteAt)\n        self.state = .afterKey\n        return i\n      } else if byte == .asciiBackslash {\n        if let fused = try self.fusedEscapeEnd(\n          base: base, from: i, to: to, coalescing: false, into: &sink\n        ) {\n          i = fused\n          continue\n        }\n        self.state = .escape\n        return i\n      } else {\n        throw self.error(.unterminatedString, at: byteAt)\n      }\n    }\n  }",
         "comment" : "A key the structural run could not read in place -- closing quote past the chunk, or an escape\nto decode -- buffered and emitted whole at its closing quote. Byte-fed input sends every key here.",
-        "endLine" : 1272,
+        "endLine" : 1278,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.consumeKeyRun",
-        "startLine" : 1225,
+        "startLine" : 1231,
         "symbol" : "consumeKeyRun"
       }
     ],
@@ -4968,14 +4968,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  mutating func consumeLiteral<Sink: StreamParseSink & ~Copyable>(\n    base: UnsafeRawPointer,\n    from: Int,\n    to: Int,\n    into sink: inout Sink\n  ) throws(JSONParsingError) -> Int {\n    let expected = Self.literalBytes[Int(self.literalKind)]\n    var i = from\n    while i < to && Int(self.literalIndex) < expected.count {\n      let byte = base.load(fromByteOffset: i, as: UInt8.self)\n      if byte != expected[Int(self.literalIndex)] {\n        throw self.error(.invalidLiteral, at: i)\n      }\n      self.literalIndex &+= 1\n      i &+= 1\n    }\n    if Int(self.literalIndex) == expected.count {\n      // A literal cut by a chunk began in the previous one; its bytes are never read, so the\n      // record names the part of it in this chunk.\n      let start = Swift.max(i &- expected.count, 0)\n      try self.record(\n        self.literalKind == 2 ? .null : .boolean, start: start, length: i &- start, end: i,\n        extra: self.literalKind == 0 ? 1 : 0, base: base, into: &sink\n      )\n      self.state = .afterValue\n    }\n    return i\n  }",
-        "endLine" : 1720,
+        "endLine" : 1726,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.consumeLiteral",
-        "startLine" : 1692,
+        "startLine" : 1698,
         "symbol" : "consumeLiteral"
       }
     ],
@@ -4986,14 +4986,14 @@
         ],
         "code" : "@inlinable\n  mutating func consumeNumber<Sink: StreamParseSink & ~Copyable>(\n    base: UnsafeRawPointer,\n    from: Int,\n    to: Int,\n    into sink: inout Sink\n  ) throws(JSONParsingError) -> Int {\n    let end = streamNumberRunEnd(base: base, from: from, to: to)\n    if end == to {\n      // The token may continue in the next chunk, so its bytes are carried whole; a document\n      // that ends inside a number is settled by finish().\n      try self.appendToBuffer(base: base, from: from, count: end &- from, reportAt: end)\n      return end\n    }\n    if self.bufferCount == 0 {\n      try self.emitNumber(base: base, from: from, to: end, into: &sink, reportAt: end)\n    } else {\n      try self.appendToBuffer(base: base, from: from, count: end &- from, reportAt: end)\n      try self.emitBufferedNumber(into: &sink, reportAt: end)\n    }\n    self.state = .afterValue\n    // An array's `,` with more of the chunk behind it: the numbers that follow are\n    // `fuseNumberRun`'s, as they are after a number the structural run emitted. Without this a\n    // number the chunk cut left the rest of its array to `fuseAfterValue`, which hands each\n    // number back to `.number` through the dispatcher with a vector whitespace scan in between\n    // -- measured on Mesh (arrays of 10-33K numbers, so every chunk boundary lands in one) as\n    // `16KB chunks` 15% behind `bulk`. Byte-fed input never has the two bytes and is unchanged.\n    if end &+ 1 < to, self.depth > 0,\n      base.load(fromByteOffset: end, as: UInt8.self) == .asciiComma, !self.topIsObject\n    {\n      let resume = try self.fuseNumberRun(base: base, comma: end, to: to, into: &sink)\n      // A number the chunk cut, already reset: `.number` buffers it from its first byte.\n      guard resume >= 0 else {\n        self.state = .number\n        return ~resume\n      }\n      // Numbers were taken: the structural run resumes behind the last, in `.afterValue`.\n      if resume != end { return resume }\n    }\n    return try self.fuseAfterValue(base: base, from: end, to: to, into: &sink)\n  }",
         "comment" : "The scan is greedy over the number byte class and the parse is one structured walk over the\nwhole token at its end, so a number is reported exactly once, complete. See PROGRESSION.md.",
-        "endLine" : 1545,
+        "endLine" : 1551,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.consumeNumber",
-        "startLine" : 1505,
+        "startLine" : 1511,
         "symbol" : "consumeNumber"
       }
     ],
@@ -5077,14 +5077,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  mutating func consumeUnicodeDigit<Sink: StreamParseSink & ~Copyable>(\n    _ byte: UInt8,\n    at offset: Int,\n    into sink: inout Sink\n  ) throws(JSONParsingError) {\n    guard let value = Self.hexValue(byte) else { throw self.error(.invalidEscape, at: offset &- 1) }\n    // Four hex digits is sixteen bits, so the accumulator and the pending surrogate are stored\n    // narrow; the arithmetic below is the scalar's, which is 21 bits, so it widens once here.\n    self.unicodeValue = (self.unicodeValue &<< 4) | UInt16(truncatingIfNeeded: value)\n    self.unicodeRemaining &-= 1\n    guard self.unicodeRemaining == 0 else { return }\n\n    let scalar = UInt32(self.unicodeValue)\n    let pending = UInt32(self.highSurrogate)\n    if scalar >= .highSurrogateFloor, scalar <= .highSurrogateCeiling {\n      // A second high surrogate would silently replace the pending one, leaving the first lone.\n      if pending != 0 {\n        throw Self.loneHighSurrogateError(byteOffset: self.consumedByteCount &+ (offset &- 1))\n      }\n      self.highSurrogate = UInt16(truncatingIfNeeded: scalar)\n      self.state = self.stateAfterEscape\n      return\n    }\n    if scalar >= .lowSurrogateFloor, scalar <= .lowSurrogateCeiling, pending == 0 {\n      throw self.error(.invalidEscape, at: offset &- 1)\n    }\n    if scalar >= .lowSurrogateFloor, scalar <= .lowSurrogateCeiling, pending != 0 {\n      let combined =\n        UInt32.utf8ThreeByteCeiling &+ ((pending &- .highSurrogateFloor) &<< 10)\n        &+ (scalar &- .lowSurrogateFloor)\n      self.highSurrogate = 0\n      try self.emitScalar(combined, into: &sink, reportAt: offset &- 1)\n    } else {\n      // A pending high surrogate followed by any scalar but a low surrogate is lone.\n      if pending != 0 {\n        throw Self.loneHighSurrogateError(byteOffset: self.consumedByteCount &+ (offset &- 1))\n      }\n      try self.emitScalar(scalar, into: &sink, reportAt: offset &- 1)\n    }\n    self.state = self.stateAfterEscape\n  }",
-        "endLine" : 1478,
+        "endLine" : 1484,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.consumeUnicodeDigit",
-        "startLine" : 1437,
+        "startLine" : 1443,
         "symbol" : "consumeUnicodeDigit"
       }
     ],
@@ -5165,14 +5165,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  mutating func emitBufferedKey<Sink: StreamParseSink & ~Copyable>(\n    into sink: inout Sink, reportAt: Int\n  ) throws(JSONParsingError) {\n    let count = Int(self.bufferCount)\n    let base = UnsafeRawPointer(self.bufferBase)\n    try self.validateUTF8IfNeeded(\n      base: base,\n      from: 0,\n      to: count,\n      containsNonASCII: self.keyContainsNonASCII,\n      reportAt: reportAt\n    )\n    try self.record(\n      .key, start: 0, length: count, end: reportAt &+ 1, base: base, into: &sink\n    )\n    self.bufferCount = 0\n    self.keyContainsNonASCII = false\n  }",
-        "endLine" : 1834,
+        "endLine" : 1840,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.emitBufferedKey",
-        "startLine" : 1816,
+        "startLine" : 1822,
         "symbol" : "emitBufferedKey"
       }
     ],
@@ -5182,14 +5182,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  mutating func emitBufferedNumber<Sink: StreamParseSink & ~Copyable>(\n    into sink: inout Sink, reportAt: Int\n  ) throws(JSONParsingError) {\n    let count = Int(self.bufferCount)\n    try self.emitNumber(\n      base: UnsafeRawPointer(self.bufferBase), from: 0, to: count, into: &sink,\n      reportAt: reportAt\n    )\n    self.bufferCount = 0\n  }",
-        "endLine" : 1557,
+        "endLine" : 1563,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.emitBufferedNumber",
-        "startLine" : 1547,
+        "startLine" : 1553,
         "symbol" : "emitBufferedNumber"
       }
     ],
@@ -5199,14 +5199,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  mutating func emitDecoded<Sink: StreamParseSink & ~Copyable>(\n    byte: UInt8, into sink: inout Sink, reportAt: Int\n  ) throws(JSONParsingError) {\n    try self.emitScratch(UInt64(byte), count: 1, into: &sink, reportAt: reportAt)\n  }",
-        "endLine" : 2095,
+        "endLine" : 2101,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.emitDecoded",
-        "startLine" : 2090,
+        "startLine" : 2096,
         "symbol" : "emitDecoded"
       }
     ],
@@ -5218,14 +5218,14 @@
         ],
         "code" : "@inlinable\n  @inline(never)\n  mutating func emitGeneralNumber<Sink: StreamParseSink & ~Copyable>(\n    base: UnsafeRawPointer,\n    from: Int,\n    to: Int,\n    into sink: inout Sink,\n    reportAt: Int\n  ) throws(JSONParsingError) {\n    var flags = NumberInfo.Flags()\n    var i = from\n    if i < to, base.load(fromByteOffset: i, as: UInt8.self) == .asciiDash {\n      flags.insert(.negative)\n      i &+= 1\n    }\n\n    var magnitude: UInt64 = 0\n    let integerStart = i\n    i = streamAccumulateDigits(base: base, from: i, to: to, into: &magnitude, oneByteStep: true)\n    let integerDigits = i &- integerStart\n    do {\n      guard integerDigits > 0 else { throw self.error(.invalidNumber, at: reportAt) }\n      if integerDigits > 1, base.load(fromByteOffset: integerStart, as: UInt8.self) == .asciiZero {\n        throw self.error(.invalidNumber, at: reportAt)\n      }\n    }\n\n    var fractionDigits = 0\n    if i < to, base.load(fromByteOffset: i, as: UInt8.self) == .asciiDot {\n      flags.insert(.fraction)\n      i &+= 1\n      let fractionStart = i\n      i = streamAccumulateDigits(base: base, from: i, to: to, into: &magnitude)\n      fractionDigits = i &- fractionStart\n      if fractionDigits == 0 { throw self.error(.invalidNumber, at: reportAt) }\n    }\n\n    var explicitExponent: Int32 = 0\n    var exponentNegative = false\n    if i < to, (base.load(fromByteOffset: i, as: UInt8.self) | 0x20) == .asciiLowerE {\n      flags.insert(.exponent)\n      i &+= 1\n      if i < to {\n        let sign = base.load(fromByteOffset: i, as: UInt8.self)\n        if sign == .asciiDash {\n          exponentNegative = true\n          i &+= 1\n        } else if sign == .asciiPlus {\n          i &+= 1\n        }\n      }\n      let exponentStart = i\n      while i < to {\n        let digit = base.load(fromByteOffset: i, as: UInt8.self) &- .asciiZero\n        guard digit < 10 else { break }\n        if explicitExponent < 10_000 {\n          explicitExponent = explicitExponent &* 10 &+ Int32(digit)\n        }\n        i &+= 1\n      }\n      if i == exponentStart { throw self.error(.invalidNumber, at: reportAt) }\n    }\n\n    if i != to { throw self.error(.invalidNumber, at: reportAt) }\n\n    let totalDigits = integerDigits &+ fractionDigits\n    if totalDigits > 19 { flags.insert(.overflowed) }\n    let signedExponent = exponentNegative ? -explicitExponent : explicitExponent\n    let info = NumberInfo(\n      magnitude: magnitude,\n      exponent: Int16(clamping: Int(signedExponent) &- fractionDigits),\n      digitCount: UInt16(clamping: totalDigits),\n      flags: flags\n    )\n    try self.recordNumber(\n      start: from, length: to &- from, end: reportAt, base: base, info: info, into: &sink\n    )\n  }",
         "comment" : "The rest of the walk -- sign, leading zero, fraction, exponent, the final position check and\ntheir error constructions -- out of line. `consumeStructural` must stay folded into the\nstructural run, and inlining the grammar walk there would exceed the loop's inliner budget and\nun-fold the step, costing a `bl` per structural byte. The eight-digit kernel stays inline.",
-        "endLine" : 1675,
+        "endLine" : 1681,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.emitGeneralNumber",
-        "startLine" : 1598,
+        "startLine" : 1604,
         "symbol" : "emitGeneralNumber"
       }
     ],
@@ -5237,14 +5237,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  mutating func emitKeyInPlace<Sink: StreamParseSink & ~Copyable>(\n    base: UnsafeRawPointer, from: Int, to: Int, containsNonASCII: Bool, into sink: inout Sink\n  ) throws(JSONParsingError) {\n    try self.validateUTF8IfNeeded(\n      base: base, from: from, to: to, containsNonASCII: containsNonASCII, reportAt: to\n    )\n    try self.record(.key, start: from, length: to &- from, end: to &+ 1, base: base, into: &sink)\n  }",
         "comment" : "A key read whole out of the input: validated in place and handed over as a borrow of the\ndocument's own bytes. Every reader stays within the span's count, which is the whole contract.",
-        "endLine" : 1814,
+        "endLine" : 1820,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.emitKeyInPlace",
-        "startLine" : 1805,
+        "startLine" : 1811,
         "symbol" : "emitKeyInPlace"
       }
     ],
@@ -5256,14 +5256,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  mutating func emitNumber<Sink: StreamParseSink & ~Copyable>(\n    base: UnsafeRawPointer,\n    from: Int,\n    to: Int,\n    into sink: inout Sink,\n    reportAt: Int\n  ) throws(JSONParsingError) {\n    // The shape four of the seven corpus payloads are mostly made of: an unsigned integer of one\n    // to eight digits. The kernel's digit test doubles as the shape test, so this replaces the\n    // checks below rather than adding to them.\n    if to &- from <= 8, to >= 8,\n      base.load(fromByteOffset: from, as: UInt8.self) != .asciiZero || to &- from == 1,\n      let magnitude = streamShortInteger(base: base, from: from, end: to)\n    {\n      try self.recordNumber(\n        start: from, length: to &- from, end: reportAt,\n        base: base,\n        info: NumberInfo(\n          magnitude: magnitude,\n          exponent: 0,\n          digitCount: UInt16(truncatingIfNeeded: to &- from),\n          flags: []\n        ),\n        into: &sink\n      )\n      return\n    }\n    try self.emitGeneralNumber(base: base, from: from, to: to, into: &sink, reportAt: reportAt)\n  }",
         "comment" : "Parses and validates in the same walk: the grammar is the segment order, so a byte the grammar\nhas no place for fails the final position check rather than a tracked flag. The `to >= 8`\nguard below is what keeps `streamShortInteger`'s backward load in bounds.",
-        "endLine" : 1592,
+        "endLine" : 1598,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.emitNumber",
-        "startLine" : 1562,
+        "startLine" : 1568,
         "symbol" : "emitNumber"
       }
     ],
@@ -5273,14 +5273,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  mutating func emitScalar<Sink: StreamParseSink & ~Copyable>(\n    _ value: UInt32, into sink: inout Sink, reportAt: Int\n  ) throws(JSONParsingError) {\n    let encoded = Self.utf8Word(value)\n    try self.emitScratch(encoded.word, count: encoded.count, into: &sink, reportAt: reportAt)\n  }",
-        "endLine" : 2057,
+        "endLine" : 2063,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.emitScalar",
-        "startLine" : 2051,
+        "startLine" : 2057,
         "symbol" : "emitScalar"
       }
     ],
@@ -5291,14 +5291,14 @@
           "@inline(__always)"
         ],
         "code" : "@inlinable\n  @inline(__always)\n  mutating func emitScratch<Sink: StreamParseSink & ~Copyable>(\n    _ word: UInt64, count: Int, into sink: inout Sink, reportAt: Int\n  ) throws(JSONParsingError) {\n    if self.isKeyToken {\n      try self.appendScratchToBuffer(word, count: count, reportAt: reportAt)\n      return\n    }\n    // A string value's escape outside `coalescedEscapedStringTail` is its own inline chunk. The\n    // tail's escapes never come through here: it asks `fusedEscapeEnd` for the buffered arm by literal.\n    try self.recordInlineChunk(word, count: count, end: reportAt &+ 1, into: &sink)\n  }",
-        "endLine" : 2109,
+        "endLine" : 2115,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.emitScratch",
-        "startLine" : 2097,
+        "startLine" : 2103,
         "symbol" : "emitScratch"
       }
     ],
@@ -5309,14 +5309,14 @@
         ],
         "code" : "@inlinable\n  func error(_ reason: JSONParsingError.Reason, at offset: Int) -> JSONParsingError {\n    JSONParsingError(reason: reason, byteOffset: self.consumedByteCount &+ offset)\n  }",
         "comment" : "Every error reports the absolute offset of the byte it was detected at, so where a document\nfails does not depend on chunking. Errors found at a token's completion name its final byte.",
-        "endLine" : 2172,
+        "endLine" : 2178,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.error",
-        "startLine" : 2169,
+        "startLine" : 2175,
         "symbol" : "error"
       }
     ],
@@ -5328,22 +5328,6 @@
         ],
         "code" : "@inlinable\n  @inline(never)\n  static func fail(_ reason: JSONParsingError.Reason, byteOffset: Int) throws(JSONParsingError) -> Never {\n    throw JSONParsingError(reason: reason, byteOffset: byteOffset)\n  }",
         "comment" : "The throw itself, out of line. A typed `throw` expands to the error's construction, an OS\nversion test for the weakly linked `swift_willThrowTypedImpl` hook and the call -- 25\ninstructions, nine of them inline in `consumeStructuralRun`. Static, not a method -- measured:\nas a method every site copied all 160 bytes of `self` onto the stack.",
-        "endLine" : 2182,
-        "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
-        "kind" : "func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "JSONParser.fail",
-        "startLine" : 2178,
-        "symbol" : "fail"
-      },
-      {
-        "attributes" : [
-          "@inlinable",
-          "@inline(never)"
-        ],
-        "code" : "@inlinable\n  @inline(never)\n  static func fail(_ error: JSONParsingError) throws(JSONParsingError) -> Never {\n    throw error\n  }",
         "endLine" : 2188,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
@@ -5352,6 +5336,22 @@
         ],
         "qualifiedName" : "JSONParser.fail",
         "startLine" : 2184,
+        "symbol" : "fail"
+      },
+      {
+        "attributes" : [
+          "@inlinable",
+          "@inline(never)"
+        ],
+        "code" : "@inlinable\n  @inline(never)\n  static func fail(_ error: JSONParsingError) throws(JSONParsingError) -> Never {\n    throw error\n  }",
+        "endLine" : 2194,
+        "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
+        "kind" : "func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "JSONParser.fail",
+        "startLine" : 2190,
         "symbol" : "fail"
       }
     ],
@@ -5363,14 +5363,14 @@
         ],
         "code" : "@inlinable\n  @inline(never)\n  static func failInvalidUTF8(\n    base: UnsafeRawPointer, from: Int, to: Int, consumed: Int, reportAt: Int?\n  ) throws(JSONParsingError) {\n    let at = Self.firstInvalidUTF8(base: base, from: from, to: to)\n    if at < 0 { return }\n    throw JSONParsingError(reason: .invalidUTF8, byteOffset: consumed &+ (reportAt ?? at))\n  }",
         "comment" : "A run the kernel rejected: the scalar walk names the byte, and the throw is here too, so the\nonly call left in `validateNonASCIIRun` is this one, in tail position.",
-        "endLine" : 1993,
+        "endLine" : 1999,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.failInvalidUTF8",
-        "startLine" : 1985,
+        "startLine" : 1991,
         "symbol" : "failInvalidUTF8"
       }
     ],
@@ -5400,14 +5400,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  static func firstInvalidUTF8(base: UnsafeRawPointer, from: Int, to: Int) -> Int {\n    var i = from\n    while i < to {\n      let lead = base.load(fromByteOffset: i, as: UInt8.self)\n      if lead < .utf8ContinuationFloor {\n        i &+= 1\n        continue\n      }\n      guard lead >= .utf8TwoByteMinimum, lead <= .utf8MaximumLead else { return i }\n      let needed = Self.sequenceLength(lead)\n      guard i &+ needed <= to else { return i }\n      for offset in 1..<needed {\n        let continuation = base.load(fromByteOffset: i &+ offset, as: UInt8.self)\n        guard continuation >= .utf8ContinuationFloor, continuation < .utf8TwoByteFloor else {\n          return i\n        }\n      }\n      let second = base.load(fromByteOffset: i &+ 1, as: UInt8.self)\n      switch lead {\n      case .utf8ThreeByteFloor:\n        guard second >= .utf8ThreeByteLowerBound else { return i }\n      case .utf8SurrogateLead:\n        guard second <= .utf8SurrogateCeiling else { return i }\n      case .utf8FourByteFloor:\n        guard second >= .utf8FourByteLowerBound else { return i }\n      case .utf8MaximumLead:\n        guard second <= .utf8MaximumSecond else { return i }\n      default:\n        break\n      }\n      i &+= needed\n    }\n    return -1\n  }",
         "comment" : "The scalar walk that names the byte a failed run fails at, or -1 if it finds none.",
-        "endLine" : 2031,
+        "endLine" : 2037,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.firstInvalidUTF8",
-        "startLine" : 1996,
+        "startLine" : 2002,
         "symbol" : "firstInvalidUTF8"
       }
     ],
@@ -5418,14 +5418,14 @@
         ],
         "code" : "@inlinable\n  mutating func flushStringBuffer<Sink: StreamParseSink & ~Copyable>(\n    into sink: inout Sink, end: Int\n  ) throws(JSONParsingError) {\n    let count = Int(self.bufferCount)\n    guard count > 0 else { return }\n    self.bufferCount = 0\n    try self.record(\n      .stringChunk, start: 0, length: count, end: end,\n      base: UnsafeRawPointer(self.bufferBase), into: &sink\n    )\n  }",
         "comment" : "Hands everything coalesced so far to the sink as one chunk, reporting rejection at `end`.\nMeasured: `@inline(__always)` pulled the body into one of the tail's exits and cost `Twitter\nfull - bulk discarding` -1.8% p0; leave it to the optimizer.",
-        "endLine" : 1801,
+        "endLine" : 1807,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.flushStringBuffer",
-        "startLine" : 1790,
+        "startLine" : 1796,
         "symbol" : "flushStringBuffer"
       }
     ],
@@ -5475,14 +5475,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  mutating func fusedEscapeEnd<Sink: StreamParseSink & ~Copyable>(\n    base: UnsafeRawPointer, from: Int, to: Int, coalescing: Bool, into sink: inout Sink\n  ) throws(JSONParsingError) -> Int? {\n    guard self.highSurrogate == 0, from < to else { return nil }\n    let selector = base.load(fromByteOffset: from, as: UInt8.self)\n    guard selector != .asciiLowerU else {\n      if coalescing {\n        return try self.coalescedUnicodeEscapeEnd(base: base, from: from, to: to, into: &sink)\n      }\n      return try self.fusedUnicodeEscapeEnd(base: base, from: from, to: to, into: &sink)\n    }\n    guard let decoded = streamDecodeSimpleEscape(selector) else { return nil }\n    if coalescing {\n      // A flush here delivers what was buffered *before* the escape, so it reports one past that\n      // chunk's last content byte: the backslash, `from &- 1`.\n      try self.bufferStringScratch(UInt64(decoded), count: 1, into: &sink, reportAt: from &- 1)\n    } else {\n      try self.emitDecoded(byte: decoded, into: &sink, reportAt: from)\n    }\n    return from &+ 1\n  }",
         "comment" : "A whole escape present in the chunk, decoded here and its end returned, so the string scan\nnever hands control back. Only escapes with no diagnostic attached fuse: a bad hex digit, a\nlone surrogate, an unrecognised selector, a pending high surrogate or an escape past the chunk\nend return nil for the per-byte states. `coalescing` is a literal at every call site.",
-        "endLine" : 1300,
+        "endLine" : 1306,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.fusedEscapeEnd",
-        "startLine" : 1278,
+        "startLine" : 1284,
         "symbol" : "fusedEscapeEnd"
       }
     ],
@@ -5494,14 +5494,14 @@
         ],
         "code" : "@inlinable\n  @inline(never)\n  mutating func fusedUnicodeEscapeEnd<Sink: StreamParseSink & ~Copyable>(\n    base: UnsafeRawPointer, from: Int, to: Int, into sink: inout Sink\n  ) throws(JSONParsingError) -> Int? {\n    try self.unicodeEscapeEnd(base: base, from: from, to: to, into: &sink)\n  }",
         "comment" : "Out of line: the hex decode and surrogate handling are dead weight in callers whose escapes\nare all one character. Measured: spelled inline alongside the simple escapes it cost `Fast\nEscaped string` 18.5%. Two entries, one per `coalescing` literal, since a literal passed to an\n`@inline(never)` function is a runtime argument inside it: this one decodes one escape through\n`unicodeEscapeEnd`, and `coalescedUnicodeEscapeEnd` below runs its own loop over a run.",
-        "endLine" : 1313,
+        "endLine" : 1319,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.fusedUnicodeEscapeEnd",
-        "startLine" : 1307,
+        "startLine" : 1313,
         "symbol" : "fusedUnicodeEscapeEnd"
       }
     ],
@@ -5511,14 +5511,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  static func hexValue(_ byte: UInt8) -> UInt32? {\n    switch byte {\n    case .asciiZero ... .asciiNine: UInt32(byte &- .asciiZero)\n    case .asciiLowerA ... .asciiLowerF: UInt32(byte &- .asciiLowerA &+ 10)\n    case .asciiUpperA ... .asciiUpperF: UInt32(byte &- .asciiUpperA &+ 10)\n    default: nil\n    }\n  }",
-        "endLine" : 2198,
+        "endLine" : 2204,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.hexValue",
-        "startLine" : 2190,
+        "startLine" : 2196,
         "symbol" : "hexValue"
       }
     ],
@@ -5545,14 +5545,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  mutating func holdPendingUTF8(\n    base: UnsafeRawPointer, from: Int, to: Int\n  ) throws(JSONParsingError) {\n    let count = to &- from\n    guard count <= 4 else { throw self.error(.invalidUTF8, at: from) }\n    // An invalid lead can be rejected before anything is held, which leaves completion with only\n    // the second byte constraints to check.\n    let lead = base.load(fromByteOffset: from, as: UInt8.self)\n    guard lead >= .utf8TwoByteMinimum, lead <= .utf8MaximumLead else {\n      throw self.error(.invalidUTF8, at: from)\n    }\n    // Little-endian, a byte per lane: `completePendingUTF8` appends at lane `have` with a shift\n    // rather than a store to a far page.\n    var held: UInt64 = 0\n    for offset in 0..<count {\n      held |= UInt64(base.load(fromByteOffset: from &+ offset, as: UInt8.self)) &<< (8 &* offset)\n    }\n    self.pendingUTF8 = held\n    self.pendingUTF8Count = UInt8(count)\n  }",
-        "endLine" : 1881,
+        "endLine" : 1887,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.holdPendingUTF8",
-        "startLine" : 1861,
+        "startLine" : 1867,
         "symbol" : "holdPendingUTF8"
       }
     ],
@@ -5663,14 +5663,14 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline\n  static let literalBytes: [[UInt8]] = [\n    [.asciiLowerT, .asciiLowerR, .asciiLowerU, .asciiLowerE],\n    [.asciiLowerF, .asciiLowerA, .asciiLowerL, .asciiLowerS, .asciiLowerE],\n    [.asciiLowerN, .asciiLowerU, .asciiLowerL, .asciiLowerL],\n  ]",
-        "endLine" : 1684,
+        "endLine" : 1690,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.literalBytes",
-        "startLine" : 1679,
+        "startLine" : 1685,
         "symbol" : "literalBytes"
       }
     ],
@@ -5716,14 +5716,14 @@
         ],
         "code" : "@inlinable\n  @inline(never)\n  static func loneHighSurrogateError(byteOffset: Int) -> JSONParsingError {\n    JSONParsingError(reason: .invalidEscape, byteOffset: byteOffset)\n  }",
         "comment" : "A high surrogate with no low surrogate after it. Out of line, and returning the error rather\nthan throwing it, so the common path at each of the nine call sites is a compare against zero.\nStatic, like `fail`: as a method every call site copied the whole parser onto the stack, and\nin the byte-fed dispatch closure that cold copy sat ahead of the hot branch targets --\nshrinking it by two instructions moved them all and cost byte-fed Twitter escaped 2.6%.",
-        "endLine" : 1489,
+        "endLine" : 1495,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.loneHighSurrogateError",
-        "startLine" : 1485,
+        "startLine" : 1491,
         "symbol" : "loneHighSurrogateError"
       }
     ],
@@ -5751,14 +5751,14 @@
         ],
         "code" : "@usableFromInline static let minimumBufferByteCount = 16",
         "comment" : "A caller-supplied buffer donates its tail to the scratch above, hence this floor.",
-        "endLine" : 2041,
+        "endLine" : 2047,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.minimumBufferByteCount",
-        "startLine" : 2041,
+        "startLine" : 2047,
         "symbol" : "minimumBufferByteCount"
       }
     ],
@@ -5910,14 +5910,14 @@
         ],
         "code" : "@_transparent\n  @usableFromInline\n  static func pushContainer(object: Bool, depth: inout Int, containers: inout UInt64) {\n    let bit: UInt64 = 1 &<< Self.shiftAmount(depth)\n    if object { containers |= bit } else { containers &= ~bit }\n    depth &+= 1\n  }",
         "comment" : "Set the depth's bit (1 = object, 0 = array) and descend. `@_transparent` for the reason\n`structuralRun` records; the `depth < maximumDepth` guard stays at each call site.",
-        "endLine" : 2146,
+        "endLine" : 2152,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.pushContainer",
-        "startLine" : 2140,
+        "startLine" : 2146,
         "symbol" : "pushContainer"
       }
     ],
@@ -5963,14 +5963,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  mutating func resetNumber() {\n    self.bufferCount = 0\n  }",
-        "endLine" : 1501,
+        "endLine" : 1507,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.resetNumber",
-        "startLine" : 1498,
+        "startLine" : 1504,
         "symbol" : "resetNumber"
       }
     ],
@@ -5982,14 +5982,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  var scratchBase: UnsafeMutablePointer<UInt8> {\n    self.bufferBase + Int(self.bufferCapacity)\n  }",
         "comment" : "The scratch's address. It sits in the parser's own allocation rather than in the struct, so it\nis one `ldr` of a hot field and, unlike a stack local, never lands in the caller's frame.",
-        "endLine" : 2049,
+        "endLine" : 2055,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.scratchBase",
-        "startLine" : 2045,
+        "startLine" : 2051,
         "symbol" : "scratchBase"
       }
     ],
@@ -6000,14 +6000,14 @@
         ],
         "code" : "@usableFromInline static let scratchByteCount = 8",
         "comment" : "Eight bytes past `bufferCapacity`, reserved so a decoded escape has a stable address already in\nmemory; four bytes is the most any escape or rejoined sequence needs. Measured: taking the\naddress from a local via `withUnsafeBytes(of:)` cost Twitter escaped -10.1% and LLM -14.2%.",
-        "endLine" : 2038,
+        "endLine" : 2044,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.scratchByteCount",
-        "startLine" : 2038,
+        "startLine" : 2044,
         "symbol" : "scratchByteCount"
       }
     ],
@@ -6018,14 +6018,14 @@
         ],
         "code" : "@inlinable\n  package static func sequenceLength(_ lead: UInt8) -> Int {\n    var length = 1\n    if lead >= .utf8TwoByteFloor { length &+= 1 }\n    if lead >= .utf8ThreeByteFloor { length &+= 1 }\n    if lead >= .utf8FourByteFloor { length &+= 1 }\n    return length\n  }",
         "comment" : "A lead's length is how many of 0xC0, 0xE0 and 0xF0 it reaches, plus one: three independent\n`cmp`/`adc` with nothing to predict. A continuation byte reaches none and answers 1, so this\nagrees with the four-compare ladder on all 256 bytes; `LookupTableTests` pins that.",
-        "endLine" : 1948,
+        "endLine" : 1954,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.sequenceLength",
-        "startLine" : 1941,
+        "startLine" : 1947,
         "symbol" : "sequenceLength"
       }
     ],
@@ -6037,14 +6037,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  static func shiftAmount(_ depth: Int) -> UInt64 {\n    UInt64(truncatingIfNeeded: depth)\n  }",
         "comment" : "Truncating, not checked: `UInt64(depth)` traps and the optimiser cannot prove `depth` is never\nnegative, so it planted `test`/`js` and a `ud2` block at both container pushes, which also\nstops the surrounding compares being if-converted. The guard above each use bounds `depth`.",
-        "endLine" : 2155,
+        "endLine" : 2161,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.shiftAmount",
-        "startLine" : 2151,
+        "startLine" : 2157,
         "symbol" : "shiftAmount"
       }
     ],
@@ -6110,14 +6110,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  mutating func startLiteral(kind: UInt8) {\n    self.literalKind = kind\n    self.literalIndex = 1\n  }",
-        "endLine" : 1690,
+        "endLine" : 1696,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.startLiteral",
-        "startLine" : 1686,
+        "startLine" : 1692,
         "symbol" : "startLiteral"
       }
     ],
@@ -6145,14 +6145,14 @@
           "@inlinable"
         ],
         "code" : "@inlinable\n  var stateAfterEscape: State {\n    self.isKeyToken ? .inKey : .inString\n  }",
-        "endLine" : 1494,
+        "endLine" : 1500,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.stateAfterEscape",
-        "startLine" : 1491,
+        "startLine" : 1497,
         "symbol" : "stateAfterEscape"
       }
     ],
@@ -6237,14 +6237,14 @@
           "@inline(__always)"
         ],
         "code" : "@inlinable\n  @inline(__always)\n  var topIsObject: Bool {\n    Self.topIsObject(depth: self.depth, containers: self.containers)\n  }",
-        "endLine" : 2136,
+        "endLine" : 2142,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "var",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.topIsObject",
-        "startLine" : 2132,
+        "startLine" : 2138,
         "symbol" : "topIsObject"
       },
       {
@@ -6254,14 +6254,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  static func topIsObject(depth: Int, containers: UInt64) -> Bool {\n    depth > 0 && (containers &>> UInt64(depth &- 1)) & 1 == 1\n  }",
         "comment" : "`depth` never exceeds `maximumDepth`, so the masking shift is exact and skips the overshift\nguard a smart shift carries. False at depth zero, which is what every caller wants there.",
-        "endLine" : 2163,
+        "endLine" : 2169,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.topIsObject",
-        "startLine" : 2159,
+        "startLine" : 2165,
         "symbol" : "topIsObject"
       }
     ],
@@ -6273,14 +6273,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  mutating func trimmingIncompleteUTF8(\n    base: UnsafeRawPointer, from: Int, to: Int\n  ) throws(JSONParsingError) -> Int {\n    var index = to &- 1\n    let lowest = Swift.max(from, to &- 4)\n    while index >= lowest {\n      let byte = base.load(fromByteOffset: index, as: UInt8.self)\n      if byte < .utf8ContinuationFloor { return to }\n      if byte >= .utf8TwoByteFloor {\n        let needed = Self.sequenceLength(byte)\n        let available = to &- index\n        return available >= needed ? to : index\n      }\n      index &-= 1\n    }\n    return to\n  }",
         "comment" : "Forced inline for byte-fed input: a one-byte chunk ends every string run at `to`, so the string\nbody asks this on every content byte. Measured: left to the optimizer, `consumeStringRun`\ncalled it and `LLM message - byte by byte discarding` lost 1.4% every round.",
-        "endLine" : 1859,
+        "endLine" : 1865,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.trimmingIncompleteUTF8",
-        "startLine" : 1841,
+        "startLine" : 1847,
         "symbol" : "trimmingIncompleteUTF8"
       }
     ],
@@ -6292,14 +6292,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  static func unicodeEscape(\n    base: UnsafeRawPointer, from: Int, to: Int\n  ) -> (value: UInt32, end: Int)? {\n    guard from &+ 5 <= to, let scalar = streamHexQuad(base: base, from: from &+ 1) else {\n      return nil\n    }\n    let end = from &+ 5\n    if scalar >= .highSurrogateFloor, scalar <= .highSurrogateCeiling {\n      // A pair is twelve bytes and must be complete and well formed to fuse; anything else is a\n      // diagnostic for the per-byte path. The bounds test is first, so the load stays in the chunk.\n      guard end &+ 6 <= to,\n        UInt16(littleEndian: base.loadUnaligned(fromByteOffset: end, as: UInt16.self))\n          == streamUnicodeEscapePrefix,\n        let low = streamHexQuad(base: base, from: end &+ 2),\n        low >= .lowSurrogateFloor, low <= .lowSurrogateCeiling\n      else {\n        return nil\n      }\n      let value =\n        .utf8ThreeByteCeiling &+ ((scalar &- .highSurrogateFloor) << 10)\n        &+ (low &- .lowSurrogateFloor)\n      return (value, end &+ 6)\n    } else if scalar >= .lowSurrogateFloor, scalar <= .lowSurrogateCeiling {\n      // A lone low surrogate is a diagnostic, so it goes to the per-byte path.\n      return nil\n    }\n    return (scalar, end)\n  }",
         "comment" : "The escape whose `u` is at `from`, decoded, with the offset one past it; nil when it carries a\ndiagnostic: past the chunk, a bad hex digit, a lone low surrogate, or a high surrogate not\nfollowed by a whole low one. Static, so asking does not copy the parser.",
-        "endLine" : 1411,
+        "endLine" : 1417,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.unicodeEscape",
-        "startLine" : 1382,
+        "startLine" : 1388,
         "symbol" : "unicodeEscape"
       }
     ],
@@ -6311,14 +6311,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  mutating func unicodeEscapeEnd<Sink: StreamParseSink & ~Copyable>(\n    base: UnsafeRawPointer, from: Int, to: Int, into sink: inout Sink\n  ) throws(JSONParsingError) -> Int? {\n    guard let escape = Self.unicodeEscape(base: base, from: from, to: to) else { return nil }\n    // `emitScratch` reports at `reportAt &+ 1`, so `reportAt` must be the escape's *last* byte\n    // -- `end &- 1` for a single escape and a surrogate pair alike; `from` reported 4 (10) early.\n    try self.emitScalar(escape.value, into: &sink, reportAt: escape.end &- 1)\n    return escape.end\n  }",
         "comment" : "The unbuffered arm: a key's escape, or a string value's outside the coalescing tail.",
-        "endLine" : 1377,
+        "endLine" : 1383,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.unicodeEscapeEnd",
-        "startLine" : 1367,
+        "startLine" : 1373,
         "symbol" : "unicodeEscapeEnd"
       }
     ],
@@ -6365,14 +6365,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  static func utf8Word(_ value: UInt32) -> (word: UInt64, count: Int) {\n    let word: UInt64\n    let count: Int\n    if value < .utf8OneByteCeiling {\n      word = UInt64(value)\n      count = 1\n    } else if value < .utf8TwoByteCeiling {\n      word =\n        UInt64(0xC0 | (value >> 6))\n        | (UInt64(0x80 | (value & .utf8ContinuationMask)) &<< 8)\n      count = 2\n    } else if value < .utf8ThreeByteCeiling {\n      word =\n        UInt64(0xE0 | (value >> 12))\n        | (UInt64(0x80 | ((value >> 6) & .utf8ContinuationMask)) &<< 8)\n        | (UInt64(0x80 | (value & .utf8ContinuationMask)) &<< 16)\n      count = 3\n    } else {\n      word =\n        UInt64(0xF0 | (value >> 18))\n        | (UInt64(0x80 | ((value >> 12) & .utf8ContinuationMask)) &<< 8)\n        | (UInt64(0x80 | ((value >> 6) & .utf8ContinuationMask)) &<< 16)\n        | (UInt64(0x80 | (value & .utf8ContinuationMask)) &<< 24)\n      count = 4\n    }\n    return (word, count)\n  }",
         "comment" : "A scalar's UTF-8 encoding assembled little-endian in a register: the low `count` bytes.",
-        "endLine" : 2088,
+        "endLine" : 2094,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.utf8Word",
-        "startLine" : 2060,
+        "startLine" : 2066,
         "symbol" : "utf8Word"
       }
     ],
@@ -6384,14 +6384,14 @@
         ],
         "code" : "@inlinable\n  @inline(never)\n  mutating func validateNonASCIIRun(\n    base: UnsafeRawPointer,\n    from: Int,\n    to: Int,\n    reportAt: Int?\n  ) throws(JSONParsingError) {\n    if streamValidateUTF8Inline(base: base, from: from, to: to) { return }\n    try Self.failInvalidUTF8(\n      base: base, from: from, to: to, consumed: self.consumedByteCount, reportAt: reportAt\n    )\n  }",
         "comment" : "A valid run -- every run, in a valid document -- is the inlined kernel and a return. The kernel\nis a leaf and the failure path one tail call, so the prologue is the frame record alone.\nMeasured against calling `streamValidateUTF8` with the walk and throw inline (six registers\nsaved per run): LLM +5.2% raw / +4.3% typed on top of the scratch-free kernel.",
-        "endLine" : 1981,
+        "endLine" : 1987,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.validateNonASCIIRun",
-        "startLine" : 1969,
+        "startLine" : 1975,
         "symbol" : "validateNonASCIIRun"
       }
     ],
@@ -6403,14 +6403,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  mutating func validateUTF8IfNeeded(\n    base: UnsafeRawPointer,\n    from: Int,\n    to: Int,\n    containsNonASCII: Bool,\n    reportAt: Int?\n  ) throws(JSONParsingError) {\n    guard containsNonASCII else { return }\n    try self.validateNonASCIIRun(base: base, from: from, to: to, reportAt: reportAt)\n  }",
         "comment" : "The two guards inline everywhere and settle every ASCII run; a run with a high bit goes out of\nline to the vector validator. Measured: inlining the validator here too cost byte-fed 2-5%.",
-        "endLine" : 1963,
+        "endLine" : 1969,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.validateUTF8IfNeeded",
-        "startLine" : 1952,
+        "startLine" : 1958,
         "symbol" : "validateUTF8IfNeeded"
       }
     ],
