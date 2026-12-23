@@ -1886,7 +1886,7 @@
       "symbol" : "oracle"
     }
   },
-  "generatedAt" : "2026-12-23T18:38:05Z",
+  "generatedAt" : "2026-12-23T18:38:45Z",
   "guides" : {
     "macro-support" : {
       "path" : "Sources/StreamParsingMacroSupport/Documentation.docc/StreamParsingMacroSupport.md",

@@ -107947,6 +107947,15 @@
         "codeBlocks" : [
 
         ],
+        "history" : {
+          "recorded" : "2026-12-23T10:38:45-08:00",
+          "recordedCommit" : "5a2b9a679",
+          "recordedSubject" : "Cheaper AVX2 UTF-8 validator and structural classifier on x86-64",
+          "revised" : "2026-12-23T10:38:45-08:00",
+          "revisedCommit" : "5a2b9a679",
+          "revisedSubject" : "Cheaper AVX2 UTF-8 validator and structural classifier on x86-64",
+          "revisions" : 1
+        },
         "level" : 2,
         "line" : 7797,
         "markdown" : "*Recorded 2026-12-23.*\n\nWhat the arm64 validator already did (above), for `stream_parsing_utf8_validate_avx2`: no zero-padded\nstack scratch. A run under 32 bytes is the 32 bytes ending at `to` with the lanes before `from` cleared,\nthe first block's previous-byte views are `vpalignr` against zero, the tail is the last 32 bytes again,\nand the errors are ORed and tested once at the end. Runs of 33 and 34 bytes borrow the first block's\nviews; a run within the first 35 bytes of its buffer still goes through a scratch. 4M random runs agree\nwith the scalar validator.\n\nKernel alone (i7-10710U), ns a call:\n\n| Run | before | after |\n| --- | ---: | ---: |\n| 6–30 B | 13.5 | 5.9 |\n| 33 B | 23.4 | 7.2 |\n| 60 B | 24.1 | 6.3 |\n| 120 B | 26.9 | 9.5 |\n| 600 B | 51.6 | 36.6 |\n| 3000 B | 184 | 164 |\n\nEnd to end, one interleaved pass, p50: Twitter +2.0% raw / +0.9% typed, Twitter spaced +2.8%,\nGitHub +0.4%, CITM +0.4%, GSoC −0.3%.",
@@ -108101,6 +108110,15 @@
         "codeBlocks" : [
 
         ],
+        "history" : {
+          "recorded" : "2026-12-23T10:38:45-08:00",
+          "recordedCommit" : "5a2b9a679",
+          "recordedSubject" : "Cheaper AVX2 UTF-8 validator and structural classifier on x86-64",
+          "revised" : "2026-12-23T10:38:45-08:00",
+          "revisedCommit" : "5a2b9a679",
+          "revisedSubject" : "Cheaper AVX2 UTF-8 validator and structural classifier on x86-64",
+          "revisions" : 1
+        },
         "level" : 2,
         "line" : 7822,
         "markdown" : "*Recorded 2026-12-23.*\n\n`vpmovmskb` and the compares in front of it share ports 0 and 1, and they bound the AVX2 classifier. It\nnow makes five masks, whitespace and separators each from one table lookup and one compare (separators\nwith bit 5 set, simdjson's folding), where it made six and classified every byte into eight sets. The sixth mask was the\nbytes outside strings that start no token. Such a byte now stays in `starts`, and the walk rejects it in\norder, at the ladder's offset and for its reason; `needs_scalar` is left with control bytes inside\nstrings. `:`, form feed and 0x1A join `scalar_end`. arm64 is unchanged, and so is the skip classifier,\nwhose loop looks at no byte that could reject one.\n\nKernel alone: 14.5 → 11.3 ns a block (throughput), 13.8 → 12.9 (latency). End to end with the validator\nabove, one interleaved pass, p50:\n\n| Row | before | after | Δ |\n| --- | ---: | ---: | ---: |\n| Twitter - bulk | 1556 | 1657 | +6.5% |\n| Twitter - bulk discarding | 1606 | 1676 | +4.4% |\n| CITM catalog - bulk | 1795 | 1915 | +6.7% |\n| GSoC 2018 - bulk | 3429 | 3551 | +3.6% |\n| Twitter spaced - bulk | 1322 | 1415 | +7.0% |\n| GitHub events - bulk | 1826 | 1923 | +5.3% |\n\n`BlockClassifierTests` now runs on x86-64 too, and `StructuralBlockWalkTests` writes every byte value over\nevery position of a block and compares the error with the ladder's.",
@@ -108412,25 +108430,342 @@
         ],
         "title" : "Landed: a cheaper structural classifier on x86-64",
         "verdict" : "landed"
+      },
+      {
+        "chapter" : "Landed: the block walk's masks without variable shifts on x86-64",
+        "codeBlocks" : [
+
+        ],
+        "level" : 2,
+        "line" : 7849,
+        "markdown" : "*Recorded 2026-12-23.*\n\nOn baseline x86-64 a shift by a variable count is three micro-operations and takes `rcx`. Every such shift\nin `consumeStructuralBlocks` made a mask from the position of some mask's lowest set bit, so the x86\nspelling now makes it from the bit: `m ^ (m - 1)`, `~m & (m - 1)`, `-((m & -m) << k)`. A bit shifted out\nleaves an empty mask, which ends the block, so the tests for a string closing on byte 62 or 63 go too.\n`throughLowest`, `belowLowest` and `fromLowest` keep the arm64 spelling as it was.\n\nThe raw walk's specialization: 1118 → 1099 instructions, 22 → 15 shifts by `cl`, 156 → 185 stack\nreferences. One interleaved pass, p50 MB/s:\n\n| Row | before | after | Δ |\n| --- | ---: | ---: | ---: |\n| Twitter - bulk | 1657 | 1665 | +0.5% |\n| Twitter - bulk discarding | 1663 | 1728 | +3.9% |\n| CITM catalog - bulk | 1913 | 1980 | +3.5% |\n| GSoC 2018 - bulk | 3529 | 3637 | +3.1% |\n| Twitter spaced - bulk | 1414 | 1412 | −0.1% |\n| GitHub events - bulk | 1924 | 1965 | +2.1% |",
+        "measurements" : [
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "value" : 1657
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "value" : 1665
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "unit" : "%",
+            "value" : 0.5
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk discarding",
+            "value" : 1663
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk discarding",
+            "value" : 1728
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk discarding",
+            "unit" : "%",
+            "value" : 3.9
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk",
+            "value" : 1913
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk",
+            "value" : 1980
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk",
+            "unit" : "%",
+            "value" : 3.5
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk",
+            "value" : 3529
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk",
+            "value" : 3637
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk",
+            "unit" : "%",
+            "value" : 3.1
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter spaced - bulk",
+            "value" : 1414
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter spaced - bulk",
+            "value" : 1412
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter spaced - bulk",
+            "unit" : "%",
+            "value" : -0.1
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events - bulk",
+            "value" : 1924
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events - bulk",
+            "value" : 1965
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events - bulk",
+            "unit" : "%",
+            "value" : 2.1
+          }
+        ],
+        "path" : "landed-the-block-walk-s-masks-without-variable-shifts-on-x86-64",
+        "slug" : "landed-the-block-walk-s-masks-without-variable-shifts-on-x86-64",
+        "summary" : "On baseline x86-64 a shift by a variable count is three micro-operations and takes rcx. Every such shift in consumeStructuralBlocks made a mask from the position of some mask's lowest set bit, so the x86 spelling now makes it from the bit: m ^ (m - 1), ~m &…",
+        "tables" : [
+          {
+            "headers" : [
+              "Row",
+              "before",
+              "after",
+              "Δ"
+            ],
+            "labelColumn" : 0,
+            "rows" : [
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1657",
+                  "value" : 1657
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1665",
+                  "value" : 1665
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.5%",
+                  "unit" : "%",
+                  "value" : 0.5
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1663",
+                  "value" : 1663
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1728",
+                  "value" : 1728
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+3.9%",
+                  "unit" : "%",
+                  "value" : 3.9
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "CITM catalog - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1913",
+                  "value" : 1913
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1980",
+                  "value" : 1980
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+3.5%",
+                  "unit" : "%",
+                  "value" : 3.5
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GSoC 2018 - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3529",
+                  "value" : 3529
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3637",
+                  "value" : 3637
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+3.1%",
+                  "unit" : "%",
+                  "value" : 3.1
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter spaced - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1414",
+                  "value" : 1414
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1412",
+                  "value" : 1412
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.1%",
+                  "unit" : "%",
+                  "value" : -0.1
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GitHub events - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1924",
+                  "value" : 1924
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1965",
+                  "value" : 1965
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+2.1%",
+                  "unit" : "%",
+                  "value" : 2.1
+                }
+              ]
+            ]
+          }
+        ],
+        "title" : "Landed: the block walk's masks without variable shifts on x86-64",
+        "verdict" : "landed"
       }
     ],
     "title" : "Progression"
   },
-  "generatedAt" : "2026-12-23T18:38:05Z",
+  "generatedAt" : "2026-12-23T18:38:45Z",
   "sources" : {
 
   },
   "stats" : {
     "codeBlockCount" : 1,
-    "datedSections" : 468,
-    "declCount" : 2422,
+    "datedSections" : 470,
+    "declCount" : 2425,
     "fileCount" : 78,
     "firstRecorded" : "2026-08-11T21:38:05-07:00",
-    "lastRecorded" : "2026-12-23T10:05:33-08:00",
-    "sectionCount" : 470,
-    "tableCount" : 257,
+    "lastRecorded" : "2026-12-23T10:38:45-08:00",
+    "sectionCount" : 471,
+    "tableCount" : 258,
     "verdictCounts" : {
-      "landed" : 65,
+      "landed" : 66,
       "mixed" : 5,
       "neutral" : 339,
       "rejected" : 61

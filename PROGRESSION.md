@@ -7845,3 +7845,25 @@ above, one interleaved pass, p50:
 
 `BlockClassifierTests` now runs on x86-64 too, and `StructuralBlockWalkTests` writes every byte value over
 every position of a block and compares the error with the ladder's.
+
+## Landed: the block walk's masks without variable shifts on x86-64
+
+*Recorded 2026-12-23.*
+
+On baseline x86-64 a shift by a variable count is three micro-operations and takes `rcx`. Every such shift
+in `consumeStructuralBlocks` made a mask from the position of some mask's lowest set bit, so the x86
+spelling now makes it from the bit: `m ^ (m - 1)`, `~m & (m - 1)`, `-((m & -m) << k)`. A bit shifted out
+leaves an empty mask, which ends the block, so the tests for a string closing on byte 62 or 63 go too.
+`throughLowest`, `belowLowest` and `fromLowest` keep the arm64 spelling as it was.
+
+The raw walk's specialization: 1118 → 1099 instructions, 22 → 15 shifts by `cl`, 156 → 185 stack
+references. One interleaved pass, p50 MB/s:
+
+| Row | before | after | Δ |
+| --- | ---: | ---: | ---: |
+| Twitter - bulk | 1657 | 1665 | +0.5% |
+| Twitter - bulk discarding | 1663 | 1728 | +3.9% |
+| CITM catalog - bulk | 1913 | 1980 | +3.5% |
+| GSoC 2018 - bulk | 3529 | 3637 | +3.1% |
+| Twitter spaced - bulk | 1414 | 1412 | −0.1% |
+| GitHub events - bulk | 1924 | 1965 | +2.1% |
