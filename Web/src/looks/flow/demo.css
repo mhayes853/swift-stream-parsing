@@ -144,7 +144,7 @@
     color: var(--hl-num);
     pointer-events: none;
     offset-rotate: 0deg;
-    offset-anchor: 0% 50%;
+    offset-anchor: 0% 100%;
     animation: flow-carry var(--flow-hold) cubic-bezier(0.5, 0, 0.3, 1) both;
   }
   .flow-carry.k-StreamString { color: var(--hl-str); }
@@ -163,12 +163,12 @@
     box-shadow: var(--flow-sheen), var(--frame-shadow);
   }
   .flow-value header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-size: 13.5px; color: var(--text-secondary); }
-  .flow-type { font-family: var(--font-display); font-style: var(--hot-style); font-size: 42px; line-height: 1; letter-spacing: -0.01em; color: var(--text-primary); }
+  .flow-type { font-family: var(--font-display); font-weight: var(--display-weight); font-size: 34px; line-height: 1; letter-spacing: var(--display-tracking); color: var(--text-primary); text-shadow: var(--flow-glow-text); }
   .flow-member { display: flex; align-items: baseline; gap: 16px; padding: 5px 0; border-top: 1px solid var(--grid); }
   .flow-member.inner { margin-left: 22px; }
-  .flow-key { flex: none; width: 62px; font-family: var(--font-display); font-style: var(--hot-style); font-size: 21px; line-height: 1.25; color: var(--text-muted); transition: color 400ms ease; }
+  .flow-key { flex: none; width: 62px; font-family: var(--font-display); font-size: 15.5px; letter-spacing: -0.03em; line-height: 1.45; color: var(--text-muted); transition: color 400ms ease, text-shadow 400ms ease; }
   .flow-member.set .flow-key, .flow-member.container .flow-key { color: var(--text-secondary); }
-  .flow-member.hit .flow-key { color: var(--text-primary); }
+  .flow-member.hit .flow-key { color: var(--text-primary); text-shadow: 0 0 14px var(--flow-band-glow); }
   .flow-member.inner .flow-key { width: 40px; }
   .flow-cell { display: grid; min-width: 0; justify-items: start; }
   .flow-cell > * { grid-area: 1 / 1; }

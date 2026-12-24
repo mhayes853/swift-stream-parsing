@@ -17,7 +17,9 @@
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource-variable/martian-mono": "^5.3.1",
-    "@fontsource/instrument-serif": "^5.3.1",
+    "@fontsource-variable/sora": "^5.3.1",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "@fontsource-variable/unbounded": "^5.3.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

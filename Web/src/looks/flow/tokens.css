@@ -1,21 +1,22 @@
-/* Flow: the document as a river. A serif italic at headline size, glass panels over a field of
- * bytes that runs past the page and bends around the pointer. */
+/* Flow: the document as a river, lit from inside. A light geometric sans at headline size, glass
+ * panels with a lit edge over a field of bytes that runs past the page and bends around the
+ * pointer. What is live carries a glow: the packet being read, a change on its way, the accent. */
 
 :root[data-look="flow"] {
   --font-sans: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
-  --font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --font-display: "Sora Variable", "Geist Variable", system-ui, sans-serif;
   --cta-font: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --label-font: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
   --body-size: 16px;
   --display-stretch: normal;
-  --display-weight: 400;
-  --display-tracking: -0.022em;
+  --display-weight: 300;
+  --display-tracking: -0.055em;
   --display-transform: none;
-  --hot-style: italic;
-  --hero-size: clamp(56px, 9.3vw, 137px);
-  --hero-leading: 0.94;
-  --h2-size: clamp(38px, 5.6vw, 76px);
+  --hot-style: normal;
+  --hero-size: clamp(40px, 6.7vw, 100px);
+  --hero-leading: 1.02;
+  --h2-size: clamp(32px, 4.3vw, 60px);
   --label-weight: 500;
   --label-tracking: 0.14em;
   --label-transform: uppercase;
@@ -27,8 +28,8 @@
   --plane-size: auto;
 
   color-scheme: dark;
-  --plane: #090d27;
-  --plane-image: radial-gradient(120% 80% at 80% -10%, #1a2168 0%, transparent 60%);
+  --plane: #070a20;
+  --plane-image: radial-gradient(110% 70% at 82% -12%, #2732ae 0%, transparent 58%), radial-gradient(70% 50% at -12% 36%, rgba(255, 110, 80, 0.15) 0%, transparent 70%), radial-gradient(80% 50% at 60% 112%, rgba(96, 120, 255, 0.24) 0%, transparent 70%);
   --surface-1: rgba(22, 28, 74, 0.72);
   --surface-2: rgba(38, 46, 104, 0.7);
   --surface-3: rgba(58, 68, 136, 0.7);
@@ -44,24 +45,24 @@
   --series-2: #ff7d5c;
   --series-3: #7fe3c2;
   --series-7: #d6acff;
-  --on-accent: #090d27;
+  --on-accent: #070a20;
   --warning: #ffd27a;
   --critical: #ff8f8f;
   --accent-fill: #ff7d5c;
   --accent-text: #1a0a05;
-  --accent-shadow: 0 10px 30px -10px rgba(255, 125, 92, 0.6);
+  --accent-shadow: 0 0 0 1px rgba(255, 170, 146, 0.4), 0 0 22px -2px rgba(255, 125, 92, 0.75), 0 12px 46px -10px rgba(255, 110, 80, 0.8);
   --hot-fill: linear-gradient(100deg, #ff7d5c, #ffc2a6);
   --data-fill: var(--series-2);
   --label-color: var(--text-secondary);
   --bar-raw: var(--series-1);
   --bar-typed: var(--series-2);
-  --frame-border: rgba(190, 198, 255, 0.28);
-  --frame-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.7);
-  --glow-1: 0 0 0 0 transparent;
-  --glow-2: 0 0 0 0 transparent;
-  --glow-3: 0 0 0 0 transparent;
+  --frame-border: rgba(176, 190, 255, 0.36);
+  --frame-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.7), 0 0 72px -18px rgba(110, 135, 255, 0.6);
+  --glow-1: 0 0 16px -1px rgba(147, 182, 255, 0.8);
+  --glow-2: 0 0 16px -1px rgba(255, 125, 92, 0.8);
+  --glow-3: 0 0 16px -1px rgba(127, 227, 194, 0.75);
   --panel-shadow: none;
-  --topbar-bg: rgba(9, 13, 39, 0.72);
+  --topbar-bg: rgba(7, 10, 32, 0.72);
   --hl-com: #8990c2;
   --hl-kw: #d6acff;
   --hl-str: #7fe3c2;
@@ -75,8 +76,12 @@
   --flow-warm: #ff8a69;
   --flow-quick: #93b6ff;
   --flow-strength: 1;
-  --flow-hot: #ff8a69;
-  --flow-pool: rgba(9, 13, 39, 0.8);
+  --flow-hot: #ff9478;
+  /* Light of its own: on headings, on the emphasised half, around the river's bytes. */
+  --flow-glow-text: 0 0 38px rgba(150, 175, 255, 0.45);
+  --flow-glow-hot: 0 0 14px rgba(255, 138, 105, 0.55), 0 0 52px rgba(255, 112, 84, 0.55);
+  --flow-bloom: rgba(124, 150, 255, 0.6);
+  --flow-pool: rgba(7, 10, 32, 0.8);
   --flow-packet: rgba(147, 182, 255, 0.05);
   --flow-packet-now: rgba(255, 138, 105, 0.09);
   --flow-packet-glow: 0 0 0 1px rgba(255, 138, 105, 0.25), 0 0 26px -2px rgba(255, 138, 105, 0.55), inset 0 0 18px -6px rgba(255, 138, 105, 0.5);
@@ -86,7 +91,7 @@
   --flow-band-glow: rgba(255, 138, 105, 0.85);
   --flow-sheet: rgba(17, 23, 64, 0.95);
   --flow-sheen: inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
-  --flow-hush: 0 0 3px #090d27, 0 0 6px #090d27, 0 0 12px #090d27, 0 0 22px #090d27;
+  --flow-hush: 0 0 3px #070a20, 0 0 6px #070a20, 0 0 12px #070a20, 0 0 22px #070a20;
   --flow-tide: #f0f1ff;
   --flow-tide-text: #10153f;
   --flow-ripple: rgba(255, 255, 255, 0.34);
@@ -116,17 +121,17 @@
   --critical: #b3261e;
   --accent-fill: #131a3f;
   --accent-text: #f4f1ea;
-  --accent-shadow: 0 10px 30px -12px rgba(19, 26, 63, 0.5);
+  --accent-shadow: 0 10px 30px -10px rgba(36, 64, 207, 0.55);
   --hot-fill: linear-gradient(100deg, #e04a2b, #f08a4b);
   --data-fill: var(--series-2);
   --label-color: var(--text-secondary);
   --bar-raw: var(--series-1);
   --bar-typed: var(--series-2);
   --frame-border: rgba(19, 26, 63, 0.22);
-  --frame-shadow: 0 30px 60px -34px rgba(19, 26, 63, 0.45);
-  --glow-1: 0 0 0 0 transparent;
-  --glow-2: 0 0 0 0 transparent;
-  --glow-3: 0 0 0 0 transparent;
+  --frame-shadow: 0 30px 60px -34px rgba(19, 26, 63, 0.45), 0 0 64px -22px rgba(40, 71, 212, 0.4);
+  --glow-1: 0 4px 14px -4px rgba(40, 71, 212, 0.55);
+  --glow-2: 0 4px 14px -4px rgba(224, 74, 43, 0.55);
+  --glow-3: 0 4px 14px -4px rgba(15, 122, 92, 0.5);
   --panel-shadow: none;
   --topbar-bg: rgba(244, 241, 234, 0.72);
   --hl-com: #666e99;
@@ -142,6 +147,9 @@
   --flow-quick: #2847d4;
   --flow-strength: 0.85;
   --flow-hot: #2440cf;
+  --flow-glow-text: 0 0 0 transparent;
+  --flow-glow-hot: 0 0 30px rgba(36, 64, 207, 0.3);
+  --flow-bloom: rgba(40, 71, 212, 0.3);
   --flow-pool: rgba(244, 241, 234, 0.85);
   --flow-packet: rgba(36, 64, 207, 0.04);
   --flow-packet-now: rgba(216, 67, 31, 0.07);

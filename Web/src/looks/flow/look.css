@@ -1,5 +1,6 @@
 /* Flow's own rules over the shared markup: glass panels on the river, a floating top bar, a
- * headline that runs the width of the page, and controls that fill like a vessel. */
+ * headline that runs the width of the page, controls that fill like a vessel, and light around
+ * what is live. */
 
 :root[data-look="flow"] {
   /* Bytes come in from outside the page, and a divider carries its name off it; neither may make
@@ -8,7 +9,57 @@
 
   * { scrollbar-width: thin; scrollbar-color: var(--axis) transparent; }
 
-  .flow-river { position: fixed; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  /* The river carries its own light: a halo around every line and byte drawn on it. */
+  .flow-river { position: fixed; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: drop-shadow(0 0 7px var(--flow-bloom)); }
+
+  /* MARK: The typeface, while it is being chosen */
+
+  &[data-face="grotesk"] {
+    --font-display: "Space Grotesk Variable", "Geist Variable", system-ui, sans-serif;
+    --display-weight: 400;
+    --display-tracking: -0.05em;
+    --hero-size: clamp(44px, 7.4vw, 112px);
+    --hero-leading: 0.98;
+    --h2-size: clamp(34px, 4.7vw, 66px);
+  }
+  &[data-face="unbounded"] {
+    --font-display: "Unbounded Variable", "Geist Variable", system-ui, sans-serif;
+    --display-weight: 300;
+    --display-tracking: -0.045em;
+    --hero-size: clamp(32px, 5.3vw, 80px);
+    --hero-leading: 1.08;
+    --h2-size: clamp(27px, 3.5vw, 48px);
+  }
+  .flow-faces {
+    position: fixed;
+    z-index: 20;
+    right: 16px;
+    bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 4px 4px 14px;
+    border: 1px solid var(--frame-border);
+    border-radius: var(--radius-pill);
+    background: var(--flow-sheet);
+    box-shadow: var(--flow-sheen), var(--frame-shadow);
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+  .flow-faces span { margin-right: 8px; font-family: var(--label-font); font-size: 11px; letter-spacing: var(--label-tracking); text-transform: uppercase; }
+  .flow-faces button { padding: 5px 12px; border: 0; border-radius: var(--radius-pill); background: none; font: inherit; color: var(--text-secondary); cursor: pointer; }
+  .flow-faces button:hover { color: var(--text-primary); }
+  .flow-faces button[aria-pressed="true"] { background: var(--series-1); color: var(--on-accent); font-weight: 600; box-shadow: var(--glow-1); }
+  .flow-faces button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+  /* MARK: Light */
+
+  h1, h2 { text-shadow: var(--flow-glow-text); }
+  .hot-text, .hero-stats dd b, .docs h1 { text-shadow: var(--flow-glow-hot); }
+  .brand-mark i { box-shadow: 0 0 10px 0 var(--flow-bloom); }
+  .cta:not(.primary):hover { box-shadow: var(--glow-1); }
+  .throughput-fill[data-series="raw"] { box-shadow: var(--glow-1); }
+  .throughput-fill[data-series="typed"] { box-shadow: var(--glow-2); }
 
   /* MARK: Letters that float */
 
@@ -33,7 +84,7 @@
     -webkit-backdrop-filter: blur(18px) saturate(1.4);
     backdrop-filter: blur(18px) saturate(1.4);
   }
-  .brand { white-space: nowrap; font-size: 22px; font-weight: 400; font-style: italic; letter-spacing: 0; }
+  .brand { white-space: nowrap; font-family: var(--font-display); font-size: 17px; font-weight: 400; letter-spacing: -0.03em; }
   /* The mark: three drops of it. */
   .brand-mark { align-items: center; gap: 4px; }
   .brand-mark i { width: 8px; height: 8px; border-radius: 50%; transition: translate 380ms cubic-bezier(0.3, 1.8, 0.5, 1); }
@@ -57,7 +108,7 @@
   .hero-stats { position: relative; }
   .hero-stats::before { content: ""; position: absolute; z-index: -1; inset: -14px -20px; background: var(--flow-pool); filter: blur(24px); opacity: 0.8; }
   .hero-stats dd { font-size: 20px; }
-  .hero-stats dd b { font-size: clamp(44px, 5vw, 68px); font-weight: 400; line-height: 0.95; }
+  .hero-stats dd b { font-size: clamp(40px, 4.6vw, 62px); line-height: 1; }
   .eyebrow::before { width: 34px; height: 9px; background: var(--flow-warm); clip-path: path("M0 5 C4 0 7 0 11 5 S18 10 22 5 S29 0 34 5 L34 7 C29 2 27 2 22 7 S16 12 11 7 S4 2 0 7 Z"); }
   .hero-demo { margin-top: 64px; }
   .demo.skeleton { min-height: 420px; border-radius: 34px; }
@@ -88,7 +139,7 @@
   .cta:hover { background: var(--surface-1); }
   .wt-controls .wt-play:hover { filter: none; color: var(--flow-tide-text); }
   .cta:hover::before, .wt-controls .wt-play:hover::before { transform: translate(-50%, -26px) rotate(150deg); }
-  .cta:active, .wt-controls .wt-play:active, .flow-stones button:active { scale: 0.95; }
+  .cta:active, .wt-controls .wt-play:active, .flow-send:active { scale: 0.95; }
   .cta { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
   .cta.primary { -webkit-backdrop-filter: none; backdrop-filter: none; }
 
@@ -100,10 +151,10 @@
   .section-head h2 { line-height: 0.98; margin-bottom: 16px; }
 
   .flow-divider { display: block; width: 100vw; margin: 72px calc(50% - 50vw) 0; overflow: visible; }
-  .flow-divider path { fill: none; stroke: var(--flow-quick); stroke-width: 1.5; }
-  .flow-divider .under { stroke: var(--flow-warm); opacity: 0.6; stroke-width: 1; }
-  .flow-divider text { font-family: var(--font-display); font-style: italic; font-size: 34px; fill: var(--text-primary); }
-  .flow-divider .flow-bytes { font-family: var(--font-mono); font-style: normal; font-size: 13px; letter-spacing: 0.08em; fill: var(--text-secondary); }
+  .flow-divider path { fill: none; stroke: var(--flow-quick); stroke-width: 1.5; filter: drop-shadow(0 0 6px var(--flow-quick)); }
+  .flow-divider .under { stroke: var(--flow-warm); opacity: 0.6; stroke-width: 1; filter: drop-shadow(0 0 6px var(--flow-warm)); }
+  .flow-divider text { font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); font-size: 28px; fill: var(--text-primary); }
+  .flow-divider .flow-bytes { font-family: var(--font-mono); font-weight: 400; font-size: 13px; letter-spacing: 0.08em; fill: var(--text-secondary); }
 
   /* MARK: Glass */
 
@@ -114,7 +165,7 @@
     box-shadow: var(--flow-sheen), var(--frame-shadow);
   }
   .walkthrough { padding: 24px; border-radius: 34px; }
-  .wt-stage-head h2 { font-size: 32px; font-style: italic; line-height: 1.1; }
+  .wt-stage-head h2 { font-size: 27px; line-height: 1.15; }
   .wt-byte { border-radius: 6px; }
   .wt-chunk { border-radius: var(--radius-pill); }
   .step-note code { border-radius: var(--radius-pill); padding: 2px 11px; }
@@ -123,7 +174,7 @@
 
   .throughput-chart { padding-top: 28px; border-radius: 34px; }
   .throughput-grid { top: 28px; }
-  .throughput-name { font-family: var(--font-display); font-size: 22px; font-weight: 400; line-height: 1.15; }
+  .throughput-name { font-family: var(--font-display); font-size: 17px; font-weight: 400; letter-spacing: -0.03em; line-height: 1.2; }
   .throughput-caption { color: var(--text-secondary); }
   .throughput-value { background: none; }
   .throughput-label { background: none; }
@@ -146,8 +197,8 @@
 
   .docs { padding-top: 64px; }
   .docs h1 { background: none; color: var(--flow-hot); line-height: 0.95; margin-bottom: 44px; }
-  .docs h2 { font-size: 38px; line-height: 1.05; }
-  .docs h2::before { font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 20px; letter-spacing: 0; line-height: 1.2; padding: 2px 11px; color: var(--flow-warm); border-color: var(--border); }
+  .docs h2 { font-size: 32px; line-height: 1.1; }
+  .docs h2::before { font-family: var(--font-display); font-weight: 400; font-size: 15px; letter-spacing: 0; line-height: 1.4; padding: 2px 11px; color: var(--flow-warm); border-color: var(--border); text-shadow: none; }
   .docs section { margin-bottom: 22px; padding: 30px 34px 20px; border: 1px solid var(--border); border-radius: 30px; background: var(--flow-sheet); box-shadow: var(--flow-sheen); scroll-margin-top: 92px; }
   .docs nav { top: 96px; padding: 12px; border: 1px solid var(--border); border-radius: 26px; background: var(--flow-sheet); }
   .docs nav a { border-radius: var(--radius-pill); padding: 6px 14px; transition: translate 200ms ease, color 140ms ease, background 140ms ease; }
@@ -158,7 +209,9 @@
   .footer { border-top: none; }
   .footer span, .footer a { text-shadow: var(--flow-hush); }
 
-  /* A browser that cannot keep up with the river (`watch` in river.ts) loses the blur first. */
+  /* A browser that cannot keep up with the river (`watch` in river.ts) loses the blur and the
+     river's halo first. */
+  &[data-flow-given] .flow-river { filter: none; }
   &[data-flow-given] :is(.topbar, .walkthrough, .throughput-chart, .terminal, .flow-value, .cta) { -webkit-backdrop-filter: none; backdrop-filter: none; }
   &[data-flow-given] :is(.topbar, .walkthrough, .throughput-chart, .terminal, .flow-value) { background: var(--flow-sheet); }
 
@@ -175,22 +228,25 @@
   }
   @media (max-width: 640px) {
     .topbar { top: 8px; width: calc(100% - 16px); margin-top: 8px; padding: 6px 12px; border-radius: 24px; }
-    .brand { font-size: 19px; }
+    .brand { font-size: 15px; }
+    .flow-faces { right: 8px; bottom: 8px; padding-left: 10px; font-size: 12px; }
+    .flow-faces button { padding: 5px 9px; }
+    .flow-river { filter: none; }
     .site-nav { margin: 0 -4px; width: calc(100% + 8px); }
     .hero { padding: 40px 0 24px; }
     .hero h1 { margin-bottom: 22px; }
     .hero-stats dd b { font-size: 44px; }
     .hero-demo { margin-top: 44px; }
     .walkthrough { padding: 14px 12px; border-radius: 26px; }
-    .wt-stage-head h2 { font-size: 26px; }
+    .wt-stage-head h2 { font-size: 23px; }
     .throughput-chart { padding-top: 16px; border-radius: 26px; }
     .throughput-label { background: var(--flow-sheet); }
     .flow-divider { margin-top: 44px; }
-    .flow-divider text { font-size: 28px; }
+    .flow-divider text { font-size: 23px; }
     /* No room for the name and its bytes both. */
     .flow-divider .flow-bytes { display: none; }
     .docs section { padding: 22px 16px 12px; border-radius: 24px; }
-    .docs h2 { font-size: 30px; }
+    .docs h2 { font-size: 26px; }
     /* Blurring a moving backdrop under every panel is more than a phone should be asked for. */
     .walkthrough, .throughput-chart, .terminal, .flow-value, .cta { -webkit-backdrop-filter: none; backdrop-filter: none; }
     .walkthrough, .throughput-chart, .terminal, .flow-value { background: var(--flow-sheet); }

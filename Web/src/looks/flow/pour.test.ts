@@ -64,6 +64,22 @@ describe("links", () => {
     for (const member of demoValue(trace, total)) expect(value.get(member.path)).toBe(member.text);
   });
 
+  it("takes in the content steps a string's change accounts for", () => {
+    const decoder = new TextDecoder();
+    const spelled = (link: (typeof changes)[number]) => decoder.decode(new Uint8Array(trace.bytes.slice(link.offset, link.end)));
+    const link = changes.find((each) => each.changes[0].after.endsWith('"au lait" ') && !each.changes[0].before!.includes("au lait"))!;
+    expect(spelled(link)).toBe('\\"au lait\\" ');
+    // A change that is one step's work covers that step and no more.
+    for (const each of changes) {
+      const step = trace.steps[each.step];
+      expect(each.end).toBe(step.offset + step.length);
+      expect(each.offset).toBeLessThanOrEqual(step.offset);
+      if (step.kind === "number" || step.kind === "literal" || step.kind === "string") expect(each.offset).toBe(step.offset);
+    }
+    // No two overlap.
+    changes.forEach((each, i) => expect(each.offset).toBeGreaterThanOrEqual(changes[i - 1]?.end ?? 0));
+  });
+
   it("fires one once all its bytes are in", () => {
     const [first, second] = changes;
     expect(firedLink(changes, first.end - 1)).toBeNull();

@@ -65,8 +65,9 @@ export interface Change {
   after: string;
 }
 
-/** A step that changed the value: the bytes it consumed and the members it changed. */
+/** A change to the value: the bytes it accounts for and the members it changed. */
 export interface Link {
+  /** The step after which the value read differently. */
   step: number;
   chunk: number;
   offset: number;
@@ -74,15 +75,33 @@ export interface Link {
   changes: Change[];
 }
 
-/** Every step after which the value reads differently from the step before it. */
+/** The steps that are a string's content. The parser hands a chunk's content over in one piece,
+ *  so the step that changes the value can be the last of several. */
+const CONTENT = new Set(["run", "escape", "held"]);
+
+/**
+ * Every step after which the value reads differently from the step before it. A change's bytes
+ * are that step's, and where it is string content, those of the content steps straight before
+ * it in the same chunk that changed nothing themselves: the bytes the added text was spelled in.
+ */
 export function links(trace: WalkthroughTrace): Link[] {
   const found: Link[] = [];
   let before = new Map<string, string>();
+  // Where the run of unchanged content steps leading up to this one began.
+  let pending: number | null = null;
   for (const step of trace.steps) {
     const now = new Map(step.value.flatMap((member) => (member.text === undefined ? [] : [[member.path, member.text] as const])));
     const changes: Change[] = [];
     for (const [path, after] of now) if (after !== undefined && before.get(path) !== after) changes.push({ path, before: before.get(path), after });
-    if (changes.length > 0 && step.length > 0) found.push({ step: step.index, chunk: step.chunk, offset: step.offset, end: step.offset + step.length, changes });
+    const content = CONTENT.has(step.kind);
+    if (changes.length > 0 && step.length > 0) {
+      found.push({ step: step.index, chunk: step.chunk, offset: content && pending !== null ? pending : step.offset, end: step.offset + step.length, changes });
+      pending = null;
+    } else if (content && step.length > 0) {
+      pending ??= step.offset;
+    } else {
+      pending = null;
+    }
     before = now;
   }
   return found;

@@ -154,11 +154,9 @@ function useBeams(root: React.RefObject<HTMLElement | null>, fired: Link | null,
     const to = target.getClientRects()[0] ?? target.getBoundingClientRect();
     // Where the value sits under the stream the change leaves downwards, and across otherwise.
     const below = value.top >= stream.bottom - 1;
-    const path = beamPath(
-      { x: from.left - frame.left, y: from.top + from.height / 2 - frame.top },
-      { x: to.left - frame.left, y: to.top + to.height / 2 - frame.top },
-      below
-    );
+    // Along the foot of the text at both ends, so the line underlines what it passes and what
+    // it carries rides on it.
+    const path = beamPath({ x: from.left - frame.left, y: from.bottom - frame.top }, { x: to.left - frame.left, y: to.bottom - frame.top }, below);
     const text = target.textContent ?? "";
     setList((all) => [...all.filter((beam) => beam.step !== fired.step).slice(-2), { step: fired.step, path, text, kind: kinds.get(fired.changes[0].path) ?? "" }]);
     setCarried(fired.step);
