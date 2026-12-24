@@ -13,7 +13,7 @@
   --display-tracking: -0.022em;
   --display-transform: none;
   --hot-style: italic;
-  --hero-size: clamp(54px, 9.6vw, 148px);
+  --hero-size: clamp(56px, 9.3vw, 137px);
   --hero-leading: 0.94;
   --h2-size: clamp(38px, 5.6vw, 76px);
   --label-weight: 500;
@@ -68,6 +68,21 @@
   --hl-num: #ffa086;
   --hl-type: #93b6ff;
   --hl-attr: #ffd27a;
+  /* The river: its lines, its body, the bytes in it, what is quick or stirred up. */
+  --flow-line: rgba(134, 152, 245, 0.34);
+  --flow-water: rgba(74, 96, 226, 0.09);
+  --flow-glyph: #a9b6ff;
+  --flow-warm: #ff8a69;
+  --flow-quick: #93b6ff;
+  --flow-strength: 1;
+  --flow-hot: #ff8a69;
+  --flow-pool: rgba(9, 13, 39, 0.8);
+  --flow-sheet: rgba(17, 23, 64, 0.95);
+  --flow-sheen: inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
+  --flow-hush: 0 0 3px #090d27, 0 0 6px #090d27, 0 0 12px #090d27, 0 0 22px #090d27;
+  --flow-tide: #f0f1ff;
+  --flow-tide-text: #10153f;
+  --flow-ripple: rgba(255, 255, 255, 0.34);
 }
 
 :root[data-look="flow"][data-theme="light"] {
@@ -113,4 +128,18 @@
   --hl-num: #c63a1c;
   --hl-type: #2847d4;
   --hl-attr: #8a5c00;
+  --flow-line: rgba(40, 71, 212, 0.26);
+  --flow-water: rgba(86, 116, 240, 0.075);
+  --flow-glyph: #2847d4;
+  --flow-warm: #d8431f;
+  --flow-quick: #2847d4;
+  --flow-strength: 0.85;
+  --flow-hot: #2440cf;
+  --flow-pool: rgba(244, 241, 234, 0.85);
+  --flow-sheet: rgba(255, 254, 251, 0.95);
+  --flow-sheen: inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+  --flow-hush: 0 0 3px #f4f1ea, 0 0 6px #f4f1ea, 0 0 12px #f4f1ea, 0 0 22px #f4f1ea;
+  --flow-tide: #2440cf;
+  --flow-tide-text: #ffffff;
+  --flow-ripple: rgba(255, 255, 255, 0.4);
 }

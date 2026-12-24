@@ -1,2 +1,206 @@
+/* Flow's own rules over the shared markup: glass panels on the river, a floating top bar, a
+ * headline that runs the width of the page, and controls that fill like a vessel. */
+
 :root[data-look="flow"] {
+  /* Bytes come in from outside the page, and a divider carries its name off it; neither may make
+     it wider. Not on the body: the viewport would take it as a page that can be panned. */
+  #root { overflow-x: clip; }
+
+  * { scrollbar-width: thin; scrollbar-color: var(--axis) transparent; }
+
+  .flow-river { position: fixed; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+  /* MARK: Letters that float */
+
+  .arrive-ch { display: inline-block; will-change: auto; }
+  /* A filled background is not drawn through a letter that has moved, so the emphasised half is
+     one ink rather than a gradient. */
+  .hot-text { background: none; color: var(--flow-hot); }
+  .arrive-ch[data-s^="n"]::after { font-size: 0.5em; line-height: 2; color: var(--flow-quick); -webkit-text-fill-color: var(--flow-quick); }
+  .hot-text .arrive-ch[data-s^="n"]::after { color: var(--flow-warm); -webkit-text-fill-color: var(--flow-warm); }
+
+  /* MARK: Top bar */
+
+  .topbar {
+    top: 12px;
+    width: calc(100% - 32px);
+    max-width: 1204px;
+    margin: 12px auto 0;
+    padding: 7px 10px 7px 22px;
+    border: 1px solid var(--frame-border);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--flow-sheen), var(--frame-shadow);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    backdrop-filter: blur(18px) saturate(1.4);
+  }
+  .brand { white-space: nowrap; font-size: 22px; font-weight: 400; font-style: italic; letter-spacing: 0; }
+  /* The mark: three drops of it. */
+  .brand-mark { align-items: center; gap: 4px; }
+  .brand-mark i { width: 8px; height: 8px; border-radius: 50%; transition: translate 380ms cubic-bezier(0.3, 1.8, 0.5, 1); }
+  .brand-mark i:nth-child(1) { translate: 0 3px; }
+  .brand-mark i:nth-child(2) { translate: 0 -2px; }
+  .brand:hover .brand-mark i:nth-child(1) { translate: 0 -4px; }
+  .brand:hover .brand-mark i:nth-child(2) { translate: 0 4px; }
+  .brand:hover .brand-mark i:nth-child(3) { translate: 0 -4px; }
+
+  /* MARK: Hero */
+
+  .hero { padding: 76px 0 40px; }
+  .hero-copy { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 48px; align-items: end; max-width: none; }
+  .hero-copy > .eyebrow, .hero h1 { grid-column: 1 / -1; }
+  .hero h1 { margin-bottom: 34px; text-wrap: wrap; }
+  .hero h1 .hot-text { padding-bottom: 0.1em; }
+  .hero-sub, .hero-actions { grid-column: 1; }
+  .hero-stats-source button { background: var(--flow-sheet); }
+  .hero-sub, .section-head p:not(.eyebrow), .eyebrow, .throughput-legend, .throughput-caption, .hero-stats dt { text-shadow: var(--flow-hush); }
+  .hero-stats { grid-column: 2; grid-row: 3 / span 2; flex-direction: column; align-items: flex-end; gap: 12px; margin: 0; text-align: right; }
+  .hero-stats { position: relative; }
+  .hero-stats::before { content: ""; position: absolute; z-index: -1; inset: -14px -20px; background: var(--flow-pool); filter: blur(24px); opacity: 0.8; }
+  .hero-stats dd { font-size: 20px; }
+  .hero-stats dd b { font-size: clamp(44px, 5vw, 68px); font-weight: 400; line-height: 0.95; }
+  .eyebrow::before { width: 34px; height: 9px; background: var(--flow-warm); clip-path: path("M0 5 C4 0 7 0 11 5 S18 10 22 5 S29 0 34 5 L34 7 C29 2 27 2 22 7 S16 12 11 7 S4 2 0 7 Z"); }
+  .hero-demo { margin-top: 64px; }
+  .demo.skeleton { min-height: 420px; border-radius: 34px; }
+
+  /* MARK: Controls */
+
+  /* Hovering fills the control from below; the surface tilts as it rises. */
+  .cta, .wt-controls .wt-play {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    transition: color 260ms ease, border-color 200ms ease, box-shadow 260ms ease, scale 200ms cubic-bezier(0.3, 1.8, 0.5, 1);
+  }
+  .cta::before, .wt-controls .wt-play::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: 50%;
+    top: 0;
+    width: max(118%, 220px);
+    aspect-ratio: 1;
+    border-radius: 41%;
+    background: var(--flow-tide);
+    transform: translate(-50%, 58px) rotate(0deg);
+    transition: transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .cta:hover, .cta.primary:hover { filter: none; color: var(--flow-tide-text); border-color: transparent; }
+  .cta:hover { background: var(--surface-1); }
+  .wt-controls .wt-play:hover { filter: none; color: var(--flow-tide-text); }
+  .cta:hover::before, .wt-controls .wt-play:hover::before { transform: translate(-50%, -26px) rotate(150deg); }
+  .cta:active, .wt-controls .wt-play:active, .flow-stones button:active { scale: 0.95; }
+  .cta { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .cta.primary { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+  /* MARK: Sections */
+
+  .home-section { padding-top: 34px; scroll-margin-top: 60px; }
+  .install { padding-top: 34px; }
+  .section-head { margin-bottom: 34px; }
+  .section-head h2 { line-height: 0.98; margin-bottom: 16px; }
+
+  .flow-divider { display: block; width: 100vw; margin: 72px calc(50% - 50vw) 0; overflow: visible; }
+  .flow-divider path { fill: none; stroke: var(--flow-quick); stroke-width: 1.5; }
+  .flow-divider .under { stroke: var(--flow-warm); opacity: 0.6; stroke-width: 1; }
+  .flow-divider text { font-family: var(--font-display); font-style: italic; font-size: 34px; fill: var(--text-primary); }
+  .flow-divider .flow-bytes { font-family: var(--font-mono); font-style: normal; font-size: 13px; letter-spacing: 0.08em; fill: var(--text-secondary); }
+
+  /* MARK: Glass */
+
+  .walkthrough, .throughput-chart, .terminal {
+    -webkit-backdrop-filter: blur(16px) saturate(1.3);
+    backdrop-filter: blur(16px) saturate(1.3);
+    border-color: var(--frame-border);
+    box-shadow: var(--flow-sheen), var(--frame-shadow);
+  }
+  .walkthrough { padding: 24px; border-radius: 34px; }
+  .wt-stage-head h2 { font-size: 32px; font-style: italic; line-height: 1.1; }
+  .wt-byte { border-radius: 6px; }
+  .wt-chunk { border-radius: var(--radius-pill); }
+  .step-note code { border-radius: var(--radius-pill); padding: 2px 11px; }
+
+  /* MARK: Throughput */
+
+  .throughput-chart { padding-top: 28px; border-radius: 34px; }
+  .throughput-grid { top: 28px; }
+  .throughput-name { font-family: var(--font-display); font-size: 22px; font-weight: 400; line-height: 1.15; }
+  .throughput-caption { color: var(--text-secondary); }
+  .throughput-value { background: none; }
+  .throughput-label { background: none; }
+  /* A bar is a jet: thin where it leaves the axis, and its ripples move as the page does. */
+  .throughput-fill {
+    border-radius: 2px var(--radius-pill) var(--radius-pill) 2px;
+    background-image: repeating-linear-gradient(105deg, transparent 0 22px, var(--flow-ripple) 34px, transparent 46px 60px);
+    background-size: 240px 100%;
+    background-position-x: calc(var(--scroll-y) * 0.6px);
+  }
+  .throughput-group { transition: translate 300ms ease; border-radius: var(--radius-s); }
+  .throughput-group:hover { translate: 6px 0; }
+  .throughput-group:hover .throughput-fill { animation: flow-jet 900ms linear infinite; }
+
+  /* MARK: Install */
+
+  .terminal { border-radius: 28px; }
+
+  /* MARK: Docs */
+
+  .docs { padding-top: 64px; }
+  .docs h1 { background: none; color: var(--flow-hot); line-height: 0.95; margin-bottom: 44px; }
+  .docs h2 { font-size: 38px; line-height: 1.05; }
+  .docs h2::before { font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 20px; letter-spacing: 0; line-height: 1.2; padding: 2px 11px; color: var(--flow-warm); border-color: var(--border); }
+  .docs section { margin-bottom: 22px; padding: 30px 34px 20px; border: 1px solid var(--border); border-radius: 30px; background: var(--flow-sheet); box-shadow: var(--flow-sheen); scroll-margin-top: 92px; }
+  .docs nav { top: 96px; padding: 12px; border: 1px solid var(--border); border-radius: 26px; background: var(--flow-sheet); }
+  .docs nav a { border-radius: var(--radius-pill); padding: 6px 14px; transition: translate 200ms ease, color 140ms ease, background 140ms ease; }
+  .docs nav a:hover { translate: 4px 0; }
+  .docs nav a[aria-current]::before { display: none; }
+  .docs pre { background: var(--surface-2); }
+
+  .footer { border-top: none; }
+  .footer span, .footer a { text-shadow: var(--flow-hush); }
+
+  /* A browser that cannot keep up with the river (`watch` in river.ts) loses the blur first. */
+  &[data-flow-given] :is(.topbar, .walkthrough, .throughput-chart, .terminal, .flow-value, .cta) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  &[data-flow-given] :is(.topbar, .walkthrough, .throughput-chart, .terminal, .flow-value) { background: var(--flow-sheet); }
+
+  /* MARK: Smaller screens */
+
+  @media (max-width: 900px) {
+    .look-picker span { display: none; }
+    .hero-copy { grid-template-columns: minmax(0, 1fr); }
+    .hero-stats { grid-column: 1; grid-row: auto; flex-direction: row; align-items: flex-end; gap: 14px 34px; margin-top: 34px; text-align: left; }
+  }
+  @media (max-width: 860px) {
+    .docs { padding-top: 40px; }
+    .docs nav { margin-bottom: 22px; }
+  }
+  @media (max-width: 640px) {
+    .topbar { top: 8px; width: calc(100% - 16px); margin-top: 8px; padding: 6px 12px; border-radius: 24px; }
+    .brand { font-size: 19px; }
+    .site-nav { margin: 0 -4px; width: calc(100% + 8px); }
+    .hero { padding: 40px 0 24px; }
+    .hero h1 { margin-bottom: 22px; }
+    .hero-stats dd b { font-size: 44px; }
+    .hero-demo { margin-top: 44px; }
+    .walkthrough { padding: 14px 12px; border-radius: 26px; }
+    .wt-stage-head h2 { font-size: 26px; }
+    .throughput-chart { padding-top: 16px; border-radius: 26px; }
+    .throughput-label { background: var(--flow-sheet); }
+    .flow-divider { margin-top: 44px; }
+    .flow-divider text { font-size: 28px; }
+    /* No room for the name and its bytes both. */
+    .flow-divider .flow-bytes { display: none; }
+    .docs section { padding: 22px 16px 12px; border-radius: 24px; }
+    .docs h2 { font-size: 30px; }
+    /* Blurring a moving backdrop under every panel is more than a phone should be asked for. */
+    .walkthrough, .throughput-chart, .terminal, .flow-value, .cta { -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .walkthrough, .throughput-chart, .terminal, .flow-value { background: var(--flow-sheet); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cta::before, .wt-controls .wt-play::before { transition: none; }
+    .throughput-fill { background-position-x: 0; }
+    .throughput-group:hover { translate: none; }
+    .throughput-group:hover .throughput-fill { animation: none; }
+  }
 }
+
+@keyframes flow-jet { to { background-position-x: calc(var(--scroll-y) * 0.6px + 240px); } }
