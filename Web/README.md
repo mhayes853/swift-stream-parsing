@@ -32,6 +32,8 @@ A look is a directory in `src/looks/`: its variables (`tokens.css`), rules of it
 and the parts only it has (`index.tsx`: the hero's demo, anything mounted beside the page, the
 divider between sections). `src/lib/look.ts` lists the candidates: `tape`, `wire` and `flow`. Open
 one with `?look=wire`, with `&theme=light` or `&theme=dark`, or use the picker in the top bar.
+Flow's display typeface is a candidate as well (`src/looks/flow/face.ts`): `&face=sora`,
+`&face=grotesk` or `&face=unbounded`, or the control at the foot of the window.
 
 Adding a look is a directory there, an entry in `look.ts`, the same id in the table in `index.html`,
 its `tokens.css` imported in `src/main.tsx` and its parts in `src/looks/parts.ts`; `npm test` fails

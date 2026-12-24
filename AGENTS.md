@@ -76,7 +76,9 @@ stream the reader has a hand on:
 - **Wire**: the page arrives at a baud rate the reader sets. In the demo bytes go for as long as
   a key is held.
 - **Flow**: a river of bytes runs behind the page and bends around the pointer. In the demo a
-  press sends one chunk.
+  press sends one chunk: it comes in as one packet and is read from left to right, and where a
+  step changes the value the reading stops while what it added travels to the member it fills.
+  Its display typeface is still being chosen too (`looks/flow/face.ts`, `?face=<id>`).
 
 The picker in the top bar and `?look=<id>` switch between them; the choice is remembered, and each
 look remembers its own colour scheme. When one is chosen the others and the picker go.
