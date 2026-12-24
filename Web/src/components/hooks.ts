@@ -47,7 +47,20 @@ export function useTheme() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
-  const toggle = useCallback(() => setTheme((t) => (t === "dark" ? "light" : "dark")), []);
+  const toggle = useCallback(
+    () =>
+      setTheme((t) => {
+        const next = t === "dark" ? "light" : "dark";
+        // Read back by the script in index.html, so the choice survives a reload.
+        try {
+          localStorage.setItem("theme", next);
+        } catch {
+          // Storage can be unavailable; the toggle still works for this visit.
+        }
+        return next;
+      }),
+    []
+  );
   return [theme, toggle] as const;
 }
 
