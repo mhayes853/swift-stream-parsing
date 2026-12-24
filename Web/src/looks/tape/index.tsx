@@ -1,6 +1,7 @@
-import { StreamDemo } from "../../home/StreamDemo";
 import type { LookParts } from "../parts";
+import { TapeRule } from "./Divider";
+import { TapeDemo } from "./TapeDemo";
 import "./look.css";
 
-const parts: LookParts = { Demo: StreamDemo };
+const parts: LookParts = { Demo: TapeDemo, Divider: TapeRule };
 export default parts;

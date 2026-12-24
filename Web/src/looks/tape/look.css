@@ -1,2 +1,289 @@
+/* Tape's own rules: the reader in the hero, the lengths of tape between sections, and the
+ * instrument's hardware: keys that press, plates, engraved labels. */
+
 :root[data-look="tape"] {
+  /* MARK: Shell */
+
+  .brand { font-size: 18px; font-weight: 750; letter-spacing: -0.03em; }
+  /* The mark: three holes in a tape. */
+  .brand-mark { gap: 4px; padding: 4px 6px; border-radius: 4px; background: var(--tape-paper); }
+  .brand-mark i,
+  .brand-mark i:nth-child(n) { width: 6px; height: 6px; border-radius: 50%; background: var(--tape-ink); }
+  .brand-mark i:nth-child(2) { opacity: 0.25; }
+  .site-nav a { font-family: var(--label-font); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .site-nav a[aria-current="page"] { background: var(--text-primary); color: var(--plane); box-shadow: none; }
+
+  /* An engraved label: what an instrument calls a section. */
+  .eyebrow {
+    padding: 4px 10px;
+    border-radius: 4px;
+    background: var(--text-primary);
+    color: var(--plane);
+    font-size: 10.5px;
+  }
+  .eyebrow::before { width: 6px; height: 6px; border-radius: 50%; background: var(--series-2); }
+
+  /* A key: it sits proud of the panel and goes down when pressed. */
+  .cta,
+  .tape-key {
+    border: var(--frame-width) solid var(--frame-border);
+    border-radius: 12px;
+    background: var(--surface-1);
+    box-shadow: 0 4px 0 var(--frame-border);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    transition: transform 70ms ease, box-shadow 70ms ease, background 120ms ease;
+  }
+  .cta { padding: 12px 20px; }
+  .cta:hover,
+  .tape-key:hover { background: var(--surface-2); border-color: var(--frame-border); }
+  .cta:active,
+  .tape-key:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--frame-border); }
+  .cta.primary,
+  .tape-key.go { background: var(--accent-fill); color: var(--accent-text); border-color: var(--frame-border); box-shadow: 0 4px 0 var(--frame-border); }
+  .cta.primary:hover,
+  .tape-key.go:hover { background: var(--accent-fill); filter: brightness(1.06); }
+  .cta.primary:active { box-shadow: 0 1px 0 var(--frame-border); }
+
+  /* MARK: Hero
+   * The headline, then the reader across the full width, then the figures. */
+
+  .hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 40px; align-items: end; padding-top: 52px; }
+  .hero-copy { display: contents; }
+  .hero .eyebrow,
+  .hero h1 { grid-column: 1 / -1; justify-self: start; }
+  .hero h1 { margin-bottom: 26px; }
+  .hero-sub { order: 1; margin: 0; max-width: 46ch; }
+  .hero-actions { order: 1; justify-content: flex-end; padding-bottom: 6px; }
+  .hero-demo { order: 2; grid-column: 1 / -1; margin-top: 40px; }
+  .hero-stats { order: 3; grid-column: 1 / -1; gap: 14px; margin-top: 28px; }
+  /* Each figure on its own plate. */
+  .hero-stats > div:not(.hero-stats-source) {
+    padding: 12px 18px 10px;
+    border: var(--frame-width) solid var(--frame-border);
+    border-radius: var(--radius-s);
+    background: var(--surface-1);
+  }
+  .hero-stats dt { font-size: 10px; }
+  .hero-stats dd { font-family: var(--label-font); font-size: 11px; }
+  .hero-stats dd b { font-family: var(--font-display); }
+  .hero-stats-source { align-self: center; }
+  .hero-stats-source button { font-family: var(--label-font); font-size: 10.5px; letter-spacing: 0.04em; text-transform: uppercase; }
+  .demo.skeleton { min-height: 520px; }
+
+  /* MARK: The deck */
+
+  .tape-deck {
+    position: relative;
+    display: grid;
+    grid-template-columns: 124px minmax(0, 1fr) 124px;
+    align-items: center;
+    gap: 18px;
+    padding: 22px 26px;
+    border: var(--frame-width) solid var(--frame-border);
+    border-radius: var(--radius);
+    /* A screw in each corner of the faceplate. */
+    background:
+      radial-gradient(circle at 11px 11px, var(--axis) 0 2.5px, transparent 3px),
+      radial-gradient(circle at calc(100% - 11px) 11px, var(--axis) 0 2.5px, transparent 3px),
+      radial-gradient(circle at 11px calc(100% - 11px), var(--axis) 0 2.5px, transparent 3px),
+      radial-gradient(circle at calc(100% - 11px) calc(100% - 11px), var(--axis) 0 2.5px, transparent 3px),
+      var(--surface-1);
+    box-shadow: var(--frame-shadow);
+  }
+  .tape-reel-svg { display: block; width: 100%; }
+  .tape-reel-flange { fill: var(--surface-2); stroke: var(--frame-border); stroke-width: 1.5; }
+  .tape-reel-pack { fill: var(--tape-paper); stroke: var(--tape-ink); stroke-width: 0.6; stroke-opacity: 0.4; }
+  .tape-reel-hub { transform: rotate(var(--turn)); }
+  .tape-reel-hub > circle:first-child { fill: var(--surface-3); stroke: var(--frame-border); stroke-width: 1.2; }
+  .tape-reel-hub rect { fill: var(--tape-bed); }
+  .tape-reel-spindle { fill: var(--series-2); }
+
+  /* The slot the tape runs through. */
+  .tape-window {
+    position: relative;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--tape-bed);
+    box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.55);
+    cursor: grab;
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .tape-window:focus-visible { outline: 2px solid var(--series-1); outline-offset: 3px; }
+  .tape-demo.held .tape-window { cursor: grabbing; }
+  .tape-strip { position: absolute; left: 50%; top: 14px; will-change: transform; }
+  .tape-svg { display: block; }
+  .tape-paper { fill: var(--tape-paper); }
+  .tape-holes,
+  .tape-feed { fill: var(--tape-bed); }
+  .tape-splice { fill: color-mix(in srgb, var(--series-2) 62%, transparent); }
+  .tape-print { fill: var(--tape-ink); font-family: var(--font-mono); font-weight: 600; text-anchor: middle; }
+  .tape-print.hex { fill-opacity: 0.55; }
+  .tape-chunk-name { fill: var(--tape-ink); fill-opacity: 0.6; font-family: var(--label-font); font-size: 8px; letter-spacing: 0.08em; text-transform: uppercase; }
+  /* What is right of the head has not arrived. */
+  .tape-shade { position: absolute; inset: 0 0 0 50%; background: var(--tape-shade); pointer-events: none; }
+  .tape-head { position: absolute; left: 50%; top: 0; bottom: 0; pointer-events: none; }
+  .tape-head::before { content: ""; position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; background: var(--series-2); }
+  .tape-head i { position: absolute; left: -5px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--warning); box-shadow: 0 0 0 2px var(--tape-bed); }
+  .tape-head[data-lamp="on"] i,
+  .tape-head[data-lamp="done"] i { background: var(--series-3); }
+  .tape-head[data-lamp="held"] i { background: var(--series-1); }
+  .tape-head span { position: absolute; left: 9px; bottom: 2px; white-space: nowrap; font-family: var(--label-font); font-size: 8px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--tape-paper); opacity: 0.75; }
+  .tape-hint {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    margin: -15px 0 0;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--series-2);
+    color: var(--on-accent);
+    font-family: var(--label-font);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+  .tape-hint::before { content: "← "; }
+
+  /* MARK: The console */
+
+  .tape-console { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 18px; margin-top: 18px; align-items: start; }
+  .tape-controls {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: 18px 26px;
+    align-items: center;
+    padding: 20px 22px 16px;
+    border: var(--frame-width) solid var(--frame-border);
+    border-radius: var(--radius);
+    background: var(--surface-1);
+    box-shadow: var(--frame-shadow);
+  }
+  .tape-keys { display: flex; gap: 9px; padding-bottom: 4px; }
+  .tape-key { width: 54px; height: 50px; padding: 0; font-family: var(--font-mono); font-size: 14px; font-weight: 700; letter-spacing: 0; }
+  .tape-key:disabled { opacity: 0.4; cursor: default; }
+  .tape-label { font-family: var(--label-font); font-size: 9px; font-weight: var(--label-weight); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+
+  .tape-knob-set { display: grid; justify-items: center; gap: 5px; }
+  .tape-knob {
+    position: relative;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    border: var(--frame-width) solid var(--frame-border);
+    background: var(--text-primary);
+    box-shadow: 0 4px 0 var(--frame-border), inset 0 0 0 5px color-mix(in srgb, var(--plane) 16%, transparent);
+    cursor: ns-resize;
+    touch-action: none;
+    transform: rotate(var(--turn));
+    transition: transform 160ms cubic-bezier(0.3, 1.7, 0.5, 1);
+  }
+  .tape-knob:focus-visible { outline: 2px solid var(--series-1); outline-offset: 3px; }
+  .tape-knob i { position: absolute; left: 50%; top: 5px; width: 4px; height: 15px; margin-left: -2px; border-radius: 2px; background: var(--series-2); }
+  .tape-knob-scale { display: flex; align-items: baseline; gap: 7px; font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); }
+  .tape-knob-scale b { font-weight: 500; }
+  .tape-knob-scale b.on { color: var(--text-primary); font-weight: 700; }
+  .tape-knob-scale em { font-style: normal; opacity: 0.7; }
+
+  .tape-gauges { display: grid; gap: 12px; justify-items: start; min-width: 0; }
+  .tape-counter,
+  .tape-meter { display: grid; grid-template-columns: 62px auto; align-items: center; gap: 3px 10px; }
+  .tape-label { white-space: nowrap; }
+  .tape-count { grid-column: 2; }
+  /* A counter of wheels: each digit is a column that rolls to its number. */
+  .tape-odometer { display: inline-flex; gap: 2px; font-family: var(--font-mono); font-size: 22px; font-weight: 600; line-height: 1.3; }
+  .tape-digit { width: 0.95em; height: 1.3em; overflow: hidden; border-radius: 4px; background: var(--tape-bed); color: var(--tape-paper); text-align: center; }
+  .tape-digit > span { display: flex; flex-direction: column; transition: transform 140ms ease-out; }
+  .tape-digit b { height: 1.3em; font-weight: inherit; }
+  .tape-count { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tape-leds { display: flex; gap: 3px; }
+  .tape-leds i { width: 7px; height: 16px; border-radius: 2px; background: var(--surface-3); }
+  .tape-leds i.lit { background: var(--series-3); }
+  .tape-leds i.hot.lit { background: var(--series-2); }
+
+  /* What the keyboard does to the tape, as the legend under a row of keys. */
+  .tape-legend { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; font-family: var(--label-font); font-size: 9.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+  .tape-legend kbd { margin-right: 5px; padding: 1px 5px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface-2); font: inherit; color: var(--text-secondary); }
+  .tape-status { grid-column: 1 / -1; display: flex; align-items: center; gap: 9px; margin: 0; padding-top: 13px; border-top: 1px solid var(--border); font-family: var(--font-mono); font-size: 12.5px; color: var(--text-secondary); }
+  .tape-status i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--warning); }
+  .tape-status[data-lamp="on"] i,
+  .tape-status[data-lamp="done"] i { background: var(--series-3); }
+  .tape-status[data-lamp="held"] i { background: var(--series-1); }
+  .tape-status span { margin-left: auto; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* The value, printed on a slip torn from the same paper. */
+  .tape-slip {
+    position: relative;
+    padding: 20px 20px 16px;
+    background: var(--tape-paper);
+    color: var(--tape-ink);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 1.5;
+    box-shadow: var(--frame-shadow);
+    /* A torn edge along the top. */
+    clip-path: polygon(0 6px, 2% 0, 4% 6px, 6% 0, 8% 6px, 10% 0, 12% 6px, 14% 0, 16% 6px, 18% 0, 20% 6px, 22% 0, 24% 6px, 26% 0, 28% 6px, 30% 0, 32% 6px, 34% 0, 36% 6px, 38% 0, 40% 6px, 42% 0, 44% 6px, 46% 0, 48% 6px, 50% 0, 52% 6px, 54% 0, 56% 6px, 58% 0, 60% 6px, 62% 0, 64% 6px, 66% 0, 68% 6px, 70% 0, 72% 6px, 74% 0, 76% 6px, 78% 0, 80% 6px, 82% 0, 84% 6px, 86% 0, 88% 6px, 90% 0, 92% 6px, 94% 0, 96% 6px, 98% 0, 100% 6px, 100% 100%, 0 100%);
+  }
+  .tape-slip header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 9px; padding-bottom: 8px; border-bottom: 1px dashed color-mix(in srgb, var(--tape-ink) 50%, transparent); font-family: var(--label-font); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
+  .tape-slip header b { font-size: 12px; letter-spacing: 0.04em; text-transform: none; }
+  .tape-member { display: flex; gap: 14px; padding: 2px 0; }
+  .tape-member-key { flex: none; min-width: 52px; opacity: 0.62; }
+  .tape-cell { display: grid; min-width: 0; justify-items: start; }
+  .tape-cell > * { grid-area: 1 / 1; }
+  .tape-val { min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
+  .tape-val.sizer { visibility: hidden; }
+  .tape-val.unset { opacity: 0.32; font-weight: 400; }
+  .tape-val.streaming::after { content: "▍"; margin-left: 1px; color: var(--series-2); }
+
+  /* MARK: Between sections */
+
+  .tape-rule { display: flex; align-items: stretch; margin-top: 36px; padding: 7px; border-radius: 9px; background: var(--tape-bed); }
+  .tape-rule-leader { flex: none; display: grid; place-items: center; padding: 0 16px; border-radius: 3px 0 0 3px; background: var(--series-2); color: var(--on-accent); font-family: var(--label-font); font-size: 10.5px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+  .tape-rule-strip { position: relative; flex: 1; height: var(--mask-height); border-radius: 0 3px 3px 0; background: var(--tape-paper); overflow: hidden; }
+  .tape-rule-strip::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--tape-bed);
+    -webkit-mask: var(--mask) calc(var(--scroll-y, 0) * -0.45px) 0 / var(--mask-width) var(--mask-height) repeat-x;
+    mask: var(--mask) calc(var(--scroll-y, 0) * -0.45px) 0 / var(--mask-width) var(--mask-height) repeat-x;
+  }
+  .home-section,
+  .install { padding-top: 44px; }
+
+  /* MARK: The rest of the page */
+
+  .section-head h2 { letter-spacing: -0.04em; }
+  .throughput-fill { border-radius: 3px; }
+  .terminal { box-shadow: 0 5px 0 var(--frame-border); }
+  .terminal-bar button,
+  .demo-replay { font-family: var(--label-font); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; }
+
+  /* MARK: Phones */
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: minmax(0, 1fr); }
+    .hero-actions { justify-content: flex-start; margin-top: 22px; }
+    .tape-console { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 720px) {
+    .tape-deck { grid-template-columns: minmax(0, 1fr); padding: 16px 14px; }
+    .tape-reel { display: none; }
+    .tape-controls { grid-template-columns: auto minmax(0, 1fr); gap: 16px 18px; padding: 16px; }
+    .tape-gauges { grid-column: 1 / -1; }
+    .tape-rule { margin-top: 20px; }
+    .home-section, .install { padding-top: 32px; }
+    .hero-stats > div:not(.hero-stats-source) { padding: 10px 14px 8px; }
+  }
+  @media (max-width: 640px) {
+    .brand { font-size: 15px; }
+    .tape-slip { font-size: 12.5px; }
+    .tape-legend { display: none; }
+    .tape-status { flex-wrap: wrap; }
+    .tape-status span { margin-left: 17px; width: 100%; }
+  }
 }

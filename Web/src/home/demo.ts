@@ -101,3 +101,22 @@ export function splitDocument(trace: WalkthroughTrace, arrived: number): { seen:
   const seen = new TextDecoder().decode(new Uint8Array(trace.bytes.slice(0, arrived)), { stream: true });
   return { seen, unseen: trace.document.slice(seen.length) };
 }
+
+const TOKEN: Partial<Record<Step["kind"], string>> = {
+  key: "a key",
+  string: "a string",
+  run: "a string",
+  escape: "an escape",
+  held: "a character",
+  number: "a number",
+  literal: "a literal",
+  skip: "a skipped value"
+};
+
+/** Where a count that is not at a chunk's end leaves the parser, in a few words: inside which
+ *  kind of token, by the recording's step for those bytes. */
+export function stoppedIn(trace: WalkthroughTrace, arrived: number): string {
+  const step = demoInside(trace, arrived);
+  const token = step && TOKEN[step.kind];
+  return token ? `inside ${token}` : "between tokens";
+}
