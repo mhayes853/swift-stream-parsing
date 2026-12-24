@@ -2,51 +2,7 @@
 
 /* MARK: Hero */
 
-.hero { position: relative; padding: 64px 0 56px; isolation: isolate; }
-
-/* Full-bleed behind the centred page column. */
-.hero-backdrop {
-  position: absolute;
-  z-index: -1;
-  top: -60px;
-  bottom: 0;
-  left: 50%;
-  width: 100vw;
-  transform: translateX(-50%);
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 100%);
-}
-.byte-stream {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  /* The copy sits on the left; the bytes are loudest where there is nothing to read. */
-  -webkit-mask-image: radial-gradient(ellipse 70% 80% at 78% 30%, #000 0%, rgba(0, 0, 0, 0.35) 55%, transparent 100%);
-  mask-image: radial-gradient(ellipse 70% 80% at 78% 30%, #000 0%, rgba(0, 0, 0, 0.35) 55%, transparent 100%);
-}
-.aurora { position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.5; }
-.aurora.a {
-  top: -160px;
-  right: 4%;
-  width: 620px;
-  height: 520px;
-  background: radial-gradient(circle, color-mix(in srgb, var(--series-7) 70%, transparent), transparent 70%);
-  animation: drift-a 16s ease-in-out infinite alternate;
-}
-.aurora.b {
-  top: 120px;
-  left: -8%;
-  width: 560px;
-  height: 460px;
-  background: radial-gradient(circle, color-mix(in srgb, var(--series-2) 55%, transparent), transparent 70%);
-  opacity: 0.28;
-  animation: drift-b 20s ease-in-out infinite alternate;
-}
-:root[data-theme="light"] .aurora { opacity: 0.22; }
-@keyframes drift-a { to { transform: translate(-90px, 60px) scale(1.15); } }
-@keyframes drift-b { to { transform: translate(120px, -40px) scale(0.9); } }
+.hero { padding: 64px 0 56px; }
 
 .hero-copy { max-width: 1120px; }
 .hero h1 {
@@ -59,15 +15,11 @@
   text-wrap: balance;
 }
 .hero h1 .hot-text {
-  /* On its own line where it fits, so the gradient is not split across two. */
+  /* On its own line where it fits, so the emphasis is not split across two. */
   display: block;
-  /* The gradient travels, slowly: the one part of the headline that is still arriving. */
-  background-size: 220% 100%;
-  animation: hot-travel 7s ease-in-out infinite alternate;
   /* Descenders are clipped by the tight line height otherwise. */
   padding-bottom: 0.08em;
 }
-@keyframes hot-travel { to { background-position: 100% 0; } }
 .hero-sub { margin: 0 0 28px; max-width: 54ch; color: var(--text-secondary); font-size: clamp(16px, 1.6vw, 20px); line-height: 1.55; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
@@ -97,8 +49,6 @@
   background:
     linear-gradient(color-mix(in srgb, var(--surface-1) 88%, transparent), color-mix(in srgb, var(--surface-1) 88%, transparent)) padding-box,
     var(--gradient-data) border-box;
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
   box-shadow: 0 40px 90px -50px color-mix(in srgb, var(--series-1) 70%, transparent);
 }
 .demo-value {
@@ -128,11 +78,13 @@
 }
 .demo-tag.hot { background: color-mix(in srgb, var(--series-2) 18%, transparent); color: var(--series-2); text-transform: none; letter-spacing: 0; }
 .demo-status { display: inline-flex; align-items: center; gap: 7px; }
-.demo-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--series-3); box-shadow: var(--glow-3); animation: led 0.5s steps(2) infinite; }
-.demo.waiting .demo-status i { background: var(--warning); box-shadow: none; animation-duration: 1s; }
-.demo.done .demo-status i { animation: none; }
-@keyframes led { 50% { opacity: 0.35; } }
+.demo-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--series-3); box-shadow: var(--glow-3); }
+.demo.waiting .demo-status i { background: var(--warning); box-shadow: none; }
 .demo-count { margin-left: auto; font-variant-numeric: tabular-nums; }
+.demo-replay { padding: 1px 10px; border-color: var(--border); border-radius: 999px; font-size: 12px; color: var(--text-secondary); }
+.demo-replay:hover { color: var(--text-primary); border-color: var(--series-1); }
+/* Present but unseen during the pass: it keeps its place in the header. */
+.demo-replay:disabled { visibility: hidden; }
 
 .demo-wire pre {
   flex: 1;
@@ -158,7 +110,6 @@
   vertical-align: text-bottom;
   background: var(--series-2);
   box-shadow: var(--glow-2);
-  animation: led 0.9s steps(2) infinite;
 }
 .demo-chunks { display: flex; align-items: center; gap: 3px; padding: 0 16px; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted); }
 .demo-chunks i { flex: 1 1 0; height: 5px; border-radius: 3px; background: var(--grid); transition: background 200ms ease, box-shadow 200ms ease; }
@@ -166,7 +117,7 @@
 .demo-chunks i.now { background: var(--series-2); box-shadow: var(--glow-2); }
 .demo-chunks span { flex: none; margin-left: 10px; font-variant-numeric: tabular-nums; }
 
-/* Three chevrons carrying bytes from one panel to the other. */
+/* Three chevrons from one panel to the other, lit while bytes are arriving. */
 .demo-pipe { display: flex; align-items: center; justify-content: center; gap: 2px; }
 .demo-pipe i {
   width: 9px;
@@ -174,28 +125,24 @@
   border-top: 2px solid var(--series-2);
   border-right: 2px solid var(--series-2);
   transform: rotate(45deg);
-  opacity: 0.2;
-  animation: pipe 0.9s linear infinite;
+  transition: opacity 200ms ease;
 }
-.demo-pipe i:nth-child(2) { animation-delay: 0.15s; }
-.demo-pipe i:nth-child(3) { animation-delay: 0.3s; }
-.demo.waiting .demo-pipe i, .demo.done .demo-pipe i { animation: none; }
-@keyframes pipe { 0%, 100% { opacity: 0.15; } 40% { opacity: 1; filter: drop-shadow(0 0 5px var(--series-2)); } }
+.demo.waiting .demo-pipe i, .demo.done .demo-pipe i { opacity: 0.25; }
 
 .demo-members { padding: 14px 16px 0; font-family: var(--font-mono); font-size: 14px; line-height: 1.5; }
 .demo-member { display: flex; gap: 14px; padding: 3px 0; }
 .demo-key { flex: none; min-width: 52px; color: var(--text-muted); }
-.demo-val { min-width: 0; overflow-wrap: anywhere; color: var(--hl-num); border-radius: 4px; animation: demo-set 900ms ease-out; }
+.demo-val { min-width: 0; overflow-wrap: anywhere; color: var(--hl-num); border-radius: 4px; animation: demo-set 600ms ease-out; }
 .demo-cell { display: grid; min-width: 0; justify-items: start; }
 .demo-cell > * { grid-area: 1 / 1; }
 .demo-val.sizer { visibility: hidden; animation: none; }
 .demo-val.k-StreamString { color: var(--hl-str); }
 .demo-val.k-Bool { color: var(--hl-kw); }
 .demo-val.unset { color: var(--axis); animation: none; }
-.demo-val.streaming::after { content: "▍"; margin-left: 1px; color: var(--series-2); animation: led 0.9s steps(2) infinite; }
+.demo-val.streaming::after { content: "▍"; margin-left: 1px; color: var(--series-2); }
 @keyframes demo-set {
-  0% { background: color-mix(in srgb, var(--series-2) 55%, transparent); box-shadow: var(--glow-2); }
-  100% { background: transparent; box-shadow: none; }
+  0% { background: color-mix(in srgb, var(--series-2) 30%, transparent); }
+  100% { background: transparent; }
 }
 /* A string that is still streaming changes on most frames; flashing each time would be a strobe. */
 .demo-val.streaming { animation: none; }

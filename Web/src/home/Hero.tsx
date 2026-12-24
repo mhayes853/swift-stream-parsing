@@ -2,7 +2,6 @@ import benchmarks from "../../content/benchmarks.json";
 import { formatRoute } from "../lib/route";
 import { type Benchmarks, formatValue, headlines } from "../lib/throughput";
 import type { WalkthroughTrace } from "../walkthrough/types";
-import { ByteStream } from "./ByteStream";
 import { StreamDemo } from "./StreamDemo";
 
 const data = benchmarks as Benchmarks;
@@ -16,12 +15,6 @@ export function scrollToSection(id: string) {
 export function Hero({ trace }: { trace: WalkthroughTrace | null }) {
   return (
     <header className="hero">
-      <div className="hero-backdrop" aria-hidden="true">
-        <div className="aurora a" />
-        <div className="aurora b" />
-        {trace && <ByteStream bytes={trace.bytes} />}
-      </div>
-
       <div className="hero-copy">
         <p className="eyebrow">Incremental JSON parsing for Swift</p>
         <h1>

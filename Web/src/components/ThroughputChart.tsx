@@ -1,6 +1,3 @@
-import type { CSSProperties } from "react";
-import { useInView } from "../home/useInView";
-import { cx } from "../lib/cx";
 import benchmarks from "../../content/benchmarks.json";
 import { type Benchmarks, caption, chartGroups, formatValue, percentOf } from "../lib/throughput";
 import "./throughput.css";
@@ -10,10 +7,8 @@ const { groups, scale } = chartGroups(data);
 
 // The landing page's one measurement: throughput on the benchmark payloads.
 export function ThroughputChart() {
-  // The bars grow from the axis the first time the chart scrolls into view.
-  const [ref, inView] = useInView<HTMLElement>({ once: true });
   return (
-    <section ref={ref} className={cx("throughput", inView && "in")} aria-label="Throughput">
+    <section className="throughput" aria-label="Throughput">
       <div className="section-head">
         <p className="eyebrow">Throughput</p>
         <h2>
@@ -38,8 +33,8 @@ export function ThroughputChart() {
             <span key={tick} style={{ left: `${percentOf(tick, scale)}%` }} />
           ))}
         </div>
-        {groups.map(({ payload, bars }, row) => (
-          <div className="throughput-group" key={payload.name} style={{ "--row": row } as CSSProperties}>
+        {groups.map(({ payload, bars }) => (
+          <div className="throughput-group" key={payload.name}>
             <div className="throughput-label">
               <span className="throughput-name">{payload.name}</span>
               <span className="throughput-note">{payload.note}</span>
@@ -47,7 +42,7 @@ export function ThroughputChart() {
             <div className="throughput-bars">
               {bars.map(({ series, value, percent }) => (
                 <div className="throughput-bar" key={series.id}>
-                  <span className="throughput-fill" data-series={series.id} style={{ "--w": `${percent}%` } as CSSProperties} />
+                  <span className="throughput-fill" data-series={series.id} style={{ width: `${percent}%` }} />
                   <span className="throughput-value">
                     <b>{formatValue(value)}</b> {series.tag}
                   </span>

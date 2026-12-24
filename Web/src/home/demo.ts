@@ -1,19 +1,18 @@
 import type { ValueMember, WalkthroughTrace } from "../walkthrough/types";
 
-// The hero's loop: the recording played at reading speed. Bytes appear a chunk at a time, there
-// is a pause where the next chunk has not arrived, and the value shown at any moment is the one
-// the recording holds for the last step whose bytes are all on screen.
+// The hero's demo: the recording played once at reading speed. Bytes appear a chunk at a time,
+// there is a pause where the next chunk has not arrived, and the value shown at any moment is the
+// one the recording holds for the last step whose bytes are all on screen. It ends on the
+// finished document and stays there.
 
 export interface DemoTiming {
   /** How long each byte of a chunk takes to appear. */
   byteMs: number;
   /** The wait between chunks. */
   pauseMs: number;
-  /** How long the finished value stays up before the loop restarts. */
-  holdMs: number;
 }
 
-export const DEMO_TIMING: DemoTiming = { byteMs: 15, pauseMs: 620, holdMs: 3200 };
+export const DEMO_TIMING: DemoTiming = { byteMs: 15, pauseMs: 620 };
 
 export interface DemoFrame {
   /** Bytes of the document on screen. */
@@ -26,13 +25,14 @@ export interface DemoFrame {
   done: boolean;
 }
 
+/** How long one pass takes: every byte, and the waits between chunks. */
 export function demoDuration(trace: WalkthroughTrace, timing: DemoTiming = DEMO_TIMING): number {
-  return trace.bytes.length * timing.byteMs + (trace.chunks.length - 1) * timing.pauseMs + timing.holdMs;
+  return trace.bytes.length * timing.byteMs + (trace.chunks.length - 1) * timing.pauseMs;
 }
 
-/** Where the loop is `ms` after it started. Past the end it wraps. */
+/** Where the demo is `ms` after it started. From `demoDuration` on it is the finished document. */
 export function demoFrame(trace: WalkthroughTrace, ms: number, timing: DemoTiming = DEMO_TIMING): DemoFrame {
-  let t = ((ms % demoDuration(trace, timing)) + demoDuration(trace, timing)) % demoDuration(trace, timing);
+  let t = Math.max(ms, 0);
   for (const chunk of trace.chunks) {
     const typing = chunk.length * timing.byteMs;
     if (t < typing) {

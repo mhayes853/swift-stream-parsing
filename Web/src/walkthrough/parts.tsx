@@ -60,7 +60,7 @@ export function VectorRow({
             )}
             style={
               {
-                "--lane-delay": `${i * 16}ms`,
+                "--lane-delay": `${i * 8}ms`,
                 ...(!future && cell.on && cell.tone
                   ? { background: `color-mix(in srgb, ${cell.tone} 30%, var(--surface-1))`, borderColor: cell.tone }
                   : {})

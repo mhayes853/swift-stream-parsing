@@ -28,11 +28,11 @@ describe("demoFrame", () => {
     expect(demoFrame(trace, typed + pauseMs)).toEqual({ arrived: first.length + 1, chunk: 1, waiting: false, done: false });
   });
 
-  it("holds the finished document, then starts again", () => {
-    const typing = trace.bytes.length * byteMs + (trace.chunks.length - 1) * pauseMs;
-    expect(demoFrame(trace, typing)).toEqual(demoEnd(trace));
-    expect(demoFrame(trace, demoDuration(trace) - 1)).toEqual(demoEnd(trace));
-    expect(demoFrame(trace, demoDuration(trace))).toEqual(demoFrame(trace, 0));
+  it("ends on the finished document and stays there", () => {
+    expect(demoDuration(trace)).toBe(trace.bytes.length * byteMs + (trace.chunks.length - 1) * pauseMs);
+    expect(demoFrame(trace, demoDuration(trace) - 1).done).toBe(false);
+    expect(demoFrame(trace, demoDuration(trace))).toEqual(demoEnd(trace));
+    expect(demoFrame(trace, demoDuration(trace) * 10)).toEqual(demoEnd(trace));
   });
 
   it("never runs backwards within a pass", () => {
@@ -132,6 +132,34 @@ describe("StreamDemo", () => {
     expect(wire.getByText("waiting for bytes")).toBeInTheDocument();
     expect(wire.getByText(`${first.length} / ${trace.bytes.length} B`)).toBeInTheDocument();
     now.mockRestore();
+  });
+
+  it("stops at the end of one pass, and plays again when asked", () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => frames.push(callback));
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    const now = vi.spyOn(performance, "now").mockReturnValue(0);
+    render(<StreamDemo trace={trace} />);
+    const wire = within(screen.getByRole("region", { name: "Bytes on the wire" }));
+    const replay = wire.getByRole("button", { name: "Replay" });
+    expect(replay).toBeDisabled();
+
+    act(() => frames[frames.length - 1](demoDuration(trace)));
+    expect(wire.getByText("complete")).toBeInTheDocument();
+    // Nothing further was scheduled: the demo is at rest.
+    const scheduled = frames.length;
+    expect(replay).toBeEnabled();
+
+    fireEvent.click(replay);
+    expect(wire.getByText(`1 / ${trace.bytes.length} B`)).toBeInTheDocument();
+    expect(frames.length).toBe(scheduled + 1);
+    now.mockRestore();
+  });
+
+  it("offers no replay when nothing may move", () => {
+    media.add("(prefers-reduced-motion: reduce)");
+    render(<StreamDemo trace={trace} />);
+    expect(screen.queryByRole("button", { name: "Replay" })).toBeNull();
   });
 });
 

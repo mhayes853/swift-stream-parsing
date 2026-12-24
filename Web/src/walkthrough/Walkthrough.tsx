@@ -150,7 +150,7 @@ export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughT
       <div className="wt-body">
         <div className="wt-stage">
           <header className="wt-stage-head">
-            <h2 key={step.index}>{stepTitle(step, trace.chunks.length)}</h2>
+            <h2>{stepTitle(step, trace.chunks.length)}</h2>
             {step.scenes.length > 1 && (
               <div className="wt-scene-tabs" role="group" aria-label="Kernels that ran">
                 {step.scenes.map((each, i) => (

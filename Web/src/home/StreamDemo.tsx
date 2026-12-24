@@ -7,17 +7,20 @@ import { demoEnd, demoFrame, demoValue, splitDocument } from "./demo";
 import { prefersReducedMotion, useInView } from "./useInView";
 
 /**
- * The recording on a loop: the document arriving a chunk at a time on the left, the value the
+ * The recording played once: the document arriving a chunk at a time on the left, the value the
  * parser held at that point on the right. Nothing here is typed in by hand — the bytes, the
  * chunk boundaries and every intermediate value are the recording's.
  */
 export function StreamDemo({ trace }: { trace: WalkthroughTrace }) {
   const [ref, inView] = useInView<HTMLDivElement>();
-  const [frame, setFrame] = useState<DemoFrame>(() => (prefersReducedMotion() ? demoEnd(trace) : demoFrame(trace, 0)));
+  const still = prefersReducedMotion();
+  const [frame, setFrame] = useState<DemoFrame>(() => (still ? demoEnd(trace) : demoFrame(trace, 0)));
+  // Counts replays, so asking for one restarts the pass.
+  const [run, setRun] = useState(0);
   const elapsed = useRef(0);
 
   useEffect(() => {
-    if (prefersReducedMotion() || !inView || typeof requestAnimationFrame === "undefined") return;
+    if (still || !inView || typeof requestAnimationFrame === "undefined") return;
     let handle = 0;
     const origin = performance.now() - elapsed.current;
     const tick = (now: number) => {
@@ -26,11 +29,18 @@ export function StreamDemo({ trace }: { trace: WalkthroughTrace }) {
       setFrame((previous) =>
         previous.arrived === next.arrived && previous.waiting === next.waiting && previous.done === next.done ? previous : next
       );
-      handle = requestAnimationFrame(tick);
+      // One pass: nothing is scheduled once the document is complete.
+      if (!next.done) handle = requestAnimationFrame(tick);
     };
     handle = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(handle);
-  }, [trace, inView]);
+  }, [trace, inView, still, run]);
+
+  const replay = () => {
+    elapsed.current = 0;
+    setFrame(demoFrame(trace, 0));
+    setRun((count) => count + 1);
+  };
 
   const chunk = trace.chunks[frame.chunk];
   const { seen, unseen } = splitDocument(trace, frame.arrived);
@@ -56,8 +66,14 @@ export function StreamDemo({ trace }: { trace: WalkthroughTrace }) {
           <span className="demo-count">
             {frame.arrived} / {trace.bytes.length} B
           </span>
+          {/* Kept in place while the pass runs, so the header does not shift when it ends. */}
+          {!still && (
+            <button className="demo-replay" onClick={replay} disabled={!frame.done}>
+              Replay
+            </button>
+          )}
         </header>
-        {/* Hidden from a screen reader: it changes sixty times a second. The walkthrough below
+        {/* Hidden from a screen reader: it changes many times a second. The walkthrough below
             holds the same recording in a form that can be read. */}
         <pre aria-hidden="true">
           <span className="old">{earlier}</span>
