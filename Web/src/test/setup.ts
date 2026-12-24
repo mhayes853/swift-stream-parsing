@@ -33,3 +33,8 @@ globalThis.ResizeObserver = class {
 };
 
 window.scrollTo = () => {};
+Element.prototype.scrollIntoView = () => {};
+
+// jsdom has no canvas. The hero's backdrop draws nothing without a context, which is what a
+// browser that cannot give it one gets too.
+HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext;

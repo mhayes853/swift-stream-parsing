@@ -1,24 +1,44 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { serveGenerated, walkthrough as trace } from "../test/fixtures";
 import { Walkthrough, WalkthroughPlayer } from "./Walkthrough";
+import { useTrace } from "./useTrace";
 
 const position = () => screen.getByText(/^\d+ \/ \d+$/).textContent!;
 const value = () => within(screen.getByRole("region", { name: "Value" }));
 
-describe("Walkthrough", () => {
-  it("loads the recording and opens on the first parse call", async () => {
+describe("useTrace", () => {
+  it("loads the recording", async () => {
     serveGenerated();
-    render(<Walkthrough />);
-    expect(await screen.findByRole("heading", { name: `parse() call 1 of ${trace.chunks.length}` })).toBeInTheDocument();
+    const { result } = renderHook(() => useTrace());
+    expect(result.current).toEqual({ trace: null, failure: null });
+    await waitFor(() => expect(result.current.trace).toEqual(trace));
+  });
+
+  it("reports a recording that cannot be loaded", async () => {
+    serveGenerated(() => true);
+    const { result } = renderHook(() => useTrace());
+    await waitFor(() => expect(result.current.failure).toContain("walkthrough.json: 500"));
+    expect(result.current.trace).toBeNull();
+  });
+});
+
+describe("Walkthrough", () => {
+  it("opens on the first parse call", () => {
+    render(<Walkthrough trace={trace} failure={null} />);
+    expect(screen.getByRole("heading", { name: `parse() call 1 of ${trace.chunks.length}` })).toBeInTheDocument();
     expect(screen.getByText(`${trace.chunks[0].length} of ${trace.bytes.length} bytes arrived`)).toBeInTheDocument();
   });
 
-  it("says so when the recording cannot be loaded", async () => {
-    serveGenerated(() => true);
-    render(<Walkthrough />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("walkthrough.json: 500");
+  it("is marked busy until the recording is in", () => {
+    const { container } = render(<Walkthrough trace={null} failure={null} />);
+    expect(container.querySelector(".walkthrough")).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("says so when the recording cannot be loaded", () => {
+    render(<Walkthrough trace={null} failure="walkthrough.json: 500" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("walkthrough.json: 500");
   });
 });
 
@@ -40,12 +60,33 @@ describe("WalkthroughPlayer", () => {
     expect(value().getAllByText("nil").length).toBe(trace.model.members.filter((m) => m.kind !== "object").length);
     const scrubber = screen.getByRole("slider", { name: "Position in the parse" });
     // The last beat: `finish()`.
-    const { fireEvent } = await import("@testing-library/react");
     fireEvent.change(scrubber, { target: { value: (scrubber as HTMLInputElement).max } });
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("finish()");
     expect(value().queryByText("nil")).toBeNull();
     expect(value().getByText("0.9876543210987654")).toBeInTheDocument();
     expect(screen.getByText(`${trace.bytes.length} of ${trace.bytes.length} bytes arrived`)).toBeInTheDocument();
+    // The last beat prints the value the recording ended on.
+    expect(screen.getByRole("status")).toHaveTextContent(trace.result);
+  });
+
+  it("plays at the chosen speed", () => {
+    vi.useFakeTimers();
+    render(<WalkthroughPlayer trace={trace} />);
+    const speeds = within(screen.getByRole("group", { name: "Speed" }));
+    expect(speeds.getByRole("button", { name: "1 times speed" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(speeds.getByRole("button", { name: "4 times speed" }));
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    // A beat of the overview lasts 1.5 s at 1×, so 400 ms is only enough at 4×.
+    act(() => void vi.advanceTimersByTime(400));
+    expect(position()).toMatch(/^2 \//);
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+  });
+
+  it("staggers the bytes of the chunk that just arrived", () => {
+    const { container } = render(<WalkthroughPlayer trace={trace} />);
+    const arriving = [...container.querySelectorAll<HTMLElement>(".wt-byte.arriving")];
+    expect(arriving).toHaveLength(trace.chunks[0].length);
+    expect(arriving.map((cell) => cell.style.getPropertyValue("--i"))).toEqual(arriving.map((_, i) => String(i)));
   });
 
   it("keeps its place when stepping in and out of the instructions", async () => {

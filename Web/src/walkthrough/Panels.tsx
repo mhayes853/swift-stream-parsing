@@ -41,7 +41,7 @@ export function ParserPanel({ trace, shown }: { trace: WalkthroughTrace; shown: 
 
 export function SinkPanel({ step, shown }: { step: Step; shown: PanelState }) {
   return (
-    <section className="wt-panel" aria-label="Sink">
+    <section className="wt-panel sink" aria-label="Sink">
       <h3>
         Sink <span>calls made in this step</span>
       </h3>
@@ -89,7 +89,7 @@ function StorageBar({ storage, inlineCapacity }: { storage: Storage; inlineCapac
 export function ValuePanel({ trace, step, shown }: { trace: WalkthroughTrace; step: Step; shown: PanelState }) {
   const rows = valueRows(trace.model.members, shown.value);
   return (
-    <section className="wt-panel" aria-label="Value">
+    <section className="wt-panel value" aria-label="Value">
       <h3>
         Value <span>readable now</span>
       </h3>

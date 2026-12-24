@@ -76,3 +76,29 @@ export function formatValue(value: number): string {
 export function caption(data: Benchmarks): string {
   return `${data.machine}, recorded ${data.recorded}. Whole document in one call; ${data.statistic}.`;
 }
+
+export interface Headline {
+  value: number;
+  payload: Payload;
+  series: Series;
+}
+
+/**
+ * The two numbers the hero quotes: the first payload's typed figure, since the file leads with
+ * the general-payload baseline, and the largest figure in the file.
+ */
+export function headlines(data: Benchmarks): Headline[] {
+  const out: Headline[] = [];
+  const typed = data.series.find((s) => s.id === "typed");
+  const first = data.payloads[0];
+  if (typed && first?.values.typed !== undefined) out.push({ value: first.values.typed, payload: first, series: typed });
+  let best: Headline | undefined;
+  for (const payload of data.payloads) {
+    for (const series of data.series) {
+      const value = payload.values[series.id];
+      if (value !== undefined && (best === undefined || value > best.value)) best = { value, payload, series };
+    }
+  }
+  if (best && !out.some((h) => h.payload === best.payload && h.series === best.series)) out.push(best);
+  return out;
+}

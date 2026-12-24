@@ -19,19 +19,28 @@ beforeEach(() => {
 const nav = () => within(screen.getByRole("navigation", { name: "Site" }));
 
 describe("App", () => {
-  it("opens on the walkthrough, then the chart, then the install block", () => {
+  it("opens on the hero, then the walkthrough, the chart and the install block", async () => {
     render(<App />);
     const parts = [
-      screen.getByRole("heading", { level: 1 }),
+      screen.getByRole("heading", { level: 1, name: /Parse JSON that hasn’t finished arriving/ }),
       screen.getByTestId("walkthrough"),
       screen.getByTestId("throughput"),
-      screen.getByRole("heading", { name: "Install" })
+      screen.getByRole("heading", { name: "Add it to your package." })
     ];
     for (let i = 1; i < parts.length; i++) {
       expect(parts[i - 1].compareDocumentPosition(parts[i])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     }
     expect(screen.getByText(/mhayes853\/swift-stream-parsing"/)).toBeInTheDocument();
     expect(nav().getByRole("link", { name: "Walkthrough" })).toHaveAttribute("aria-current", "page");
+    // The hero's loop appears once the recording is in.
+    expect(await screen.findByRole("region", { name: "Bytes on the wire" })).toBeInTheDocument();
+  });
+
+  it("closes with the licence and the same links", () => {
+    render(<App />);
+    const footer = within(screen.getByRole("contentinfo"));
+    expect(footer.getByText(/MIT licence/)).toBeInTheDocument();
+    expect(footer.getByRole("link", { name: "API reference" })).toHaveAttribute("href", API_REFERENCE_URL);
   });
 
   it("links out to the API reference and the repository", () => {
