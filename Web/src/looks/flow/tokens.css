@@ -77,6 +77,13 @@
   --flow-strength: 1;
   --flow-hot: #ff8a69;
   --flow-pool: rgba(9, 13, 39, 0.8);
+  --flow-packet: rgba(147, 182, 255, 0.05);
+  --flow-packet-now: rgba(255, 138, 105, 0.09);
+  --flow-packet-glow: 0 0 0 1px rgba(255, 138, 105, 0.25), 0 0 26px -2px rgba(255, 138, 105, 0.55), inset 0 0 18px -6px rgba(255, 138, 105, 0.5);
+  --flow-head-trail: rgba(255, 138, 105, 0.5);
+  --flow-band: rgba(255, 138, 105, 0.2);
+  --flow-band-hot: rgba(255, 138, 105, 0.6);
+  --flow-band-glow: rgba(255, 138, 105, 0.85);
   --flow-sheet: rgba(17, 23, 64, 0.95);
   --flow-sheen: inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
   --flow-hush: 0 0 3px #090d27, 0 0 6px #090d27, 0 0 12px #090d27, 0 0 22px #090d27;
@@ -136,6 +143,13 @@
   --flow-strength: 0.85;
   --flow-hot: #2440cf;
   --flow-pool: rgba(244, 241, 234, 0.85);
+  --flow-packet: rgba(36, 64, 207, 0.04);
+  --flow-packet-now: rgba(216, 67, 31, 0.07);
+  --flow-packet-glow: 0 0 0 1px rgba(216, 67, 31, 0.2), 0 6px 26px -6px rgba(216, 67, 31, 0.5);
+  --flow-head-trail: rgba(216, 67, 31, 0.3);
+  --flow-band: rgba(216, 67, 31, 0.15);
+  --flow-band-hot: rgba(216, 67, 31, 0.4);
+  --flow-band-glow: rgba(216, 67, 31, 0.45);
   --flow-sheet: rgba(255, 254, 251, 0.95);
   --flow-sheen: inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
   --flow-hush: 0 0 3px #f4f1ea, 0 0 6px #f4f1ea, 0 0 12px #f4f1ea, 0 0 22px #f4f1ea;

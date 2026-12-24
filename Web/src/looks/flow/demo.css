@@ -1,7 +1,9 @@
-/* The hero's demo in Flow: the document in still water on the left, the value on glass. */
+/* The hero's demo in Flow: the chunks as packets on the left, read one at a time, and the value
+   on glass. A change travels from the bytes that spelled it to the field it fills. */
 
 :root[data-look="flow"] {
   .flow-demo {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
     gap: 28px 64px;
@@ -11,7 +13,7 @@
   /* MARK: The stream */
 
   .flow-stream { position: relative; min-width: 0; padding: 18px 0 0; }
-  /* The pool the document settles in: the river, stilled and dimmed, with no edge to it. */
+  /* The pool the packets settle in: the river, stilled and dimmed, with no edge to it. */
   .flow-stream::before {
     content: "";
     position: absolute;
@@ -22,102 +24,131 @@
     border-radius: 60px;
   }
   .flow-stream header { display: flex; align-items: center; gap: 16px; font-family: var(--font-mono); font-size: 13px; color: var(--text-secondary); }
-  .flow-status { display: inline-flex; align-items: center; gap: 9px; min-width: 156px; }
-  .flow-status i { width: 9px; height: 9px; border-radius: 50%; background: var(--flow-quick); transition: background 240ms ease, scale 240ms ease; }
-  .moving .flow-status i { background: var(--flow-warm); scale: 1.35; }
-  .done .flow-status i { background: var(--series-3); }
+  .flow-status { display: inline-flex; align-items: center; gap: 9px; min-width: 236px; }
+  .flow-status i { width: 9px; height: 9px; border-radius: 50%; background: var(--flow-quick); box-shadow: 0 0 10px 1px var(--flow-quick); transition: background 240ms ease, scale 240ms ease, box-shadow 240ms ease; }
+  .moving .flow-status i { background: var(--flow-warm); box-shadow: 0 0 14px 3px var(--flow-warm); scale: 1.35; }
+  .done .flow-status i { background: var(--series-3); box-shadow: 0 0 12px 2px var(--series-3); }
   .flow-count { font-variant-numeric: tabular-nums; }
 
-  .flow-document { margin: 14px -14px 0; padding: 6px 14px 10px; border-radius: var(--radius); cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-  .flow-document:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-  .flow-document p { margin: 0; font-family: var(--font-mono); font-size: clamp(16px, 1.68vw, 22px); line-height: 1.72; }
+  .flow-packets { display: grid; gap: 7px; margin: 16px 0 0; padding: 0; list-style: none; font-family: var(--font-mono); font-size: clamp(12.5px, 1.22vw, 17.5px); line-height: 1.5; }
+  .flow-packet {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+    color: var(--text-muted);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .flow-packet:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; border-radius: 14px; }
+  .flow-n { flex: none; width: 1.4em; font-size: 0.78em; text-align: right; font-variant-numeric: tabular-nums; transition: color 240ms ease; }
+  .flow-len { font-size: 0.74em; white-space: nowrap; font-variant-numeric: tabular-nums; opacity: 0.8; transition: color 240ms ease; }
+  .flow-packet.now .flow-n, .flow-packet.now .flow-len { color: var(--flow-warm); }
+  .flow-packet.in .flow-n { color: var(--text-secondary); }
 
-  .flow-ch { position: relative; display: inline-block; white-space: pre; color: var(--text-primary); transition: color 900ms ease; }
-  .flow-ch.fresh { color: var(--link); transition-duration: 0ms; }
-  /* A slot with nothing in it: a pebble on the bed. */
-  .flow-ch.await, .flow-ch.cut { color: transparent; transition-duration: 0ms; }
-  .flow-ch.await::before {
+  /* The packet. Its cells are there from the start, so the place it comes into is its size. */
+  .flow-capsule {
+    position: relative;
+    min-width: 0;
+    padding: 0.28em 0.8em;
+    border: 1px dashed var(--axis);
+    border-radius: 15px;
+    transition: border-color 300ms ease, background 300ms ease, box-shadow 500ms ease;
+  }
+  .flow-packet.await:hover .flow-capsule { border-color: var(--text-secondary); }
+  .flow-packet.in .flow-capsule { border: 1px solid var(--border); background: var(--flow-packet); }
+  .flow-packet.in:hover .flow-capsule { border-color: var(--text-secondary); }
+  .flow-packet.now .flow-capsule {
+    border: 1px solid var(--flow-warm);
+    background: var(--flow-packet-now);
+    box-shadow: var(--flow-packet-glow);
+    animation: flow-arrive 460ms cubic-bezier(0.16, 0.84, 0.3, 1) backwards;
+  }
+  /* The wake it comes in on. */
+  .flow-packet.now .flow-capsule::before {
     content: "";
     position: absolute;
-    left: 50%;
+    right: 100%;
     top: 50%;
-    width: 3px;
-    height: 3px;
-    margin: -1px;
-    border-radius: 50%;
-    background: var(--axis);
-    opacity: 0.7;
-  }
-  /* A character the chunk cut: the bytes of it that are here. */
-  .flow-ch.cut::before {
-    content: attr(data-cut);
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 2.2ch;
-    translate: -50% -50%;
-    font-size: 0.5em;
-    line-height: 1.1;
-    text-align: center;
-    white-space: normal;
-    color: var(--flow-warm);
-  }
-  .flow-ch.fly { animation: flow-land var(--flow-flight) both; color: var(--flow-warm); }
-  /* Where one chunk stopped and the next began. */
-  .flow-ch.opens::after {
-    content: "";
-    position: absolute;
-    left: -1px;
-    bottom: 0.1em;
-    width: 2px;
-    height: 0.42em;
+    width: 34vw;
+    height: 2px;
+    margin-top: -1px;
     border-radius: 1px;
-    background: var(--flow-quick);
+    background: linear-gradient(to left, var(--flow-warm), transparent);
     opacity: 0;
-    transition: opacity 300ms ease;
+    pointer-events: none;
+    animation: flow-wake 620ms ease-out backwards;
   }
-  .flow-ch.opens.in::after { opacity: 0.8; }
 
-  .flow-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 16px; }
+  .flow-cell-b { position: relative; display: inline-block; white-space: pre; color: var(--text-muted); transition: color 160ms ease; }
+  .flow-packet.await .flow-cell-b { visibility: hidden; }
+  .flow-cell-b.cut { font-size: 0.68em; padding: 0 0.3em; letter-spacing: 0.02em; }
+  .flow-cell-b.read { color: var(--text-secondary); }
+  .flow-cell-b.read.t-key { color: var(--text-primary); }
+  .flow-cell-b.read.t-str { color: var(--hl-str); }
+  .flow-cell-b.read.t-num { color: var(--hl-num); }
+  .flow-cell-b.read.t-lit { color: var(--hl-kw); }
+  .flow-cell-b.read.t-skip { color: var(--text-muted); }
+  /* The read head: the edge of what has been read. */
+  .flow-cell-b.head { text-shadow: 0 0 12px var(--flow-warm); }
+  .flow-cell-b.head::after {
+    content: "";
+    position: absolute;
+    right: -1px;
+    top: -0.28em;
+    bottom: -0.28em;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--flow-warm);
+    box-shadow: 0 0 12px 2px var(--flow-warm), -10px 0 18px 2px var(--flow-head-trail);
+  }
+  /* The bytes of the step that last changed the value: the same band as on what they added. */
+  .flow-cell-b.lit { background: var(--flow-band); text-shadow: 0 0 14px var(--flow-band-glow); }
+
+  .flow-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 20px; padding-left: calc(1.4em + 10px); }
   .flow-send { min-width: 226px; justify-content: space-between; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
   .flow-due { min-width: 4ch; text-align: right; font-family: var(--font-mono); font-size: 12px; font-weight: 500; opacity: 0.75; font-variant-numeric: tabular-nums; }
   .flow-run { min-width: 106px; padding: 9px 16px; border-color: var(--border); border-radius: var(--radius-pill); font-size: 14px; color: var(--text-secondary); }
   .flow-run:hover { color: var(--text-primary); border-color: var(--text-secondary); }
   /* Present but unseen while the pass runs: it keeps its place. */
   .flow-run:disabled { visibility: hidden; }
-  .flow-chunk { margin-left: auto; font-family: var(--font-mono); font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 
-  /* A stone for each chunk, filling as it lands. */
-  .flow-stones { position: relative; display: flex; justify-content: space-between; margin-top: 20px; }
-  .flow-stones::before { content: ""; position: absolute; left: 14px; right: 14px; top: 50%; height: 1px; background: var(--border); }
-  .flow-stones button {
-    position: relative;
-    width: 34px;
-    height: 34px;
-    padding: 0;
-    overflow: hidden;
-    border: 1px solid var(--axis);
-    border-radius: 52% 48% 46% 54% / 55% 50% 50% 45%;
-    background: var(--plane);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--text-secondary);
-    transition: scale 200ms ease, border-color 200ms ease, color 200ms ease;
-  }
-  .flow-stones button:nth-child(even) { border-radius: 46% 54% 53% 47% / 48% 54% 46% 52%; translate: 0 5px; }
-  .flow-stones button:nth-child(3n) { border-radius: 56% 44% 50% 50% / 46% 48% 52% 54%; translate: 0 -4px; }
-  .flow-stones button::before {
-    content: "";
+  /* MARK: A change on its way */
+
+  .flow-beams { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 3; }
+  .flow-beams path { fill: none; stroke: var(--flow-warm); stroke-linecap: round; }
+  .flow-beam-track { stroke-width: 1.5; opacity: 0; animation: flow-beam-fade calc(var(--flow-hold) + var(--flow-fade)) ease-out; }
+  .flow-beam { stroke-width: 2.5; stroke-dasharray: 0.3 1.4; stroke-dashoffset: 0.3; filter: drop-shadow(0 0 5px var(--flow-warm)) drop-shadow(0 0 14px var(--flow-warm)); animation: flow-beam-run var(--flow-hold) cubic-bezier(0.5, 0, 0.3, 1) both; }
+  .flow-carry {
     position: absolute;
-    inset: 0;
-    background: var(--flow-quick);
-    transform-origin: bottom;
-    transform: scaleY(var(--flow-fill));
+    left: 0;
+    top: 0;
+    z-index: 4;
+    max-width: 20ch;
+    padding: 0 0.35em;
+    margin-left: -0.35em;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--flow-band-hot);
+    box-shadow: 0 0 22px 2px var(--flow-band-glow);
+    font-family: var(--font-mono);
+    font-size: 14.5px;
+    line-height: 1.55;
+    white-space: pre;
+    text-overflow: ellipsis;
+    color: var(--hl-num);
+    pointer-events: none;
+    offset-rotate: 0deg;
+    offset-anchor: 0% 50%;
+    animation: flow-carry var(--flow-hold) cubic-bezier(0.5, 0, 0.3, 1) both;
   }
-  .flow-stones button.now::before { background: var(--flow-warm); }
-  .flow-stones button span { position: relative; }
-  .flow-stones button.in { border-color: transparent; color: var(--on-accent); font-weight: 700; }
-  .flow-stones button:hover { scale: 1.18; border-color: var(--text-primary); }
+  .flow-carry.k-StreamString { color: var(--hl-str); }
+  .flow-carry.k-Bool { color: var(--hl-kw); }
 
   /* MARK: The value */
 
@@ -132,19 +163,30 @@
     box-shadow: var(--flow-sheen), var(--frame-shadow);
   }
   .flow-value header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-size: 13.5px; color: var(--text-secondary); }
-  .flow-type { font-family: var(--font-display); font-style: italic; font-size: 42px; line-height: 1; letter-spacing: -0.01em; color: var(--text-primary); }
+  .flow-type { font-family: var(--font-display); font-style: var(--hot-style); font-size: 42px; line-height: 1; letter-spacing: -0.01em; color: var(--text-primary); }
   .flow-member { display: flex; align-items: baseline; gap: 16px; padding: 5px 0; border-top: 1px solid var(--grid); }
   .flow-member.inner { margin-left: 22px; }
-  .flow-key { flex: none; width: 62px; font-family: var(--font-display); font-style: italic; font-size: 21px; line-height: 1.25; color: var(--text-secondary); }
+  .flow-key { flex: none; width: 62px; font-family: var(--font-display); font-style: var(--hot-style); font-size: 21px; line-height: 1.25; color: var(--text-muted); transition: color 400ms ease; }
+  .flow-member.set .flow-key, .flow-member.container .flow-key { color: var(--text-secondary); }
+  .flow-member.hit .flow-key { color: var(--text-primary); }
   .flow-member.inner .flow-key { width: 40px; }
   .flow-cell { display: grid; min-width: 0; justify-items: start; }
   .flow-cell > * { grid-area: 1 / 1; }
-  .flow-val { min-width: 0; font-family: var(--font-mono); font-size: 14.5px; line-height: 1.55; overflow-wrap: anywhere; color: var(--hl-num); animation: flow-surface 520ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .flow-val { min-width: 0; font-family: var(--font-mono); font-size: 14.5px; line-height: 1.55; overflow-wrap: anywhere; color: var(--hl-num); }
   .flow-val.k-StreamString { color: var(--hl-str); }
   .flow-val.k-Bool { color: var(--hl-kw); }
-  .flow-val.unset { color: var(--axis); animation: none; }
-  .flow-val.sizer { visibility: hidden; animation: none; }
-  .flow-val.streaming::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 5px; border-radius: 50%; background: var(--flow-warm); }
+  .flow-val.unset { color: var(--axis); }
+  .flow-val.sizer { visibility: hidden; }
+  .flow-val.streaming::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 5px; border-radius: 50%; background: var(--flow-warm); box-shadow: 0 0 10px 2px var(--flow-warm); }
+  /* What the last change added. It lands when the change reaches it. */
+  .flow-fresh {
+    border-radius: 4px;
+    background: var(--flow-band);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    animation: flow-hit 1500ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .flow-fresh.carried { animation-delay: var(--flow-hold); }
 
   @media (max-width: 860px) {
     .flow-demo { grid-template-columns: minmax(0, 1fr); }
@@ -152,24 +194,43 @@
     .flow-value { padding: 18px 20px 20px; border-radius: 28px; }
   }
   @media (max-width: 640px) {
-    .flow-document p { font-size: 15.5px; line-height: 1.65; }
+    .flow-packets { font-size: 13px; gap: 6px; }
+    .flow-packet { gap: 8px; }
+    .flow-len { display: none; }
+    .flow-status { min-width: 0; }
+    .flow-controls { padding-left: 0; }
     .flow-send { flex: 1 1 auto; }
-    .flow-stones button { width: 30px; height: 30px; }
-    .flow-chunk { margin-left: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .flow-ch.fly, .flow-val { animation: none; }
-    .flow-ch, .flow-ch.opens::after { transition: none; }
+    .flow-packet.now .flow-capsule, .flow-packet.now .flow-capsule::before, .flow-fresh { animation: none; }
+    .flow-cell-b, .flow-capsule, .flow-key { transition: none; }
   }
 }
 
-/* In from upstream on a curve: past the slot's height once, then up or down into it. */
-@keyframes flow-land {
-  0% { translate: var(--flow-dx) var(--flow-dy); rotate: var(--flow-turn); scale: 0.7; opacity: 0; animation-timing-function: cubic-bezier(0.3, 0.1, 0.6, 0.9); }
-  18% { opacity: 1; }
-  55% { translate: calc(var(--flow-dx) * 0.3) calc(var(--flow-dy) * -0.34); rotate: calc(var(--flow-turn) * 0.4); scale: 1.25; animation-timing-function: cubic-bezier(0.2, 0.5, 0.3, 1); }
-  100% { translate: 0 0; rotate: 0deg; scale: 1; opacity: 1; }
+/* In from upstream as one piece. */
+@keyframes flow-arrive {
+  from { translate: -34vw 0; opacity: 0; filter: blur(5px); }
+  35% { opacity: 1; }
 }
-@keyframes flow-surface {
-  from { opacity: 0; translate: 0 14px; filter: blur(5px); }
+@keyframes flow-wake {
+  from { opacity: 0.9; }
+  60% { opacity: 0.6; }
+}
+@keyframes flow-beam-run {
+  80% { opacity: 1; }
+  to { stroke-dashoffset: -0.7; opacity: 0; }
+}
+@keyframes flow-carry {
+  from { offset-distance: 0%; opacity: 0; scale: 1.18; }
+  14% { opacity: 1; }
+  88% { opacity: 1; }
+  to { offset-distance: 100%; opacity: 0; scale: 1; }
+}
+@keyframes flow-beam-fade {
+  from { opacity: 0.5; }
+}
+@keyframes flow-hit {
+  0% { opacity: 0; }
+  1% { opacity: 1; background: var(--flow-band-hot); text-shadow: 0 0 18px var(--flow-band-glow); box-shadow: 0 0 22px 2px var(--flow-band-glow); }
+  100% { box-shadow: 0 0 0 0 transparent; }
 }

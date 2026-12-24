@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { walkthrough as trace } from "../../test/fixtures";
-import { FLIGHT_MS, chunkFill, chunkOf, cutBytes, landedBy, launch, nextBoundary, pour, pourRate, slotState, slots, trimLog } from "./pour";
+import { demoValue } from "../../home/demo";
+import { valueRows, valueText } from "../../walkthrough/lib/describe";
+import { READ_RATE, beamPath, chunkOf, firedLink, firstStop, freshSplit, links, nextBoundary, packetState, packets, pour, pourRate, slots, tones, valueParts } from "./pour";
 import { carried, spelled, swell, wavePath } from "./wave";
 
 const total = trace.bytes.length;
 const all = slots(trace);
+const changes = links(trace);
 
 describe("slots", () => {
   it("has one for every character, covering every byte once", () => {
@@ -12,32 +15,122 @@ describe("slots", () => {
     expect(all[0].start).toBe(0);
     all.forEach((slot, i) => expect(slot.end).toBe(all[i + 1]?.start ?? total));
   });
+});
 
-  it("marks one character for each chunk after the first as where it opens", () => {
-    expect(all.filter((slot) => slot.opens)).toHaveLength(trace.chunks.length - 1);
-    for (const { index, offset } of trace.chunks.slice(1)) {
-      const slot = all.find((each) => each.opens && each.chunk === index)!;
-      expect(slot.start).toBeLessThanOrEqual(offset);
-      expect(slot.end).toBeGreaterThan(offset);
+describe("packets", () => {
+  const rows = packets(trace);
+
+  it("has one for every chunk, covering that chunk's bytes once and in order", () => {
+    expect(rows).toHaveLength(trace.chunks.length);
+    trace.chunks.forEach(({ offset, length }, index) => {
+      expect(rows[index][0].start).toBe(offset);
+      rows[index].forEach((cell, i) => expect(cell.end).toBe(rows[index][i + 1]?.start ?? offset + length));
+    });
+  });
+
+  it("spells the document where no character is cut", () => {
+    for (const row of rows.filter((cells) => cells.every((cell) => !cell.cut))) {
+      const text = row.map((cell) => cell.text).join("");
+      expect(trace.document).toContain(text);
+    }
+    expect(rows[0].map((cell) => cell.text).join("")).toBe(trace.document.slice(0, rows[0].length));
+  });
+
+  it("shows a character a chunk cut as the bytes each chunk carries", () => {
+    const cut = rows.flat().filter((cell) => cell.cut);
+    expect(cut.map((cell) => cell.text)).toEqual(["F0 9F", "98 80"]);
+    expect(cut[0].end).toBe(cut[1].start);
+    expect(chunkOf(trace, cut[0].start) + 1).toBe(chunkOf(trace, cut[1].start));
+  });
+});
+
+describe("links", () => {
+  it("is the steps the recording marks as having changed the value", () => {
+    const marked = trace.steps.filter((step) => step.length > 0 && step.value.some((member) => member.changed)).map((step) => step.index);
+    expect(changes.map((link) => link.step)).toEqual(marked);
+  });
+
+  it("gives what each member read before and after, and replays to the finished value", () => {
+    const value = new Map<string, string>();
+    for (const link of changes) {
+      expect(link.end).toBeGreaterThan(link.offset);
+      expect(chunkOf(trace, link.offset)).toBe(link.chunk);
+      expect(chunkOf(trace, link.end - 1)).toBe(link.chunk);
+      for (const change of link.changes) {
+        expect(change.before).toBe(value.get(change.path));
+        value.set(change.path, change.after);
+      }
+    }
+    for (const member of demoValue(trace, total)) expect(value.get(member.path)).toBe(member.text);
+  });
+
+  it("fires one once all its bytes are in", () => {
+    const [first, second] = changes;
+    expect(firedLink(changes, first.end - 1)).toBeNull();
+    expect(firedLink(changes, first.end)).toBe(first);
+    expect(firedLink(changes, second.end - 1)).toBe(first);
+    expect(firedLink(changes, total)).toBe(changes.at(-1));
+  });
+
+  it("stops the reading at the first change it passes", () => {
+    const [first, second] = changes;
+    expect(firstStop(changes, 0, first.end - 1)).toBeNull();
+    expect(firstStop(changes, first.end - 1, first.end + 0.5)).toBe(first.end);
+    expect(firstStop(changes, first.end, second.end - 1)).toBeNull();
+    expect(firstStop(changes, 0, total)).toBe(first.end);
+  });
+});
+
+describe("freshSplit and valueParts", () => {
+  it("splits a value where the change began", () => {
+    expect(freshSplit(undefined, "4821")).toEqual({ held: "", fresh: "4821" });
+    expect(freshSplit("Caf", "Café")).toEqual({ held: "Caf", fresh: "é" });
+    expect(freshSplit("", "Caf")).toEqual({ held: "", fresh: "Caf" });
+  });
+
+  it("prints every member as the walkthrough does, at every change", () => {
+    for (const link of changes) {
+      for (const row of valueRows(trace.model.members, demoValue(trace, link.end))) {
+        const parts = valueParts(row, link.changes.find((change) => change.path === row.path));
+        expect(parts ? parts.held + parts.fresh + parts.tail : undefined).toBe(valueText(row));
+      }
+    }
+  });
+
+  it("marks what the change added, and a string's opening quote with its first change", () => {
+    const text = { kind: "StreamString", text: "Café", streaming: true };
+    expect(valueParts(text, { path: "text", before: "Caf", after: "Café" })).toEqual({ held: '"Caf', fresh: "é", tail: "" });
+    expect(valueParts({ ...text, text: "" }, { path: "text", after: "" })).toEqual({ held: "", fresh: '"', tail: "" });
+    expect(valueParts({ ...text, streaming: false })).toEqual({ held: '"Café', fresh: "", tail: '"' });
+    // A change that is no longer the member's text marks nothing.
+    expect(valueParts(text, { path: "text", before: "", after: "Caf" })).toEqual({ held: '"Café', fresh: "", tail: "" });
+    expect(valueParts({ kind: "Int", streaming: false })).toBeNull();
+  });
+});
+
+describe("tones", () => {
+  it("has one for every byte, by the step that consumed it", () => {
+    const all = tones(trace);
+    expect(all).toHaveLength(total);
+    for (const step of trace.steps) {
+      const tone = all[step.offset];
+      if (step.length === 0) continue;
+      if (step.kind === "number") expect(tone).toBe("num");
+      if (step.kind === "key") expect(tone).toBe("key");
+      if (step.kind === "run" || step.kind === "escape") expect(tone).toBe("str");
+      if (step.kind === "open" || step.kind === "separator") expect(tone).toBe("mark");
     }
   });
 });
 
-describe("slotState", () => {
-  it("goes from empty, through the air, to in", () => {
-    const slot = all[5];
-    expect(slotState(slot, 5, 5)).toBe("await");
-    expect(slotState(slot, 6, 2)).toBe("fly");
-    expect(slotState(slot, 9, 6)).toBe("in");
-  });
-
-  it("shows the bytes it has of a character a chunk cut", () => {
-    const boundary = trace.chunks.map(({ offset }) => offset).find((offset) => all.some((s) => s.start < offset && offset < s.end))!;
-    expect(boundary).toBeGreaterThan(0);
-    const slot = all.find((s) => s.start < boundary && boundary < s.end)!;
-    expect(slotState(slot, boundary, boundary)).toBe("cut");
-    expect(cutBytes(trace, slot, boundary)).toEqual(["F0", "9F"]);
-    expect(slotState(slot, slot.end, boundary)).toBe("fly");
+describe("packetState", () => {
+  it("goes from not sent, through coming in and being read, to read", () => {
+    const { index, offset, length } = trace.chunks[2];
+    expect(packetState(trace, index, offset, null)).toBe("await");
+    expect(packetState(trace, index, offset, index)).toBe("now");
+    expect(packetState(trace, index, offset + 1, null)).toBe("now");
+    expect(packetState(trace, index, offset + length, null)).toBe("in");
+    expect(packetState(trace, index + 1, offset + length, null)).toBe("await");
   });
 });
 
@@ -60,48 +153,16 @@ describe("pour", () => {
     expect(pour(10, 40, 0, 100)).toBe(10);
   });
 
-  it("takes about a second at most, however far it goes", () => {
-    expect(total / pourRate(0, total)).toBeLessThanOrEqual(1);
-    expect(pourRate(0, 3)).toBe(pourRate(20, 30));
+  it("reads one chunk at reading speed, and a longer jump in a second and a half", () => {
+    for (const { offset, length } of trace.chunks) expect(pourRate(offset, offset + length)).toBe(READ_RATE);
+    expect(total / pourRate(0, total)).toBeCloseTo(1.5);
   });
 });
 
-describe("landedBy", () => {
-  const log = [
-    { time: Number.NEGATIVE_INFINITY, bytes: 4 },
-    { time: 100, bytes: 10 },
-    { time: 200, bytes: 20 }
-  ];
-
-  it("is what had been sent a flight ago", () => {
-    expect(landedBy(log, 100)).toBe(4);
-    expect(landedBy(log, 100 + FLIGHT_MS)).toBe(10);
-    expect(landedBy(log, 199 + FLIGHT_MS)).toBe(10);
-    expect(landedBy(log, 1e6)).toBe(20);
-  });
-
-  it("answers the same after the log is trimmed", () => {
-    for (const now of [0, 150 + FLIGHT_MS, 1e6]) expect(landedBy(trimLog(log, now), now)).toBe(landedBy(log, now));
-    expect(trimLog(log, 1e6)).toEqual([log[2]]);
-  });
-});
-
-describe("launch", () => {
-  it("starts every character upstream of its slot, some above and some below", () => {
-    const from = all.map((_, i) => launch(i));
-    for (const { dx } of from) expect(dx).toBeLessThan(0);
-    expect(from.some(({ dy }) => dy > 0) && from.some(({ dy }) => dy < 0)).toBe(true);
-    expect(launch(7)).toEqual(launch(7));
-  });
-});
-
-describe("chunkFill", () => {
-  it("fills each chunk in turn", () => {
-    const { offset, length, index } = trace.chunks[2];
-    expect(chunkFill(trace, index, offset)).toBe(0);
-    expect(chunkFill(trace, index, offset + length / 2)).toBeCloseTo(0.5);
-    expect(chunkFill(trace, index, total)).toBe(1);
-    expect(chunkOf(trace, offset)).toBe(index);
+describe("beamPath", () => {
+  it("leaves and arrives level beside the stream, and upright below it", () => {
+    expect(beamPath({ x: 0, y: 10 }, { x: 100, y: 50 })).toBe("M0.0 10.0C50.0 10.0 50.0 50.0 100.0 50.0");
+    expect(beamPath({ x: 20, y: 10 }, { x: 40, y: 210 }, true)).toBe("M20.0 10.0C20.0 110.0 40.0 110.0 40.0 210.0");
   });
 });
 

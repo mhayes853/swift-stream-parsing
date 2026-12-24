@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { demoValue } from "../../home/demo";
 import { walkthrough as trace } from "../../test/fixtures";
 import { media } from "../../test/setup";
@@ -7,14 +7,16 @@ import { valueRows, valueText } from "../../walkthrough/lib/describe";
 import { FlowDemo } from "./Demo";
 import { Divider } from "./Divider";
 import { River } from "./River";
-import { FLIGHT_MS } from "./pour";
+import { ENTER_MS, HOLD_MS, READ_RATE, links } from "./pour";
 
 const total = trace.bytes.length;
 const [first, second] = trace.chunks;
+const changes = links(trace);
 
-/** Stands in for the browser's frames. Several loops run at once here, so every pending
- *  callback is called on each. */
-function frames() {
+/** Stands in for the browser's frames and timers. Several loops run at once here, so every
+ *  pending callback is called on each frame. */
+function clock() {
+  vi.useFakeTimers();
   let due = new Map<number, FrameRequestCallback>();
   let now = 0;
   let count = 0;
@@ -24,9 +26,12 @@ function frames() {
     run(time: number) {
       for (let left = time; left > 0; left -= 20) {
         now += 20;
-        const called = due;
-        due = new Map();
-        act(() => called.forEach((callback) => callback(now)));
+        act(() => {
+          vi.advanceTimersByTime(20);
+          const called = due;
+          due = new Map();
+          called.forEach((callback) => callback(now));
+        });
       }
     },
     get pending() {
@@ -34,90 +39,150 @@ function frames() {
     }
   };
 }
+afterEach(() => vi.useRealTimers());
 
 const wire = () => within(screen.getByRole("region", { name: "Bytes on the wire" }));
 const count = (bytes: number) => wire().getByText(`${bytes} / ${total} B`);
 const sendButton = () => wire().getByRole("button", { name: /^(Send next chunk|Start again)/ });
+const packet = (index: number) => wire().getByRole("button", { name: new RegExp(`chunk ${index + 1},`) });
 const values = () => [...document.querySelectorAll(".flow-val:not(.sizer)")].map((element) => element.textContent);
 const expected = (bytes: number) =>
   valueRows(trace.model.members, demoValue(trace, bytes)).filter((row) => !row.container).map((row) => valueText(row) ?? "nil");
-/** Longer than any chunk takes to run in and land. */
-const SETTLE = 1200 + FLIGHT_MS;
+const lit = () => [...document.querySelectorAll(".flow-cell-b.lit")].map((element) => element.textContent).join("");
+/** Longer than any chunk takes to come in and be read, stops included. */
+const SETTLE = 4000;
 
 describe("FlowDemo", () => {
-  it("runs by itself, and counts a byte when it lands and not when it is sent", () => {
-    const clock = frames();
+  it("has a place for every chunk from the start, and nothing in them", () => {
+    clock();
     render(<FlowDemo trace={trace} />);
-    expect(count(0)).toBeInTheDocument();
-    clock.run(300);
-    expect(document.querySelectorAll(".flow-ch.fly").length).toBeGreaterThan(5);
+    expect(wire().getAllByRole("listitem")).toHaveLength(trace.chunks.length);
+    expect(document.querySelectorAll(".flow-packet.await")).toHaveLength(trace.chunks.length);
     expect(count(0)).toBeInTheDocument();
     expect(values()).toEqual(expected(0));
-    clock.run(FLIGHT_MS + 100);
+  });
+
+  it("runs by itself: a chunk comes in whole, then is read", () => {
+    const time = clock();
+    render(<FlowDemo trace={trace} />);
+    time.run(240 + ENTER_MS / 2);
+    // On its way in: the packet is there and none of it counts yet.
+    expect(packet(0)).toHaveClass("now");
+    expect(count(0)).toBeInTheDocument();
+    expect(document.querySelectorAll(".flow-cell-b.read")).toHaveLength(0);
+    time.run(ENTER_MS / 2 + 100);
+    expect(document.querySelectorAll(".flow-cell-b.read").length).toBeGreaterThan(0);
+    expect(document.querySelectorAll(".flow-cell-b.head")).toHaveLength(1);
+    time.run(SETTLE);
+    expect(packet(0)).toHaveClass("in");
+    expect(packet(1)).not.toHaveClass("await");
+  });
+
+  it("stops the reading where the value changes, and marks the bytes and what they added", () => {
+    const time = clock();
+    render(<FlowDemo trace={trace} />);
+    const [change] = changes;
+    fireEvent.click(sendButton());
+    time.run(ENTER_MS + (change.end / READ_RATE) * 1000 + 100);
+    expect(count(change.end)).toBeInTheDocument();
+    time.run(HOLD_MS - 160);
+    expect(count(change.end)).toBeInTheDocument();
+    expect(values()).toEqual(expected(change.end));
+    expect(lit()).toBe(change.changes[0].after);
+    const field = document.querySelector(`[data-path="${change.changes[0].path}"]`)!;
+    expect(field).toHaveClass("hit");
+    expect(field.querySelector(".flow-fresh")).toHaveTextContent(change.changes[0].after);
+    time.run(SETTLE);
     expect(count(first.length)).toBeInTheDocument();
-    expect(values()).toEqual(expected(first.length));
   });
 
   it("releases one chunk a press, and stops running by itself", () => {
-    const clock = frames();
+    const time = clock();
     render(<FlowDemo trace={trace} />);
-    let landed = 0;
+    let read = 0;
     for (const { length } of trace.chunks) {
       fireEvent.click(sendButton());
-      clock.run(SETTLE);
-      landed += length;
-      expect(count(landed)).toBeInTheDocument();
-      expect(values()).toEqual(expected(landed));
-      expect(clock.pending).toBe(false);
+      time.run(SETTLE);
+      read += length;
+      expect(count(read)).toBeInTheDocument();
+      expect(values()).toEqual(expected(read));
+      expect(time.pending).toBe(false);
     }
     expect(wire().getByRole("status")).toHaveTextContent("complete");
     // Finished: the next press starts the document over with its first chunk.
     fireEvent.click(sendButton());
-    clock.run(SETTLE);
+    time.run(SETTLE);
     expect(count(first.length)).toBeInTheDocument();
   });
 
-  it("takes a press on the stream itself, and Space and Enter on it", () => {
-    const clock = frames();
+  it("says which chunk is being read, and what a chunk ended inside", () => {
+    const time = clock();
     render(<FlowDemo trace={trace} />);
-    const stream = wire().getByRole("button", { name: /^The stream/ });
-    fireEvent.click(stream);
-    clock.run(SETTLE);
-    expect(count(first.length)).toBeInTheDocument();
-    fireEvent.keyDown(stream, { key: " " });
-    clock.run(SETTLE);
-    expect(count(second.offset + second.length)).toBeInTheDocument();
-    fireEvent.keyDown(stream, { key: "Enter" });
-    fireEvent.keyDown(stream, { key: "Enter", repeat: true });
-    clock.run(SETTLE);
-    expect(count(trace.chunks[3].offset)).toBeInTheDocument();
+    expect(wire().getByRole("status")).toHaveTextContent("waiting for bytes");
+    fireEvent.click(sendButton());
+    time.run(ENTER_MS + 100);
+    expect(wire().getByRole("status")).toHaveTextContent("reading chunk 1");
+    time.run(SETTLE);
+    expect(wire().getByRole("status")).toHaveTextContent(/^chunk 1 read$/);
+    // The second chunk ends part-way through an escape.
+    fireEvent.click(sendButton());
+    time.run(SETTLE);
+    expect(trace.steps.find((step) => step.offset + step.length === second.offset + second.length && step.length > 0)!.cut).toBe(true);
+    expect(wire().getByRole("status")).toHaveTextContent("chunk 2 read, inside an escape");
   });
 
-  it("queues a chunk pressed for while one is running in", () => {
-    const clock = frames();
+  it("queues a chunk pressed for while one is being read", () => {
+    const time = clock();
     render(<FlowDemo trace={trace} />);
     fireEvent.click(sendButton());
-    clock.run(60);
+    time.run(60);
     fireEvent.click(sendButton());
-    clock.run(SETTLE);
+    time.run(2 * SETTLE);
     expect(count(second.offset + second.length)).toBeInTheDocument();
+    expect(time.pending).toBe(false);
   });
 
-  it("goes to a chunk's end from its stone, forward and back, and runs on when asked", () => {
-    const clock = frames();
+  it("goes to a chunk's end from its packet, forward and back, and runs on when asked", () => {
+    const time = clock();
     render(<FlowDemo trace={trace} />);
-    fireEvent.click(wire().getByRole("button", { name: /chunk 6,/ }));
-    clock.run(SETTLE);
+    fireEvent.click(packet(5));
+    time.run(SETTLE);
     expect(count(trace.chunks[6].offset)).toBeInTheDocument();
-    fireEvent.click(wire().getByRole("button", { name: /chunk 2,/ }));
+    fireEvent.click(packet(1));
     expect(count(trace.chunks[2].offset)).toBeInTheDocument();
+    expect(values()).toEqual(expected(trace.chunks[2].offset));
     fireEvent.click(wire().getByRole("button", { name: "Let it run" }));
-    clock.run(20000);
+    time.run(30000);
     expect(count(total)).toBeInTheDocument();
     fireEvent.click(wire().getByRole("button", { name: "Replay" }));
     expect(count(0)).toBeInTheDocument();
-    clock.run(FLIGHT_MS + 400);
-    expect(count(first.length)).toBeInTheDocument();
+    time.run(240 + ENTER_MS / 2);
+    expect(packet(0)).toHaveClass("now");
+  });
+
+  it("carries what a change added from its bytes to its field, and nothing on a jump", () => {
+    const time = clock();
+    // The page has no layout here: every box is given one, so there is a line to draw.
+    const box = { left: 10, top: 10, right: 110, bottom: 30, width: 100, height: 20, x: 10, y: 10, toJSON: () => ({}) };
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(box);
+    render(<FlowDemo trace={trace} />);
+    const [change] = changes;
+    fireEvent.click(sendButton());
+    time.run(ENTER_MS + (change.end / READ_RATE) * 1000 + 100);
+    const carry = document.querySelector(".flow-carry")!;
+    expect(carry).toHaveTextContent(change.changes[0].after);
+    expect(document.querySelector(".flow-beam")!.getAttribute("d")).toMatch(/^M/);
+    expect(document.querySelector(".flow-fresh")).toHaveClass("carried");
+    // It goes when it has landed and its line has faded. The mark it left stays as it is.
+    time.run(SETTLE);
+    expect(document.querySelector(".flow-carry")).toBeNull();
+    expect(document.querySelector(".flow-beam")).toBeNull();
+    expect(document.querySelector(`[data-path="${change.changes[0].path}"] .flow-fresh`)).toHaveClass("carried");
+    fireEvent.click(packet(6));
+    time.run(SETTLE);
+    expect(count(trace.chunks[7].offset)).toBeInTheDocument();
+    expect(document.querySelector(".flow-carry")).toBeNull();
+    vi.restoreAllMocks();
   });
 
   it("opens finished when nothing may move, and still answers a press at once", () => {
@@ -125,7 +190,8 @@ describe("FlowDemo", () => {
     render(<FlowDemo trace={trace} />);
     expect(count(total)).toBeInTheDocument();
     expect(values()).toEqual(expected(total));
-    expect(document.querySelectorAll(".flow-ch.fly")).toHaveLength(0);
+    expect(document.querySelectorAll(".flow-packet.in")).toHaveLength(trace.chunks.length);
+    expect(document.querySelector(".flow-carry")).toBeNull();
     expect(wire().queryByRole("button", { name: "Replay" })).toBeNull();
     fireEvent.click(sendButton());
     expect(count(first.length)).toBeInTheDocument();

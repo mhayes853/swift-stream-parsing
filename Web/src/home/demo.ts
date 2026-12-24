@@ -120,3 +120,10 @@ export function stoppedIn(trace: WalkthroughTrace, arrived: number): string {
   const token = step && TOKEN[step.kind];
   return token ? `inside ${token}` : "between tokens";
 }
+
+/** The kind of token the chunk ending at `arrived` ended inside, where the recording marks its
+ *  last step as cut. None where the chunk ended on a whole token, or the count is mid-chunk. */
+export function cutAt(trace: WalkthroughTrace, arrived: number): string | null {
+  const step = trace.steps.find((each) => each.length > 0 && each.offset + each.length === arrived);
+  return (step?.cut && TOKEN[step.kind]) || null;
+}

@@ -1,56 +1,160 @@
 import type { WalkthroughTrace } from "../../walkthrough/types";
 
-// The Flow demo's arithmetic: the document as a slot for every character, which slots are full,
-// and how far one press takes the pass. Everything is read off the recording's bytes and chunks.
+// The Flow demo's arithmetic: each chunk as a packet of cells, the steps that change the value
+// and what they change, how far one press takes the pass, and the line a value travels along to
+// its field. Everything is read off the recording.
 
-/** How long a byte is in the air between being sent and landing in the document. The value
- *  counts it when it lands. */
-export const FLIGHT_MS = 760;
-/** How the pass runs by itself. */
-export const FLOW_PACE = { rate: 62, pauseMs: 900 };
-/** How fast a chunk the reader sent runs in, in bytes a second. */
-export const POUR_RATE = 84;
+/** How long a packet takes to come in before it is read, in milliseconds. */
+export const ENTER_MS = 460;
+/** How long the pass rests between two chunks when it runs by itself. */
+export const REST_MS = 620;
+/** How fast a packet is read, in bytes a second: slow enough to follow. */
+export const READ_RATE = 46;
+/** How long the reading stops where the value changes, while the change travels to its field. */
+export const HOLD_MS = 440;
 
 /** One character of the document and the bytes that encode it. */
 export interface Slot {
   char: string;
   start: number;
   end: number;
-  /** The chunk its last byte comes in. */
-  chunk: number;
-  /** A chunk starts at this character, or inside it. */
-  opens: boolean;
 }
 
 const encoder = new TextEncoder();
+const hex = (byte: number) => byte.toString(16).toUpperCase().padStart(2, "0");
 
 export function slots(trace: WalkthroughTrace): Slot[] {
   let offset = 0;
   return [...trace.document].map((char) => {
     const start = offset;
     offset += encoder.encode(char).length;
-    const chunk = chunkOf(trace, offset - 1);
-    return { char, start, end: offset, chunk, opens: chunk > 0 && start <= trace.chunks[chunk].offset };
+    return { char, start, end: offset };
   });
+}
+
+/** A piece of a packet: a character, or the bytes of one the chunk cut, as hex. */
+export interface Cell {
+  text: string;
+  /** The bytes of the document it stands for. */
+  start: number;
+  end: number;
+  cut: boolean;
+}
+
+/** Each chunk as the cells it is drawn in. A character whose bytes fall in two chunks is in
+ *  both, as the bytes each one carries. */
+export function packets(trace: WalkthroughTrace): Cell[][] {
+  const places = slots(trace);
+  return trace.chunks.map((chunk) => {
+    const close = chunk.offset + chunk.length;
+    return places
+      .filter((slot) => slot.start < close && slot.end > chunk.offset)
+      .map((slot) => {
+        const start = Math.max(slot.start, chunk.offset);
+        const end = Math.min(slot.end, close);
+        const cut = start > slot.start || end < slot.end;
+        return { text: cut ? trace.bytes.slice(start, end).map(hex).join(" ") : slot.char, start, end, cut };
+      });
+  });
+}
+
+/** A member a step changed: what it read before, if anything, and what it reads now. */
+export interface Change {
+  path: string;
+  before?: string;
+  after: string;
+}
+
+/** A step that changed the value: the bytes it consumed and the members it changed. */
+export interface Link {
+  step: number;
+  chunk: number;
+  offset: number;
+  end: number;
+  changes: Change[];
+}
+
+/** Every step after which the value reads differently from the step before it. */
+export function links(trace: WalkthroughTrace): Link[] {
+  const found: Link[] = [];
+  let before = new Map<string, string>();
+  for (const step of trace.steps) {
+    const now = new Map(step.value.flatMap((member) => (member.text === undefined ? [] : [[member.path, member.text] as const])));
+    const changes: Change[] = [];
+    for (const [path, after] of now) if (after !== undefined && before.get(path) !== after) changes.push({ path, before: before.get(path), after });
+    if (changes.length > 0 && step.length > 0) found.push({ step: step.index, chunk: step.chunk, offset: step.offset, end: step.offset + step.length, changes });
+    before = now;
+  }
+  return found;
+}
+
+/** The last change the value has taken with `arrived` bytes in. */
+export function firedLink(all: readonly Link[], arrived: number): Link | null {
+  let fired: Link | null = null;
+  for (const link of all) {
+    if (link.end > arrived) break;
+    fired = link;
+  }
+  return fired;
+}
+
+/** The first place the reading stops between two counts: the end of a change passed on the way.
+ *  None where no change ends in between. */
+export function firstStop(all: readonly Link[], from: number, to: number): number | null {
+  return all.find((link) => link.end > from && link.end <= to)?.end ?? null;
+}
+
+/** A value's text split where a change began: what it already read, and what the change added. */
+export function freshSplit(before: string | undefined, after: string): { held: string; fresh: string } {
+  if (before === undefined) return { held: "", fresh: after };
+  let same = 0;
+  while (same < before.length && same < after.length && before[same] === after[same]) same += 1;
+  return { held: after.slice(0, same), fresh: after.slice(same) };
+}
+
+/** A member as it is printed, in three parts: what it read before the last change, what that
+ *  change added, and a closing quote once a string is whole. `change` is the last change, if it
+ *  was to this member. */
+export function valueParts(
+  row: { kind: string; text?: string; streaming: boolean },
+  change?: Change
+): { held: string; fresh: string; tail: string } | null {
+  if (row.text === undefined) return null;
+  const string = row.kind === "StreamString";
+  const quote = string ? '"' : "";
+  const tail = string && !row.streaming ? '"' : "";
+  if (!change || change.after !== row.text) return { held: quote + row.text, fresh: "", tail };
+  const { held, fresh } = freshSplit(change.before, change.after);
+  // A string's opening quote arrives with its first change.
+  return change.before === undefined ? { held: "", fresh: quote + fresh, tail } : { held: quote + held, fresh, tail };
+}
+
+/** What a byte is part of, for the colour it is read in. */
+export type Tone = "key" | "str" | "num" | "lit" | "skip" | "mark";
+
+const TONES: Record<string, Tone> = {
+  key: "key",
+  string: "str",
+  stringOpen: "str",
+  run: "str",
+  escape: "str",
+  held: "str",
+  stringClose: "str",
+  number: "num",
+  literal: "lit",
+  skip: "skip"
+};
+
+/** The tone of every byte of the document, by the kind of step that consumed it. */
+export function tones(trace: WalkthroughTrace): Tone[] {
+  const all: Tone[] = new Array(trace.bytes.length).fill("mark");
+  for (const step of trace.steps) all.fill(TONES[step.kind] ?? "mark", step.offset, step.offset + step.length);
+  return all;
 }
 
 /** The chunk a byte arrived in. */
 export function chunkOf(trace: WalkthroughTrace, offset: number): number {
   return trace.chunks.find((each) => offset < each.offset + each.length)?.index ?? trace.chunks.length - 1;
-}
-
-/** Nothing of it yet; some of its bytes and not the rest; all of them on their way; in. */
-export type SlotState = "await" | "cut" | "fly" | "in";
-
-export function slotState(slot: Slot, sent: number, landed: number): SlotState {
-  if (slot.end <= landed) return "in";
-  if (slot.end <= sent) return "fly";
-  return slot.start < landed ? "cut" : "await";
-}
-
-/** The bytes a cut character has so far, as hex. */
-export function cutBytes(trace: WalkthroughTrace, slot: Slot, landed: number): string[] {
-  return trace.bytes.slice(slot.start, Math.min(landed, slot.end)).map((byte) => byte.toString(16).toUpperCase().padStart(2, "0"));
 }
 
 /** Where the chunk after `bytes` ends, or the end of the document. Part-way through a chunk it
@@ -60,52 +164,40 @@ export function nextBoundary(trace: WalkthroughTrace, bytes: number): number {
   return chunk ? chunk.offset + chunk.length : trace.bytes.length;
 }
 
-/** Bytes in, `ms` further into a run up to `target`. A long run goes faster, so that jumping
- *  over several chunks takes no longer than about a second. */
+/** Bytes in, `ms` further into a run up to `target`. */
 export function pour(bytes: number, target: number, ms: number, rate: number): number {
   return Math.min(bytes + (rate * Math.max(ms, 0)) / 1000, target);
 }
 
+/** The rate for a run from one count to another: reading speed, or faster for a jump over
+ *  several chunks, so that it takes no longer than about a second and a half. */
 export function pourRate(from: number, to: number): number {
-  return Math.max(POUR_RATE, (to - from) / 0.9);
+  return Math.max(READ_RATE, (to - from) / 1.5);
 }
 
-/** How many bytes had been sent at a time. */
-export interface Sent {
-  time: number;
-  bytes: number;
-}
+/** Where each packet is: not sent, coming in or being read, or read. `entering` is the chunk on
+ *  its way in before its first byte counts. */
+export type PacketState = "await" | "now" | "in";
 
-/** What has landed by `now`: what had been sent a flight ago. */
-export function landedBy(log: readonly Sent[], now: number, flight = FLIGHT_MS): number {
-  let landed = 0;
-  for (const { time, bytes } of log) {
-    if (time > now - flight) break;
-    landed = bytes;
-  }
-  return landed;
-}
-
-/** The log without what can no longer change an answer: all but the last entry already landed. */
-export function trimLog(log: readonly Sent[], now: number, flight = FLIGHT_MS): Sent[] {
-  let keep = 0;
-  while (keep + 1 < log.length && log[keep + 1].time <= now - flight) keep += 1;
-  return log.slice(keep);
-}
-
-/** Where a character comes from, relative to its slot: upstream, which is to the left, above or
- *  below by turns, and turned. The same for a given place every time. */
-export function launch(index: number): { dx: number; dy: number; turn: number } {
-  const roll = (n: number) => {
-    const value = Math.sin(index * 91.7 + n * 47.3) * 9631.17;
-    return value - Math.floor(value);
-  };
-  const side = index % 2 === 0 ? 1 : -1;
-  return { dx: -(170 + roll(1) * 330), dy: side * (24 + roll(2) * 120), turn: side * (30 + roll(3) * 150) };
-}
-
-/** How full a chunk is, 0 to 1. */
-export function chunkFill(trace: WalkthroughTrace, index: number, landed: number): number {
+export function packetState(trace: WalkthroughTrace, index: number, arrived: number, entering: number | null): PacketState {
   const { offset, length } = trace.chunks[index];
-  return Math.min(Math.max((landed - offset) / length, 0), 1);
+  if (arrived >= offset + length) return "in";
+  return index === entering || arrived > offset ? "now" : "await";
+}
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/** The line a change travels from the bytes that spelled it to the field it fills: a curve that
+ *  leaves and arrives level where the field is beside the stream, and upright where it is
+ *  `below`. */
+export function beamPath(from: Point, to: Point, below = false): string {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const a = below ? { x: from.x, y: from.y + dy * 0.5 } : { x: from.x + dx * 0.5, y: from.y };
+  const b = below ? { x: to.x, y: to.y - dy * 0.5 } : { x: to.x - dx * 0.5, y: to.y };
+  const n = (value: number) => value.toFixed(1);
+  return `M${n(from.x)} ${n(from.y)}C${n(a.x)} ${n(a.y)} ${n(b.x)} ${n(b.y)} ${n(to.x)} ${n(to.y)}`;
 }
