@@ -183,6 +183,7 @@
 .wt-calls { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; min-height: 24px; }
 .wt-calls li { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: 12px; animation: lane-in 240ms ease-out; }
 .wt-calls li.none { color: var(--text-muted); animation: none; }
+.wt-calls li.future { opacity: 0.34; animation: none; }
 .wt-calls code { color: var(--text-primary); font-size: 11.5px; overflow-wrap: anywhere; }
 .wt-tag { padding: 0 6px; border-radius: 999px; font-size: 10.5px; border: 1px solid var(--series-3); color: var(--text-primary); }
 .wt-tag.skip { border-color: var(--series-2); }

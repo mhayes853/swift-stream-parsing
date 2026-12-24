@@ -4,7 +4,7 @@ import { cx } from "../lib/cx";
 import { loadJSON } from "../data";
 import { ParserPanel, SinkPanel, ValuePanel } from "./Panels";
 import { Tape } from "./Tape";
-import { plainNote, stepTitle } from "./lib/describe";
+import { panelState, plainNote, stepTitle } from "./lib/describe";
 import { glyph, hex, utf8Glyphs } from "./lib/format";
 import { usePlayer } from "./lib/player";
 import type { SceneContext, SceneFrame } from "./lib/scene";
@@ -59,6 +59,8 @@ export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughT
   const scene = beat.scene >= 0 ? step.scenes[beat.scene] : undefined;
   const context: SceneContext = { trace, step };
   const current: SceneFrame = scene ? framesOf(scene, context)[beat.frame] : { ...plainNote(step), marks: [] };
+  // The step's effects are shown on its last beat.
+  const shown = panelState(trace, step, list[player.index + 1]?.step !== beat.step);
   const segments = useMemo(() => chunkSegments(trace, list), [trace, list]);
 
   const setMode = (next: boolean) => {
@@ -180,9 +182,9 @@ export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughT
           )}
         </div>
         <aside className="wt-side">
-          <ParserPanel trace={trace} step={step} />
-          <SinkPanel step={step} />
-          <ValuePanel trace={trace} step={step} />
+          <ParserPanel trace={trace} shown={shown} />
+          <SinkPanel step={step} shown={shown} />
+          <ValuePanel trace={trace} step={step} shown={shown} />
         </aside>
       </div>
 

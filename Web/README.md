@@ -20,6 +20,32 @@ The build uses relative URLs, so `dist/` can be served from any path.
 
 ## Layout
 
-Logic lives in `src/lib/` as plain functions with unit tests and no React in them. `src/pages/`,
-`src/components/` and `src/viz/` draw what those functions return. Files in `generated/` are served as
-they are and fetched with `loadJSON` from `src/data.ts`.
+Logic lives in plain functions with unit tests and no React in them: `src/lib/`, `src/walkthrough/lib/`
+and each scene's `frames`. `src/pages/`, `src/components/` and the scene views draw what those
+functions return.
+
+## The walkthrough's recording
+
+`generated/walkthrough.json` is the only generated file, and it is committed. It is recorded by
+running the shipped parser:
+
+```sh
+./Web/generate   # from the repository root; needs a Swift toolchain
+```
+
+Run it after changing the parser or the recorder in `Sources/StreamParsingSiteTool`. It fails if
+any step of the recording disagrees with what the parser did. `src/walkthrough/types.ts` mirrors
+the recorder's `WalkthroughTrace.swift`.
+
+A link can open the walkthrough at a step: `?step=38&scene=0`, and `&frame=3` to open it stepped
+in to that frame.
+
+## The API reference
+
+```sh
+npm run build                 # empties dist/
+../Web/build-docs             # then adds dist/api
+```
+
+Pass the hosting path when the site is not served from the root:
+`./Web/build-docs swift-stream-parsing/api`.

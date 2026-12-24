@@ -1,4 +1,4 @@
-import type { Call, Member, Step, ValueMember } from "../types";
+import type { Call, Frame, Member, Step, Storage, ValueMember, WalkthroughTrace } from "../types";
 
 // The few words the walkthrough does use: what a step is called, and what to say about a step
 // that ran no kernel.
@@ -92,4 +92,49 @@ export function valueRows(members: Member[], value: ValueMember[]): ValueRow[] {
 export function valueText(row: ValueRow): string | undefined {
   if (row.text === undefined) return undefined;
   return row.kind === "StreamString" ? `"${row.text}` + (row.streaming ? "" : '"') : row.text;
+}
+
+/** What the panels beside the stage show. */
+export interface PanelState {
+  state: string;
+  /** The state the step moved out of, once it has. */
+  was?: string;
+  depth: number;
+  containers: number[];
+  frames: Frame[];
+  value: ValueMember[];
+  storage?: Storage;
+  /** Whether the step's sink calls have been made yet. */
+  made: boolean;
+}
+
+/**
+ * A step's effects land on its last beat. Until then the panels hold what the step before left,
+ * so the value changes when the kernel that produced it finishes and not when its first
+ * instruction is drawn.
+ */
+export function panelState(trace: WalkthroughTrace, step: Step, settled: boolean): PanelState {
+  if (settled) {
+    return {
+      state: step.stateAfter,
+      was: step.stateBefore === step.stateAfter ? undefined : step.stateBefore,
+      depth: step.depthAfter,
+      containers: step.containersAfter,
+      frames: step.frames,
+      value: step.value,
+      storage: step.storage,
+      made: true
+    };
+  }
+  const before: Step | undefined = trace.steps[step.index - 1];
+  return {
+    state: step.stateBefore,
+    depth: before?.depthAfter ?? 0,
+    containers: before?.containersAfter ?? [],
+    frames: before?.frames ?? [],
+    // Whatever the step before changed has already been shown changing.
+    value: (before?.value ?? step.value).map((member) => ({ ...member, changed: false })),
+    storage: before?.storage,
+    made: false
+  };
 }

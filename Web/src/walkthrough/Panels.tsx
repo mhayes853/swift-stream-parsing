@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { cx } from "../lib/cx";
+import type { PanelState } from "./lib/describe";
 import { callText, valueRows, valueText } from "./lib/describe";
 import { ContainerBits } from "./parts";
 import type { Step, Storage, WalkthroughTrace } from "./types";
@@ -16,29 +17,29 @@ export function statesOf(trace: WalkthroughTrace): string[] {
   return seen;
 }
 
-export function ParserPanel({ trace, step }: { trace: WalkthroughTrace; step: Step }) {
+export function ParserPanel({ trace, shown }: { trace: WalkthroughTrace; shown: PanelState }) {
   const states = useMemo(() => statesOf(trace), [trace]);
   return (
     <section className="wt-panel" aria-label="Parser">
       <h3>
         Parser <span>what it holds between bytes</span>
       </h3>
-      <div className="wt-states" aria-label={`state ${step.stateAfter}`}>
+      <div className="wt-states" aria-label={`state ${shown.state}`}>
         {states.map((state) => (
-          <span key={state} className={cx("wt-state", state === step.stateAfter && "on", state === step.stateBefore && state !== step.stateAfter && "was")}>
+          <span key={state} className={cx("wt-state", state === shown.state && "on", state === shown.was && "was")}>
             {state}
           </span>
         ))}
       </div>
       <div className="wt-panel-row">
-        <span className="wt-dim">depth {step.depthAfter}</span>
-        <ContainerBits containers={step.containersAfter} />
+        <span className="wt-dim">depth {shown.depth}</span>
+        <ContainerBits containers={shown.containers} />
       </div>
     </section>
   );
 }
 
-export function SinkPanel({ step }: { step: Step }) {
+export function SinkPanel({ step, shown }: { step: Step; shown: PanelState }) {
   return (
     <section className="wt-panel" aria-label="Sink">
       <h3>
@@ -47,7 +48,9 @@ export function SinkPanel({ step }: { step: Step }) {
       <ol className="wt-calls">
         {step.calls.length === 0 && <li className="none">no call</li>}
         {step.calls.map((call, i) => (
-          <li key={`${step.index}-${i}`}>
+          // A call the step has not reached yet keeps its row, so the panel does not jump when it
+          // is made.
+          <li key={`${step.index}-${i}-${shown.made}`} className={cx(!shown.made && "future")}>
             <code>{callText(call)}</code>
             {call.disposition && <span className={`wt-tag ${call.disposition}`}>{call.disposition}</span>}
             {call.wrote && <span className="wt-wrote">→ {call.wrote}</span>}
@@ -55,9 +58,9 @@ export function SinkPanel({ step }: { step: Step }) {
         ))}
       </ol>
       <div className="wt-frames" aria-label="Frame stack">
-        {step.frames.length === 0 && <span className="wt-frame empty">no frame</span>}
-        {step.frames.map((frame, i) => (
-          <span key={i} className={cx("wt-frame", i === step.frames.length - 1 && "top")}>
+        {shown.frames.length === 0 && <span className="wt-frame empty">no frame</span>}
+        {shown.frames.map((frame, i) => (
+          <span key={i} className={cx("wt-frame", i === shown.frames.length - 1 && "top")}>
             {frame.schema}
             {frame.pending && <em>.{frame.pending}</em>}
           </span>
@@ -83,8 +86,8 @@ function StorageBar({ storage, inlineCapacity }: { storage: Storage; inlineCapac
   );
 }
 
-export function ValuePanel({ trace, step }: { trace: WalkthroughTrace; step: Step }) {
-  const rows = valueRows(trace.model.members, step.value);
+export function ValuePanel({ trace, step, shown }: { trace: WalkthroughTrace; step: Step; shown: PanelState }) {
+  const rows = valueRows(trace.model.members, shown.value);
   return (
     <section className="wt-panel" aria-label="Value">
       <h3>
@@ -108,7 +111,7 @@ export function ValuePanel({ trace, step }: { trace: WalkthroughTrace; step: Ste
                   {text ?? "nil"}
                 </span>
               )}
-              {row.path === step.storage?.member && <StorageBar storage={step.storage} inlineCapacity={trace.model.inlineStringCapacity} />}
+              {row.path === shown.storage?.member && <StorageBar storage={shown.storage} inlineCapacity={trace.model.inlineStringCapacity} />}
             </div>
           );
         })}

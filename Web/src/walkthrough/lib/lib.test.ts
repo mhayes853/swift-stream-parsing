@@ -3,7 +3,7 @@ import { walkthrough as trace } from "../../test/fixtures";
 import { carried } from "../scenes/carry";
 import { framesOf } from "../scenes/index";
 import { skipHops } from "../scenes/skip";
-import { callText, stepTitle, valueRows, valueText } from "./describe";
+import { callText, panelState, stepTitle, valueRows, valueText } from "./describe";
 import { firstHit, phaseOf, utf8Glyphs, wordHex } from "./format";
 import { mark, tapeKindAt } from "./scene";
 import { arrivedEnd, byteStates } from "./tape";
@@ -168,6 +168,19 @@ describe("describe", () => {
     expect(valueText(text)).toBe('"');
     expect(valueText(rows.find((r) => r.path === "score")!)).toBeUndefined();
     expect(rows.find((r) => r.path === "usage")!.container).toBe(true);
+  });
+
+  it("holds the step before's value until the step's last beat", () => {
+    const step = trace.steps.find((s) => s.kind === "number" && !s.cut)!;
+    const before = panelState(trace, step, false);
+    const after = panelState(trace, step, true);
+    expect(before.state).toBe(step.stateBefore);
+    expect(before.made).toBe(false);
+    expect(before.value.find((v) => v.path === "id")!.text).toBeUndefined();
+    expect(before.value.some((v) => v.changed)).toBe(false);
+    expect(after.value.find((v) => v.path === "id")).toMatchObject({ text: "4821", changed: true });
+    expect(after.was).toBe(step.stateBefore);
+    expect(panelState(trace, trace.steps[0], false)).toMatchObject({ depth: 0, containers: [], frames: [] });
   });
 
   it("ends on the value the recording printed", () => {
