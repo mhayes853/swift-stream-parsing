@@ -1,0 +1,139 @@
+/* The number scenes: the token's run, the eight-digit word, the general walk, and the conversions.
+ * Everything lines up on the register rows' gutter of 96px plus 8px. */
+
+.wt-num-values { margin: 6px 0 6px 104px; }
+
+/* MARK: Number run */
+
+.wt-nscan .bits i { width: 4px; height: 10px; }
+.wt-class-lane { min-height: 21px; justify-content: center; }
+.wt-nscan-half { margin-bottom: 8px; }
+.wt-class-legend { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 10px 0 0 104px; font-size: 11px; color: var(--text-muted); }
+.wt-class-legend code { color: var(--text-secondary); font-size: 11px; }
+
+/* MARK: Short integer */
+
+.wt-swar { display: flex; align-items: center; gap: 16px; }
+.wt-swar-word { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; font-family: var(--font-mono); font-size: 13px; color: var(--text-primary); }
+.wt-swar-word code { font-size: 11px; color: var(--text-muted); }
+
+/* MARK: Walk */
+
+.wt-walk { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.wt-walk-cell, .wt-walk-slot {
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+}
+.wt-walk-cell { border-color: var(--grid); background: var(--surface-1); color: var(--text-primary); }
+.wt-walk-cell.ahead { color: var(--text-muted); }
+.wt-walk-cell.now { border-color: var(--series-1); background: color-mix(in srgb, var(--series-1) 26%, var(--surface-1)); font-weight: 700; }
+.wt-walk-slot { --tone: var(--series-2); }
+.wt-walk-slot.r-integer, .wt-walk-slot.r-fraction { --tone: var(--series-3); }
+.wt-walk-slot.r-exponent, .wt-walk-slot.r-exponentSign { --tone: var(--series-7); }
+.wt-walk-slot.own { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 22%, var(--surface-1)); color: var(--text-primary); }
+.vec-row.future .wt-walk-slot.own { border-style: dashed; border-color: var(--axis); background: none; }
+.vec-row.now .wt-walk-slot.own { animation: wt-drop 260ms ease-out; }
+.wt-magnitude .wt-value { animation: lane-chg 620ms ease-out; }
+
+.wt-values > .wt-value:has(.wt-flags) { flex: 0 0 auto; }
+.wt-magnitude .wt-value { min-width: 148px; }
+.wt-flags { display: flex; flex-wrap: wrap; gap: 3px; }
+.wt-flags i { padding: 0 6px; border: 1px dashed var(--axis); border-radius: 999px; font-style: normal; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+.wt-flags i.on { border: 1px solid var(--series-2); background: color-mix(in srgb, var(--series-2) 22%, var(--surface-1)); color: var(--text-primary); }
+
+/* MARK: Bit strips */
+
+.t-sig { --tone: var(--series-1); }
+.t-lead, .t-test, .t-round, .t-sign { --tone: var(--series-2); }
+.t-one { --tone: var(--series-1); }
+.t-mantissa { --tone: var(--series-3); }
+.t-exponent { --tone: var(--series-7); }
+.t-off { --tone: var(--axis); }
+
+.wt-strip-body { flex: 1; min-width: 0; max-width: 660px; }
+.wt-strip { display: grid; grid-template-columns: repeat(64, minmax(0, 1fr)); gap: 1px; overflow: clip; }
+.wt-strip i {
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-style: normal;
+  line-height: 1;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface-1));
+  color: var(--text-secondary);
+}
+.wt-strip i.set { background: color-mix(in srgb, var(--tone) 48%, var(--surface-1)); color: var(--text-primary); font-weight: 700; }
+.wt-strip i.t-off { color: var(--text-muted); background: var(--surface-1); }
+.wt-strip i.t-off.set { background: color-mix(in srgb, var(--axis) 45%, var(--surface-1)); }
+.wt-strip i.t-lead, .wt-strip i.t-test { box-shadow: inset 0 -2px 0 var(--series-2); }
+.wt-strip i.ghost { background: none; border: 1px dashed var(--axis); opacity: 0.5; }
+.wt-strip.deal i { animation: wt-drop 280ms ease-out; }
+/* A shift: every bit starts in the column it had before and travels to the one it has now. */
+.wt-strip.slide i { animation: wt-slide 620ms cubic-bezier(0.3, 0, 0.2, 1); }
+.wt-strip.changed i { animation: lane-chg 620ms ease-out; }
+
+.wt-strip-caption { display: flex; flex-wrap: wrap; gap: 0 14px; min-height: 18px; margin-top: 2px; font-size: 11px; color: var(--text-muted); white-space: pre-wrap; }
+.wt-strip-caption code { font-size: 11px; color: var(--text-secondary); }
+.wt-key { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono); color: var(--text-secondary); }
+.wt-key i { width: 9px; height: 9px; border-radius: 2px; background: color-mix(in srgb, var(--tone) 48%, var(--surface-1)); border: 1px solid var(--tone); }
+.wt-strip-caption .wt-tested { color: var(--text-primary); border-bottom: 2px solid var(--series-2); }
+
+.wt-strip-scale { display: flex; max-width: 660px; margin: 6px 0 2px 104px; font-family: var(--font-mono); font-size: 9.5px; color: var(--text-muted); }
+/* Bit 52 is the twelfth column of 64. */
+.wt-strip-scale span:nth-child(1) { width: calc(100% * 11 / 64); }
+.wt-strip-scale span:nth-child(3) { margin-left: auto; }
+
+.wt-equation { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin: 2px 0 4px 104px; font-family: var(--font-mono); font-size: 16px; color: var(--text-primary); }
+.wt-equation b { color: var(--series-2); }
+.wt-equation .future { color: var(--axis); }
+.wt-equation sup { font-size: 11px; }
+/* Sized for a 64-bit word from the start, so the row does not rewrap when it is filled in. */
+.wt-table-row .wt-value { min-width: 146px; }
+.wt-table-row > .wt-value:first-child { min-width: 88px; }
+.wt-table-row .wt-value-body { font-size: 11.5px; }
+.wt-unused { opacity: 0.55; }
+.wt-power .wt-value:not(.future) { border-color: var(--series-7); }
+
+.wt-stored { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 10px 0 2px 104px; font-family: var(--font-mono); font-size: 16px; color: var(--text-muted); }
+.wt-stored strong { color: var(--text-primary); }
+.wt-stored.future strong { color: var(--axis); }
+.wt-stored.now strong { animation: wt-drop 280ms ease-out; }
+.wt-values + .wt-stored { margin-left: 2px; }
+
+@keyframes wt-drop {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes wt-slide {
+  from { transform: translateX(calc(var(--slide) * (100% + 1px))); }
+  to { transform: none; }
+}
+
+@media (max-width: 640px) {
+  .wt-num-values, .wt-class-legend, .wt-equation, .wt-stored { margin-left: 0; }
+  .wt-nscan .bits { gap: 0; }
+  .wt-nscan .bits i { width: 2px; border-width: 0; }
+  .wt-swar { flex-direction: column; align-items: stretch; gap: 0; }
+  /* Two rows of thirty-two, in every strip alike, so the columns still line up. */
+  .wt-strip { grid-template-columns: repeat(32, minmax(0, 1fr)); }
+  .wt-strip-scale { display: none; }
+  .wt-strip-body, .wt-walk { flex: none; width: 100%; }
+  .wt-walk-cell, .wt-walk-slot { height: 21px; font-size: 11px; }
+  /* A slide would have to cross from one row to the other. */
+  .wt-strip.slide i { animation-name: wt-drop; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wt-strip i, .wt-strip.deal i, .wt-strip.slide i, .wt-strip.changed i, .wt-stored.now strong,
+  .vec-row.now .wt-walk-slot.own, .wt-magnitude .wt-value { animation: none; }
+}
