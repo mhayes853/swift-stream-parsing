@@ -1,5 +1,6 @@
 import benchmarks from "../../content/benchmarks.json";
 import { type Benchmarks, caption, chartGroups, formatValue, percentOf } from "../lib/throughput";
+import { Arrive } from "../fx/Arrive";
 import "./throughput.css";
 
 const data = benchmarks as Benchmarks;
@@ -12,7 +13,10 @@ export function ThroughputChart() {
       <div className="section-head">
         <p className="eyebrow">Throughput</p>
         <h2>
-          Megabytes <span className="hot-text">per second.</span>
+          <Arrive>Megabytes</Arrive>{" "}
+          <span className="hot-text">
+            <Arrive>per second.</Arrive>
+          </span>
         </h2>
       </div>
       <ul className="throughput-legend">

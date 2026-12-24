@@ -2,7 +2,9 @@ import benchmarks from "../../content/benchmarks.json";
 import { formatRoute } from "../lib/route";
 import { type Benchmarks, formatValue, headlines } from "../lib/throughput";
 import type { WalkthroughTrace } from "../walkthrough/types";
-import { StreamDemo } from "./StreamDemo";
+import { Arrive } from "../fx/Arrive";
+import { useLookId } from "../fx/look";
+import { PARTS } from "../looks/parts";
 
 const data = benchmarks as Benchmarks;
 const REPOSITORY_URL = "https://github.com/mhayes853/swift-stream-parsing";
@@ -13,12 +15,16 @@ export function scrollToSection(id: string) {
 }
 
 export function Hero({ trace }: { trace: WalkthroughTrace | null }) {
+  const { Demo } = PARTS[useLookId()];
   return (
     <header className="hero">
       <div className="hero-copy">
         <p className="eyebrow">Incremental JSON parsing for Swift</p>
         <h1>
-          Parse JSON that <span className="hot-text">hasn’t finished arriving.</span>
+          <Arrive>Parse JSON that</Arrive>{" "}
+          <span className="hot-text">
+            <Arrive>hasn’t finished arriving.</Arrive>
+          </span>
         </h1>
         <p className="hero-sub">
           Feed the parser bytes as they come off the wire. The value it is building is readable after every
@@ -54,7 +60,7 @@ export function Hero({ trace }: { trace: WalkthroughTrace | null }) {
         </dl>
       </div>
 
-      <div className="hero-demo">{trace ? <StreamDemo trace={trace} /> : <div className="demo skeleton" aria-busy="true" />}</div>
+      <div className="hero-demo">{trace ? <Demo trace={trace} /> : <div className="demo skeleton" aria-busy="true" />}</div>
     </header>
   );
 }

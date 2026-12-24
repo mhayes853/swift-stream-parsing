@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 import { cx } from "../lib/cx";
 import { valueRows, valueText } from "../walkthrough/lib/describe";
 import type { WalkthroughTrace } from "../walkthrough/types";
-import type { DemoFrame } from "./demo";
-import { demoEnd, demoFrame, demoValue, splitDocument } from "./demo";
-import { prefersReducedMotion, useInView } from "./useInView";
+import { DEMO_PACE, demoValue, splitDocument } from "./demo";
+import { useFeed } from "./useFeed";
 
 /**
  * The recording played once: the document arriving a chunk at a time on the left, the value the
@@ -12,35 +11,7 @@ import { prefersReducedMotion, useInView } from "./useInView";
  * chunk boundaries and every intermediate value are the recording's.
  */
 export function StreamDemo({ trace }: { trace: WalkthroughTrace }) {
-  const [ref, inView] = useInView<HTMLDivElement>();
-  const still = prefersReducedMotion();
-  const [frame, setFrame] = useState<DemoFrame>(() => (still ? demoEnd(trace) : demoFrame(trace, 0)));
-  // Counts replays, so asking for one restarts the pass.
-  const [run, setRun] = useState(0);
-  const elapsed = useRef(0);
-
-  useEffect(() => {
-    if (still || !inView || typeof requestAnimationFrame === "undefined") return;
-    let handle = 0;
-    const origin = performance.now() - elapsed.current;
-    const tick = (now: number) => {
-      elapsed.current = now - origin;
-      const next = demoFrame(trace, elapsed.current);
-      setFrame((previous) =>
-        previous.arrived === next.arrived && previous.waiting === next.waiting && previous.done === next.done ? previous : next
-      );
-      // One pass: nothing is scheduled once the document is complete.
-      if (!next.done) handle = requestAnimationFrame(tick);
-    };
-    handle = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(handle);
-  }, [trace, inView, still, run]);
-
-  const replay = () => {
-    elapsed.current = 0;
-    setFrame(demoFrame(trace, 0));
-    setRun((count) => count + 1);
-  };
+  const { ref, frame, still, replay } = useFeed<HTMLDivElement>(trace, DEMO_PACE);
 
   const chunk = trace.chunks[frame.chunk];
   const { seen, unseen } = splitDocument(trace, frame.arrived);
@@ -53,6 +24,7 @@ export function StreamDemo({ trace }: { trace: WalkthroughTrace }) {
     [trace]
   );
   const status = frame.done ? "complete" : frame.waiting ? "waiting for bytes" : "receiving";
+  const current = !frame.done && !frame.waiting;
 
   return (
     <div ref={ref} className={cx("demo", frame.waiting && "waiting", frame.done && "done")}>
@@ -85,7 +57,7 @@ export function StreamDemo({ trace }: { trace: WalkthroughTrace }) {
           {trace.chunks.map((each) => (
             <i
               key={each.index}
-              className={cx(each.index < frame.chunk && "in", each.index === frame.chunk && (frame.waiting || frame.done ? "in" : "now"))}
+              className={cx(each.index < frame.chunk && "in", each.index === frame.chunk && frame.arrived > 0 && (current ? "now" : "in"))}
               style={{ flexGrow: each.length }}
             />
           ))}

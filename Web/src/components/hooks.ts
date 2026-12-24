@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { DEFAULT_LOOK, type LookId, parseLook } from "../lib/look";
+import { DEFAULT_LOOK, type Scheme, chooseScheme, lookOf, parseLook, parseScheme, schemeKey } from "../lib/look";
 import { parseRoute, type Route } from "../lib/route";
 
 export function useInnerWidth<T extends HTMLElement>(initial: number) {
@@ -43,46 +43,50 @@ export function useEscape(action: () => void) {
   }, [action]);
 }
 
-export function useTheme() {
-  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme ?? "dark");
+/** The look the document is drawn in and its colour scheme. The script in index.html has set
+ *  both by the time this runs. Each look remembers its own scheme, so choosing a look also puts
+ *  the page in the scheme that look was last seen in, or the one it is designed in. */
+export function useAppearance() {
+  const [appearance, setAppearance] = useState(() => {
+    const look = parseLook(document.documentElement.dataset.look) ?? DEFAULT_LOOK;
+    return { look, theme: parseScheme(document.documentElement.dataset.theme) ?? lookOf(look).scheme };
+  });
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
-  const toggle = useCallback(
+    document.documentElement.dataset.look = appearance.look;
+    document.documentElement.dataset.theme = appearance.theme;
+  }, [appearance]);
+  const chooseLook = useCallback((value: string) => {
+    const look = parseLook(value);
+    if (look === null) return;
+    remember("look", look);
+    setAppearance({ look, theme: chooseScheme("", recall(schemeKey(look)), look) });
+  }, []);
+  const toggleTheme = useCallback(
     () =>
-      setTheme((t) => {
-        const next = t === "dark" ? "light" : "dark";
-        // Read back by the script in index.html, so the choice survives a reload.
-        try {
-          localStorage.setItem("theme", next);
-        } catch {
-          // Storage can be unavailable; the toggle still works for this visit.
-        }
-        return next;
+      setAppearance(({ look, theme }) => {
+        const next: Scheme = theme === "dark" ? "light" : "dark";
+        remember(schemeKey(look), next);
+        return { look, theme: next };
       }),
     []
   );
-  return [theme, toggle] as const;
+  return { ...appearance, chooseLook, toggleTheme };
 }
 
-/** The look the document is drawn in. The script in index.html has already set it by the time
- *  this runs; choosing another is remembered the same way the colour scheme is. */
-export function useLook() {
-  const [look, setLook] = useState<LookId>(() => parseLook(document.documentElement.dataset.look) ?? DEFAULT_LOOK);
-  useEffect(() => {
-    document.documentElement.dataset.look = look;
-  }, [look]);
-  const choose = useCallback((value: string) => {
-    const next = parseLook(value);
-    if (next === null) return;
-    try {
-      localStorage.setItem("look", next);
-    } catch {
-      // Storage can be unavailable; the choice still holds for this visit.
-    }
-    setLook(next);
-  }, []);
-  return [look, choose] as const;
+// Storage can be unavailable; the choice then holds for this visit only.
+function remember(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Nothing to do.
+  }
+}
+function recall(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
 }
 
 export function useRoute(): Route {

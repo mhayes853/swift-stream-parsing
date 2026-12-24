@@ -1,57 +1,79 @@
-import type { ValueMember, WalkthroughTrace } from "../walkthrough/types";
+import type { Step, ValueMember, WalkthroughTrace } from "../walkthrough/types";
 
-// The hero's demo: the recording played once at reading speed. Bytes appear a chunk at a time,
-// there is a pause where the next chunk has not arrived, and the value shown at any moment is the
-// one the recording holds for the last step whose bytes are all on screen. It ends on the
-// finished document and stays there.
-
-export interface DemoTiming {
-  /** How long each byte of a chunk takes to appear. */
-  byteMs: number;
-  /** The wait between chunks. */
-  pauseMs: number;
-}
-
-export const DEMO_TIMING: DemoTiming = { byteMs: 15, pauseMs: 620 };
+// The hero's demo: the recording fed to the page a byte at a time, by itself or by the reader.
+// How many bytes are in is the only state. Everything drawn is read off the recording at that
+// count: the chunk it falls in, the value the parser held, the step the count stops inside.
 
 export interface DemoFrame {
-  /** Bytes of the document on screen. */
+  /** Bytes of the document that are in. */
   arrived: number;
-  /** The chunk being shown or, in a pause, the one that just finished. */
+  /** The chunk the last of them belongs to. */
   chunk: number;
-  /** In the wait before the next chunk. */
+  /** Stopped where a chunk ends, or before the first byte: nothing is mid-flight. */
   waiting: boolean;
   /** Every chunk has arrived. */
   done: boolean;
 }
 
-/** How long one pass takes: every byte, and the waits between chunks. */
-export function demoDuration(trace: WalkthroughTrace, timing: DemoTiming = DEMO_TIMING): number {
-  return trace.bytes.length * timing.byteMs + (trace.chunks.length - 1) * timing.pauseMs;
-}
-
-/** Where the demo is `ms` after it started. From `demoDuration` on it is the finished document. */
-export function demoFrame(trace: WalkthroughTrace, ms: number, timing: DemoTiming = DEMO_TIMING): DemoFrame {
-  let t = Math.max(ms, 0);
-  for (const chunk of trace.chunks) {
-    const typing = chunk.length * timing.byteMs;
-    if (t < typing) {
-      return { arrived: chunk.offset + Math.floor(t / timing.byteMs) + 1, chunk: chunk.index, waiting: false, done: false };
-    }
-    t -= typing;
-    const last = chunk.index === trace.chunks.length - 1;
-    if (last) break;
-    if (t < timing.pauseMs) {
-      return { arrived: chunk.offset + chunk.length, chunk: chunk.index, waiting: true, done: false };
-    }
-    t -= timing.pauseMs;
-  }
-  return { arrived: trace.bytes.length, chunk: trace.chunks.length - 1, waiting: false, done: true };
+/** What is on screen once `arrived` bytes are in. A fraction of a byte is not a byte. */
+export function frameAt(trace: WalkthroughTrace, arrived: number): DemoFrame {
+  const total = trace.bytes.length;
+  const count = Math.min(Math.max(Math.floor(arrived), 0), total);
+  const chunk = trace.chunks.find((each) => count <= each.offset + each.length) ?? trace.chunks[trace.chunks.length - 1];
+  const done = count === total;
+  return { arrived: count, chunk: chunk.index, waiting: !done && (count === 0 || count === chunk.offset + chunk.length), done };
 }
 
 /** The last frame, for when nothing is allowed to move. */
 export function demoEnd(trace: WalkthroughTrace): DemoFrame {
-  return { arrived: trace.bytes.length, chunk: trace.chunks.length - 1, waiting: false, done: true };
+  return frameAt(trace, trace.bytes.length);
+}
+
+/** Where a pass is: bytes in, as a fraction so a drawing can move smoothly between two, and the
+ *  time left to wait at the chunk boundary it is stopped on. */
+export interface Transport {
+  bytes: number;
+  wait: number;
+}
+
+/** How a pass runs by itself: bytes a second, and the wait where one chunk ends and the next
+ *  has not arrived. */
+export interface Pace {
+  rate: number;
+  pauseMs: number;
+}
+
+export const DEMO_PACE: Pace = { rate: 66, pauseMs: 620 };
+
+export const START: Transport = { bytes: 0, wait: 0 };
+
+/** The pass `ms` later. It stops at the end of each chunk for `pauseMs`, and at the end of the
+ *  document for good. */
+export function advance(trace: WalkthroughTrace, from: Transport, ms: number, pace: Pace): Transport {
+  const total = trace.bytes.length;
+  let { bytes, wait } = from;
+  let left = Math.max(ms, 0);
+  while (left > 0 && bytes < total) {
+    if (wait > 0) {
+      const spent = Math.min(wait, left);
+      wait -= spent;
+      left -= spent;
+      continue;
+    }
+    const chunk = trace.chunks.find((each) => bytes < each.offset + each.length)!;
+    const boundary = chunk.offset + chunk.length;
+    const reach = bytes + (pace.rate * left) / 1000;
+    if (reach < boundary) return { bytes: reach, wait: 0 };
+    left -= ((boundary - bytes) / pace.rate) * 1000;
+    bytes = boundary;
+    wait = boundary < total ? pace.pauseMs : 0;
+  }
+  return { bytes: Math.min(bytes, total), wait: bytes >= total ? 0 : wait };
+}
+
+/** How long one pass takes by itself: every byte, and the waits between chunks. */
+export function demoDuration(trace: WalkthroughTrace, pace: Pace = DEMO_PACE): number {
+  return (trace.bytes.length / pace.rate) * 1000 + (trace.chunks.length - 1) * pace.pauseMs;
 }
 
 /** The value the recording holds once `arrived` bytes have been consumed: that of the last step
@@ -65,6 +87,12 @@ export function demoValue(trace: WalkthroughTrace, arrived: number): ValueMember
     value = step.value;
   }
   return value;
+}
+
+/** The step the recording was part-way through with `arrived` bytes in: the one whose bytes the
+ *  count cuts. None where the count falls between two steps. */
+export function demoInside(trace: WalkthroughTrace, arrived: number): Step | null {
+  return trace.steps.find((step) => step.length > 0 && step.offset < arrived && arrived < step.offset + step.length) ?? null;
 }
 
 /** The document split at a byte count, on a character boundary: what has arrived and what has

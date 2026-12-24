@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { Code } from "../components/highlight";
+import { Arrive } from "../fx/Arrive";
 import { formatRoute } from "../lib/route";
 
 // The dependency from the README's installation section, without its optional traits.
@@ -25,7 +26,10 @@ export function Install() {
       <div className="section-head">
         <p className="eyebrow">Install</p>
         <h2 id={heading}>
-          Add it to <span className="hot-text">your package.</span>
+          <Arrive>Add it to</Arrive>{" "}
+          <span className="hot-text">
+            <Arrive>your package.</Arrive>
+          </span>
         </h2>
       </div>
       <div className="terminal">

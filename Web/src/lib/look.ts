@@ -1,14 +1,20 @@
-// A look is one set of style variables (`src/looks/<id>.css`), chosen by the `data-look`
-// attribute on the document. The list is in the order the picker shows it; the first is the
-// default.
+// A look is one way of drawing the site: a set of style variables (`src/looks/<id>/tokens.css`),
+// rules of its own (`look.css`) and the parts only it has (`index.tsx`): how the hero's demo is
+// drawn and what runs behind the page. The `data-look` attribute on the document chooses one.
+// The list is in the order the picker shows it; the first is the default.
+
+export type Scheme = "dark" | "light";
+
+/** How a heading's text comes onto the page: all at once, a character at a time, or resolving
+ *  out of the bytes that spell it. */
+export type Arrival = "plain" | "type" | "decode";
+// `lens`: whether the letters under the pointer show the byte that encodes them.
 
 export const LOOKS = [
-  { id: "paper", name: "Paper" },
-  { id: "blueprint", name: "Blueprint" },
-  { id: "clean", name: "Clean" },
-  { id: "terminal", name: "Terminal" },
-  { id: "night", name: "Night" }
-] as const;
+  { id: "tape", name: "Tape", scheme: "light", arrival: "plain", lens: false },
+  { id: "wire", name: "Wire", scheme: "dark", arrival: "type", lens: true },
+  { id: "flow", name: "Flow", scheme: "dark", arrival: "decode", lens: false }
+] as const satisfies readonly { id: string; name: string; scheme: Scheme; arrival: Arrival; lens: boolean }[];
 
 export type LookId = (typeof LOOKS)[number]["id"];
 
@@ -19,7 +25,25 @@ export function parseLook(value: string | null | undefined): LookId | null {
   return LOOKS.find((look) => look.id === value)?.id ?? null;
 }
 
+export function lookOf(id: LookId) {
+  return LOOKS.find((look) => look.id === id)!;
+}
+
 /** The look to open in: the one a link names, else the one chosen last time, else the default. */
 export function chooseLook(search: string, stored: string | null): LookId {
   return parseLook(new URLSearchParams(search).get("look")) ?? parseLook(stored) ?? DEFAULT_LOOK;
+}
+
+export function parseScheme(value: string | null | undefined): Scheme | null {
+  return value === "dark" || value === "light" ? value : null;
+}
+
+/** Where a look's colour scheme is remembered. Each look keeps its own: a look is designed in
+ *  one scheme first, and choosing the other for one says nothing about the rest. */
+export const schemeKey = (look: LookId) => `theme:${look}`;
+
+/** The colour scheme to open a look in: the one a link names, else the one chosen for this look
+ *  last time, else the one the look is designed in. */
+export function chooseScheme(search: string, stored: string | null, look: LookId): Scheme {
+  return parseScheme(new URLSearchParams(search).get("theme")) ?? parseScheme(stored) ?? lookOf(look).scheme;
 }

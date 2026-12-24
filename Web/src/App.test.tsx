@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { API_REFERENCE_URL } from "./docs/links";
-import { DEFAULT_LOOK, LOOKS } from "./lib/look";
+import { DEFAULT_LOOK, LOOKS, schemeKey } from "./lib/look";
 import { serveGenerated } from "./test/fixtures";
 
 // The shell and the home page only; each of these has its own tests.
@@ -88,8 +88,12 @@ describe("App", () => {
     expect(document.documentElement.dataset.look).toBe(other.id);
     expect(localStorage.getItem("look")).toBe(other.id);
 
+    // The page is now in the scheme that look is designed in.
+    expect(document.documentElement.dataset.theme).toBe(other.scheme);
+
     delete document.documentElement.dataset.look;
-    localStorage.removeItem("look");
+    delete document.documentElement.dataset.theme;
+    localStorage.clear();
   });
 
   it("toggles the colour scheme", async () => {
@@ -98,7 +102,9 @@ describe("App", () => {
     const toggle = screen.getByRole("button", { name: "Toggle colour scheme" });
     await user.click(toggle);
     const theme = document.documentElement.dataset.theme;
+    expect(localStorage.getItem(schemeKey(DEFAULT_LOOK))).toBe(theme);
     await user.click(toggle);
     expect(document.documentElement.dataset.theme).not.toBe(theme);
+    localStorage.clear();
   });
 });

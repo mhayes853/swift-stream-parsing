@@ -1,9 +1,12 @@
 import { useEffect } from "react";
-import { useLook, useRoute, useTheme } from "./components/hooks";
+import { useAppearance, useRoute } from "./components/hooks";
 import { DocsPage } from "./docs/DocsPage";
 import { API_REFERENCE_URL } from "./docs/links";
+import { LookContext } from "./fx/look";
+import { useScrollVariables } from "./fx/scroll";
 import { LOOKS } from "./lib/look";
 import { formatRoute } from "./lib/route";
+import { PARTS } from "./looks/parts";
 import { Home } from "./pages/Home";
 
 const REPOSITORY_URL = "https://github.com/mhayes853/swift-stream-parsing";
@@ -12,8 +15,9 @@ const DOCS = formatRoute({ page: "docs", section: null });
 
 export function App() {
   const route = useRoute();
-  const [theme, toggleTheme] = useTheme();
-  const [look, chooseLook] = useLook();
+  const { look, theme, chooseLook, toggleTheme } = useAppearance();
+  const { Ambient } = PARTS[look];
+  useScrollVariables();
   const { page } = route;
   const section = route.page === "docs" ? route.section : null;
 
@@ -23,7 +27,8 @@ export function App() {
   }, [page, section]);
 
   return (
-    <>
+    <LookContext.Provider value={look}>
+      {Ambient && <Ambient />}
       <header className="topbar">
         <a className="brand" href={HOME}>
           <span className="brand-mark" aria-hidden="true">
@@ -68,6 +73,6 @@ export function App() {
           <a href={REPOSITORY_URL}>GitHub</a>
         </nav>
       </footer>
-    </>
+    </LookContext.Provider>
   );
 }

@@ -5,16 +5,16 @@ import { App } from "./App";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/jetbrains-mono";
 import "@fontsource-variable/martian-mono/wdth.css";
-import "@fontsource-variable/newsreader";
-import "@fontsource-variable/newsreader/wght-italic.css";
-import "@fontsource-variable/inter";
+import "@fontsource-variable/bricolage-grotesque/wdth.css";
+import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource/instrument-serif/400.css";
+import "@fontsource/instrument-serif/400-italic.css";
 import "./styles.css";
-// One file per look; the document's `data-look` picks which applies.
-import "./looks/paper.css";
-import "./looks/blueprint.css";
-import "./looks/clean.css";
-import "./looks/terminal.css";
-import "./looks/night.css";
+// Each look's variables; the document's `data-look` picks which apply. A look's own rules come
+// in with its parts (`src/looks/parts.ts`).
+import "./looks/tape/tokens.css";
+import "./looks/wire/tokens.css";
+import "./looks/flow/tokens.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

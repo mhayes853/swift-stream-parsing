@@ -5,45 +5,62 @@ import { type Benchmarks, formatValue, headlines } from "../lib/throughput";
 import { media } from "../test/setup";
 import { walkthrough as trace } from "../test/fixtures";
 import { valueRows, valueText } from "../walkthrough/lib/describe";
-import { DEMO_TIMING, demoDuration, demoEnd, demoFrame, demoValue, splitDocument } from "./demo";
+import { DEMO_PACE, START, advance, demoDuration, demoEnd, demoInside, demoValue, frameAt, splitDocument } from "./demo";
 import { Hero } from "./Hero";
 import { DEPENDENCY, Install } from "./Install";
 import { StreamDemo } from "./StreamDemo";
 
 const data = benchmarks as Benchmarks;
-const { byteMs, pauseMs } = DEMO_TIMING;
+const pace = DEMO_PACE;
+const total = trace.bytes.length;
 const last = trace.steps[trace.steps.length - 1];
+const first = trace.chunks[0];
+/** How long `bytes` bytes take at the demo's pace. */
+const ms = (bytes: number) => (bytes / pace.rate) * 1000;
 
-describe("demoFrame", () => {
-  it("shows one more byte every byteMs, a chunk at a time", () => {
-    const first = trace.chunks[0];
-    expect(demoFrame(trace, 0)).toEqual({ arrived: 1, chunk: 0, waiting: false, done: false });
-    expect(demoFrame(trace, byteMs * (first.length - 1))).toEqual({ arrived: first.length, chunk: 0, waiting: false, done: false });
+describe("frameAt", () => {
+  it("counts whole bytes and names the chunk the last one is in", () => {
+    expect(frameAt(trace, 0)).toEqual({ arrived: 0, chunk: 0, waiting: true, done: false });
+    expect(frameAt(trace, 1.9)).toEqual({ arrived: 1, chunk: 0, waiting: false, done: false });
+    expect(frameAt(trace, first.length + 1)).toEqual({ arrived: first.length + 1, chunk: 1, waiting: false, done: false });
   });
 
-  it("waits between chunks with nothing new on screen", () => {
-    const first = trace.chunks[0];
-    const typed = first.length * byteMs;
-    expect(demoFrame(trace, typed)).toEqual({ arrived: first.length, chunk: 0, waiting: true, done: false });
-    expect(demoFrame(trace, typed + pauseMs)).toEqual({ arrived: first.length + 1, chunk: 1, waiting: false, done: false });
+  it("is waiting where a chunk ends, and done where the document does", () => {
+    expect(frameAt(trace, first.length)).toEqual({ arrived: first.length, chunk: 0, waiting: true, done: false });
+    expect(frameAt(trace, total)).toEqual({ arrived: total, chunk: trace.chunks.length - 1, waiting: false, done: true });
+    expect(frameAt(trace, total + 50)).toEqual(demoEnd(trace));
+    expect(frameAt(trace, -3).arrived).toBe(0);
+  });
+});
+
+describe("advance", () => {
+  it("moves at the pace's rate inside a chunk", () => {
+    expect(advance(trace, START, ms(4), pace).bytes).toBeCloseTo(4);
+    expect(advance(trace, START, 0, pace)).toEqual(START);
+  });
+
+  it("stops at the end of a chunk for the pause, then goes on", () => {
+    const stopped = advance(trace, START, ms(first.length) + 10, pace);
+    expect(stopped.bytes).toBe(first.length);
+    expect(stopped.wait).toBeCloseTo(pace.pauseMs - 10);
+    const waited = advance(trace, stopped, pace.pauseMs - 10 + ms(2), pace);
+    expect(waited.bytes).toBeCloseTo(first.length + 2);
+    expect(waited.wait).toBe(0);
   });
 
   it("ends on the finished document and stays there", () => {
-    expect(demoDuration(trace)).toBe(trace.bytes.length * byteMs + (trace.chunks.length - 1) * pauseMs);
-    expect(demoFrame(trace, demoDuration(trace) - 1).done).toBe(false);
-    expect(demoFrame(trace, demoDuration(trace))).toEqual(demoEnd(trace));
-    expect(demoFrame(trace, demoDuration(trace) * 10)).toEqual(demoEnd(trace));
+    expect(demoDuration(trace)).toBeCloseTo(ms(total) + (trace.chunks.length - 1) * pace.pauseMs);
+    expect(advance(trace, START, demoDuration(trace) - 5, pace).bytes).toBeLessThan(total);
+    expect(advance(trace, START, demoDuration(trace) + 1, pace)).toEqual({ bytes: total, wait: 0 });
+    expect(advance(trace, { bytes: total, wait: 0 }, 5000, pace)).toEqual({ bytes: total, wait: 0 });
   });
 
-  it("never runs backwards within a pass", () => {
-    let previous = 0;
-    for (let ms = 0; ms < demoDuration(trace); ms += 7) {
-      const { arrived } = demoFrame(trace, ms);
-      expect(arrived).toBeGreaterThanOrEqual(previous);
-      expect(arrived).toBeLessThanOrEqual(trace.bytes.length);
-      previous = arrived;
-    }
-    expect(previous).toBe(trace.bytes.length);
+  it("gets to the same place in one step or in many", () => {
+    let stepped = START;
+    for (let at = 0; at < 3000; at += 16) stepped = advance(trace, stepped, 16, pace);
+    const whole = advance(trace, START, Math.ceil(3000 / 16) * 16, pace);
+    expect(stepped.bytes).toBeCloseTo(whole.bytes, 6);
+    expect(stepped.wait).toBeCloseTo(whole.wait, 6);
   });
 });
 
@@ -60,6 +77,17 @@ describe("demoValue", () => {
     expect(last.kind).toBe("finish");
     expect(demoValue(trace, trace.bytes.length)).toBe(last.value);
     expect(demoValue(trace, trace.bytes.length - 1)).not.toBe(last.value);
+  });
+});
+
+describe("demoInside", () => {
+  it("names the step a count stops part-way through, and none between two steps", () => {
+    const string = trace.steps.find((step) => step.length > 2)!;
+    expect(demoInside(trace, string.offset + 1)).toBe(string);
+    expect(demoInside(trace, string.offset)).not.toBe(string);
+    expect(demoInside(trace, string.offset + string.length)).not.toBe(string);
+    expect(demoInside(trace, 0)).toBeNull();
+    expect(demoInside(trace, total)).toBeNull();
   });
 });
 
@@ -115,45 +143,64 @@ describe("StreamDemo", () => {
     );
   });
 
-  it("plays the recording from its first byte", () => {
-    let tick: FrameRequestCallback = () => {};
-    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => ((tick = callback), 1));
-    vi.stubGlobal("cancelAnimationFrame", () => {});
-    const now = vi.spyOn(performance, "now").mockReturnValue(0);
+  /** Stands in for the browser's frames: `run(ms)` plays that much time through the loop. */
+  function frames() {
+    let callback: FrameRequestCallback | null = null;
+    let now = 0;
+    let scheduled = 0;
+    vi.stubGlobal("requestAnimationFrame", (next: FrameRequestCallback) => ((callback = next), ++scheduled));
+    vi.stubGlobal("cancelAnimationFrame", () => (callback = null));
+    const frame = (dt: number) => {
+      now += dt;
+      const due = callback;
+      callback = null;
+      if (due) act(() => due(now));
+    };
+    return {
+      run(time: number) {
+        frame(0);
+        for (let left = time; left > 0; left -= 50) frame(Math.min(left, 50));
+      },
+      get scheduled() {
+        return scheduled;
+      },
+      get pending() {
+        return callback !== null;
+      }
+    };
+  }
+
+  it("plays the recording from before its first byte", () => {
+    const clock = frames();
     render(<StreamDemo trace={trace} />);
     const wire = within(screen.getByRole("region", { name: "Bytes on the wire" }));
+    expect(wire.getByText(`0 / ${total} B`)).toBeInTheDocument();
+    clock.run(ms(3) + 1);
     expect(wire.getByText("receiving")).toBeInTheDocument();
-    expect(wire.getByText(`1 / ${trace.bytes.length} B`)).toBeInTheDocument();
+    expect(wire.getByText(`3 / ${total} B`)).toBeInTheDocument();
 
     // Into the wait after the first chunk.
-    const first = trace.chunks[0];
-    now.mockReturnValue(first.length * byteMs + 1);
-    act(() => tick(first.length * byteMs + 1));
+    clock.run(ms(first.length));
     expect(wire.getByText("waiting for bytes")).toBeInTheDocument();
-    expect(wire.getByText(`${first.length} / ${trace.bytes.length} B`)).toBeInTheDocument();
-    now.mockRestore();
+    expect(wire.getByText(`${first.length} / ${total} B`)).toBeInTheDocument();
   });
 
   it("stops at the end of one pass, and plays again when asked", () => {
-    const frames: FrameRequestCallback[] = [];
-    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => frames.push(callback));
-    vi.stubGlobal("cancelAnimationFrame", () => {});
-    const now = vi.spyOn(performance, "now").mockReturnValue(0);
+    const clock = frames();
     render(<StreamDemo trace={trace} />);
     const wire = within(screen.getByRole("region", { name: "Bytes on the wire" }));
     const replay = wire.getByRole("button", { name: "Replay" });
     expect(replay).toBeDisabled();
 
-    act(() => frames[frames.length - 1](demoDuration(trace)));
+    clock.run(demoDuration(trace) + 100);
     expect(wire.getByText("complete")).toBeInTheDocument();
-    // Nothing further was scheduled: the demo is at rest.
-    const scheduled = frames.length;
+    // Nothing further is scheduled: the demo is at rest.
+    expect(clock.pending).toBe(false);
     expect(replay).toBeEnabled();
 
     fireEvent.click(replay);
-    expect(wire.getByText(`1 / ${trace.bytes.length} B`)).toBeInTheDocument();
-    expect(frames.length).toBe(scheduled + 1);
-    now.mockRestore();
+    expect(wire.getByText(`0 / ${total} B`)).toBeInTheDocument();
+    expect(clock.pending).toBe(true);
   });
 
   it("offers no replay when nothing may move", () => {
