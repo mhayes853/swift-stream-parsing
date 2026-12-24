@@ -1,4 +1,6 @@
-import { useId } from "react";
+import type { CSSProperties } from "react";
+import { useInView } from "../home/useInView";
+import { cx } from "../lib/cx";
 import benchmarks from "../../content/benchmarks.json";
 import { type Benchmarks, caption, chartGroups, formatValue, percentOf } from "../lib/throughput";
 import "./throughput.css";
@@ -8,10 +10,16 @@ const { groups, scale } = chartGroups(data);
 
 // The landing page's one measurement: throughput on the benchmark payloads.
 export function ThroughputChart() {
-  const heading = useId();
+  // The bars grow from the axis the first time the chart scrolls into view.
+  const [ref, inView] = useInView<HTMLElement>({ once: true });
   return (
-    <section className="throughput" aria-labelledby={heading}>
-      <h2 id={heading}>Throughput</h2>
+    <section ref={ref} className={cx("throughput", inView && "in")} aria-label="Throughput">
+      <div className="section-head">
+        <p className="eyebrow">Throughput</p>
+        <h2>
+          Megabytes <span className="hot-text">per second.</span>
+        </h2>
+      </div>
       <ul className="throughput-legend">
         {data.series.map((series) => (
           <li key={series.id}>
@@ -30,8 +38,8 @@ export function ThroughputChart() {
             <span key={tick} style={{ left: `${percentOf(tick, scale)}%` }} />
           ))}
         </div>
-        {groups.map(({ payload, bars }) => (
-          <div className="throughput-group" key={payload.name}>
+        {groups.map(({ payload, bars }, row) => (
+          <div className="throughput-group" key={payload.name} style={{ "--row": row } as CSSProperties}>
             <div className="throughput-label">
               <span className="throughput-name">{payload.name}</span>
               <span className="throughput-note">{payload.note}</span>
@@ -39,7 +47,7 @@ export function ThroughputChart() {
             <div className="throughput-bars">
               {bars.map(({ series, value, percent }) => (
                 <div className="throughput-bar" key={series.id}>
-                  <span className="throughput-fill" data-series={series.id} style={{ width: `${percent}%` }} />
+                  <span className="throughput-fill" data-series={series.id} style={{ "--w": `${percent}%` } as CSSProperties} />
                   <span className="throughput-value">
                     <b>{formatValue(value)}</b> {series.tag}
                   </span>

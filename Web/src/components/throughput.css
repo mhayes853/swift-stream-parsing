@@ -1,39 +1,50 @@
 .throughput {
   --throughput-names: 250px;
   /* Room right of the axis maximum for the longest bar's label. */
-  --throughput-gutter: 76px;
-  padding: 24px;
-  background: var(--surface-1);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  --throughput-gutter: 84px;
 }
-.throughput h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.015em; }
+.throughput-panel, .throughput-chart {
+  position: relative;
+}
 
 .throughput-legend {
-  display: grid;
-  gap: 4px;
-  margin: 0 0 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 0 0 18px;
   padding: 0;
   list-style: none;
   font-size: 14px;
   line-height: 1.45;
   color: var(--text-secondary);
 }
-.throughput-legend li { display: flex; gap: 8px; }
-.throughput-legend strong { color: var(--text-primary); font-weight: 600; }
-.throughput-swatch { flex: none; width: 12px; height: 12px; margin-top: 4px; border-radius: 3px; }
+.throughput-legend li { display: flex; gap: 9px; }
+.throughput-legend strong { color: var(--text-primary); font-weight: 700; }
+.throughput-swatch { flex: none; width: 22px; height: 8px; margin-top: 7px; border-radius: 4px; }
 
-.throughput-swatch[data-series="raw"], .throughput-fill[data-series="raw"] { background: var(--series-1); }
-.throughput-swatch[data-series="typed"], .throughput-fill[data-series="typed"] { background: var(--series-2); }
+.throughput-swatch[data-series="raw"], .throughput-fill[data-series="raw"] {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--series-1) 45%, var(--series-7)), var(--series-1));
+  --bar-glow: var(--series-1);
+}
+.throughput-swatch[data-series="typed"], .throughput-fill[data-series="typed"] {
+  background: linear-gradient(90deg, var(--pink), var(--series-2));
+  --bar-glow: var(--series-2);
+}
 
-.throughput-chart { position: relative; padding-bottom: 24px; }
+.throughput-chart {
+  padding: 22px 22px 46px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-1);
+  box-shadow: var(--panel-shadow);
+}
 
 .throughput-grid {
   position: absolute;
-  top: 0;
-  bottom: 24px;
-  left: var(--throughput-names);
-  right: var(--throughput-gutter);
+  top: 22px;
+  bottom: 46px;
+  left: calc(22px + var(--throughput-names));
+  right: calc(22px + var(--throughput-gutter));
 }
 .throughput-grid span { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--grid); }
 .throughput-grid span:first-child { background: var(--axis); }
@@ -43,43 +54,73 @@
   display: grid;
   grid-template-columns: var(--throughput-names) minmax(0, 1fr);
   align-items: center;
-  padding: 6px 0;
+  padding: 7px 0;
 }
 .throughput-label { display: grid; padding-right: 16px; line-height: 1.35; }
-.throughput-name { font-size: 14px; font-weight: 600; }
+.throughput-name { font-size: 14px; font-weight: 700; }
 .throughput-note { font-size: 12px; color: var(--text-secondary); }
 
-.throughput-bars { display: grid; gap: 2px; padding-right: var(--throughput-gutter); }
+.throughput-bars { display: grid; gap: 3px; padding-right: var(--throughput-gutter); }
 .throughput-bar { display: flex; align-items: center; height: 16px; }
-.throughput-fill { flex: none; height: 14px; border-radius: 0 4px 4px 0; }
+/* A bar is drawn at zero width and grows to its value when the chart comes into view, a row at
+ * a time. The width it grows to is the same number the label beside it shows. */
+.throughput-fill {
+  position: relative;
+  flex: none;
+  width: 0;
+  height: 13px;
+  border-radius: 0 7px 7px 0;
+  overflow: hidden;
+  transition: width 1100ms cubic-bezier(0.16, 0.84, 0.3, 1);
+  transition-delay: calc(var(--row, 0) * 90ms);
+}
+.throughput.in .throughput-fill { width: var(--w); box-shadow: 0 0 16px -3px var(--bar-glow); }
+.throughput-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%);
+  transform: translateX(-100%);
+}
+.throughput.in .throughput-fill::after { animation: bar-sheen 4.2s ease-in-out infinite; animation-delay: calc(1200ms + var(--row, 0) * 160ms); }
+@keyframes bar-sheen {
+  0% { transform: translateX(-100%); }
+  28%, 100% { transform: translateX(100%); }
+}
 .throughput-value {
   flex: none;
-  margin-left: 6px;
+  margin-left: 7px;
   /* Covers a gridline that would otherwise run through the digits. */
   background: var(--surface-1);
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
   line-height: 16px;
   white-space: nowrap;
   color: var(--text-secondary);
+  opacity: 0;
+  transition: opacity 500ms ease;
+  transition-delay: calc(450ms + var(--row, 0) * 90ms);
 }
-.throughput-value b { font-weight: 600; color: var(--text-primary); }
+.throughput.in .throughput-value { opacity: 1; }
+.throughput-value b { font-weight: 700; color: var(--text-primary); font-size: 12.5px; }
 
 .throughput-axis {
   position: absolute;
-  bottom: 0;
-  left: var(--throughput-names);
-  right: var(--throughput-gutter);
+  bottom: 16px;
+  left: calc(22px + var(--throughput-names));
+  right: calc(22px + var(--throughput-gutter));
   height: 20px;
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
   line-height: 20px;
   font-variant-numeric: tabular-nums;
-  color: var(--text-secondary);
+  color: var(--text-muted);
 }
 .throughput-axis span { position: absolute; transform: translateX(-50%); }
 .throughput-axis span:first-child { transform: none; }
-.throughput-axis .throughput-unit { left: 100%; margin-left: 24px; transform: none; }
+.throughput-axis .throughput-unit { left: 100%; margin-left: 26px; transform: none; }
 
-.throughput-caption { margin: 12px 0 0; font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
+.throughput-caption { margin: 14px 0 0; font-size: 13px; line-height: 1.45; color: var(--text-muted); }
 .throughput-caption + .throughput-caption { margin-top: 2px; }
 
 .throughput-table {
@@ -92,7 +133,10 @@
 }
 
 @media (max-width: 640px) {
-  .throughput { --throughput-names: 0px; padding: 16px; }
+  .throughput { --throughput-names: 0px; }
+  .throughput-chart { padding: 14px 14px 40px; }
+  .throughput-grid { top: 14px; bottom: 40px; left: 14px; right: calc(14px + var(--throughput-gutter)); }
+  .throughput-axis { bottom: 12px; left: 14px; right: calc(14px + var(--throughput-gutter)); }
   .throughput-group { grid-template-columns: minmax(0, 1fr); padding: 0; }
   /* The gridlines show behind the bars only. */
   .throughput-label { padding: 10px 0 4px; background: var(--surface-1); }
