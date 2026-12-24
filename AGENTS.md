@@ -222,13 +222,20 @@ The rules for a drawing:
   over the parser's buffer has no place in the document and marks nothing.
 - **Things that are not registers are not drawn as ones** — a field table, a skip walk, a number's
   grammar — but they take the same three phases for the same reason.
+- **One explanation gives way to the next; it is never cut to.** The stage is three slots
+  (`Swap.tsx`): the title, replaced with the step; the note, with the beat; the drawing, with the
+  scene. What a slot held leaves the way the walkthrough is moving while the new content comes in
+  behind it, and the slot's height runs from one to the other. The change takes a share of the
+  beat (`lib/swap.ts`), so it shortens as the walkthrough is played faster. Content that changes
+  under the same key is updated in place: a scene stepping through its frames is one drawing.
 - **The finished drawing has to read on its own**, because the overview shows a scene only at its
   last frame.
 - **A value shown as the parser's is in the recording**, or is a pure reformatting of something in
   it (hex, bits, glyphs). The site never re-runs an algorithm to produce intermediates the
   recording does not carry.
 - Motion degrades under `prefers-reduced-motion` to an instant state change rather than being
-  removed: the phases still differ, they stop animating between them.
+  removed: the phases still differ, they stop animating between them. A slot replaces its
+  content at once.
 
 **Logic lives in plain functions, drawing in components.** Everything that decides something — the
 beat list, what the tape shows at a step, each scene's frames, the throughput chart's scale, the

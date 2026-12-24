@@ -206,6 +206,21 @@
   box-shadow: var(--glow-2);
 }
 
+/* One explanation giving way to the next. Both are in the slot for as long as the change takes,
+ * laid over each other: the old one leaves the way the walkthrough is moving and the new one comes
+ * in behind it. The slot is as tall as what it holds now, and gets there over the same time. */
+.wt-swap { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; transition: height var(--wt-swap, 0ms) cubic-bezier(0.3, 0.7, 0.2, 1); }
+.wt-swap-item { grid-area: 1 / 1; min-width: 0; }
+.wt-swap-item.out { pointer-events: none; animation: wt-swap-out calc(var(--wt-swap, 0ms) * 0.42) ease-in both; }
+.wt-swap-item.in { animation: wt-swap-in calc(var(--wt-swap, 0ms) * 0.6) cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--wt-swap, 0ms) * 0.3) both; }
+/* The note follows the title and the drawing follows the note, all inside the one change. */
+.wt-swap-note > .wt-swap-item.in { animation-delay: calc(var(--wt-swap, 0ms) * 0.35); }
+.wt-swap-drawing > .wt-swap-item.in { animation-delay: calc(var(--wt-swap, 0ms) * 0.4); }
+@keyframes wt-swap-out { to { opacity: 0; transform: translateX(calc(var(--wt-way, 1) * -1 * var(--wt-shift, 28px))); } }
+@keyframes wt-swap-in { from { opacity: 0; transform: translateX(calc(var(--wt-way, 1) * var(--wt-shift, 28px))); } }
+/* A read-out's panel is narrow: what leaves it stays inside its edge. */
+.wt-panel .wt-swap { --wt-shift: 10px; }
+
 .wt-frames-dots { display: flex; align-items: center; gap: 3px; margin-top: 10px; min-height: 28px; flex-wrap: wrap; }
 .wt-frames-dots i { width: 16px; height: 4px; border-radius: var(--radius-cell); background: var(--grid); transition: background 160ms ease; }
 .wt-frames-dots i.on { background: var(--series-1); box-shadow: var(--glow-1); }
@@ -499,6 +514,8 @@
 /* MARK: Phones */
 
 @media (max-width: 900px) {
+  /* The stage runs the width of the frame here, so what leaves it stays inside the frame's padding. */
+  .walkthrough { --wt-shift: 12px; }
   .wt-body { grid-template-columns: minmax(0, 1fr); }
   .wt-stage { min-height: 0; }
 }
@@ -521,5 +538,6 @@
   .wt-member-value.streaming::after, .wt-storage, .wt-value.now, .wt-literal-cell.now, .container-bits i,
   .container-bits i.chg, .wt-finish { animation: none; }
   .wt-byte, .wt-state, .state-pill, .wt-chunk, .vec-op, .vec-op-mark .sym, .wt-storage-fill, .table-strip, .wt-entry,
-  .wt-skip-col, .wt-frames-dots i, .wt-controls .wt-play { transition: none; }
+  .wt-skip-col, .wt-frames-dots i, .wt-controls .wt-play, .wt-swap { transition: none; }
+  .wt-swap-item.in, .wt-swap-item.out { animation: none; }
 }

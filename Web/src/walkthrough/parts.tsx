@@ -137,10 +137,11 @@ export function TableStrip({
   );
 }
 
-/** What the current frame did, in the one place a reader looks for it. */
+/** What the current frame did, in the one place a reader looks for it. The slot it sits in
+ *  announces it. */
 export function StepNote({ op, children }: { op: string; children: ReactNode }) {
   return (
-    <p className="step-note" aria-live="polite">
+    <p className="step-note">
       <code>{op}</code>
       <span>{children}</span>
     </p>

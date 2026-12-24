@@ -2,6 +2,8 @@ import { useMemo } from "react";
 import { cx } from "../lib/cx";
 import type { PanelState } from "./lib/describe";
 import { callText, valueRows, valueText } from "./lib/describe";
+import { Swap } from "./Swap";
+import type { Direction } from "./lib/swap";
 import { ContainerBits } from "./parts";
 import type { Step, Storage, WalkthroughTrace } from "./types";
 
@@ -39,24 +41,34 @@ export function ParserPanel({ trace, shown }: { trace: WalkthroughTrace; shown: 
   );
 }
 
-export function SinkPanel({ step, shown }: { step: Step; shown: PanelState }) {
+export function SinkPanel({
+  step,
+  shown,
+  swap
+}: {
+  step: Step;
+  shown: PanelState;
+  swap: { direction: Direction; ms: number };
+}) {
   return (
     <section className="wt-panel sink" aria-label="Sink">
       <h3>
         Sink <span>calls made in this step</span>
       </h3>
-      <ol className="wt-calls">
-        {step.calls.length === 0 && <li className="none">no call</li>}
-        {step.calls.map((call, i) => (
-          // A call the step has not reached yet keeps its row, so the panel does not jump when it
-          // is made.
-          <li key={`${step.index}-${i}-${shown.made}`} className={cx(!shown.made && "future")}>
-            <code>{callText(call)}</code>
-            {call.disposition && <span className={`wt-tag ${call.disposition}`}>{call.disposition}</span>}
-            {call.wrote && <span className="wt-wrote">→ {call.wrote}</span>}
-          </li>
-        ))}
-      </ol>
+      <Swap id={`${step.index}`} {...swap}>
+        <ol className="wt-calls">
+          {step.calls.length === 0 && <li className="none">no call</li>}
+          {step.calls.map((call, i) => (
+            // A call the step has not reached yet keeps its row, so the panel does not jump when it
+            // is made.
+            <li key={`${step.index}-${i}-${shown.made}`} className={cx(!shown.made && "future")}>
+              <code>{callText(call)}</code>
+              {call.disposition && <span className={`wt-tag ${call.disposition}`}>{call.disposition}</span>}
+              {call.wrote && <span className="wt-wrote">→ {call.wrote}</span>}
+            </li>
+          ))}
+        </ol>
+      </Swap>
       <div className="wt-frames" aria-label="Frame stack">
         {shown.frames.length === 0 && <span className="wt-frame empty">no frame</span>}
         {shown.frames.map((frame, i) => (

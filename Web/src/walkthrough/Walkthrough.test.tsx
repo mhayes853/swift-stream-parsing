@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { serveGenerated, walkthrough as trace } from "../test/fixtures";
 import { Walkthrough, WalkthroughPlayer } from "./Walkthrough";
+import { SWAP_MS, swapMs } from "./lib/swap";
 import { useTrace } from "./useTrace";
 
 const position = () => screen.getByText(/^\d+ \/ \d+$/).textContent!;
@@ -80,6 +81,43 @@ describe("WalkthroughPlayer", () => {
     act(() => void vi.advanceTimersByTime(400));
     expect(position()).toMatch(/^2 \//);
     fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+  });
+
+  it("moves from one explanation to the next rather than cutting", () => {
+    vi.useFakeTimers();
+    const { container } = render(<WalkthroughPlayer trace={trace} />);
+    const first = screen.getByRole("heading", { level: 2 }).textContent;
+    fireEvent.click(screen.getByRole("button", { name: "Forward" }));
+    // The explanation that was there is still drawn, leaving; only the new one is announced.
+    const leaving = [...container.querySelectorAll(".wt-stage .wt-swap-item.out")];
+    expect(leaving.map((item) => item.querySelector("h2")?.textContent).filter(Boolean)).toEqual([first]);
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Object opens");
+    expect(container.querySelector(".wt-swap-note")).toHaveAttribute("aria-live", "polite");
+    act(() => void vi.advanceTimersByTime(SWAP_MS));
+    expect(container.querySelector(".wt-swap-item.out")).toBeNull();
+    // Going back, it leaves the other way.
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(container.querySelector<HTMLElement>(".wt-stage .wt-swap")!.style.getPropertyValue("--wt-way")).toBe("-1");
+  });
+
+  it("changes faster when it is played faster", () => {
+    const { container } = render(<WalkthroughPlayer trace={trace} />);
+    const time = () => parseFloat(container.querySelector<HTMLElement>(".walkthrough")!.style.getPropertyValue("--wt-swap"));
+    expect(time()).toBe(SWAP_MS);
+    fireEvent.click(screen.getByRole("button", { name: "4 times speed" }));
+    expect(time()).toBe(swapMs(1500 / 4));
+  });
+
+  it("keeps a scene's drawing in place while it steps through its frames", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<WalkthroughPlayer trace={trace} start={{ step: 38, scene: 0, frame: 0 }} />);
+    const drawing = container.querySelector(".wt-swap-drawing > .wt-swap-item")!;
+    await user.click(screen.getByRole("button", { name: "Forward" }));
+    expect(screen.getByLabelText(/^frame 2 of/)).toBeInTheDocument();
+    expect(container.querySelector(".wt-swap-drawing > .wt-swap-item.out")).toBeNull();
+    expect(container.querySelector(".wt-swap-drawing > .wt-swap-item")).toBe(drawing);
+    // The note is the frame's, so it does change.
+    expect(container.querySelector(".wt-swap-note > .wt-swap-item.out")).not.toBeNull();
   });
 
   it("staggers the bytes of the chunk that just arrived", () => {

@@ -1,12 +1,15 @@
 import { useMemo, useState } from "react";
-import type { KeyboardEvent } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 import { cx } from "../lib/cx";
 import { ParserPanel, SinkPanel, ValuePanel } from "./Panels";
+import { Swap } from "./Swap";
 import { Tape } from "./Tape";
 import { panelState, plainNote, stepTitle } from "./lib/describe";
 import { glyph, hex, utf8Glyphs } from "./lib/format";
 import { usePlayer } from "./lib/player";
 import type { SceneContext, SceneFrame } from "./lib/scene";
+import type { Direction } from "./lib/swap";
+import { direction, swapMs } from "./lib/swap";
 import type { Start } from "./lib/timeline";
 import { beats, chunkSegments, locate, locateStart, nextStep, previousStep, startFrom, stepAtOffset } from "./lib/timeline";
 import { Stack, StatePill, StepNote } from "./parts";
@@ -42,8 +45,13 @@ export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughT
   const list = detail ? lists.detail : lists.overview;
   const [initial] = useState(() => (start ? locateStart(list, start) : 0));
   const [speed, setSpeed] = useState(1);
-  const player = usePlayer(list.length, (detail ? 1000 : 1500) / speed, initial);
+  const beatMs = (detail ? 1000 : 1500) / speed;
+  const player = usePlayer(list.length, beatMs, initial);
   const beat = list[player.index];
+  // Which way the last move went, so what leaves the stage goes that way and what arrives follows.
+  const [moved, setMoved] = useState<{ index: number; way: Direction }>({ index: player.index, way: 1 });
+  if (moved.index !== player.index) setMoved({ index: player.index, way: direction(moved.index, player.index, moved.way) });
+  const swap = { direction: moved.way, ms: swapMs(beatMs) };
   const step = trace.steps[beat.step];
   const scene = beat.scene >= 0 ? step.scenes[beat.scene] : undefined;
   const context: SceneContext = { trace, step };
@@ -70,7 +78,12 @@ export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughT
 
   const View = scene ? moduleFor(scene).View : undefined;
   return (
-    <section className="walkthrough" aria-label="Parser walkthrough" onKeyDown={keys}>
+    <section
+      className="walkthrough"
+      aria-label="Parser walkthrough"
+      onKeyDown={keys}
+      style={{ "--wt-swap": `${swap.ms}ms` } as CSSProperties}
+    >
       <div className="wt-controls">
         <button
           className={cx("wt-play", player.playing && "playing")}
@@ -149,43 +162,52 @@ export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughT
 
       <div className="wt-body">
         <div className="wt-stage">
-          <header className="wt-stage-head">
-            <h2>{stepTitle(step, trace.chunks.length)}</h2>
-            {step.scenes.length > 1 && (
-              <div className="wt-scene-tabs" role="group" aria-label="Kernels that ran">
-                {step.scenes.map((each, i) => (
-                  <button key={i} aria-pressed={i === beat.scene} onClick={() => seekStep(step.index, i)}>
-                    {moduleFor(each).title(each)}
-                  </button>
+          {/* Three slots, each replaced only when what it holds is: the title with the step, the
+              note with the beat, the drawing with the scene. */}
+          <Swap id={`${step.index}`} {...swap}>
+            <header className="wt-stage-head">
+              <h2>{stepTitle(step, trace.chunks.length)}</h2>
+              {step.scenes.length > 1 && (
+                <div className="wt-scene-tabs" role="group" aria-label="Kernels that ran">
+                  {step.scenes.map((each, i) => (
+                    <button key={i} aria-pressed={i === beat.scene} onClick={() => seekStep(step.index, i)}>
+                      {moduleFor(each).title(each)}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </header>
+          </Swap>
+          <Swap id={`${step.index}-${beat.scene}-${beat.frame}`} className="wt-swap-note" live {...swap}>
+            <StepNote op={current.op}>{current.note}</StepNote>
+          </Swap>
+          {/* A scene is one drawing from its first frame to its last, and never inherits the
+              animation state of the one before. */}
+          <Swap id={`${step.index}-${beat.scene}`} className="wt-swap-drawing" {...swap}>
+            {scene && View ? (
+              <View scene={scene} frame={beat.frame} context={context} />
+            ) : step.kind === "finish" ? (
+              <Finished trace={trace} />
+            ) : (
+              <PlainStep trace={trace} step={step} />
+            )}
+            {scene && beat.frames > 1 && (
+              <div className="wt-frames-dots" aria-label={`frame ${beat.frame + 1} of ${beat.frames}`}>
+                {Array.from({ length: beat.frames }, (_, i) => (
+                  <i key={i} className={cx(i <= beat.frame && "on")} />
                 ))}
+                {!detail && (
+                  <button className="wt-step-in" onClick={() => setMode(true)}>
+                    Step through {beat.frames} instructions
+                  </button>
+                )}
               </div>
             )}
-          </header>
-          <StepNote op={current.op}>{current.note}</StepNote>
-          {scene && View ? (
-            // Keyed by the scene, so a scene never inherits the animation state of the one before.
-            <View key={`${step.index}-${beat.scene}`} scene={scene} frame={beat.frame} context={context} />
-          ) : step.kind === "finish" ? (
-            <Finished trace={trace} />
-          ) : (
-            <PlainStep trace={trace} step={step} />
-          )}
-          {scene && beat.frames > 1 && (
-            <div className="wt-frames-dots" aria-label={`frame ${beat.frame + 1} of ${beat.frames}`}>
-              {Array.from({ length: beat.frames }, (_, i) => (
-                <i key={i} className={cx(i <= beat.frame && "on")} />
-              ))}
-              {!detail && (
-                <button className="wt-step-in" onClick={() => setMode(true)}>
-                  Step through {beat.frames} instructions
-                </button>
-              )}
-            </div>
-          )}
+          </Swap>
         </div>
         <aside className="wt-side">
           <ParserPanel trace={trace} shown={shown} />
-          <SinkPanel step={step} shown={shown} />
+          <SinkPanel step={step} shown={shown} swap={swap} />
           <ValuePanel trace={trace} step={step} shown={shown} />
         </aside>
       </div>
