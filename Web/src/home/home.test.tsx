@@ -1,15 +1,11 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import benchmarks from "../../content/benchmarks.json";
 import { type Benchmarks, formatValue, headlines } from "../lib/throughput";
-import { frames } from "../test/frames";
-import { media } from "../test/setup";
 import { walkthrough as trace } from "../test/fixtures";
-import { valueRows, valueText } from "../walkthrough/lib/describe";
 import { DEMO_PACE, START, advance, demoDuration, demoEnd, demoInside, demoValue, frameAt, splitDocument } from "./demo";
 import { Hero } from "./Hero";
 import { DEPENDENCY, Install } from "./Install";
-import { StreamDemo } from "./StreamDemo";
 
 const data = benchmarks as Benchmarks;
 const pace = DEMO_PACE;
@@ -125,62 +121,6 @@ describe("headlines", () => {
   it("quotes one figure when the first is also the largest", () => {
     const one: Benchmarks = { ...data, payloads: [{ ...data.payloads[0], values: { typed: 10, raw: 5 } }] };
     expect(headlines(one)).toHaveLength(1);
-  });
-});
-
-describe("StreamDemo", () => {
-  it("draws the finished document and value when nothing may move", () => {
-    media.add("(prefers-reduced-motion: reduce)");
-    render(<StreamDemo trace={trace} />);
-    const wire = within(screen.getByRole("region", { name: "Bytes on the wire" }));
-    expect(wire.getByText("complete")).toBeInTheDocument();
-    expect(wire.getByText(`${trace.bytes.length} / ${trace.bytes.length} B`)).toBeInTheDocument();
-    expect(wire.getByText(`chunk ${trace.chunks.length} of ${trace.chunks.length}`)).toBeInTheDocument();
-    const shown = [...document.querySelectorAll(".demo-val:not(.sizer)")].map((e) => e.textContent);
-    expect(shown).toEqual(
-      valueRows(trace.model.members, last.value)
-        .filter((row) => !row.container)
-        .map((row) => valueText(row) ?? "nil")
-    );
-  });
-
-  it("plays the recording from before its first byte", () => {
-    const clock = frames();
-    render(<StreamDemo trace={trace} />);
-    const wire = within(screen.getByRole("region", { name: "Bytes on the wire" }));
-    expect(wire.getByText(`0 / ${total} B`)).toBeInTheDocument();
-    clock.run(ms(3) + 1);
-    expect(wire.getByText("receiving")).toBeInTheDocument();
-    expect(wire.getByText(`3 / ${total} B`)).toBeInTheDocument();
-
-    // Into the wait after the first chunk.
-    clock.run(ms(first.length));
-    expect(wire.getByText("waiting for bytes")).toBeInTheDocument();
-    expect(wire.getByText(`${first.length} / ${total} B`)).toBeInTheDocument();
-  });
-
-  it("stops at the end of one pass, and plays again when asked", () => {
-    const clock = frames();
-    render(<StreamDemo trace={trace} />);
-    const wire = within(screen.getByRole("region", { name: "Bytes on the wire" }));
-    const replay = wire.getByRole("button", { name: "Replay" });
-    expect(replay).toBeDisabled();
-
-    clock.run(demoDuration(trace) + 100);
-    expect(wire.getByText("complete")).toBeInTheDocument();
-    // Nothing further is scheduled: the demo is at rest.
-    expect(clock.pending).toBe(false);
-    expect(replay).toBeEnabled();
-
-    fireEvent.click(replay);
-    expect(wire.getByText(`0 / ${total} B`)).toBeInTheDocument();
-    expect(clock.pending).toBe(true);
-  });
-
-  it("offers no replay when nothing may move", () => {
-    media.add("(prefers-reduced-motion: reduce)");
-    render(<StreamDemo trace={trace} />);
-    expect(screen.queryByRole("button", { name: "Replay" })).toBeNull();
   });
 });
 

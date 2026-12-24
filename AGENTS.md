@@ -57,36 +57,59 @@ a research archive: no source listings, no disassembly, no experiment log.
 the walkthrough the only prose is a step's title and one or two sentences under it saying what
 changed. If a drawing needs a paragraph to be understood, the drawing is wrong.
 
-**The look is a set of variables, and it is still being chosen.** `Web/src/styles.css` and the
-component stylesheets hold structure only: no colour, font or corner radius is written in them.
-Those are variables, and one complete set of them is a *look*: a file in `Web/src/looks/`, applied
-by the `data-look` attribute on the document. There are five candidates (`src/lib/look.ts` lists
-them; the first is the default): Paper, Blueprint, Clean, Terminal and Night. The picker in the top
-bar and `?look=<id>` switch between them, and the choice is remembered. When one is chosen the
-others and the picker go.
+**The look is still being chosen, and each candidate draws the hero its own way.** A look is a
+directory, `Web/src/looks/<id>/`, applied by the `data-look` attribute on the document:
 
-- A look defines every variable, once for dark and the colours again for light, and keeps any rule
-  of its own behind its own attribute. `src/lib/look.test.ts` holds all of that, and that every
-  variable a component reads is one the looks set. A component never hard-codes a colour; text on
-  an accent fill uses `--on-accent`.
+- `tokens.css`: its variables. Every font, corner radius and colour, once for dark and the colours
+  again for light. `Web/src/styles.css` and the component stylesheets hold structure only and
+  read these.
+- `look.css`: rules of its own, nested in one block behind its attribute.
+- `index.tsx`: the parts only it has (`looks/parts.ts`): the hero's `Demo`, an `Ambient` mounted
+  beside the page, a `Divider` between the home page's sections.
+
+`src/lib/look.ts` lists the candidates (the first is the default) with the colour scheme each is
+designed in, how its headings arrive and at what rate. There are three, all on one theme, a
+stream the reader has a hand on:
+
+- **Tape**: the recording is a punched tape on a reader. The reader drags or throws it through
+  the read head.
+- **Wire**: the page arrives at a baud rate the reader sets. In the demo bytes go for as long as
+  a key is held.
+- **Flow**: a river of bytes runs behind the page and bends around the pointer. In the demo a
+  press sends one chunk.
+
+The picker in the top bar and `?look=<id>` switch between them; the choice is remembered, and each
+look remembers its own colour scheme. When one is chosen the others and the picker go.
+
+- `src/lib/look.test.ts` holds a look to its shape: it sets every variable the shared stylesheets
+  read, restates only colours for light, reads no variable nobody sets, and keeps every rule behind
+  its own attribute, with its keyframes carrying its name. A component never hard-codes a colour;
+  text on an accent fill uses `--on-accent`.
 - The script in `Web/index.html` sets the look and the colour scheme before first paint, so it
-  carries its own copy of the list of looks. The same test compares it with `look.ts`.
-- Fonts are self-hosted through `@fontsource-variable/*`. Nothing on the page is fetched from
-  another origin.
-- Whatever the look, a headline states what the library does and every number on the page is one
-  the chart cites.
+  carries its own copy of the list. The same test compares it with `look.ts`.
+- Fonts are self-hosted through `@fontsource*`. Nothing on the page is fetched from another origin.
+- Whatever the look, a headline states what the library does and every figure about the library
+  is one the chart cites. A reading of the page itself (bytes of its text that have arrived, the
+  rate the demo is being fed at, a line speed) is labelled as that.
 
-**Nothing moves by itself.** Motion answers something the reader did: a step taken in the
-walkthrough fades its lanes and bytes in, a changed value is marked for a moment. There are no
-loops, no backdrops and no entrances on scroll.
+**Motion shows bytes arriving or answers the reader.** A look may move by itself, but what moves
+is the stream: text being put down, a tape running, a river. Decoration that says nothing about
+arriving data does not belong.
 
-- The one exception is the hero's demo (`src/home/`), which plays the recording once when it
-  comes into view, rests on the finished value and offers a Replay button. It plays the same
-  `walkthrough.json` the walkthrough does: the bytes appear a chunk at a time and the value beside
-  them is the recording's value for the last step whose bytes are all on screen (`demo.ts`). It is
-  not a second description of the parser and must not become one.
-- Under `prefers-reduced-motion` the demo is drawn finished, with no Replay, and every transition
-  is instant.
+- **The hero's demo is the recording at a byte count.** The count is its only state
+  (`src/home/demo.ts`, `useFeed.ts`): it runs up by itself once when the demo comes into view,
+  stopping at the end of each chunk, and the reader can set it, which is what each look's `Demo`
+  is for. Everything drawn is read off `walkthrough.json` at that count: the chunk it falls in,
+  the value of the last step whose bytes are all in, the kind of token it stops inside. It is not
+  a second description of the parser and must not become one.
+- The effects looks share are in `src/fx/`: `Arrive` puts a heading down a character at a time
+  or resolves it out of noise (the text is in the page whole for a screen reader, and every
+  character holds its place from the start); `scroll.ts` publishes how fast the page is being
+  scrolled; `stream.ts` holds the rate text arrives at where the reader sets it.
+- A loop that runs by itself (Flow's river, Wire's ticker) stops while it is off screen or the tab
+  is hidden, and leaves the text over it readable.
+- Under `prefers-reduced-motion` the demo is drawn finished and can still be moved by hand, text
+  does not arrive, no loop runs and every transition is instant.
 - A panel that fills in over time is laid out at its final size from the first frame, so nothing
   below it moves.
 

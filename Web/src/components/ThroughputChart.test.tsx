@@ -1,7 +1,9 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it } from "vitest";
 import benchmarks from "../../content/benchmarks.json";
 import { type Benchmarks, formatValue } from "../lib/throughput";
+import { frames } from "../test/frames";
+import { media } from "../test/setup";
 import { ThroughputChart } from "./ThroughputChart";
 
 const data = benchmarks as Benchmarks;
@@ -41,4 +43,21 @@ it("names the machine, the date and both series", () => {
     const entries = screen.getAllByRole("listitem").map((e) => e.textContent);
     expect(entries).toContain(`${series.name}: ${series.description}`);
   }
+});
+
+it("runs the bars out, and again when asked", () => {
+  const clock = frames();
+  const { container } = render(<ThroughputChart />);
+  const chart = container.querySelector(".throughput-chart")!;
+  expect(chart).toHaveAttribute("data-run", "true");
+  fireEvent.click(screen.getByRole("button", { name: "Run the bars again" }));
+  expect(chart).toHaveAttribute("data-run", "false");
+  clock.run(16);
+  expect(chart).toHaveAttribute("data-run", "true");
+});
+
+it("offers no rerun when nothing may move", () => {
+  media.add("(prefers-reduced-motion: reduce)");
+  render(<ThroughputChart />);
+  expect(screen.queryByRole("button", { name: "Run the bars again" })).toBeNull();
 });

@@ -1,4 +1,4 @@
-/* The home page: the hero, its demo, and the install card. */
+/* The home page: the hero and the install card. The hero's demo is each look's own. */
 
 /* MARK: Hero */
 
@@ -38,108 +38,8 @@
 /* MARK: The demo */
 
 .hero-demo { margin-top: 48px; }
-.demo { display: grid; grid-template-columns: minmax(0, 1.25fr) 56px minmax(0, 1fr); align-items: stretch; }
+/* Holds the demo's place until the recording is in. Each look draws the demo itself. */
 .demo.skeleton { min-height: 300px; border-radius: var(--radius); border: var(--frame-width) solid var(--border); background: var(--surface-1); }
-
-.demo-panel {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: 0 0 14px;
-  border: var(--frame-width) solid var(--frame-border);
-  border-radius: var(--radius);
-  background: var(--surface-1);
-  box-shadow: var(--frame-shadow);
-}
-.demo-panel header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--border);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text-muted);
-}
-.demo-tag {
-  padding: 1px 9px;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--series-1) 16%, transparent);
-  color: var(--series-1);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.demo-tag.hot { background: color-mix(in srgb, var(--series-2) 16%, transparent); color: var(--series-2); text-transform: none; letter-spacing: 0; }
-.demo-status { display: inline-flex; align-items: center; gap: 7px; }
-.demo-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--series-3); }
-.demo.waiting .demo-status i { background: var(--warning); }
-.demo-count { margin-left: auto; font-variant-numeric: tabular-nums; }
-.demo-replay { padding: 1px 10px; border-color: var(--border); border-radius: var(--radius-pill); font-size: 12px; color: var(--text-secondary); }
-.demo-replay:hover { color: var(--text-primary); border-color: var(--text-secondary); }
-/* Present but unseen during the pass: it keeps its place in the header. */
-.demo-replay:disabled { visibility: hidden; }
-
-.demo-wire pre {
-  flex: 1;
-  margin: 0;
-  padding: 16px 16px 10px;
-  border: none;
-  background: none;
-  white-space: pre-wrap;
-  word-break: break-all;
-  font-size: 14px;
-  line-height: 1.75;
-  /* The whole document is laid out from the start, so the panel never grows as bytes arrive. */
-  overflow: hidden;
-}
-.demo-wire .old { color: var(--text-secondary); }
-.demo-wire .fresh { color: var(--series-1); }
-.demo-wire .unseen { color: transparent; }
-.demo-caret {
-  display: inline-block;
-  width: 0.6em;
-  height: 1.15em;
-  margin-left: 1px;
-  vertical-align: text-bottom;
-  background: var(--series-2);
-}
-.demo-chunks { display: flex; align-items: center; gap: 3px; padding: 0 16px; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted); }
-.demo-chunks i { flex: 1 1 0; height: 5px; border-radius: var(--radius-cell); background: var(--grid); transition: background 200ms ease; }
-.demo-chunks i.in { background: var(--series-1); }
-.demo-chunks i.now { background: var(--series-2); }
-.demo-chunks span { flex: none; margin-left: 10px; font-variant-numeric: tabular-nums; }
-
-/* Three chevrons from one panel to the other, lit while bytes are arriving. */
-.demo-pipe { display: flex; align-items: center; justify-content: center; gap: 2px; }
-.demo-pipe i {
-  width: 9px;
-  height: 9px;
-  border-top: 2px solid var(--series-2);
-  border-right: 2px solid var(--series-2);
-  transform: rotate(45deg);
-  transition: opacity 200ms ease;
-}
-.demo.waiting .demo-pipe i, .demo.done .demo-pipe i { opacity: 0.25; }
-
-.demo-members { padding: 14px 16px 0; font-family: var(--font-mono); font-size: 14px; line-height: 1.5; }
-.demo-member { display: flex; gap: 14px; padding: 3px 0; }
-.demo-key { flex: none; min-width: 52px; color: var(--text-muted); }
-.demo-val { min-width: 0; overflow-wrap: anywhere; color: var(--hl-num); border-radius: var(--radius-cell); animation: demo-set 600ms ease-out; }
-.demo-cell { display: grid; min-width: 0; justify-items: start; }
-.demo-cell > * { grid-area: 1 / 1; }
-.demo-val.sizer { visibility: hidden; animation: none; }
-.demo-val.k-StreamString { color: var(--hl-str); }
-.demo-val.k-Bool { color: var(--hl-kw); }
-.demo-val.unset { color: var(--axis); animation: none; }
-.demo-val.streaming::after { content: "▍"; margin-left: 1px; color: var(--series-2); }
-@keyframes demo-set {
-  0% { background: color-mix(in srgb, var(--series-2) 30%, transparent); }
-  100% { background: transparent; }
-}
-/* A string that is still streaming changes on most frames; flashing each time would be a strobe. */
-.demo-val.streaming { animation: none; }
 
 /* MARK: Sections */
 
@@ -164,15 +64,9 @@
 
 /* MARK: Phones */
 
-@media (max-width: 860px) {
-  .demo { grid-template-columns: minmax(0, 1fr); }
-  .demo-pipe { padding: 10px 0; }
-  .demo-pipe i { transform: rotate(135deg); }
-}
 @media (max-width: 640px) {
   .hero { padding: 36px 0 32px; }
   .hero-demo { margin-top: 32px; }
   .hero-stats { gap: 12px 28px; }
-  .demo-wire pre, .demo-members { font-size: 12.5px; }
   .home-section, .install { padding-top: 60px; }
 }

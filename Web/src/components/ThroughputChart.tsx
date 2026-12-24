@@ -1,6 +1,8 @@
+import { useState } from "react";
 import benchmarks from "../../content/benchmarks.json";
 import { type Benchmarks, caption, chartGroups, formatValue, percentOf } from "../lib/throughput";
 import { Arrive } from "../fx/Arrive";
+import { prefersReducedMotion, useInView } from "../home/useInView";
 import "./throughput.css";
 
 const data = benchmarks as Benchmarks;
@@ -8,6 +10,14 @@ const { groups, scale } = chartGroups(data);
 
 // The landing page's one measurement: throughput on the benchmark payloads.
 export function ThroughputChart() {
+  // The bars run out to their lengths when the chart comes into view. They all take the same
+  // time, so each moves at a speed in proportion to the figure it stands for.
+  const [ref, inView] = useInView<HTMLDivElement>({ once: true });
+  const [run, setRun] = useState(true);
+  const again = () => {
+    setRun(false);
+    requestAnimationFrame(() => setRun(true));
+  };
   return (
     <section className="throughput" aria-label="Throughput">
       <div className="section-head">
@@ -31,7 +41,7 @@ export function ThroughputChart() {
       </ul>
 
       {/* The table below carries the same values for screen readers. */}
-      <div className="throughput-chart" aria-hidden="true">
+      <div ref={ref} className="throughput-chart" data-run={inView && run} aria-hidden="true">
         <div className="throughput-grid">
           {scale.ticks.map((tick) => (
             <span key={tick} style={{ left: `${percentOf(tick, scale)}%` }} />
@@ -95,6 +105,11 @@ export function ThroughputChart() {
       </div>
 
       <p className="throughput-caption">{caption(data)}</p>
+      {!prefersReducedMotion() && (
+        <button className="throughput-again" onClick={again}>
+          Run the bars again
+        </button>
+      )}
       <p className="throughput-caption">A payload with one bar has no raw row in the source table.</p>
     </section>
   );

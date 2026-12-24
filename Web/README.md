@@ -1,7 +1,7 @@
 # swift-stream-parsing site
 
-A React and Vite site. Its only other runtime dependencies are self-hosted variable fonts
-(`@fontsource-variable/*`).
+A React and Vite site. Its only other runtime dependencies are self-hosted fonts
+(`@fontsource*`).
 
 - **Home** (`#/`): a hero that plays the recording (`src/home/`), the parser walkthrough
   (`src/walkthrough/`), the throughput chart (`src/components/ThroughputChart.tsx`, reading
@@ -28,12 +28,16 @@ functions return.
 
 ## Looks
 
-The stylesheets hold structure; colours, fonts and corner radii are variables. One complete set of
-them is a look, a file in `src/looks/`, and `src/lib/look.ts` lists the candidates. Open one with
-`?look=paper` (or `blueprint`, `clean`, `terminal`, `night`), with `&theme=light` or `&theme=dark`,
-or use the picker in the top bar. Adding a look is a file there, an entry in `look.ts`, the same id
-in the list in `index.html`, and an import in `src/main.tsx`; `npm test` fails if any of the four
-is missing or the new file leaves a variable unset.
+A look is a directory in `src/looks/`: its variables (`tokens.css`), rules of its own (`look.css`)
+and the parts only it has (`index.tsx`: the hero's demo, anything mounted beside the page, the
+divider between sections). `src/lib/look.ts` lists the candidates: `tape`, `wire` and `flow`. Open
+one with `?look=wire`, with `&theme=light` or `&theme=dark`, or use the picker in the top bar.
+
+Adding a look is a directory there, an entry in `look.ts`, the same id in the table in `index.html`,
+its `tokens.css` imported in `src/main.tsx` and its parts in `src/looks/parts.ts`; `npm test` fails
+if any is missing, if the look leaves a variable unset, or if one of its rules is not behind its
+own attribute. The effects looks share (text that arrives, the scroll speed, the rate text arrives
+at) are in `src/fx/`, and the hero demo's transport is `src/home/demo.ts` and `useFeed.ts`.
 
 ## The walkthrough's recording
 
