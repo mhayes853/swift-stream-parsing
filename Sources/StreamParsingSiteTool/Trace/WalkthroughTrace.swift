@@ -16,7 +16,6 @@ import Foundation
 // `./Web/generate` fails if any is false.
 
 struct WalkthroughTrace: Encodable {
-  var generatedAt: String
   var document: String
   var bytes: [UInt8]
   var chunks: [Chunk]

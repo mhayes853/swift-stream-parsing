@@ -110,7 +110,7 @@ enum WalkthroughRecorder {
     return (calls, after, reply, failure)
   }
 
-  static func record(generatedAt: String) throws -> WalkthroughTrace {
+  static func record() throws -> WalkthroughTrace {
     let bytes = Array(Self.document.utf8)
     let ranges = try Self.chunkRanges(bytes)
     let real = try Self.parse(ranges.map { Array(bytes[$0]) }, finishing: true)
@@ -155,7 +155,7 @@ enum WalkthroughRecorder {
       entry.schema.fields.map { WalkthroughScenes.fieldTable(schema: index, name: entry.name, $0) }
     }
     return WalkthroughTrace(
-      generatedAt: generatedAt, document: Self.document, bytes: bytes, chunks: chunks,
+      document: Self.document, bytes: bytes, chunks: chunks,
       model: W.Model(
         typeName: "Reply", size: MemoryLayout<WalkReply>.size, members: WalkModel.members(),
         tables: tables, inlineStringCapacity: StreamString.inlineCapacity),

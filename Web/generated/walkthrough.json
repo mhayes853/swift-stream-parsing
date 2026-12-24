@@ -183,7 +183,6 @@
   }
  ],
  "document": "{\"id\":4821,\"model\":\"fable-5\",\"text\":\"Caf\\u00e9 \\\"au lait\\\" 😀 costs €4 — streamed a chunk at a time, read between chunks\",\"logprobs\":{\"tokens\":[-0.12,-1.5e-3],\"top\":null},\"usage\":{\"in\": 12, \"out\": 7},\"score\":0.98765432109876543,\"done\":true}",
- "generatedAt": "2026-12-24T05:42:36Z",
  "model": {
   "inlineStringCapacity": 64,
   "members": [

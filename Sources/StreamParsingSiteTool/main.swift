@@ -19,7 +19,7 @@ try FileManager.default.createDirectory(
 
 let trace: WalkthroughTrace
 do {
-  trace = try WalkthroughRecorder.record(generatedAt: ISO8601DateFormatter().string(from: Date()))
+  trace = try WalkthroughRecorder.record()
 } catch {
   fail("the walkthrough could not be recorded: \(error)")
 }

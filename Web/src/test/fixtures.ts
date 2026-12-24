@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { vi } from "vitest";
-import type { TraceBundle, VizKind } from "../types";
+import type { WalkthroughTrace } from "../walkthrough/types";
 
 const files = Object.fromEntries(
   Object.entries(
@@ -15,36 +15,8 @@ function generated(name: string): string {
   return text;
 }
 
-export const traces = JSON.parse(generated("traces.json")) as TraceBundle;
-
-// Every kind `src/viz` draws, in the shape `Visualization.test.tsx` reads. The record makes a kind
-// missing from here, or no longer in `VizKind`, a type error.
-const kinds: Record<VizKind, true> = {
-  stringRun: true,
-  whitespace: true,
-  containers: true,
-  structuralBlocks: true,
-  number: true,
-  movemask: true,
-  whitespaceTable: true,
-  numberTable: true,
-  utf8: true,
-  escapes: true,
-  sinkCalls: true,
-  dispositions: true,
-  skipRun: true,
-  skipBlocks: true,
-  keyMatch: true,
-  fieldTable: true,
-  frames: true,
-  schemaRouting: true,
-  streamString: true,
-  collections: true,
-  views: true
-};
-export const pipeline = {
-  nodes: (Object.keys(kinds) as VizKind[]).map((viz): { viz: VizKind | null } => ({ viz }))
-};
+/** The committed recording, so a test fails when a regenerated trace breaks a view. */
+export const walkthrough = JSON.parse(generated("walkthrough.json")) as WalkthroughTrace;
 
 // The library's own Swift and C, as text for the highlighter's round-trip test. Read from disk
 // because Vite does not import files from outside its root.

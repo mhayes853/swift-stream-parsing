@@ -1,0 +1,88 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { serveGenerated, walkthrough as trace } from "../test/fixtures";
+import { Walkthrough, WalkthroughPlayer } from "./Walkthrough";
+
+const position = () => screen.getByText(/^\d+ \/ \d+$/).textContent!;
+const value = () => within(screen.getByRole("region", { name: "Value" }));
+
+describe("Walkthrough", () => {
+  it("loads the recording and opens on the first parse call", async () => {
+    serveGenerated();
+    render(<Walkthrough />);
+    expect(await screen.findByRole("heading", { name: `parse() call 1 of ${trace.chunks.length}` })).toBeInTheDocument();
+    expect(screen.getByText(`${trace.chunks[0].length} of ${trace.bytes.length} bytes arrived`)).toBeInTheDocument();
+  });
+
+  it("says so when the recording cannot be loaded", async () => {
+    serveGenerated(() => true);
+    render(<Walkthrough />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("walkthrough.json: 500");
+  });
+});
+
+describe("WalkthroughPlayer", () => {
+  it("steps forward and back one beat at a time", async () => {
+    const user = userEvent.setup();
+    render(<WalkthroughPlayer trace={trace} />);
+    expect(position()).toMatch(/^1 \//);
+    await user.click(screen.getByRole("button", { name: "Forward" }));
+    expect(position()).toMatch(/^2 \//);
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Object opens");
+    expect(within(screen.getByRole("region", { name: "Sink" })).getByText("beginObject()")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(position()).toMatch(/^1 \//);
+  });
+
+  it("starts with nothing written and ends with the whole value", async () => {
+    render(<WalkthroughPlayer trace={trace} />);
+    expect(value().getAllByText("nil").length).toBe(trace.model.members.filter((m) => m.kind !== "object").length);
+    const scrubber = screen.getByRole("slider", { name: "Position in the parse" });
+    // The last beat: `finish()`.
+    const { fireEvent } = await import("@testing-library/react");
+    fireEvent.change(scrubber, { target: { value: (scrubber as HTMLInputElement).max } });
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("finish()");
+    expect(value().queryByText("nil")).toBeNull();
+    expect(value().getByText("0.9876543210987654")).toBeInTheDocument();
+    expect(screen.getByText(`${trace.bytes.length} of ${trace.bytes.length} bytes arrived`)).toBeInTheDocument();
+  });
+
+  it("keeps its place when stepping in and out of the instructions", async () => {
+    const user = userEvent.setup();
+    render(<WalkthroughPlayer trace={trace} start={{ step: 38, scene: 0 }} />);
+    const title = screen.getByRole("heading", { level: 2 }).textContent;
+    expect(title).toBe("Skipped value");
+    await user.click(screen.getByRole("button", { name: "Instructions" }));
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(title!);
+    expect(screen.getByLabelText(/^frame 1 of/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Tokens" }));
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(title!);
+  });
+
+  it("opens stepped in at the frame a link names", () => {
+    render(<WalkthroughPlayer trace={trace} start={{ step: 38, scene: 0, frame: 2 }} />);
+    expect(screen.getByRole("button", { name: "Instructions" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByLabelText(/^frame 3 of/)).toBeInTheDocument();
+  });
+
+  it("jumps to the step that consumes a clicked byte", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<WalkthroughPlayer trace={trace} />);
+    const step = trace.steps.find((s) => s.kind === "number" && !s.cut)!;
+    await user.click(container.querySelector(`[data-offset="${step.offset}"]`)!);
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(`Number ${step.label}`);
+  });
+
+  it("moves with the arrow keys and offers each kernel of a step as a tab", async () => {
+    const user = userEvent.setup();
+    render(<WalkthroughPlayer trace={trace} start={{ step: 4, scene: 0 }} />);
+    const tabs = within(screen.getByRole("group", { name: "Kernels that ran" })).getAllByRole("button");
+    expect(tabs).toHaveLength(trace.steps[4].scenes.length);
+    await user.click(tabs[1]);
+    expect(tabs[1]).toHaveAttribute("aria-pressed", "true");
+    const before = position();
+    await user.keyboard("{ArrowRight}");
+    await waitFor(() => expect(position()).not.toBe(before));
+  });
+});

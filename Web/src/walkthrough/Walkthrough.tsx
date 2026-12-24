@@ -1,4 +1,213 @@
-// The hero animation: one document, one timeline. Placeholder until the recorder lands.
+import { useEffect, useMemo, useState } from "react";
+import type { KeyboardEvent } from "react";
+import { cx } from "../lib/cx";
+import { loadJSON } from "../data";
+import { ParserPanel, SinkPanel, ValuePanel } from "./Panels";
+import { Tape } from "./Tape";
+import { plainNote, stepTitle } from "./lib/describe";
+import { glyph, hex, utf8Glyphs } from "./lib/format";
+import { usePlayer } from "./lib/player";
+import type { SceneContext, SceneFrame } from "./lib/scene";
+import type { Start } from "./lib/timeline";
+import { beats, chunkSegments, locate, locateStart, nextStep, previousStep, startFrom, stepAtOffset } from "./lib/timeline";
+import { Stack, StatePill, StepNote } from "./parts";
+import { framesOf, moduleFor } from "./scenes";
+import type { Scene, Step, WalkthroughTrace } from "./types";
+import "./walkthrough.css";
+
+/** The home page's centrepiece: one document, fed to the parser a chunk at a time. */
 export function Walkthrough() {
-  return <section className="walkthrough" aria-label="Parser walkthrough" />;
+  const [trace, setTrace] = useState<WalkthroughTrace | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    loadJSON<WalkthroughTrace>("walkthrough.json").then(
+      (loaded) => live && setTrace(loaded),
+      (error: unknown) => live && setFailure(error instanceof Error ? error.message : String(error))
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  if (failure !== null) {
+    return (
+      <section className="walkthrough" aria-label="Parser walkthrough">
+        <p role="alert">The walkthrough could not be loaded: {failure}</p>
+      </section>
+    );
+  }
+  if (trace === null) return <section className="walkthrough loading" aria-label="Parser walkthrough" aria-busy="true" />;
+  return <WalkthroughPlayer trace={trace} start={startFrom(window.location.search)} />;
+}
+
+const frameCount = (trace: WalkthroughTrace) => (scene: Scene, step: Step) => framesOf(scene, { trace, step }).length;
+
+export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughTrace; start?: Start | null }) {
+  // Two lists over the same trace: a beat per scene, or a beat per frame of every scene.
+  const [detail, setDetail] = useState(start?.frame !== undefined);
+  const lists = useMemo(
+    () => ({ overview: beats(trace, frameCount(trace), false), detail: beats(trace, frameCount(trace), true) }),
+    [trace]
+  );
+  const list = detail ? lists.detail : lists.overview;
+  const [initial] = useState(() => (start ? locateStart(list, start) : 0));
+  const player = usePlayer(list.length, detail ? 1000 : 1500, initial);
+  const beat = list[player.index];
+  const step = trace.steps[beat.step];
+  const scene = beat.scene >= 0 ? step.scenes[beat.scene] : undefined;
+  const context: SceneContext = { trace, step };
+  const current: SceneFrame = scene ? framesOf(scene, context)[beat.frame] : { ...plainNote(step), marks: [] };
+  const segments = useMemo(() => chunkSegments(trace, list), [trace, list]);
+
+  const setMode = (next: boolean) => {
+    if (next === detail) return;
+    setDetail(next);
+    player.seek(locate(next ? lists.detail : lists.overview, beat));
+  };
+  const seekStep = (index: number, sceneIndex = 0) =>
+    player.seek(locate(list, { step: index, scene: trace.steps[index].scenes.length === 0 ? -1 : sceneIndex }));
+
+  const keys = (event: KeyboardEvent) => {
+    if (event.target instanceof HTMLInputElement) return;
+    if (event.key === "ArrowRight") player.seek(player.index + 1);
+    else if (event.key === "ArrowLeft") player.seek(player.index - 1);
+    else return;
+    event.preventDefault();
+  };
+
+  const View = scene ? moduleFor(scene).View : undefined;
+  return (
+    <section className="walkthrough" aria-label="Parser walkthrough" onKeyDown={keys}>
+      <div className="wt-controls">
+        <button className="wt-play" onClick={player.toggle} aria-label={player.playing ? "Pause" : "Play"}>
+          {player.playing ? "❙❙ Pause" : "▶ Play"}
+        </button>
+        <button onClick={() => player.seek(previousStep(list, player.index))} aria-label="Previous token">
+          ⏮
+        </button>
+        <button onClick={() => player.seek(player.index - 1)} aria-label="Back">
+          ◀
+        </button>
+        <button onClick={() => player.seek(player.index + 1)} aria-label="Forward">
+          ▶
+        </button>
+        <button onClick={() => player.seek(nextStep(list, player.index))} aria-label="Next token">
+          ⏭
+        </button>
+        <div className="wt-mode" role="group" aria-label="Detail">
+          <button aria-pressed={!detail} onClick={() => setMode(false)}>
+            Tokens
+          </button>
+          <button aria-pressed={detail} onClick={() => setMode(true)}>
+            Instructions
+          </button>
+        </div>
+        <span className="wt-position">
+          {player.index + 1} / {list.length}
+        </span>
+      </div>
+
+      <div className="wt-scrub">
+        <div className="wt-chunks" aria-hidden="true">
+          {segments.map((segment) => (
+            <button
+              key={segment.chunk}
+              tabIndex={-1}
+              className={cx("wt-chunk", segment.chunk === step.chunk && "on")}
+              style={{ flexGrow: segment.to - segment.from }}
+              onClick={() => player.seek(segment.from)}
+              title={segment.chunk < trace.chunks.length ? `parse() call ${segment.chunk + 1}` : "finish()"}
+            >
+              {segment.chunk < trace.chunks.length ? segment.chunk + 1 : "end"}
+            </button>
+          ))}
+        </div>
+        <input
+          type="range"
+          min={0}
+          max={list.length - 1}
+          value={player.index}
+          onChange={(event) => player.seek(Number(event.target.value))}
+          aria-label="Position in the parse"
+          aria-valuetext={stepTitle(step, trace.chunks.length)}
+        />
+      </div>
+
+      <Tape
+        trace={trace}
+        step={step}
+        marks={current.marks}
+        onSeek={(offset) => {
+          const target = stepAtOffset(trace, offset);
+          if (target !== undefined) seekStep(target);
+        }}
+      />
+
+      <div className="wt-body">
+        <div className="wt-stage">
+          <header className="wt-stage-head">
+            <h2>{stepTitle(step, trace.chunks.length)}</h2>
+            {step.scenes.length > 1 && (
+              <div className="wt-scene-tabs" role="group" aria-label="Kernels that ran">
+                {step.scenes.map((each, i) => (
+                  <button key={i} aria-pressed={i === beat.scene} onClick={() => seekStep(step.index, i)}>
+                    {moduleFor(each).title(each)}
+                  </button>
+                ))}
+              </div>
+            )}
+          </header>
+          <StepNote op={current.op}>{current.note}</StepNote>
+          {scene && View ? (
+            // Keyed by the scene, so a scene never inherits the animation state of the one before.
+            <View key={`${step.index}-${beat.scene}`} scene={scene} frame={beat.frame} context={context} />
+          ) : (
+            <PlainStep trace={trace} step={step} />
+          )}
+          {scene && beat.frames > 1 && (
+            <div className="wt-frames-dots" aria-label={`frame ${beat.frame + 1} of ${beat.frames}`}>
+              {Array.from({ length: beat.frames }, (_, i) => (
+                <i key={i} className={cx(i <= beat.frame && "on")} />
+              ))}
+              {!detail && (
+                <button className="wt-step-in" onClick={() => setMode(true)}>
+                  Step through {beat.frames} instructions
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+        <aside className="wt-side">
+          <ParserPanel trace={trace} step={step} />
+          <SinkPanel step={step} />
+          <ValuePanel trace={trace} step={step} />
+        </aside>
+      </div>
+
+      <p className="wt-provenance">
+        Recorded from the shipped parser reading this document in {trace.chunks.length} chunks. Generating the site
+        fails unless every step agrees with what the parser did.
+      </p>
+    </section>
+  );
+}
+
+/** A step that ran no kernel: the bytes it consumed and the state it left. */
+function PlainStep({ trace, step }: { trace: WalkthroughTrace; step: Step }) {
+  const bytes = trace.bytes.slice(step.offset, step.offset + step.length);
+  const text = utf8Glyphs(bytes).every((g) => g !== "·") ? bytes.map(glyph).join("") : bytes.map(hex).join(" ");
+  return (
+    <Stack label="State change">
+      <div className="wt-transition">
+        {bytes.length > 0 && <span className="wt-bigbyte">{text}</span>}
+        <StatePill state={step.stateBefore} />
+        <span className="wt-arrow" aria-hidden="true">
+          →
+        </span>
+        <StatePill state={step.stateAfter} phase="now" />
+      </div>
+    </Stack>
+  );
 }
