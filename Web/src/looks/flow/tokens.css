@@ -1,22 +1,22 @@
-/* Flow: the document as a river, lit from inside. A light geometric sans at headline size, glass
+/* Flow: the document as a river, lit from inside. A heavy grotesque at headline size, glass
  * panels with a lit edge over a field of bytes that runs past the page and bends around the
  * pointer. What is live carries a glow: the packet being read, a change on its way, the accent. */
 
 :root[data-look="flow"] {
   --font-sans: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
-  --font-display: "Sora Variable", "Geist Variable", system-ui, sans-serif;
+  --font-display: "Space Grotesk Variable", "Geist Variable", system-ui, sans-serif;
   --cta-font: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --label-font: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
   --body-size: 16px;
   --display-stretch: normal;
-  --display-weight: 300;
-  --display-tracking: -0.055em;
+  --display-weight: 700;
+  --display-tracking: -0.045em;
   --display-transform: none;
   --hot-style: normal;
-  --hero-size: clamp(40px, 6.7vw, 100px);
-  --hero-leading: 1.02;
-  --h2-size: clamp(32px, 4.3vw, 60px);
+  --hero-size: clamp(44px, 7.2vw, 108px);
+  --hero-leading: 0.98;
+  --h2-size: clamp(34px, 4.6vw, 64px);
   --label-weight: 500;
   --label-tracking: 0.14em;
   --label-transform: uppercase;
