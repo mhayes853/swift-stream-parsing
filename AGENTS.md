@@ -57,23 +57,36 @@ a research archive: no source listings, no disassembly, no experiment log.
 the walkthrough the only prose is a step's title and one or two sentences under it saying what
 changed. If a drawing needs a paragraph to be understood, the drawing is wrong.
 
-**The design is loud; the claims are not.** The site is drawn as an instrument at night: a
-near-black gridded plane, cyan for data and whatever is current, Swift orange for an operation or
-a change, green for a match. Glow, gradient text and motion are welcome wherever they show
-something happening. They do not license an adjective: a headline states what the library does,
-and every number on the page is one the chart cites.
+**The look is a set of variables, and it is still being chosen.** `Web/src/styles.css` and the
+component stylesheets hold structure only: no colour, font or corner radius is written in them.
+Those are variables, and one complete set of them is a *look*: a file in `Web/src/looks/`, applied
+by the `data-look` attribute on the document. There are five candidates (`src/lib/look.ts` lists
+them; the first is the default): Paper, Blueprint, Clean, Terminal and Night. The picker in the top
+bar and `?look=<id>` switch between them, and the choice is remembered. When one is chosen the
+others and the picker go.
 
-- Colours, glows and fonts are variables in `src/styles.css`, defined once for dark and once for
-  light ("the same drawing on paper"). A component never hard-codes a colour; text on an accent
-  fill uses `--on-accent`.
-- The fonts are self-hosted through `@fontsource-variable/*` (Geist, JetBrains Mono, Martian Mono
-  for display). Nothing on the page is fetched from another origin.
-- The hero's loop (`src/home/`) plays the same `walkthrough.json` the walkthrough does: the bytes
-  appear a chunk at a time and the value beside them is the recording's value for the last step
-  whose bytes are all on screen (`demo.ts`). Its backdrop is those bytes in hex. It is not a second
-  description of the parser and must not become one.
-- Anything that moves by itself stops offscreen and under `prefers-reduced-motion`, where the hero
-  shows the finished document and the backdrop is one still frame.
+- A look defines every variable, once for dark and the colours again for light, and keeps any rule
+  of its own behind its own attribute. `src/lib/look.test.ts` holds all of that, and that every
+  variable a component reads is one the looks set. A component never hard-codes a colour; text on
+  an accent fill uses `--on-accent`.
+- The script in `Web/index.html` sets the look and the colour scheme before first paint, so it
+  carries its own copy of the list of looks. The same test compares it with `look.ts`.
+- Fonts are self-hosted through `@fontsource-variable/*`. Nothing on the page is fetched from
+  another origin.
+- Whatever the look, a headline states what the library does and every number on the page is one
+  the chart cites.
+
+**Nothing moves by itself.** Motion answers something the reader did: a step taken in the
+walkthrough fades its lanes and bytes in, a changed value is marked for a moment. There are no
+loops, no backdrops and no entrances on scroll.
+
+- The one exception is the hero's demo (`src/home/`), which plays the recording once when it
+  comes into view, rests on the finished value and offers a Replay button. It plays the same
+  `walkthrough.json` the walkthrough does: the bytes appear a chunk at a time and the value beside
+  them is the recording's value for the last step whose bytes are all on screen (`demo.ts`). It is
+  not a second description of the parser and must not become one.
+- Under `prefers-reduced-motion` the demo is drawn finished, with no Replay, and every transition
+  is instant.
 - A panel that fills in over time is laid out at its final size from the first frame, so nothing
   below it moves.
 
