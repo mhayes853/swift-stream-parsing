@@ -57,6 +57,26 @@ a research archive: no source listings, no disassembly, no experiment log.
 the walkthrough the only prose is a step's title and one or two sentences under it saying what
 changed. If a drawing needs a paragraph to be understood, the drawing is wrong.
 
+**The design is loud; the claims are not.** The site is drawn as an instrument at night: a
+near-black gridded plane, cyan for data and whatever is current, Swift orange for an operation or
+a change, green for a match. Glow, gradient text and motion are welcome wherever they show
+something happening. They do not license an adjective: a headline states what the library does,
+and every number on the page is one the chart cites.
+
+- Colours, glows and fonts are variables in `src/styles.css`, defined once for dark and once for
+  light ("the same drawing on paper"). A component never hard-codes a colour; text on an accent
+  fill uses `--on-accent`.
+- The fonts are self-hosted through `@fontsource-variable/*` (Geist, JetBrains Mono, Martian Mono
+  for display). Nothing on the page is fetched from another origin.
+- The hero's loop (`src/home/`) plays the same `walkthrough.json` the walkthrough does: the bytes
+  appear a chunk at a time and the value beside them is the recording's value for the last step
+  whose bytes are all on screen (`demo.ts`). Its backdrop is those bytes in hex. It is not a second
+  description of the parser and must not become one.
+- Anything that moves by itself stops offscreen and under `prefers-reduced-motion`, where the hero
+  shows the finished document and the backdrop is one still frame.
+- A panel that fills in over time is laid out at its final size from the first frame, so nothing
+  below it moves.
+
 ### The walkthrough is recorded, never described
 
 `Sources/StreamParsingSiteTool` feeds one document (`WalkthroughRecorder.document`) to the shipped

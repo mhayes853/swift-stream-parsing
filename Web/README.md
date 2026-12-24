@@ -1,9 +1,11 @@
 # swift-stream-parsing site
 
-A React and Vite site with no other runtime dependencies.
+A React and Vite site. Its only other runtime dependencies are three self-hosted variable fonts
+(`@fontsource-variable/geist`, `jetbrains-mono` and `martian-mono`).
 
-- **Home** (`#/`): the parser walkthrough (`src/walkthrough/`), the throughput chart
-  (`src/components/ThroughputChart.tsx`, reading `content/benchmarks.json`) and the install snippet.
+- **Home** (`#/`): a hero that plays the recording (`src/home/`), the parser walkthrough
+  (`src/walkthrough/`), the throughput chart (`src/components/ThroughputChart.tsx`, reading
+  `content/benchmarks.json`) and the install snippet.
 - **Docs** (`#/docs`, `#/docs/<section>`): the guide, in `src/docs/`.
 - **API reference**: a DocC archive that `./Web/build-docs` builds beside the site. The link to it is
   `API_REFERENCE_URL` in `src/docs/links.ts`.
@@ -20,9 +22,11 @@ The build uses relative URLs, so `dist/` can be served from any path.
 
 ## Layout
 
-Logic lives in plain functions with unit tests and no React in them: `src/lib/`, `src/walkthrough/lib/`
-and each scene's `frames`. `src/pages/`, `src/components/` and the scene views draw what those
+Logic lives in plain functions with unit tests and no React in them: `src/lib/`, `src/walkthrough/lib/`,
+`src/home/demo.ts` and each scene's `frames`. `src/pages/`, `src/components/` and the scene views draw what those
 functions return.
+
+Colours, glows and fonts are variables in `src/styles.css`, set once for dark and once for light.
 
 ## The walkthrough's recording
 
