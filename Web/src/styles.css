@@ -56,9 +56,12 @@ h1, h2, h3 {
  * `data-s` says what it shows: p, not yet; n, noise standing in for it; c, in, with the caret. */
 .arrive-word { display: inline-block; white-space: nowrap; }
 .arrive-ch { position: relative; }
-.arrive-ch[data-s="p"] { opacity: 0; }
-.arrive-ch[data-s^="n"] { color: transparent; -webkit-text-fill-color: transparent; background: none; }
+/* Hidden, not transparent: emphasised text is a fill clipped to its glyphs, and an unseen glyph
+ * must not be filled. What stands in for it is shown again in its own colour. */
+.arrive-ch[data-s="p"],
+.arrive-ch[data-s^="n"] { visibility: hidden; }
 .arrive-ch[data-s^="n"]::after {
+  visibility: visible;
   content: attr(data-g);
   position: absolute;
   inset: 0;

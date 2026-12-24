@@ -8,13 +8,14 @@ export type Scheme = "dark" | "light";
 /** How a heading's text comes onto the page: all at once, a character at a time, or resolving
  *  out of the bytes that spell it. */
 export type Arrival = "plain" | "type" | "decode";
+// `rate`: characters a second, unless the reader has set a rate of their own (`fx/stream.ts`).
 // `lens`: whether the letters under the pointer show the byte that encodes them.
 
 export const LOOKS = [
-  { id: "tape", name: "Tape", scheme: "light", arrival: "plain", lens: false },
-  { id: "wire", name: "Wire", scheme: "dark", arrival: "type", lens: true },
-  { id: "flow", name: "Flow", scheme: "dark", arrival: "decode", lens: false }
-] as const satisfies readonly { id: string; name: string; scheme: Scheme; arrival: Arrival; lens: boolean }[];
+  { id: "tape", name: "Tape", scheme: "light", arrival: "plain", rate: 120, lens: false },
+  { id: "wire", name: "Wire", scheme: "dark", arrival: "type", rate: 120, lens: true },
+  { id: "flow", name: "Flow", scheme: "dark", arrival: "decode", rate: 48, lens: false }
+] as const satisfies readonly { id: string; name: string; scheme: Scheme; arrival: Arrival; rate: number; lens: boolean }[];
 
 export type LookId = (typeof LOOKS)[number]["id"];
 

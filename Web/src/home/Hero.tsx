@@ -27,8 +27,10 @@ export function Hero({ trace }: { trace: WalkthroughTrace | null }) {
           </span>
         </h1>
         <p className="hero-sub">
-          Feed the parser bytes as they come off the wire. The value it is building is readable after every
-          chunk, down to the last byte received.
+          <Arrive only="type">
+            Feed the parser bytes as they come off the wire. The value it is building is readable after every chunk, down
+            to the last byte received.
+          </Arrive>
         </p>
         <div className="hero-actions">
           <button className="cta primary" onClick={() => scrollToSection("walkthrough")}>

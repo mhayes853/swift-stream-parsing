@@ -13,7 +13,7 @@
   --display-tracking: -0.012em;
   --display-transform: uppercase;
   --hot-style: normal;
-  --hero-size: clamp(58px, 13.4vw, 196px);
+  --hero-size: clamp(58px, 12vw, 176px);
   --hero-leading: 0.84;
   --h2-size: clamp(40px, 7vw, 96px);
   --label-weight: 600;

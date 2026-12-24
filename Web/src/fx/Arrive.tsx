@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { prefersReducedMotion, useInView } from "../home/useInView";
-import { lookOf } from "../lib/look";
+import { type Arrival, lookOf } from "../lib/look";
 import { arrivalDuration, glyphState, glyphWords } from "./arrive";
 import { useLookId } from "./look";
 import { receive, useStream } from "./stream";
@@ -10,16 +10,17 @@ import { receive, useStream } from "./stream";
  * resolved out of noise. The words are on the page from the start and only change state, so
  * nothing reflows as they arrive. A screen reader is given the text once, whole.
  */
-export function Arrive({ children: text }: { children: string }) {
+export function Arrive({ children: text, only }: { children: string; /** Arrives only in looks that put text down this way; plain in the rest. */ only?: Arrival }) {
   const look = lookOf(useLookId());
   const still = prefersReducedMotion();
-  if (look.arrival === "plain" || (still && !look.lens)) return <>{text}</>;
-  return <Arriving text={text} mode={still ? "plain" : look.arrival} lens={look.lens} />;
+  if (look.arrival === "plain" || (only && look.arrival !== only) || (still && !look.lens)) return <>{text}</>;
+  return <Arriving text={text} mode={still ? "plain" : look.arrival} rate={look.rate} lens={look.lens && !only} />;
 }
 
-function Arriving({ text, mode, lens }: { text: string; mode: "plain" | "type" | "decode"; lens: boolean }) {
+function Arriving({ text, mode, rate: own, lens }: { text: string; mode: Arrival; rate: number; lens: boolean }) {
   const [ref, inView] = useInView<HTMLSpanElement>({ once: true });
-  const { rate, epoch } = useStream();
+  const { rate: chosen, epoch } = useStream();
+  const rate = chosen ?? own;
   const words = useMemo(() => glyphWords(text), [text]);
   const pace = useRef(rate);
   pace.current = rate;

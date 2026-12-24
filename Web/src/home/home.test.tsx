@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import benchmarks from "../../content/benchmarks.json";
 import { type Benchmarks, formatValue, headlines } from "../lib/throughput";
+import { frames } from "../test/frames";
 import { media } from "../test/setup";
 import { walkthrough as trace } from "../test/fixtures";
 import { valueRows, valueText } from "../walkthrough/lib/describe";
@@ -142,33 +143,6 @@ describe("StreamDemo", () => {
         .map((row) => valueText(row) ?? "nil")
     );
   });
-
-  /** Stands in for the browser's frames: `run(ms)` plays that much time through the loop. */
-  function frames() {
-    let callback: FrameRequestCallback | null = null;
-    let now = 0;
-    let scheduled = 0;
-    vi.stubGlobal("requestAnimationFrame", (next: FrameRequestCallback) => ((callback = next), ++scheduled));
-    vi.stubGlobal("cancelAnimationFrame", () => (callback = null));
-    const frame = (dt: number) => {
-      now += dt;
-      const due = callback;
-      callback = null;
-      if (due) act(() => due(now));
-    };
-    return {
-      run(time: number) {
-        frame(0);
-        for (let left = time; left > 0; left -= 50) frame(Math.min(left, 50));
-      },
-      get scheduled() {
-        return scheduled;
-      },
-      get pending() {
-        return callback !== null;
-      }
-    };
-  }
 
   it("plays the recording from before its first byte", () => {
     const clock = frames();

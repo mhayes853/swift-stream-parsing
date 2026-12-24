@@ -5,13 +5,13 @@ import { useSyncExternalStore } from "react";
 // that obeys it are far apart in the tree.
 
 interface Stream {
-  /** Characters a second. */
-  rate: number;
+  /** Characters a second, where the reader has set it; otherwise each look's own. */
+  rate: number | null;
   /** Bumped to send the page again. */
   epoch: number;
 }
 
-let stream: Stream = { rate: 120, epoch: 0 };
+let stream: Stream = { rate: null, epoch: 0 };
 const watchers = new Set<() => void>();
 const publish = (next: Stream) => {
   stream = next;
@@ -25,7 +25,7 @@ const subscribe = (watcher: () => void) => {
 export function useStream(): Stream {
   return useSyncExternalStore(subscribe, () => stream);
 }
-export const setStreamRate = (rate: number) => publish({ ...stream, rate });
+export const setStreamRate = (rate: number | null) => publish({ ...stream, rate });
 export const resendStream = () => {
   received = 0;
   publish({ ...stream, epoch: stream.epoch + 1 });
