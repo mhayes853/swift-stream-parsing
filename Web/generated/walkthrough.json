@@ -1,0 +1,9130 @@
+{
+ "bytes": [123,34,105,100,34,58,52,56,50,49,44,34,109,111,100,101,108,34,58,34,102,97,98,108,101,45,53,34,44,34,116,101,120,116,34,58,34,67,97,102,92,117,48,48,101,57,32,92,34,97,117,32,108,97,105,116,92,34,32,240,159,152,128,32,99,111,115,116,115,32,226,130,172,52,32,226,128,148,32,115,116,114,101,97,109,101,100,32,97,32,99,104,117,110,107,32,97,116,32,97,32,116,105,109,101,44,32,114,101,97,100,32,98,101,116,119,101,101,110,32,99,104,117,110,107,115,34,44,34,108,111,103,112,114,111,98,115,34,58,123,34,116,111,107,101,110,115,34,58,91,45,48,46,49,50,44,45,49,46,53,101,45,51,93,44,34,116,111,112,34,58,110,117,108,108,125,44,34,117,115,97,103,101,34,58,123,34,105,110,34,58,32,49,50,44,32,34,111,117,116,34,58,32,55,125,44,34,115,99,111,114,101,34,58,48,46,57,56,55,54,53,52,51,50,49,48,57,56,55,54,53,52,51,44,34,100,111,110,101,34,58,116,114,117,101,125],
+ "chunks": [
+  {
+   "after": {
+    "buffer": [109,111,100],
+    "containers": [1],
+    "depth": 1,
+    "highSurrogate": 0,
+    "isKeyToken": true,
+    "literalIndex": 0,
+    "literalKind": 0,
+    "pendingUTF8": [],
+    "state": "inKey",
+    "stringBeginPending": false,
+    "unicodeRemaining": 0,
+    "unicodeValue": 0
+   },
+   "firstStep": 0,
+   "index": 0,
+   "length": 15,
+   "offset": 0
+  },
+  {
+   "after": {
+    "buffer": [],
+    "containers": [1],
+    "depth": 1,
+    "highSurrogate": 0,
+    "isKeyToken": false,
+    "literalIndex": 0,
+    "literalKind": 0,
+    "pendingUTF8": [],
+    "state": "unicode",
+    "stringBeginPending": false,
+    "unicodeRemaining": 2,
+    "unicodeValue": 0
+   },
+   "firstStep": 8,
+   "index": 1,
+   "length": 29,
+   "offset": 15
+  },
+  {
+   "after": {
+    "buffer": [],
+    "containers": [1],
+    "depth": 1,
+    "highSurrogate": 0,
+    "isKeyToken": false,
+    "literalIndex": 0,
+    "literalKind": 0,
+    "pendingUTF8": [240,159],
+    "state": "inString",
+    "stringBeginPending": false,
+    "unicodeRemaining": 0,
+    "unicodeValue": 233
+   },
+   "firstStep": 19,
+   "index": 2,
+   "length": 17,
+   "offset": 44
+  },
+  {
+   "after": {
+    "buffer": [],
+    "containers": [1],
+    "depth": 1,
+    "highSurrogate": 0,
+    "isKeyToken": false,
+    "literalIndex": 0,
+    "literalKind": 0,
+    "pendingUTF8": [],
+    "state": "inString",
+    "stringBeginPending": false,
+    "unicodeRemaining": 0,
+    "unicodeValue": 233
+   },
+   "firstStep": 27,
+   "index": 3,
+   "length": 39,
+   "offset": 61
+  },
+  {
+   "after": {
+    "buffer": [],
+    "containers": [1],
+    "depth": 1,
+    "highSurrogate": 0,
+    "isKeyToken": false,
+    "literalIndex": 0,
+    "literalKind": 0,
+    "pendingUTF8": [],
+    "state": "key",
+    "stringBeginPending": false,
+    "unicodeRemaining": 0,
+    "unicodeValue": 233
+   },
+   "firstStep": 30,
+   "index": 4,
+   "length": 28,
+   "offset": 100
+  },
+  {
+   "after": {
+    "buffer": [],
+    "containers": [1],
+    "depth": 1,
+    "highSurrogate": 0,
+    "isKeyToken": false,
+    "literalIndex": 0,
+    "literalKind": 0,
+    "pendingUTF8": [],
+    "state": "key",
+    "stringBeginPending": false,
+    "unicodeRemaining": 0,
+    "unicodeValue": 233
+   },
+   "firstStep": 34,
+   "index": 5,
+   "length": 49,
+   "offset": 128
+  },
+  {
+   "after": {
+    "buffer": [48,46,57,56,55,54],
+    "containers": [1],
+    "depth": 1,
+    "highSurrogate": 0,
+    "isKeyToken": false,
+    "literalIndex": 0,
+    "literalKind": 0,
+    "pendingUTF8": [],
+    "state": "number",
+    "stringBeginPending": false,
+    "unicodeRemaining": 0,
+    "unicodeValue": 233
+   },
+   "firstStep": 40,
+   "index": 6,
+   "length": 43,
+   "offset": 177
+  },
+  {
+   "after": {
+    "buffer": [],
+    "containers": [1],
+    "depth": 1,
+    "highSurrogate": 0,
+    "isKeyToken": false,
+    "literalIndex": 2,
+    "literalKind": 0,
+    "pendingUTF8": [],
+    "state": "literal",
+    "stringBeginPending": false,
+    "unicodeRemaining": 0,
+    "unicodeValue": 233
+   },
+   "firstStep": 59,
+   "index": 7,
+   "length": 23,
+   "offset": 220
+  },
+  {
+   "after": {
+    "buffer": [],
+    "containers": [],
+    "depth": 0,
+    "highSurrogate": 0,
+    "isKeyToken": false,
+    "literalIndex": 4,
+    "literalKind": 0,
+    "pendingUTF8": [],
+    "state": "done",
+    "stringBeginPending": false,
+    "unicodeRemaining": 0,
+    "unicodeValue": 233
+   },
+   "firstStep": 65,
+   "index": 8,
+   "length": 3,
+   "offset": 243
+  }
+ ],
+ "document": "{\"id\":4821,\"model\":\"fable-5\",\"text\":\"Caf\\u00e9 \\\"au lait\\\" 😀 costs €4 — streamed a chunk at a time, read between chunks\",\"logprobs\":{\"tokens\":[-0.12,-1.5e-3],\"top\":null},\"usage\":{\"in\": 12, \"out\": 7},\"score\":0.98765432109876543,\"done\":true}",
+ "generatedAt": "2026-12-24T05:42:36Z",
+ "model": {
+  "inlineStringCapacity": 64,
+  "members": [
+   {
+    "depth": 0,
+    "key": "id",
+    "kind": "Int",
+    "offset": 0,
+    "path": "id",
+    "schema": 0,
+    "size": 9
+   },
+   {
+    "depth": 0,
+    "key": "model",
+    "kind": "StreamString",
+    "offset": 16,
+    "path": "model",
+    "schema": 0,
+    "size": 80
+   },
+   {
+    "depth": 0,
+    "key": "text",
+    "kind": "StreamString",
+    "offset": 96,
+    "path": "text",
+    "schema": 0,
+    "size": 80
+   },
+   {
+    "depth": 0,
+    "key": "usage",
+    "kind": "object",
+    "offset": 176,
+    "path": "usage",
+    "schema": 0,
+    "size": 25
+   },
+   {
+    "depth": 1,
+    "key": "in",
+    "kind": "Int",
+    "offset": 176,
+    "path": "usage.in",
+    "schema": 1,
+    "size": 9
+   },
+   {
+    "depth": 1,
+    "key": "out",
+    "kind": "Int",
+    "offset": 192,
+    "path": "usage.out",
+    "schema": 1,
+    "size": 9
+   },
+   {
+    "depth": 0,
+    "key": "score",
+    "kind": "Double",
+    "offset": 208,
+    "path": "score",
+    "schema": 0,
+    "size": 9
+   },
+   {
+    "depth": 0,
+    "key": "done",
+    "kind": "Bool",
+    "offset": 217,
+    "path": "done",
+    "schema": 0,
+    "size": 1
+   }
+  ],
+  "size": 218,
+  "tables": [
+   {
+    "entries": [
+     {
+      "index": 0,
+      "key": "id",
+      "keyLength": 2,
+      "kind": "Int",
+      "offset": 0,
+      "wordBytes": [105,100,0,0,0,0,0,0]
+     },
+     {
+      "index": 1,
+      "key": "model",
+      "keyLength": 5,
+      "kind": "StreamString",
+      "offset": 16,
+      "wordBytes": [109,111,100,101,108,0,0,0]
+     },
+     {
+      "index": 2,
+      "key": "text",
+      "keyLength": 4,
+      "kind": "StreamString",
+      "offset": 96,
+      "wordBytes": [116,101,120,116,0,0,0,0]
+     },
+     {
+      "index": 3,
+      "key": "usage",
+      "keyLength": 5,
+      "kind": "object",
+      "offset": 176,
+      "wordBytes": [117,115,97,103,101,0,0,0]
+     },
+     {
+      "index": 4,
+      "key": "score",
+      "keyLength": 5,
+      "kind": "Double",
+      "offset": 208,
+      "wordBytes": [115,99,111,114,101,0,0,0]
+     },
+     {
+      "index": 5,
+      "key": "done",
+      "keyLength": 4,
+      "kind": "Bool",
+      "offset": 217,
+      "wordBytes": [100,111,110,101,0,0,0,0]
+     }
+    ],
+    "name": "Reply",
+    "schema": 0,
+    "strategy": "scan",
+    "threshold": 16
+   },
+   {
+    "entries": [
+     {
+      "index": 0,
+      "key": "in",
+      "keyLength": 2,
+      "kind": "Int",
+      "offset": 0,
+      "wordBytes": [105,110,0,0,0,0,0,0]
+     },
+     {
+      "index": 1,
+      "key": "out",
+      "keyLength": 3,
+      "kind": "Int",
+      "offset": 16,
+      "wordBytes": [111,117,116,0,0,0,0,0]
+     }
+    ],
+    "name": "Usage",
+    "schema": 1,
+    "strategy": "scan",
+    "threshold": 16
+   }
+  ],
+  "typeName": "Reply"
+ },
+ "result": "Reply(id: 4821, model: \"fable-5\", text: \"Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks\", usage: Usage(in: 12, out: 7), score: 0.9876543210987654, done: true)",
+ "steps": [
+  {
+   "calls": [],
+   "chunk": 0,
+   "containersAfter": [],
+   "cut": false,
+   "depthAfter": 0,
+   "frames": [],
+   "index": 0,
+   "kind": "chunk",
+   "label": "chunk 1",
+   "length": 0,
+   "offset": 0,
+   "scenes": [
+    {
+     "carry": {
+      "arriving": 15,
+      "fields": {
+       "buffer": [],
+       "containers": [],
+       "depth": 0,
+       "highSurrogate": 0,
+       "isKeyToken": false,
+       "literalIndex": 0,
+       "literalKind": 0,
+       "pendingUTF8": [],
+       "state": "value",
+       "stringBeginPending": false,
+       "unicodeRemaining": 0,
+       "unicodeValue": 0
+      },
+      "first": true,
+      "last": false
+     },
+     "kind": "carry",
+     "origin": 0,
+     "verified": true
+    }
+   ],
+   "stateAfter": "value",
+   "stateBefore": "value",
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "disposition": "stream",
+     "method": "beginObject"
+    }
+   ],
+   "chunk": 0,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "schema": "Reply"
+    }
+   ],
+   "index": 1,
+   "kind": "open",
+   "label": "{",
+   "length": 1,
+   "offset": 0,
+   "scenes": [
+    {
+     "kind": "transition",
+     "origin": 0,
+     "transition": {
+      "after": "firstKey",
+      "before": "value",
+      "byte": 123,
+      "containers": [1],
+      "depthAfter": 1,
+      "depthBefore": 0
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "firstKey",
+   "stateBefore": "value",
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "length": 2,
+     "method": "key",
+     "offset": 2,
+     "text": "id"
+    }
+   ],
+   "chunk": 0,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "id",
+     "schema": "Reply"
+    }
+   ],
+   "index": 2,
+   "kind": "key",
+   "label": "\"id\"",
+   "length": 4,
+   "offset": 1,
+   "scenes": [
+    {
+     "kind": "stringRun",
+     "origin": 0,
+     "stringRun": {
+      "blocks": [],
+      "containsNonASCII": false,
+      "end": 4,
+      "from": 2,
+      "peeled": false,
+      "stoppedOn": "quote",
+      "tail": [
+       {
+        "byte": 105,
+        "offset": 2,
+        "terminates": false
+       },
+       {
+        "byte": 100,
+        "offset": 3,
+        "terminates": false
+       },
+       {
+        "byte": 34,
+        "offset": 4,
+        "terminates": true
+       }
+      ],
+      "to": 15
+     },
+     "verified": true
+    },
+    {
+     "keyMatch": {
+      "bytes": [105,100],
+      "inPlace": true,
+      "key": "id",
+      "length": 2,
+      "matched": 0,
+      "shipped": 0,
+      "steps": [
+       {
+        "entry": 0,
+        "hit": true,
+        "lengthEqual": true,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": true
+       }
+      ],
+      "table": 0,
+      "wordBytes": [105,100,0,0,0,0,0,0]
+     },
+     "kind": "keyMatch",
+     "verified": true
+    }
+   ],
+   "stateAfter": "afterKey",
+   "stateBefore": "firstKey",
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 0,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "id",
+     "schema": "Reply"
+    }
+   ],
+   "index": 3,
+   "kind": "separator",
+   "label": ":",
+   "length": 1,
+   "offset": 5,
+   "scenes": [
+    {
+     "kind": "transition",
+     "origin": 0,
+     "transition": {
+      "after": "value",
+      "before": "afterKey",
+      "byte": 58,
+      "containers": [1],
+      "depthAfter": 1,
+      "depthBefore": 1
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "value",
+   "stateBefore": "afterKey",
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "info": {
+      "digitCount": 4,
+      "exponent": 0,
+      "fraction": false,
+      "hasExponent": false,
+      "magnitude": "4821",
+      "negative": false,
+      "overflowed": false
+     },
+     "length": 4,
+     "method": "number",
+     "offset": 6,
+     "text": "4821",
+     "wrote": "id"
+    }
+   ],
+   "chunk": 0,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "id",
+     "schema": "Reply"
+    }
+   ],
+   "index": 4,
+   "kind": "number",
+   "label": "4821",
+   "length": 4,
+   "offset": 6,
+   "scenes": [
+    {
+     "kind": "numberScan",
+     "numberScan": {
+      "cut": false,
+      "end": 10,
+      "from": 6,
+      "lanes": [
+       {
+        "byte": 52,
+        "hit": true,
+        "indices": [3,4],
+        "lane": 0,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 56,
+        "hit": true,
+        "indices": [3,8],
+        "lane": 1,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 50,
+        "hit": true,
+        "indices": [3,2],
+        "lane": 2,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 49,
+        "hit": true,
+        "indices": [3,1],
+        "lane": 3,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 44,
+        "hit": false,
+        "indices": [2,12],
+        "lane": 4,
+        "live": true,
+        "values": [14,0]
+       },
+       {
+        "byte": 34,
+        "hit": false,
+        "indices": [2,2],
+        "lane": 5,
+        "live": true,
+        "values": [14,1]
+       },
+       {
+        "byte": 109,
+        "hit": false,
+        "indices": [6,13],
+        "lane": 6,
+        "live": true,
+        "values": [16,8]
+       },
+       {
+        "byte": 111,
+        "hit": false,
+        "indices": [6,15],
+        "lane": 7,
+        "live": true,
+        "values": [16,0]
+       },
+       {
+        "byte": 100,
+        "hit": false,
+        "indices": [6,4],
+        "lane": 8,
+        "live": true,
+        "values": [16,1]
+       },
+       {
+        "byte": 32,
+        "hit": false,
+        "indices": [2,0],
+        "lane": 9,
+        "live": false,
+        "values": [14,1]
+       },
+       {
+        "byte": 32,
+        "hit": false,
+        "indices": [2,0],
+        "lane": 10,
+        "live": false,
+        "values": [14,1]
+       },
+       {
+        "byte": 32,
+        "hit": false,
+        "indices": [2,0],
+        "lane": 11,
+        "live": false,
+        "values": [14,1]
+       },
+       {
+        "byte": 32,
+        "hit": false,
+        "indices": [2,0],
+        "lane": 12,
+        "live": false,
+        "values": [14,1]
+       },
+       {
+        "byte": 32,
+        "hit": false,
+        "indices": [2,0],
+        "lane": 13,
+        "live": false,
+        "values": [14,1]
+       },
+       {
+        "byte": 32,
+        "hit": false,
+        "indices": [2,0],
+        "lane": 14,
+        "live": false,
+        "values": [14,1]
+       },
+       {
+        "byte": 32,
+        "hit": false,
+        "indices": [2,0],
+        "lane": 15,
+        "live": false,
+        "values": [14,1]
+       }
+      ],
+      "tables": [
+       {
+        "bitLabels": ["digit","dot","plus","dash","e/E"],
+        "entries": [0,0,14,1,16,0,16,0,0,0,0,0,0,0,0,0],
+        "indexedBy": "byte >> 4",
+        "name": "high nibble"
+       },
+       {
+        "bitLabels": ["digit","dot","plus","dash","e/E"],
+        "entries": [1,1,1,1,1,17,1,1,1,1,0,4,0,8,2,0],
+        "indexedBy": "byte & 0x0F",
+        "name": "low nibble"
+       }
+      ],
+      "to": 15
+     },
+     "origin": 0,
+     "verified": true
+    },
+    {
+     "kind": "shortInteger",
+     "origin": 0,
+     "shortInteger": {
+      "digitCount": 4,
+      "fromBuffer": false,
+      "loadFrom": 2,
+      "steps": [
+       {
+        "bytes": [105,100,34,58,52,56,50,49],
+        "hex": "313238343A226469",
+        "label": "load",
+        "op": "ldur"
+       },
+       {
+        "bytes": [0,0,0,0,255,255,255,255],
+        "hex": "FFFFFFFF00000000",
+        "label": "mask",
+        "op": "lsl"
+       },
+       {
+        "bytes": [0,0,0,0,52,56,50,49],
+        "hex": "3132383400000000",
+        "label": "masked",
+        "op": "and"
+       },
+       {
+        "bytes": [0,0,0,0,4,8,2,1],
+        "hex": "0102080400000000",
+        "label": "bias",
+        "op": "sub"
+       },
+       {
+        "bytes": [0,0,0,0,0,0,0,0],
+        "hex": "0000000000000000",
+        "label": "validate",
+        "op": "tst"
+       },
+       {
+        "bytes": [0,0,0,4,48,82,21,0],
+        "hex": "0015523004000000",
+        "label": "pairs",
+        "op": "mul · lsr 8"
+       },
+       {
+        "bytes": [0,0,48,0,213,18,0,0],
+        "hex": "000012D500300000",
+        "label": "quads",
+        "op": "mul · lsr 16"
+       },
+       {
+        "bytes": [213,18,0,0,0,0,0,0],
+        "hex": "00000000000012D5",
+        "label": "value",
+        "op": "mul · lsr 32"
+       }
+      ],
+      "value": "4821"
+     },
+     "verified": true
+    },
+    {
+     "conversion": {
+      "info": {
+       "digitCount": 4,
+       "exponent": 0,
+       "fraction": false,
+       "hasExponent": false,
+       "magnitude": "4821",
+       "negative": false,
+       "overflowed": false
+      },
+      "member": "id",
+      "stored": "4821",
+      "tier": "int"
+     },
+     "kind": "conversion",
+     "verified": true
+    }
+   ],
+   "stateAfter": "afterValue",
+   "stateBefore": "value",
+   "value": [
+    {
+     "changed": true,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 0,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "id",
+     "schema": "Reply"
+    }
+   ],
+   "index": 5,
+   "kind": "separator",
+   "label": ",",
+   "length": 1,
+   "offset": 10,
+   "scenes": [
+    {
+     "kind": "transition",
+     "origin": 0,
+     "transition": {
+      "after": "key",
+      "before": "afterValue",
+      "byte": 44,
+      "containers": [1],
+      "depthAfter": 1,
+      "depthBefore": 1
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "key",
+   "stateBefore": "afterValue",
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 0,
+   "containersAfter": [1],
+   "cut": true,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "id",
+     "schema": "Reply"
+    }
+   ],
+   "index": 6,
+   "kind": "stringOpen",
+   "label": "\"",
+   "length": 1,
+   "offset": 11,
+   "scenes": [],
+   "stateAfter": "inKey",
+   "stateBefore": "key",
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 0,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "id",
+     "schema": "Reply"
+    }
+   ],
+   "index": 7,
+   "kind": "run",
+   "label": "mod",
+   "length": 3,
+   "offset": 12,
+   "scenes": [
+    {
+     "kind": "stringRun",
+     "origin": 0,
+     "stringRun": {
+      "blocks": [],
+      "containsNonASCII": false,
+      "end": 15,
+      "from": 12,
+      "peeled": false,
+      "stoppedOn": "chunkEnd",
+      "tail": [
+       {
+        "byte": 109,
+        "offset": 12,
+        "terminates": false
+       },
+       {
+        "byte": 111,
+        "offset": 13,
+        "terminates": false
+       },
+       {
+        "byte": 100,
+        "offset": 14,
+        "terminates": false
+       }
+      ],
+      "to": 15
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "inKey",
+   "stateBefore": "inKey",
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 1,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "id",
+     "schema": "Reply"
+    }
+   ],
+   "index": 8,
+   "kind": "chunk",
+   "label": "chunk 2",
+   "length": 0,
+   "offset": 15,
+   "scenes": [
+    {
+     "carry": {
+      "arriving": 29,
+      "fields": {
+       "buffer": [109,111,100],
+       "containers": [1],
+       "depth": 1,
+       "highSurrogate": 0,
+       "isKeyToken": true,
+       "literalIndex": 0,
+       "literalKind": 0,
+       "pendingUTF8": [],
+       "state": "inKey",
+       "stringBeginPending": false,
+       "unicodeRemaining": 0,
+       "unicodeValue": 0
+      },
+      "first": false,
+      "last": false
+     },
+     "kind": "carry",
+     "origin": 15,
+     "verified": true
+    }
+   ],
+   "stateAfter": "inKey",
+   "stateBefore": "inKey",
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 1,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "id",
+     "schema": "Reply"
+    }
+   ],
+   "index": 9,
+   "kind": "run",
+   "label": "el",
+   "length": 2,
+   "offset": 15,
+   "scenes": [
+    {
+     "kind": "stringRun",
+     "origin": 15,
+     "stringRun": {
+      "blocks": [
+       {
+        "anyHit": true,
+        "bytes": [101,108,34,58,34,102,97,98,108,101,45,53,34,44,34,116],
+        "hit": [false,false,true,false,true,false,false,false,false,false,false,false,true,false,true,false],
+        "hitLane": 2,
+        "isBackslash": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "isControl": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "isQuote": [false,false,true,false,true,false,false,false,false,false,false,false,true,false,true,false],
+        "nonASCIIAfter": false,
+        "offset": 0,
+        "scannedAfter": [101,108,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+       }
+      ],
+      "containsNonASCII": false,
+      "end": 2,
+      "from": 0,
+      "peeled": false,
+      "stoppedOn": "quote",
+      "tail": [],
+      "to": 29
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "inKey",
+   "stateBefore": "inKey",
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "length": 5,
+     "method": "key",
+     "text": "model"
+    }
+   ],
+   "chunk": 1,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "model",
+     "schema": "Reply"
+    }
+   ],
+   "index": 10,
+   "kind": "stringClose",
+   "label": "\"",
+   "length": 1,
+   "offset": 17,
+   "scenes": [
+    {
+     "keyMatch": {
+      "bytes": [109,111,100,101,108],
+      "inPlace": false,
+      "key": "model",
+      "length": 5,
+      "matched": 1,
+      "shipped": 1,
+      "steps": [
+       {
+        "entry": 0,
+        "hit": false,
+        "lengthEqual": false,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": false
+       },
+       {
+        "entry": 1,
+        "hit": true,
+        "lengthEqual": true,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": true
+       }
+      ],
+      "table": 0,
+      "wordBytes": [109,111,100,101,108,0,0,0]
+     },
+     "kind": "keyMatch",
+     "verified": true
+    }
+   ],
+   "stateAfter": "afterKey",
+   "stateBefore": "inKey",
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 1,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "model",
+     "schema": "Reply"
+    }
+   ],
+   "index": 11,
+   "kind": "separator",
+   "label": ":",
+   "length": 1,
+   "offset": 18,
+   "scenes": [
+    {
+     "kind": "transition",
+     "origin": 15,
+     "transition": {
+      "after": "value",
+      "before": "afterKey",
+      "byte": 58,
+      "containers": [1],
+      "depthAfter": 1,
+      "depthBefore": 1
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "value",
+   "stateBefore": "afterKey",
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "length": 7,
+     "method": "string",
+     "offset": 20,
+     "text": "fable-5",
+     "wrote": "model"
+    }
+   ],
+   "chunk": 1,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "model",
+     "schema": "Reply"
+    }
+   ],
+   "index": 12,
+   "kind": "string",
+   "label": "\"fable-5\"",
+   "length": 9,
+   "offset": 19,
+   "scenes": [
+    {
+     "kind": "stringRun",
+     "origin": 15,
+     "stringRun": {
+      "blocks": [
+       {
+        "anyHit": true,
+        "bytes": [102,97,98,108,101,45,53,34,44,34,116,101,120,116,34,58],
+        "hit": [false,false,false,false,false,false,false,true,false,true,false,false,false,false,true,false],
+        "hitLane": 7,
+        "isBackslash": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "isControl": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "isQuote": [false,false,false,false,false,false,false,true,false,true,false,false,false,false,true,false],
+        "nonASCIIAfter": false,
+        "offset": 5,
+        "scannedAfter": [102,97,98,108,101,45,53,0,0,0,0,0,0,0,0,0]
+       }
+      ],
+      "containsNonASCII": false,
+      "end": 12,
+      "from": 5,
+      "peeled": false,
+      "stoppedOn": "quote",
+      "tail": [],
+      "to": 29
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "afterValue",
+   "stateBefore": "value",
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": true,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 1,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "model",
+     "schema": "Reply"
+    }
+   ],
+   "index": 13,
+   "kind": "separator",
+   "label": ",",
+   "length": 1,
+   "offset": 28,
+   "scenes": [
+    {
+     "kind": "transition",
+     "origin": 15,
+     "transition": {
+      "after": "key",
+      "before": "afterValue",
+      "byte": 44,
+      "containers": [1],
+      "depthAfter": 1,
+      "depthBefore": 1
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "key",
+   "stateBefore": "afterValue",
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "length": 4,
+     "method": "key",
+     "offset": 30,
+     "text": "text"
+    }
+   ],
+   "chunk": 1,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "text",
+     "schema": "Reply"
+    }
+   ],
+   "index": 14,
+   "kind": "key",
+   "label": "\"text\"",
+   "length": 6,
+   "offset": 29,
+   "scenes": [
+    {
+     "kind": "stringRun",
+     "origin": 15,
+     "stringRun": {
+      "blocks": [],
+      "containsNonASCII": false,
+      "end": 19,
+      "from": 15,
+      "peeled": false,
+      "stoppedOn": "quote",
+      "tail": [
+       {
+        "byte": 116,
+        "offset": 15,
+        "terminates": false
+       },
+       {
+        "byte": 101,
+        "offset": 16,
+        "terminates": false
+       },
+       {
+        "byte": 120,
+        "offset": 17,
+        "terminates": false
+       },
+       {
+        "byte": 116,
+        "offset": 18,
+        "terminates": false
+       },
+       {
+        "byte": 34,
+        "offset": 19,
+        "terminates": true
+       }
+      ],
+      "to": 29
+     },
+     "verified": true
+    },
+    {
+     "keyMatch": {
+      "bytes": [116,101,120,116],
+      "inPlace": true,
+      "key": "text",
+      "length": 4,
+      "matched": 2,
+      "shipped": 2,
+      "steps": [
+       {
+        "entry": 0,
+        "hit": false,
+        "lengthEqual": false,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": false
+       },
+       {
+        "entry": 1,
+        "hit": false,
+        "lengthEqual": false,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": false
+       },
+       {
+        "entry": 2,
+        "hit": true,
+        "lengthEqual": true,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": true
+       }
+      ],
+      "table": 0,
+      "wordBytes": [116,101,120,116,0,0,0,0]
+     },
+     "kind": "keyMatch",
+     "verified": true
+    }
+   ],
+   "stateAfter": "afterKey",
+   "stateBefore": "key",
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 1,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "text",
+     "schema": "Reply"
+    }
+   ],
+   "index": 15,
+   "kind": "separator",
+   "label": ":",
+   "length": 1,
+   "offset": 35,
+   "scenes": [
+    {
+     "kind": "transition",
+     "origin": 15,
+     "transition": {
+      "after": "value",
+      "before": "afterKey",
+      "byte": 58,
+      "containers": [1],
+      "depthAfter": 1,
+      "depthBefore": 1
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "value",
+   "stateBefore": "afterKey",
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "method": "stringBegin",
+     "wrote": "text"
+    }
+   ],
+   "chunk": 1,
+   "containersAfter": [1],
+   "cut": true,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "text",
+     "schema": "Reply"
+    }
+   ],
+   "index": 16,
+   "kind": "stringOpen",
+   "label": "\"",
+   "length": 1,
+   "offset": 36,
+   "scenes": [],
+   "stateAfter": "inString",
+   "stateBefore": "value",
+   "storage": {
+    "blocks": [],
+    "inline": true,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 0,
+    "tailCount": 0,
+    "utf8Count": 0
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": true,
+     "path": "text",
+     "streaming": true,
+     "text": ""
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "length": 3,
+     "method": "stringChunk",
+     "offset": 37,
+     "text": "Caf",
+     "wrote": "text"
+    }
+   ],
+   "chunk": 1,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "text",
+     "schema": "Reply"
+    }
+   ],
+   "index": 17,
+   "kind": "run",
+   "label": "Caf",
+   "length": 3,
+   "offset": 37,
+   "scenes": [
+    {
+     "kind": "stringRun",
+     "origin": 15,
+     "stringRun": {
+      "blocks": [],
+      "containsNonASCII": false,
+      "end": 25,
+      "from": 22,
+      "peeled": false,
+      "stoppedOn": "backslash",
+      "tail": [
+       {
+        "byte": 67,
+        "offset": 22,
+        "terminates": false
+       },
+       {
+        "byte": 97,
+        "offset": 23,
+        "terminates": false
+       },
+       {
+        "byte": 102,
+        "offset": 24,
+        "terminates": false
+       },
+       {
+        "byte": 92,
+        "offset": 25,
+        "terminates": true
+       }
+      ],
+      "to": 29
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "inString",
+   "stateBefore": "inString",
+   "storage": {
+    "blocks": [],
+    "inline": true,
+    "inlineCount": 3,
+    "member": "text",
+    "tailCapacity": 0,
+    "tailCount": 0,
+    "utf8Count": 3
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": true,
+     "path": "text",
+     "streaming": true,
+     "text": "Caf"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 1,
+   "containersAfter": [1],
+   "cut": true,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "text",
+     "schema": "Reply"
+    }
+   ],
+   "index": 18,
+   "kind": "escape",
+   "label": "\\u00",
+   "length": 4,
+   "offset": 40,
+   "scenes": [],
+   "stateAfter": "unicode",
+   "stateBefore": "inString",
+   "storage": {
+    "blocks": [],
+    "inline": true,
+    "inlineCount": 3,
+    "member": "text",
+    "tailCapacity": 0,
+    "tailCount": 0,
+    "utf8Count": 3
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": true,
+     "text": "Caf"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 2,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "text",
+     "schema": "Reply"
+    }
+   ],
+   "index": 19,
+   "kind": "chunk",
+   "label": "chunk 3",
+   "length": 0,
+   "offset": 44,
+   "scenes": [
+    {
+     "carry": {
+      "arriving": 17,
+      "fields": {
+       "buffer": [],
+       "containers": [1],
+       "depth": 1,
+       "highSurrogate": 0,
+       "isKeyToken": false,
+       "literalIndex": 0,
+       "literalKind": 0,
+       "pendingUTF8": [],
+       "state": "unicode",
+       "stringBeginPending": false,
+       "unicodeRemaining": 2,
+       "unicodeValue": 0
+      },
+      "first": false,
+      "last": false
+     },
+     "kind": "carry",
+     "origin": 44,
+     "verified": true
+    }
+   ],
+   "stateAfter": "unicode",
+   "stateBefore": "unicode",
+   "storage": {
+    "blocks": [],
+    "inline": true,
+    "inlineCount": 3,
+    "member": "text",
+    "tailCapacity": 0,
+    "tailCount": 0,
+    "utf8Count": 3
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": true,
+     "text": "Caf"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "length": 2,
+     "method": "stringChunk",
+     "text": "é",
+     "wrote": "text"
+    }
+   ],
+   "chunk": 2,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "text",
+     "schema": "Reply"
+    }
+   ],
+   "index": 20,
+   "kind": "escape",
+   "label": "\\u00e9",
+   "length": 2,
+   "offset": 44,
+   "scenes": [
+    {
+     "escape": {
+      "decoded": [195,169],
+      "decodedText": "é",
+      "form": "unicode",
+      "fused": false,
+      "quads": [
+       {
+        "digits": [48,48,101,57],
+        "nibbles": [0,0,14,9],
+        "role": "scalar",
+        "value": 233
+       }
+      ],
+      "scalar": "U+00E9",
+      "selector": 117,
+      "source": [92,117,48,48,101,57]
+     },
+     "kind": "escape",
+     "origin": 40,
+     "verified": true
+    }
+   ],
+   "stateAfter": "inString",
+   "stateBefore": "unicode",
+   "storage": {
+    "blocks": [],
+    "inline": true,
+    "inlineCount": 5,
+    "member": "text",
+    "tailCapacity": 0,
+    "tailCount": 0,
+    "utf8Count": 5
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": true,
+     "path": "text",
+     "streaming": true,
+     "text": "Café"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "length": 1,
+     "method": "stringChunk",
+     "offset": 46,
+     "text": " ",
+     "wrote": "text"
+    }
+   ],
+   "chunk": 2,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "text",
+     "schema": "Reply"
+    }
+   ],
+   "index": 21,
+   "kind": "run",
+   "label": " ",
+   "length": 1,
+   "offset": 46,
+   "scenes": [
+    {
+     "kind": "stringRun",
+     "origin": 44,
+     "stringRun": {
+      "blocks": [],
+      "containsNonASCII": false,
+      "end": 3,
+      "from": 2,
+      "peeled": false,
+      "stoppedOn": "backslash",
+      "tail": [
+       {
+        "byte": 32,
+        "offset": 2,
+        "terminates": false
+       },
+       {
+        "byte": 92,
+        "offset": 3,
+        "terminates": true
+       }
+      ],
+      "to": 17
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "inString",
+   "stateBefore": "inString",
+   "storage": {
+    "blocks": [],
+    "inline": true,
+    "inlineCount": 6,
+    "member": "text",
+    "tailCapacity": 0,
+    "tailCount": 0,
+    "utf8Count": 6
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": true,
+     "path": "text",
+     "streaming": true,
+     "text": "Café "
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 2,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "text",
+     "schema": "Reply"
+    }
+   ],
+   "index": 22,
+   "kind": "escape",
+   "label": "\\\"",
+   "length": 2,
+   "offset": 47,
+   "scenes": [
+    {
+     "escape": {
+      "decoded": [34],
+      "decodedText": "\"",
+      "form": "simple",
+      "fused": true,
+      "quads": [],
+      "selector": 34,
+      "source": [92,34],
+      "tableEntry": 34
+     },
+     "kind": "escape",
+     "origin": 47,
+     "verified": true
+    }
+   ],
+   "stateAfter": "inString",
+   "stateBefore": "inString",
+   "storage": {
+    "blocks": [],
+    "inline": true,
+    "inlineCount": 6,
+    "member": "text",
+    "tailCapacity": 0,
+    "tailCount": 0,
+    "utf8Count": 6
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": true,
+     "text": "Café "
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 2,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "text",
+     "schema": "Reply"
+    }
+   ],
+   "index": 23,
+   "kind": "run",
+   "label": "au lait",
+   "length": 7,
+   "offset": 49,
+   "scenes": [
+    {
+     "kind": "stringRun",
+     "origin": 44,
+     "stringRun": {
+      "blocks": [],
+      "containsNonASCII": false,
+      "end": 12,
+      "from": 5,
+      "peeled": false,
+      "stoppedOn": "backslash",
+      "tail": [
+       {
+        "byte": 97,
+        "offset": 5,
+        "terminates": false
+       },
+       {
+        "byte": 117,
+        "offset": 6,
+        "terminates": false
+       },
+       {
+        "byte": 32,
+        "offset": 7,
+        "terminates": false
+       },
+       {
+        "byte": 108,
+        "offset": 8,
+        "terminates": false
+       },
+       {
+        "byte": 97,
+        "offset": 9,
+        "terminates": false
+       },
+       {
+        "byte": 105,
+        "offset": 10,
+        "terminates": false
+       },
+       {
+        "byte": 116,
+        "offset": 11,
+        "terminates": false
+       },
+       {
+        "byte": 92,
+        "offset": 12,
+        "terminates": true
+       }
+      ],
+      "to": 17
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "inString",
+   "stateBefore": "inString",
+   "storage": {
+    "blocks": [],
+    "inline": true,
+    "inlineCount": 6,
+    "member": "text",
+    "tailCapacity": 0,
+    "tailCount": 0,
+    "utf8Count": 6
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": true,
+     "text": "Café "
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 2,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "text",
+     "schema": "Reply"
+    }
+   ],
+   "index": 24,
+   "kind": "escape",
+   "label": "\\\"",
+   "length": 2,
+   "offset": 56,
+   "scenes": [
+    {
+     "escape": {
+      "decoded": [34],
+      "decodedText": "\"",
+      "form": "simple",
+      "fused": true,
+      "quads": [],
+      "selector": 34,
+      "source": [92,34],
+      "tableEntry": 34
+     },
+     "kind": "escape",
+     "origin": 56,
+     "verified": true
+    }
+   ],
+   "stateAfter": "inString",
+   "stateBefore": "inString",
+   "storage": {
+    "blocks": [],
+    "inline": true,
+    "inlineCount": 6,
+    "member": "text",
+    "tailCapacity": 0,
+    "tailCount": 0,
+    "utf8Count": 6
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": true,
+     "text": "Café "
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "length": 10,
+     "method": "stringChunk",
+     "text": "\"au lait\" ",
+     "wrote": "text"
+    }
+   ],
+   "chunk": 2,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "text",
+     "schema": "Reply"
+    }
+   ],
+   "index": 25,
+   "kind": "run",
+   "label": " ",
+   "length": 1,
+   "offset": 58,
+   "scenes": [
+    {
+     "kind": "stringRun",
+     "origin": 44,
+     "stringRun": {
+      "blocks": [],
+      "containsNonASCII": true,
+      "end": 17,
+      "from": 14,
+      "peeled": false,
+      "stoppedOn": "chunkEnd",
+      "tail": [
+       {
+        "byte": 32,
+        "offset": 14,
+        "terminates": false
+       },
+       {
+        "byte": 240,
+        "offset": 15,
+        "terminates": false
+       },
+       {
+        "byte": 159,
+        "offset": 16,
+        "terminates": false
+       }
+      ],
+      "to": 17
+     },
+     "verified": true
+    },
+    {
+     "kind": "utf8",
+     "origin": 44,
+     "utf8": {
+      "from": 14,
+      "lanes": [
+       {
+        "byte": 32,
+        "error": 0,
+        "indices": [0,0,2],
+        "lane": 0,
+        "live": true,
+        "mustContinue": 0,
+        "previous1": 0,
+        "previous2": 0,
+        "previous3": 0,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,231,1]
+       },
+       {
+        "byte": 0,
+        "error": 0,
+        "indices": [2,0,0],
+        "lane": 1,
+        "live": false,
+        "mustContinue": 0,
+        "previous1": 32,
+        "previous2": 0,
+        "previous3": 0,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,231,1]
+       },
+       {
+        "byte": 0,
+        "error": 0,
+        "indices": [0,0,0],
+        "lane": 2,
+        "live": false,
+        "mustContinue": 0,
+        "previous1": 0,
+        "previous2": 32,
+        "previous3": 0,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,231,1]
+       },
+       {
+        "byte": 0,
+        "error": 0,
+        "indices": [0,0,0],
+        "lane": 3,
+        "live": false,
+        "mustContinue": 0,
+        "previous1": 0,
+        "previous2": 0,
+        "previous3": 32,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,231,1]
+       },
+       {
+        "byte": 0,
+        "error": 0,
+        "indices": [0,0,0],
+        "lane": 4,
+        "live": false,
+        "mustContinue": 0,
+        "previous1": 0,
+        "previous2": 0,
+        "previous3": 0,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,231,1]
+       },
+       {
+        "byte": 0,
+        "error": 0,
+        "indices": [0,0,0],
+        "lane": 5,
+        "live": false,
+        "mustContinue": 0,
+        "previous1": 0,
+        "previous2": 0,
+        "previous3": 0,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,231,1]
+       },
+       {
+        "byte": 0,
+        "error": 0,
+        "indices": [0,0,0],
+        "lane": 6,
+        "live": false,
+        "mustContinue": 0,
+        "previous1": 0,
+        "previous2": 0,
+        "previous3": 0,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,231,1]
+       },
+       {
+        "byte": 0,
+        "error": 0,
+        "indices": [0,0,0],
+        "lane": 7,
+        "live": false,
+        "mustContinue": 0,
+        "previous1": 0,
+        "previous2": 0,
+        "previous3": 0,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,231,1]
+       },
+       {
+        "byte": 0,
+        "error": 0,
+        "indices": [0,0,0],
+        "lane": 8,
+        "live": false,
+        "mustContinue": 0,
+        "previous1": 0,
+        "previous2": 0,
+        "previous3": 0,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,231,1]
+       },
+       {
+        "byte": 0,
+        "error": 0,
+        "indices": [0,0,0],
+        "lane": 9,
+        "live": false,
+        "mustContinue": 0,
+        "previous1": 0,
+        "previous2": 0,
+        "previous3": 0,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,231,1]
+       },
+       {
+        "byte": 0,
+        "error": 0,
+        "indices": [0,0,0],
+        "lane": 10,
+        "live": false,
+        "mustContinue": 0,
+        "previous1": 0,
+        "previous2": 0,
+        "previous3": 0,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,231,1]
+       },
+       {
+        "byte": 0,
+        "error": 0,
+        "indices": [0,0,0],
+        "lane": 11,
+        "live": false,
+        "mustContinue": 0,
+        "previous1": 0,
+        "previous2": 0,
+        "previous3": 0,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,231,1]
+       },
+       {
+        "byte": 0,
+        "error": 0,
+        "indices": [0,0,0],
+        "lane": 12,
+        "live": false,
+        "mustContinue": 0,
+        "previous1": 0,
+        "previous2": 0,
+        "previous3": 0,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,231,1]
+       },
+       {
+        "byte": 0,
+        "error": 0,
+        "indices": [0,0,0],
+        "lane": 13,
+        "live": false,
+        "mustContinue": 0,
+        "previous1": 0,
+        "previous2": 0,
+        "previous3": 0,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,231,1]
+       },
+       {
+        "byte": 0,
+        "error": 0,
+        "indices": [0,0,0],
+        "lane": 14,
+        "live": false,
+        "mustContinue": 0,
+        "previous1": 0,
+        "previous2": 0,
+        "previous3": 0,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,231,1]
+       },
+       {
+        "byte": 0,
+        "error": 0,
+        "indices": [0,0,0],
+        "lane": 15,
+        "live": false,
+        "mustContinue": 0,
+        "previous1": 0,
+        "previous2": 0,
+        "previous3": 0,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,231,1]
+       }
+      ],
+      "length": 1,
+      "tables": [
+       {
+        "bitLabels": ["too short","too long","overlong 3-byte","too large","surrogate","overlong 2-byte","too large / overlong 4-byte","two continuations"],
+        "entries": [2,2,2,2,2,2,2,2,128,128,128,128,33,1,21,73],
+        "indexedBy": "previous >> 4",
+        "name": "previous high nibble"
+       },
+       {
+        "bitLabels": ["too short","too long","overlong 3-byte","too large","surrogate","overlong 2-byte","too large / overlong 4-byte","two continuations"],
+        "entries": [231,163,131,131,139,203,203,203,203,203,203,203,203,219,203,203],
+        "indexedBy": "previous & 0x0F",
+        "name": "previous low nibble"
+       },
+       {
+        "bitLabels": ["too short","too long","overlong 3-byte","too large","surrogate","overlong 2-byte","too large / overlong 4-byte","two continuations"],
+        "entries": [1,1,1,1,1,1,1,1,230,174,186,186,1,1,1,1],
+        "indexedBy": "current >> 4",
+        "name": "current high nibble"
+       }
+      ],
+      "valid": true
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "inString",
+   "stateBefore": "inString",
+   "storage": {
+    "blocks": [],
+    "inline": true,
+    "inlineCount": 16,
+    "member": "text",
+    "tailCapacity": 0,
+    "tailCount": 0,
+    "utf8Count": 16
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": true,
+     "path": "text",
+     "streaming": true,
+     "text": "Café \"au lait\" "
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 2,
+   "containersAfter": [1],
+   "cut": true,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "text",
+     "schema": "Reply"
+    }
+   ],
+   "index": 26,
+   "kind": "held",
+   "label": "",
+   "length": 2,
+   "offset": 59,
+   "scenes": [],
+   "stateAfter": "inString",
+   "stateBefore": "inString",
+   "storage": {
+    "blocks": [],
+    "inline": true,
+    "inlineCount": 16,
+    "member": "text",
+    "tailCapacity": 0,
+    "tailCount": 0,
+    "utf8Count": 16
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": true,
+     "text": "Café \"au lait\" "
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 3,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "text",
+     "schema": "Reply"
+    }
+   ],
+   "index": 27,
+   "kind": "chunk",
+   "label": "chunk 4",
+   "length": 0,
+   "offset": 61,
+   "scenes": [
+    {
+     "carry": {
+      "arriving": 39,
+      "fields": {
+       "buffer": [],
+       "containers": [1],
+       "depth": 1,
+       "highSurrogate": 0,
+       "isKeyToken": false,
+       "literalIndex": 0,
+       "literalKind": 0,
+       "pendingUTF8": [240,159],
+       "state": "inString",
+       "stringBeginPending": false,
+       "unicodeRemaining": 0,
+       "unicodeValue": 233
+      },
+      "first": false,
+      "last": false
+     },
+     "kind": "carry",
+     "origin": 61,
+     "verified": true
+    }
+   ],
+   "stateAfter": "inString",
+   "stateBefore": "inString",
+   "storage": {
+    "blocks": [],
+    "inline": true,
+    "inlineCount": 16,
+    "member": "text",
+    "tailCapacity": 0,
+    "tailCount": 0,
+    "utf8Count": 16
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": true,
+     "text": "Café \"au lait\" "
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "length": 4,
+     "method": "stringChunk",
+     "text": "😀",
+     "wrote": "text"
+    }
+   ],
+   "chunk": 3,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "text",
+     "schema": "Reply"
+    }
+   ],
+   "index": 28,
+   "kind": "held",
+   "label": "😀",
+   "length": 2,
+   "offset": 61,
+   "scenes": [],
+   "stateAfter": "inString",
+   "stateBefore": "inString",
+   "storage": {
+    "blocks": [],
+    "inline": true,
+    "inlineCount": 20,
+    "member": "text",
+    "tailCapacity": 0,
+    "tailCount": 0,
+    "utf8Count": 20
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": true,
+     "path": "text",
+     "streaming": true,
+     "text": "Café \"au lait\" 😀"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "length": 37,
+     "method": "stringChunk",
+     "offset": 63,
+     "text": " costs €4 — streamed a chunk at a",
+     "wrote": "text"
+    }
+   ],
+   "chunk": 3,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "text",
+     "schema": "Reply"
+    }
+   ],
+   "index": 29,
+   "kind": "run",
+   "label": " costs €4 — streamed a chunk at a",
+   "length": 37,
+   "offset": 63,
+   "scenes": [
+    {
+     "kind": "stringRun",
+     "origin": 61,
+     "stringRun": {
+      "blocks": [
+       {
+        "anyHit": false,
+        "bytes": [32,99,111,115,116,115,32,226,130,172,52,32,226,128,148,32],
+        "hit": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "hitLane": 16,
+        "isBackslash": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "isControl": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "isQuote": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "nonASCIIAfter": true,
+        "offset": 2,
+        "scannedAfter": [32,99,111,115,116,115,32,226,130,172,52,32,226,128,148,32]
+       },
+       {
+        "anyHit": false,
+        "bytes": [115,116,114,101,97,109,101,100,32,97,32,99,104,117,110,107],
+        "hit": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "hitLane": 16,
+        "isBackslash": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "isControl": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "isQuote": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "nonASCIIAfter": true,
+        "offset": 18,
+        "scannedAfter": [115,119,127,119,117,127,101,230,162,237,52,99,234,245,254,107]
+       }
+      ],
+      "containsNonASCII": true,
+      "end": 39,
+      "from": 2,
+      "peeled": false,
+      "stoppedOn": "chunkEnd",
+      "tail": [
+       {
+        "byte": 32,
+        "offset": 34,
+        "terminates": false
+       },
+       {
+        "byte": 97,
+        "offset": 35,
+        "terminates": false
+       },
+       {
+        "byte": 116,
+        "offset": 36,
+        "terminates": false
+       },
+       {
+        "byte": 32,
+        "offset": 37,
+        "terminates": false
+       },
+       {
+        "byte": 97,
+        "offset": 38,
+        "terminates": false
+       }
+      ],
+      "to": 39
+     },
+     "verified": true
+    },
+    {
+     "kind": "utf8",
+     "origin": 61,
+     "utf8": {
+      "from": 2,
+      "lanes": [
+       {
+        "byte": 32,
+        "error": 0,
+        "indices": [0,0,2],
+        "lane": 0,
+        "live": true,
+        "mustContinue": 0,
+        "previous1": 0,
+        "previous2": 0,
+        "previous3": 0,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,231,1]
+       },
+       {
+        "byte": 99,
+        "error": 0,
+        "indices": [2,0,6],
+        "lane": 1,
+        "live": true,
+        "mustContinue": 0,
+        "previous1": 32,
+        "previous2": 0,
+        "previous3": 0,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,231,1]
+       },
+       {
+        "byte": 111,
+        "error": 0,
+        "indices": [6,3,6],
+        "lane": 2,
+        "live": true,
+        "mustContinue": 0,
+        "previous1": 99,
+        "previous2": 32,
+        "previous3": 0,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,131,1]
+       },
+       {
+        "byte": 115,
+        "error": 0,
+        "indices": [6,15,7],
+        "lane": 3,
+        "live": true,
+        "mustContinue": 0,
+        "previous1": 111,
+        "previous2": 99,
+        "previous3": 32,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,203,1]
+       },
+       {
+        "byte": 116,
+        "error": 0,
+        "indices": [7,3,7],
+        "lane": 4,
+        "live": true,
+        "mustContinue": 0,
+        "previous1": 115,
+        "previous2": 111,
+        "previous3": 99,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,131,1]
+       },
+       {
+        "byte": 115,
+        "error": 0,
+        "indices": [7,4,7],
+        "lane": 5,
+        "live": true,
+        "mustContinue": 0,
+        "previous1": 116,
+        "previous2": 115,
+        "previous3": 111,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,139,1]
+       },
+       {
+        "byte": 32,
+        "error": 0,
+        "indices": [7,3,2],
+        "lane": 6,
+        "live": true,
+        "mustContinue": 0,
+        "previous1": 115,
+        "previous2": 116,
+        "previous3": 115,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,131,1]
+       },
+       {
+        "byte": 226,
+        "error": 0,
+        "indices": [2,0,14],
+        "lane": 7,
+        "live": true,
+        "mustContinue": 0,
+        "previous1": 32,
+        "previous2": 115,
+        "previous3": 116,
+        "role": "lead3",
+        "special": 0,
+        "values": [2,231,1]
+       },
+       {
+        "byte": 130,
+        "error": 0,
+        "indices": [14,2,8],
+        "lane": 8,
+        "live": true,
+        "mustContinue": 0,
+        "previous1": 226,
+        "previous2": 32,
+        "previous3": 115,
+        "role": "continuation",
+        "special": 0,
+        "values": [21,131,230]
+       },
+       {
+        "byte": 172,
+        "error": 0,
+        "indices": [8,2,10],
+        "lane": 9,
+        "live": true,
+        "mustContinue": 128,
+        "previous1": 130,
+        "previous2": 226,
+        "previous3": 32,
+        "role": "continuation",
+        "special": 128,
+        "values": [128,131,186]
+       },
+       {
+        "byte": 52,
+        "error": 0,
+        "indices": [10,12,3],
+        "lane": 10,
+        "live": true,
+        "mustContinue": 0,
+        "previous1": 172,
+        "previous2": 130,
+        "previous3": 226,
+        "role": "ascii",
+        "special": 0,
+        "values": [128,203,1]
+       },
+       {
+        "byte": 32,
+        "error": 0,
+        "indices": [3,4,2],
+        "lane": 11,
+        "live": true,
+        "mustContinue": 0,
+        "previous1": 52,
+        "previous2": 172,
+        "previous3": 130,
+        "role": "ascii",
+        "special": 0,
+        "values": [2,139,1]
+       },
+       {
+        "byte": 226,
+        "error": 0,
+        "indices": [2,0,14],
+        "lane": 12,
+        "live": true,
+        "mustContinue": 0,
+        "previous1": 32,
+        "previous2": 52,
+        "previous3": 172,
+        "role": "lead3",
+        "special": 0,
+        "values": [2,231,1]
+       },
+       {
+        "byte": 128,
+        "error": 0,
+        "indices": [14,2,8],
+        "lane": 13,
+        "live": true,
+        "mustContinue": 0,
+        "previous1": 226,
+        "previous2": 32,
+        "previous3": 52,
+        "role": "continuation",
+        "special": 0,
+        "values": [21,131,230]
+       },
+       {
+        "byte": 148,
+        "error": 0,
+        "indices": [8,0,9],
+        "lane": 14,
+        "live": true,
+        "mustContinue": 128,
+        "previous1": 128,
+        "previous2": 226,
+        "previous3": 32,
+        "role": "continuation",
+        "special": 128,
+        "values": [128,231,174]
+       },
+       {
+        "byte": 32,
+        "error": 0,
+        "indices": [9,4,2],
+        "lane": 15,
+        "live": true,
+        "mustContinue": 0,
+        "previous1": 148,
+        "previous2": 128,
+        "previous3": 226,
+        "role": "ascii",
+        "special": 0,
+        "values": [128,139,1]
+       }
+      ],
+      "length": 16,
+      "tables": [
+       {
+        "bitLabels": ["too short","too long","overlong 3-byte","too large","surrogate","overlong 2-byte","too large / overlong 4-byte","two continuations"],
+        "entries": [2,2,2,2,2,2,2,2,128,128,128,128,33,1,21,73],
+        "indexedBy": "previous >> 4",
+        "name": "previous high nibble"
+       },
+       {
+        "bitLabels": ["too short","too long","overlong 3-byte","too large","surrogate","overlong 2-byte","too large / overlong 4-byte","two continuations"],
+        "entries": [231,163,131,131,139,203,203,203,203,203,203,203,203,219,203,203],
+        "indexedBy": "previous & 0x0F",
+        "name": "previous low nibble"
+       },
+       {
+        "bitLabels": ["too short","too long","overlong 3-byte","too large","surrogate","overlong 2-byte","too large / overlong 4-byte","two continuations"],
+        "entries": [1,1,1,1,1,1,1,1,230,174,186,186,1,1,1,1],
+        "indexedBy": "current >> 4",
+        "name": "current high nibble"
+       }
+      ],
+      "valid": true
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "inString",
+   "stateBefore": "inString",
+   "storage": {
+    "blocks": [],
+    "inline": true,
+    "inlineCount": 57,
+    "member": "text",
+    "tailCapacity": 0,
+    "tailCount": 0,
+    "utf8Count": 57
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": true,
+     "path": "text",
+     "streaming": true,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 4,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "text",
+     "schema": "Reply"
+    }
+   ],
+   "index": 30,
+   "kind": "chunk",
+   "label": "chunk 5",
+   "length": 0,
+   "offset": 100,
+   "scenes": [
+    {
+     "carry": {
+      "arriving": 28,
+      "fields": {
+       "buffer": [],
+       "containers": [1],
+       "depth": 1,
+       "highSurrogate": 0,
+       "isKeyToken": false,
+       "literalIndex": 0,
+       "literalKind": 0,
+       "pendingUTF8": [],
+       "state": "inString",
+       "stringBeginPending": false,
+       "unicodeRemaining": 0,
+       "unicodeValue": 233
+      },
+      "first": false,
+      "last": false
+     },
+     "kind": "carry",
+     "origin": 100,
+     "verified": true
+    }
+   ],
+   "stateAfter": "inString",
+   "stateBefore": "inString",
+   "storage": {
+    "blocks": [],
+    "inline": true,
+    "inlineCount": 57,
+    "member": "text",
+    "tailCapacity": 0,
+    "tailCount": 0,
+    "utf8Count": 57
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": true,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "length": 26,
+     "method": "stringChunk",
+     "offset": 100,
+     "text": " time, read between chunks",
+     "wrote": "text"
+    }
+   ],
+   "chunk": 4,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "text",
+     "schema": "Reply"
+    }
+   ],
+   "index": 31,
+   "kind": "run",
+   "label": " time, read between chunks",
+   "length": 26,
+   "offset": 100,
+   "scenes": [
+    {
+     "kind": "stringRun",
+     "origin": 100,
+     "stringRun": {
+      "blocks": [
+       {
+        "anyHit": false,
+        "bytes": [32,116,105,109,101,44,32,114,101,97,100,32,98,101,116,119],
+        "hit": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "hitLane": 16,
+        "isBackslash": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "isControl": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "isQuote": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "nonASCIIAfter": false,
+        "offset": 0,
+        "scannedAfter": [32,116,105,109,101,44,32,114,101,97,100,32,98,101,116,119]
+       }
+      ],
+      "containsNonASCII": false,
+      "end": 26,
+      "from": 0,
+      "peeled": false,
+      "stoppedOn": "quote",
+      "tail": [
+       {
+        "byte": 101,
+        "offset": 16,
+        "terminates": false
+       },
+       {
+        "byte": 101,
+        "offset": 17,
+        "terminates": false
+       },
+       {
+        "byte": 110,
+        "offset": 18,
+        "terminates": false
+       },
+       {
+        "byte": 32,
+        "offset": 19,
+        "terminates": false
+       },
+       {
+        "byte": 99,
+        "offset": 20,
+        "terminates": false
+       },
+       {
+        "byte": 104,
+        "offset": 21,
+        "terminates": false
+       },
+       {
+        "byte": 117,
+        "offset": 22,
+        "terminates": false
+       },
+       {
+        "byte": 110,
+        "offset": 23,
+        "terminates": false
+       },
+       {
+        "byte": 107,
+        "offset": 24,
+        "terminates": false
+       },
+       {
+        "byte": 115,
+        "offset": 25,
+        "terminates": false
+       },
+       {
+        "byte": 34,
+        "offset": 26,
+        "terminates": true
+       }
+      ],
+      "to": 28
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "inString",
+   "stateBefore": "inString",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": true,
+     "path": "text",
+     "streaming": true,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "method": "stringEnd",
+     "wrote": "text"
+    }
+   ],
+   "chunk": 4,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "text",
+     "schema": "Reply"
+    }
+   ],
+   "index": 32,
+   "kind": "stringClose",
+   "label": "\"",
+   "length": 1,
+   "offset": 126,
+   "scenes": [],
+   "stateAfter": "afterValue",
+   "stateBefore": "inString",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 4,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "text",
+     "schema": "Reply"
+    }
+   ],
+   "index": 33,
+   "kind": "separator",
+   "label": ",",
+   "length": 1,
+   "offset": 127,
+   "scenes": [
+    {
+     "kind": "transition",
+     "origin": 100,
+     "transition": {
+      "after": "key",
+      "before": "afterValue",
+      "byte": 44,
+      "containers": [1],
+      "depthAfter": 1,
+      "depthBefore": 1
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "key",
+   "stateBefore": "afterValue",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 5,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "text",
+     "schema": "Reply"
+    }
+   ],
+   "index": 34,
+   "kind": "chunk",
+   "label": "chunk 6",
+   "length": 0,
+   "offset": 128,
+   "scenes": [
+    {
+     "carry": {
+      "arriving": 49,
+      "fields": {
+       "buffer": [],
+       "containers": [1],
+       "depth": 1,
+       "highSurrogate": 0,
+       "isKeyToken": false,
+       "literalIndex": 0,
+       "literalKind": 0,
+       "pendingUTF8": [],
+       "state": "key",
+       "stringBeginPending": false,
+       "unicodeRemaining": 0,
+       "unicodeValue": 233
+      },
+      "first": false,
+      "last": false
+     },
+     "kind": "carry",
+     "origin": 128,
+     "verified": true
+    }
+   ],
+   "stateAfter": "key",
+   "stateBefore": "key",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "length": 8,
+     "method": "key",
+     "offset": 129,
+     "text": "logprobs"
+    }
+   ],
+   "chunk": 5,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "schema": "Reply"
+    }
+   ],
+   "index": 35,
+   "kind": "key",
+   "label": "\"logprobs\"",
+   "length": 10,
+   "offset": 128,
+   "scenes": [
+    {
+     "kind": "stringRun",
+     "origin": 128,
+     "stringRun": {
+      "blocks": [
+       {
+        "anyHit": true,
+        "bytes": [108,111,103,112,114,111,98,115,34,58,123,34,116,111,107,101],
+        "hit": [false,false,false,false,false,false,false,false,true,false,false,true,false,false,false,false],
+        "hitLane": 8,
+        "isBackslash": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "isControl": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "isQuote": [false,false,false,false,false,false,false,false,true,false,false,true,false,false,false,false],
+        "nonASCIIAfter": false,
+        "offset": 1,
+        "scannedAfter": [108,111,103,112,114,111,98,115,0,0,0,0,0,0,0,0]
+       }
+      ],
+      "containsNonASCII": false,
+      "end": 9,
+      "from": 1,
+      "peeled": false,
+      "stoppedOn": "quote",
+      "tail": [],
+      "to": 49
+     },
+     "verified": true
+    },
+    {
+     "keyMatch": {
+      "bytes": [108,111,103,112,114,111,98,115],
+      "inPlace": true,
+      "key": "logprobs",
+      "length": 8,
+      "matched": -1,
+      "shipped": -1,
+      "steps": [
+       {
+        "entry": 0,
+        "hit": false,
+        "lengthEqual": false,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": false
+       },
+       {
+        "entry": 1,
+        "hit": false,
+        "lengthEqual": false,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": false
+       },
+       {
+        "entry": 2,
+        "hit": false,
+        "lengthEqual": false,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": false
+       },
+       {
+        "entry": 3,
+        "hit": false,
+        "lengthEqual": false,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": false
+       },
+       {
+        "entry": 4,
+        "hit": false,
+        "lengthEqual": false,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": false
+       },
+       {
+        "entry": 5,
+        "hit": false,
+        "lengthEqual": false,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": false
+       }
+      ],
+      "table": 0,
+      "wordBytes": [108,111,103,112,114,111,98,115]
+     },
+     "kind": "keyMatch",
+     "verified": true
+    }
+   ],
+   "stateAfter": "afterKey",
+   "stateBefore": "key",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 5,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "schema": "Reply"
+    }
+   ],
+   "index": 36,
+   "kind": "separator",
+   "label": ":",
+   "length": 1,
+   "offset": 138,
+   "scenes": [
+    {
+     "kind": "transition",
+     "origin": 128,
+     "transition": {
+      "after": "value",
+      "before": "afterKey",
+      "byte": 58,
+      "containers": [1],
+      "depthAfter": 1,
+      "depthBefore": 1
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "value",
+   "stateBefore": "afterKey",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "disposition": "skip",
+     "method": "beginObject"
+    }
+   ],
+   "chunk": 5,
+   "containersAfter": [1,1],
+   "cut": false,
+   "depthAfter": 2,
+   "frames": [
+    {
+     "schema": "Reply"
+    },
+    {
+     "schema": "?"
+    }
+   ],
+   "index": 37,
+   "kind": "open",
+   "label": "{",
+   "length": 1,
+   "offset": 139,
+   "scenes": [
+    {
+     "kind": "transition",
+     "origin": 128,
+     "transition": {
+      "after": "skipping",
+      "before": "value",
+      "byte": 123,
+      "containers": [1,1],
+      "depthAfter": 2,
+      "depthBefore": 1
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "skipping",
+   "stateBefore": "value",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "method": "endObject"
+    }
+   ],
+   "chunk": 5,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "schema": "Reply"
+    }
+   ],
+   "index": 38,
+   "kind": "skip",
+   "label": "\"tokens\":[-0.12,-1.5e-3],\"top\":null}",
+   "length": 36,
+   "offset": 140,
+   "scenes": [
+    {
+     "kind": "skip",
+     "origin": 128,
+     "skip": {
+      "end": 48,
+      "from": 12,
+      "key": "logprobs",
+      "startDepth": 2,
+      "steps": [
+       {
+        "action": "string",
+        "byte": 34,
+        "depthAfter": 2,
+        "depthBefore": 2,
+        "emits": false,
+        "next": 20,
+        "offset": 12,
+        "scanner": "streamStringRun"
+       },
+       {
+        "action": "separator",
+        "byte": 58,
+        "depthAfter": 2,
+        "depthBefore": 2,
+        "emits": false,
+        "next": 21,
+        "offset": 20
+       },
+       {
+        "action": "open",
+        "byte": 91,
+        "depthAfter": 3,
+        "depthBefore": 2,
+        "emits": false,
+        "next": 22,
+        "offset": 21
+       },
+       {
+        "action": "number",
+        "byte": 45,
+        "depthAfter": 3,
+        "depthBefore": 3,
+        "emits": false,
+        "next": 27,
+        "offset": 22,
+        "scanner": "streamNumberRunEnd"
+       },
+       {
+        "action": "separator",
+        "byte": 44,
+        "depthAfter": 3,
+        "depthBefore": 3,
+        "emits": false,
+        "next": 28,
+        "offset": 27
+       },
+       {
+        "action": "number",
+        "byte": 45,
+        "depthAfter": 3,
+        "depthBefore": 3,
+        "emits": false,
+        "next": 35,
+        "offset": 28,
+        "scanner": "streamNumberRunEnd"
+       },
+       {
+        "action": "close",
+        "byte": 93,
+        "depthAfter": 2,
+        "depthBefore": 3,
+        "emits": false,
+        "next": 36,
+        "offset": 35
+       },
+       {
+        "action": "separator",
+        "byte": 44,
+        "depthAfter": 2,
+        "depthBefore": 2,
+        "emits": false,
+        "next": 37,
+        "offset": 36
+       },
+       {
+        "action": "string",
+        "byte": 34,
+        "depthAfter": 2,
+        "depthBefore": 2,
+        "emits": false,
+        "next": 42,
+        "offset": 37,
+        "scanner": "streamStringRun"
+       },
+       {
+        "action": "separator",
+        "byte": 58,
+        "depthAfter": 2,
+        "depthBefore": 2,
+        "emits": false,
+        "next": 43,
+        "offset": 42
+       },
+       {
+        "action": "literal",
+        "byte": 110,
+        "depthAfter": 2,
+        "depthBefore": 2,
+        "emits": false,
+        "next": 44,
+        "offset": 43
+       },
+       {
+        "action": "literal",
+        "byte": 117,
+        "depthAfter": 2,
+        "depthBefore": 2,
+        "emits": false,
+        "next": 45,
+        "offset": 44
+       },
+       {
+        "action": "literal",
+        "byte": 108,
+        "depthAfter": 2,
+        "depthBefore": 2,
+        "emits": false,
+        "next": 46,
+        "offset": 45
+       },
+       {
+        "action": "literal",
+        "byte": 108,
+        "depthAfter": 2,
+        "depthBefore": 2,
+        "emits": false,
+        "next": 47,
+        "offset": 46
+       },
+       {
+        "action": "done",
+        "byte": 125,
+        "depthAfter": 1,
+        "depthBefore": 2,
+        "emits": true,
+        "next": 48,
+        "offset": 47
+       }
+      ]
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "afterValue",
+   "stateBefore": "skipping",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 5,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "schema": "Reply"
+    }
+   ],
+   "index": 39,
+   "kind": "separator",
+   "label": ",",
+   "length": 1,
+   "offset": 176,
+   "scenes": [
+    {
+     "kind": "transition",
+     "origin": 128,
+     "transition": {
+      "after": "key",
+      "before": "afterValue",
+      "byte": 44,
+      "containers": [1],
+      "depthAfter": 1,
+      "depthBefore": 1
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "key",
+   "stateBefore": "afterValue",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 6,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "schema": "Reply"
+    }
+   ],
+   "index": 40,
+   "kind": "chunk",
+   "label": "chunk 7",
+   "length": 0,
+   "offset": 177,
+   "scenes": [
+    {
+     "carry": {
+      "arriving": 43,
+      "fields": {
+       "buffer": [],
+       "containers": [1],
+       "depth": 1,
+       "highSurrogate": 0,
+       "isKeyToken": false,
+       "literalIndex": 0,
+       "literalKind": 0,
+       "pendingUTF8": [],
+       "state": "key",
+       "stringBeginPending": false,
+       "unicodeRemaining": 0,
+       "unicodeValue": 233
+      },
+      "first": false,
+      "last": false
+     },
+     "kind": "carry",
+     "origin": 177,
+     "verified": true
+    }
+   ],
+   "stateAfter": "key",
+   "stateBefore": "key",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "length": 5,
+     "method": "key",
+     "offset": 178,
+     "text": "usage"
+    }
+   ],
+   "chunk": 6,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "usage",
+     "schema": "Reply"
+    }
+   ],
+   "index": 41,
+   "kind": "key",
+   "label": "\"usage\"",
+   "length": 7,
+   "offset": 177,
+   "scenes": [
+    {
+     "kind": "stringRun",
+     "origin": 177,
+     "stringRun": {
+      "blocks": [
+       {
+        "anyHit": true,
+        "bytes": [117,115,97,103,101,34,58,123,34,105,110,34,58,32,49,50],
+        "hit": [false,false,false,false,false,true,false,false,true,false,false,true,false,false,false,false],
+        "hitLane": 5,
+        "isBackslash": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "isControl": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "isQuote": [false,false,false,false,false,true,false,false,true,false,false,true,false,false,false,false],
+        "nonASCIIAfter": false,
+        "offset": 1,
+        "scannedAfter": [117,115,97,103,101,0,0,0,0,0,0,0,0,0,0,0]
+       }
+      ],
+      "containsNonASCII": false,
+      "end": 6,
+      "from": 1,
+      "peeled": false,
+      "stoppedOn": "quote",
+      "tail": [],
+      "to": 43
+     },
+     "verified": true
+    },
+    {
+     "keyMatch": {
+      "bytes": [117,115,97,103,101],
+      "inPlace": true,
+      "key": "usage",
+      "length": 5,
+      "matched": 3,
+      "shipped": 3,
+      "steps": [
+       {
+        "entry": 0,
+        "hit": false,
+        "lengthEqual": false,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": false
+       },
+       {
+        "entry": 1,
+        "hit": false,
+        "lengthEqual": true,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": false
+       },
+       {
+        "entry": 2,
+        "hit": false,
+        "lengthEqual": false,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": false
+       },
+       {
+        "entry": 3,
+        "hit": true,
+        "lengthEqual": true,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": true
+       }
+      ],
+      "table": 0,
+      "wordBytes": [117,115,97,103,101,0,0,0]
+     },
+     "kind": "keyMatch",
+     "verified": true
+    }
+   ],
+   "stateAfter": "afterKey",
+   "stateBefore": "key",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 6,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "usage",
+     "schema": "Reply"
+    }
+   ],
+   "index": 42,
+   "kind": "separator",
+   "label": ":",
+   "length": 1,
+   "offset": 184,
+   "scenes": [
+    {
+     "kind": "transition",
+     "origin": 177,
+     "transition": {
+      "after": "value",
+      "before": "afterKey",
+      "byte": 58,
+      "containers": [1],
+      "depthAfter": 1,
+      "depthBefore": 1
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "value",
+   "stateBefore": "afterKey",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "disposition": "stream",
+     "method": "beginObject"
+    }
+   ],
+   "chunk": 6,
+   "containersAfter": [1,1],
+   "cut": false,
+   "depthAfter": 2,
+   "frames": [
+    {
+     "pending": "usage",
+     "schema": "Reply"
+    },
+    {
+     "schema": "Usage"
+    }
+   ],
+   "index": 43,
+   "kind": "open",
+   "label": "{",
+   "length": 1,
+   "offset": 185,
+   "scenes": [
+    {
+     "kind": "transition",
+     "origin": 177,
+     "transition": {
+      "after": "firstKey",
+      "before": "value",
+      "byte": 123,
+      "containers": [1,1],
+      "depthAfter": 2,
+      "depthBefore": 1
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "firstKey",
+   "stateBefore": "value",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "length": 2,
+     "method": "key",
+     "offset": 187,
+     "text": "in"
+    }
+   ],
+   "chunk": 6,
+   "containersAfter": [1,1],
+   "cut": false,
+   "depthAfter": 2,
+   "frames": [
+    {
+     "pending": "usage",
+     "schema": "Reply"
+    },
+    {
+     "pending": "in",
+     "schema": "Usage"
+    }
+   ],
+   "index": 44,
+   "kind": "key",
+   "label": "\"in\"",
+   "length": 4,
+   "offset": 186,
+   "scenes": [
+    {
+     "kind": "stringRun",
+     "origin": 177,
+     "stringRun": {
+      "blocks": [
+       {
+        "anyHit": true,
+        "bytes": [105,110,34,58,32,49,50,44,32,34,111,117,116,34,58,32],
+        "hit": [false,false,true,false,false,false,false,false,false,true,false,false,false,true,false,false],
+        "hitLane": 2,
+        "isBackslash": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "isControl": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "isQuote": [false,false,true,false,false,false,false,false,false,true,false,false,false,true,false,false],
+        "nonASCIIAfter": false,
+        "offset": 10,
+        "scannedAfter": [105,110,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+       }
+      ],
+      "containsNonASCII": false,
+      "end": 12,
+      "from": 10,
+      "peeled": false,
+      "stoppedOn": "quote",
+      "tail": [],
+      "to": 43
+     },
+     "verified": true
+    },
+    {
+     "keyMatch": {
+      "bytes": [105,110],
+      "inPlace": true,
+      "key": "in",
+      "length": 2,
+      "matched": 0,
+      "shipped": 0,
+      "steps": [
+       {
+        "entry": 0,
+        "hit": true,
+        "lengthEqual": true,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": true
+       }
+      ],
+      "table": 1,
+      "wordBytes": [105,110,0,0,0,0,0,0]
+     },
+     "kind": "keyMatch",
+     "verified": true
+    }
+   ],
+   "stateAfter": "afterKey",
+   "stateBefore": "firstKey",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 6,
+   "containersAfter": [1,1],
+   "cut": false,
+   "depthAfter": 2,
+   "frames": [
+    {
+     "pending": "usage",
+     "schema": "Reply"
+    },
+    {
+     "pending": "in",
+     "schema": "Usage"
+    }
+   ],
+   "index": 45,
+   "kind": "separator",
+   "label": ":",
+   "length": 1,
+   "offset": 190,
+   "scenes": [
+    {
+     "kind": "transition",
+     "origin": 177,
+     "transition": {
+      "after": "value",
+      "before": "afterKey",
+      "byte": 58,
+      "containers": [1,1],
+      "depthAfter": 2,
+      "depthBefore": 2
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "value",
+   "stateBefore": "afterKey",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 6,
+   "containersAfter": [1,1],
+   "cut": false,
+   "depthAfter": 2,
+   "frames": [
+    {
+     "pending": "usage",
+     "schema": "Reply"
+    },
+    {
+     "pending": "in",
+     "schema": "Usage"
+    }
+   ],
+   "index": 46,
+   "kind": "whitespace",
+   "label": " ",
+   "length": 1,
+   "offset": 191,
+   "scenes": [
+    {
+     "kind": "whitespace",
+     "origin": 177,
+     "verified": true,
+     "whitespace": {
+      "end": 15,
+      "from": 14,
+      "lanes": [
+       {
+        "byte": 32,
+        "entry": 32,
+        "index": 0,
+        "isWhitespace": true,
+        "offset": 14
+       },
+       {
+        "byte": 49,
+        "entry": 0,
+        "index": 1,
+        "isWhitespace": false,
+        "offset": 15
+       },
+       {
+        "byte": 50,
+        "entry": 0,
+        "index": 2,
+        "isWhitespace": false,
+        "offset": 16
+       },
+       {
+        "byte": 44,
+        "entry": 0,
+        "index": 12,
+        "isWhitespace": false,
+        "offset": 17
+       },
+       {
+        "byte": 32,
+        "entry": 32,
+        "index": 0,
+        "isWhitespace": true,
+        "offset": 18
+       },
+       {
+        "byte": 34,
+        "entry": 0,
+        "index": 2,
+        "isWhitespace": false,
+        "offset": 19
+       },
+       {
+        "byte": 111,
+        "entry": 0,
+        "index": 15,
+        "isWhitespace": false,
+        "offset": 20
+       },
+       {
+        "byte": 117,
+        "entry": 0,
+        "index": 5,
+        "isWhitespace": false,
+        "offset": 21
+       },
+       {
+        "byte": 116,
+        "entry": 0,
+        "index": 4,
+        "isWhitespace": false,
+        "offset": 22
+       },
+       {
+        "byte": 34,
+        "entry": 0,
+        "index": 2,
+        "isWhitespace": false,
+        "offset": 23
+       },
+       {
+        "byte": 58,
+        "entry": 10,
+        "index": 10,
+        "isWhitespace": false,
+        "offset": 24
+       },
+       {
+        "byte": 32,
+        "entry": 32,
+        "index": 0,
+        "isWhitespace": true,
+        "offset": 25
+       },
+       {
+        "byte": 55,
+        "entry": 0,
+        "index": 7,
+        "isWhitespace": false,
+        "offset": 26
+       },
+       {
+        "byte": 125,
+        "entry": 13,
+        "index": 13,
+        "isWhitespace": false,
+        "offset": 27
+       },
+       {
+        "byte": 44,
+        "entry": 0,
+        "index": 12,
+        "isWhitespace": false,
+        "offset": 28
+       },
+       {
+        "byte": 34,
+        "entry": 0,
+        "index": 2,
+        "isWhitespace": false,
+        "offset": 29
+       }
+      ],
+      "path": "vector",
+      "table": [32,0,0,0,0,0,0,0,0,9,10,0,0,13,0,0],
+      "to": 43
+     }
+    }
+   ],
+   "stateAfter": "value",
+   "stateBefore": "value",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "info": {
+      "digitCount": 2,
+      "exponent": 0,
+      "fraction": false,
+      "hasExponent": false,
+      "magnitude": "12",
+      "negative": false,
+      "overflowed": false
+     },
+     "length": 2,
+     "method": "number",
+     "offset": 192,
+     "text": "12",
+     "wrote": "usage.in"
+    }
+   ],
+   "chunk": 6,
+   "containersAfter": [1,1],
+   "cut": false,
+   "depthAfter": 2,
+   "frames": [
+    {
+     "pending": "usage",
+     "schema": "Reply"
+    },
+    {
+     "pending": "in",
+     "schema": "Usage"
+    }
+   ],
+   "index": 47,
+   "kind": "number",
+   "label": "12",
+   "length": 2,
+   "offset": 192,
+   "scenes": [
+    {
+     "kind": "numberScan",
+     "numberScan": {
+      "cut": false,
+      "end": 17,
+      "from": 15,
+      "lanes": [
+       {
+        "byte": 49,
+        "hit": true,
+        "indices": [3,1],
+        "lane": 0,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 50,
+        "hit": true,
+        "indices": [3,2],
+        "lane": 1,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 44,
+        "hit": false,
+        "indices": [2,12],
+        "lane": 2,
+        "live": true,
+        "values": [14,0]
+       },
+       {
+        "byte": 32,
+        "hit": false,
+        "indices": [2,0],
+        "lane": 3,
+        "live": true,
+        "values": [14,1]
+       },
+       {
+        "byte": 34,
+        "hit": false,
+        "indices": [2,2],
+        "lane": 4,
+        "live": true,
+        "values": [14,1]
+       },
+       {
+        "byte": 111,
+        "hit": false,
+        "indices": [6,15],
+        "lane": 5,
+        "live": true,
+        "values": [16,0]
+       },
+       {
+        "byte": 117,
+        "hit": false,
+        "indices": [7,5],
+        "lane": 6,
+        "live": true,
+        "values": [0,17]
+       },
+       {
+        "byte": 116,
+        "hit": false,
+        "indices": [7,4],
+        "lane": 7,
+        "live": true,
+        "values": [0,1]
+       },
+       {
+        "byte": 34,
+        "hit": false,
+        "indices": [2,2],
+        "lane": 8,
+        "live": true,
+        "values": [14,1]
+       },
+       {
+        "byte": 58,
+        "hit": false,
+        "indices": [3,10],
+        "lane": 9,
+        "live": true,
+        "values": [1,0]
+       },
+       {
+        "byte": 32,
+        "hit": false,
+        "indices": [2,0],
+        "lane": 10,
+        "live": true,
+        "values": [14,1]
+       },
+       {
+        "byte": 55,
+        "hit": true,
+        "indices": [3,7],
+        "lane": 11,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 125,
+        "hit": false,
+        "indices": [7,13],
+        "lane": 12,
+        "live": true,
+        "values": [0,8]
+       },
+       {
+        "byte": 44,
+        "hit": false,
+        "indices": [2,12],
+        "lane": 13,
+        "live": true,
+        "values": [14,0]
+       },
+       {
+        "byte": 34,
+        "hit": false,
+        "indices": [2,2],
+        "lane": 14,
+        "live": true,
+        "values": [14,1]
+       },
+       {
+        "byte": 115,
+        "hit": false,
+        "indices": [7,3],
+        "lane": 15,
+        "live": true,
+        "values": [0,1]
+       }
+      ],
+      "tables": [
+       {
+        "bitLabels": ["digit","dot","plus","dash","e/E"],
+        "entries": [0,0,14,1,16,0,16,0,0,0,0,0,0,0,0,0],
+        "indexedBy": "byte >> 4",
+        "name": "high nibble"
+       },
+       {
+        "bitLabels": ["digit","dot","plus","dash","e/E"],
+        "entries": [1,1,1,1,1,17,1,1,1,1,0,4,0,8,2,0],
+        "indexedBy": "byte & 0x0F",
+        "name": "low nibble"
+       }
+      ],
+      "to": 43
+     },
+     "origin": 177,
+     "verified": true
+    },
+    {
+     "kind": "shortInteger",
+     "origin": 177,
+     "shortInteger": {
+      "digitCount": 2,
+      "fromBuffer": false,
+      "loadFrom": 9,
+      "steps": [
+       {
+        "bytes": [34,105,110,34,58,32,49,50],
+        "hex": "3231203A226E6922",
+        "label": "load",
+        "op": "ldur"
+       },
+       {
+        "bytes": [0,0,0,0,0,0,255,255],
+        "hex": "FFFF000000000000",
+        "label": "mask",
+        "op": "lsl"
+       },
+       {
+        "bytes": [0,0,0,0,0,0,49,50],
+        "hex": "3231000000000000",
+        "label": "masked",
+        "op": "and"
+       },
+       {
+        "bytes": [0,0,0,0,0,0,1,2],
+        "hex": "0201000000000000",
+        "label": "bias",
+        "op": "sub"
+       },
+       {
+        "bytes": [0,0,0,0,0,0,0,0],
+        "hex": "0000000000000000",
+        "label": "validate",
+        "op": "tst"
+       },
+       {
+        "bytes": [0,0,0,0,0,1,12,0],
+        "hex": "000C010000000000",
+        "label": "pairs",
+        "op": "mul · lsr 8"
+       },
+       {
+        "bytes": [0,0,0,0,12,0,0,0],
+        "hex": "0000000C00000000",
+        "label": "quads",
+        "op": "mul · lsr 16"
+       },
+       {
+        "bytes": [12,0,0,0,0,0,0,0],
+        "hex": "000000000000000C",
+        "label": "value",
+        "op": "mul · lsr 32"
+       }
+      ],
+      "value": "12"
+     },
+     "verified": true
+    },
+    {
+     "conversion": {
+      "info": {
+       "digitCount": 2,
+       "exponent": 0,
+       "fraction": false,
+       "hasExponent": false,
+       "magnitude": "12",
+       "negative": false,
+       "overflowed": false
+      },
+      "member": "usage.in",
+      "stored": "12",
+      "tier": "int"
+     },
+     "kind": "conversion",
+     "verified": true
+    }
+   ],
+   "stateAfter": "afterValue",
+   "stateBefore": "value",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": true,
+     "path": "usage.in",
+     "streaming": false,
+     "text": "12"
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 6,
+   "containersAfter": [1,1],
+   "cut": false,
+   "depthAfter": 2,
+   "frames": [
+    {
+     "pending": "usage",
+     "schema": "Reply"
+    },
+    {
+     "pending": "in",
+     "schema": "Usage"
+    }
+   ],
+   "index": 48,
+   "kind": "separator",
+   "label": ",",
+   "length": 1,
+   "offset": 194,
+   "scenes": [
+    {
+     "kind": "transition",
+     "origin": 177,
+     "transition": {
+      "after": "key",
+      "before": "afterValue",
+      "byte": 44,
+      "containers": [1,1],
+      "depthAfter": 2,
+      "depthBefore": 2
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "key",
+   "stateBefore": "afterValue",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false,
+     "text": "12"
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 6,
+   "containersAfter": [1,1],
+   "cut": false,
+   "depthAfter": 2,
+   "frames": [
+    {
+     "pending": "usage",
+     "schema": "Reply"
+    },
+    {
+     "pending": "in",
+     "schema": "Usage"
+    }
+   ],
+   "index": 49,
+   "kind": "whitespace",
+   "label": " ",
+   "length": 1,
+   "offset": 195,
+   "scenes": [
+    {
+     "kind": "whitespace",
+     "origin": 177,
+     "verified": true,
+     "whitespace": {
+      "end": 19,
+      "from": 18,
+      "lanes": [
+       {
+        "byte": 32,
+        "entry": 32,
+        "index": 0,
+        "isWhitespace": true,
+        "offset": 18
+       },
+       {
+        "byte": 34,
+        "entry": 0,
+        "index": 2,
+        "isWhitespace": false,
+        "offset": 19
+       },
+       {
+        "byte": 111,
+        "entry": 0,
+        "index": 15,
+        "isWhitespace": false,
+        "offset": 20
+       },
+       {
+        "byte": 117,
+        "entry": 0,
+        "index": 5,
+        "isWhitespace": false,
+        "offset": 21
+       },
+       {
+        "byte": 116,
+        "entry": 0,
+        "index": 4,
+        "isWhitespace": false,
+        "offset": 22
+       },
+       {
+        "byte": 34,
+        "entry": 0,
+        "index": 2,
+        "isWhitespace": false,
+        "offset": 23
+       },
+       {
+        "byte": 58,
+        "entry": 10,
+        "index": 10,
+        "isWhitespace": false,
+        "offset": 24
+       },
+       {
+        "byte": 32,
+        "entry": 32,
+        "index": 0,
+        "isWhitespace": true,
+        "offset": 25
+       },
+       {
+        "byte": 55,
+        "entry": 0,
+        "index": 7,
+        "isWhitespace": false,
+        "offset": 26
+       },
+       {
+        "byte": 125,
+        "entry": 13,
+        "index": 13,
+        "isWhitespace": false,
+        "offset": 27
+       },
+       {
+        "byte": 44,
+        "entry": 0,
+        "index": 12,
+        "isWhitespace": false,
+        "offset": 28
+       },
+       {
+        "byte": 34,
+        "entry": 0,
+        "index": 2,
+        "isWhitespace": false,
+        "offset": 29
+       },
+       {
+        "byte": 115,
+        "entry": 0,
+        "index": 3,
+        "isWhitespace": false,
+        "offset": 30
+       },
+       {
+        "byte": 99,
+        "entry": 0,
+        "index": 3,
+        "isWhitespace": false,
+        "offset": 31
+       },
+       {
+        "byte": 111,
+        "entry": 0,
+        "index": 15,
+        "isWhitespace": false,
+        "offset": 32
+       },
+       {
+        "byte": 114,
+        "entry": 0,
+        "index": 2,
+        "isWhitespace": false,
+        "offset": 33
+       }
+      ],
+      "path": "vector",
+      "table": [32,0,0,0,0,0,0,0,0,9,10,0,0,13,0,0],
+      "to": 43
+     }
+    }
+   ],
+   "stateAfter": "key",
+   "stateBefore": "key",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false,
+     "text": "12"
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "length": 3,
+     "method": "key",
+     "offset": 197,
+     "text": "out"
+    }
+   ],
+   "chunk": 6,
+   "containersAfter": [1,1],
+   "cut": false,
+   "depthAfter": 2,
+   "frames": [
+    {
+     "pending": "usage",
+     "schema": "Reply"
+    },
+    {
+     "pending": "out",
+     "schema": "Usage"
+    }
+   ],
+   "index": 50,
+   "kind": "key",
+   "label": "\"out\"",
+   "length": 5,
+   "offset": 196,
+   "scenes": [
+    {
+     "kind": "stringRun",
+     "origin": 177,
+     "stringRun": {
+      "blocks": [
+       {
+        "anyHit": true,
+        "bytes": [111,117,116,34,58,32,55,125,44,34,115,99,111,114,101,34],
+        "hit": [false,false,false,true,false,false,false,false,false,true,false,false,false,false,false,true],
+        "hitLane": 3,
+        "isBackslash": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "isControl": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+        "isQuote": [false,false,false,true,false,false,false,false,false,true,false,false,false,false,false,true],
+        "nonASCIIAfter": false,
+        "offset": 20,
+        "scannedAfter": [111,117,116,0,0,0,0,0,0,0,0,0,0,0,0,0]
+       }
+      ],
+      "containsNonASCII": false,
+      "end": 23,
+      "from": 20,
+      "peeled": false,
+      "stoppedOn": "quote",
+      "tail": [],
+      "to": 43
+     },
+     "verified": true
+    },
+    {
+     "keyMatch": {
+      "bytes": [111,117,116],
+      "inPlace": true,
+      "key": "out",
+      "length": 3,
+      "matched": 1,
+      "shipped": 1,
+      "steps": [
+       {
+        "entry": 0,
+        "hit": false,
+        "lengthEqual": false,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": false
+       },
+       {
+        "entry": 1,
+        "hit": true,
+        "lengthEqual": true,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": true
+       }
+      ],
+      "table": 1,
+      "wordBytes": [111,117,116,0,0,0,0,0]
+     },
+     "kind": "keyMatch",
+     "verified": true
+    }
+   ],
+   "stateAfter": "afterKey",
+   "stateBefore": "key",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false,
+     "text": "12"
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 6,
+   "containersAfter": [1,1],
+   "cut": false,
+   "depthAfter": 2,
+   "frames": [
+    {
+     "pending": "usage",
+     "schema": "Reply"
+    },
+    {
+     "pending": "out",
+     "schema": "Usage"
+    }
+   ],
+   "index": 51,
+   "kind": "separator",
+   "label": ":",
+   "length": 1,
+   "offset": 201,
+   "scenes": [
+    {
+     "kind": "transition",
+     "origin": 177,
+     "transition": {
+      "after": "value",
+      "before": "afterKey",
+      "byte": 58,
+      "containers": [1,1],
+      "depthAfter": 2,
+      "depthBefore": 2
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "value",
+   "stateBefore": "afterKey",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false,
+     "text": "12"
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 6,
+   "containersAfter": [1,1],
+   "cut": false,
+   "depthAfter": 2,
+   "frames": [
+    {
+     "pending": "usage",
+     "schema": "Reply"
+    },
+    {
+     "pending": "out",
+     "schema": "Usage"
+    }
+   ],
+   "index": 52,
+   "kind": "whitespace",
+   "label": " ",
+   "length": 1,
+   "offset": 202,
+   "scenes": [
+    {
+     "kind": "whitespace",
+     "origin": 177,
+     "verified": true,
+     "whitespace": {
+      "end": 26,
+      "from": 25,
+      "lanes": [
+       {
+        "byte": 32,
+        "entry": 32,
+        "index": 0,
+        "isWhitespace": true,
+        "offset": 25
+       },
+       {
+        "byte": 55,
+        "entry": 0,
+        "index": 7,
+        "isWhitespace": false,
+        "offset": 26
+       },
+       {
+        "byte": 125,
+        "entry": 13,
+        "index": 13,
+        "isWhitespace": false,
+        "offset": 27
+       },
+       {
+        "byte": 44,
+        "entry": 0,
+        "index": 12,
+        "isWhitespace": false,
+        "offset": 28
+       },
+       {
+        "byte": 34,
+        "entry": 0,
+        "index": 2,
+        "isWhitespace": false,
+        "offset": 29
+       },
+       {
+        "byte": 115,
+        "entry": 0,
+        "index": 3,
+        "isWhitespace": false,
+        "offset": 30
+       },
+       {
+        "byte": 99,
+        "entry": 0,
+        "index": 3,
+        "isWhitespace": false,
+        "offset": 31
+       },
+       {
+        "byte": 111,
+        "entry": 0,
+        "index": 15,
+        "isWhitespace": false,
+        "offset": 32
+       },
+       {
+        "byte": 114,
+        "entry": 0,
+        "index": 2,
+        "isWhitespace": false,
+        "offset": 33
+       },
+       {
+        "byte": 101,
+        "entry": 0,
+        "index": 5,
+        "isWhitespace": false,
+        "offset": 34
+       },
+       {
+        "byte": 34,
+        "entry": 0,
+        "index": 2,
+        "isWhitespace": false,
+        "offset": 35
+       },
+       {
+        "byte": 58,
+        "entry": 10,
+        "index": 10,
+        "isWhitespace": false,
+        "offset": 36
+       },
+       {
+        "byte": 48,
+        "entry": 32,
+        "index": 0,
+        "isWhitespace": false,
+        "offset": 37
+       },
+       {
+        "byte": 46,
+        "entry": 0,
+        "index": 14,
+        "isWhitespace": false,
+        "offset": 38
+       },
+       {
+        "byte": 57,
+        "entry": 9,
+        "index": 9,
+        "isWhitespace": false,
+        "offset": 39
+       },
+       {
+        "byte": 56,
+        "entry": 0,
+        "index": 8,
+        "isWhitespace": false,
+        "offset": 40
+       }
+      ],
+      "path": "vector",
+      "table": [32,0,0,0,0,0,0,0,0,9,10,0,0,13,0,0],
+      "to": 43
+     }
+    }
+   ],
+   "stateAfter": "value",
+   "stateBefore": "value",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false,
+     "text": "12"
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "info": {
+      "digitCount": 1,
+      "exponent": 0,
+      "fraction": false,
+      "hasExponent": false,
+      "magnitude": "7",
+      "negative": false,
+      "overflowed": false
+     },
+     "length": 1,
+     "method": "number",
+     "offset": 203,
+     "text": "7",
+     "wrote": "usage.out"
+    }
+   ],
+   "chunk": 6,
+   "containersAfter": [1,1],
+   "cut": false,
+   "depthAfter": 2,
+   "frames": [
+    {
+     "pending": "usage",
+     "schema": "Reply"
+    },
+    {
+     "pending": "out",
+     "schema": "Usage"
+    }
+   ],
+   "index": 53,
+   "kind": "number",
+   "label": "7",
+   "length": 1,
+   "offset": 203,
+   "scenes": [
+    {
+     "kind": "numberScan",
+     "numberScan": {
+      "cut": false,
+      "end": 27,
+      "from": 26,
+      "lanes": [
+       {
+        "byte": 55,
+        "hit": true,
+        "indices": [3,7],
+        "lane": 0,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 125,
+        "hit": false,
+        "indices": [7,13],
+        "lane": 1,
+        "live": true,
+        "values": [0,8]
+       },
+       {
+        "byte": 44,
+        "hit": false,
+        "indices": [2,12],
+        "lane": 2,
+        "live": true,
+        "values": [14,0]
+       },
+       {
+        "byte": 34,
+        "hit": false,
+        "indices": [2,2],
+        "lane": 3,
+        "live": true,
+        "values": [14,1]
+       },
+       {
+        "byte": 115,
+        "hit": false,
+        "indices": [7,3],
+        "lane": 4,
+        "live": true,
+        "values": [0,1]
+       },
+       {
+        "byte": 99,
+        "hit": false,
+        "indices": [6,3],
+        "lane": 5,
+        "live": true,
+        "values": [16,1]
+       },
+       {
+        "byte": 111,
+        "hit": false,
+        "indices": [6,15],
+        "lane": 6,
+        "live": true,
+        "values": [16,0]
+       },
+       {
+        "byte": 114,
+        "hit": false,
+        "indices": [7,2],
+        "lane": 7,
+        "live": true,
+        "values": [0,1]
+       },
+       {
+        "byte": 101,
+        "hit": true,
+        "indices": [6,5],
+        "lane": 8,
+        "live": true,
+        "values": [16,17]
+       },
+       {
+        "byte": 34,
+        "hit": false,
+        "indices": [2,2],
+        "lane": 9,
+        "live": true,
+        "values": [14,1]
+       },
+       {
+        "byte": 58,
+        "hit": false,
+        "indices": [3,10],
+        "lane": 10,
+        "live": true,
+        "values": [1,0]
+       },
+       {
+        "byte": 48,
+        "hit": true,
+        "indices": [3,0],
+        "lane": 11,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 46,
+        "hit": true,
+        "indices": [2,14],
+        "lane": 12,
+        "live": true,
+        "values": [14,2]
+       },
+       {
+        "byte": 57,
+        "hit": true,
+        "indices": [3,9],
+        "lane": 13,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 56,
+        "hit": true,
+        "indices": [3,8],
+        "lane": 14,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 55,
+        "hit": true,
+        "indices": [3,7],
+        "lane": 15,
+        "live": true,
+        "values": [1,1]
+       }
+      ],
+      "tables": [
+       {
+        "bitLabels": ["digit","dot","plus","dash","e/E"],
+        "entries": [0,0,14,1,16,0,16,0,0,0,0,0,0,0,0,0],
+        "indexedBy": "byte >> 4",
+        "name": "high nibble"
+       },
+       {
+        "bitLabels": ["digit","dot","plus","dash","e/E"],
+        "entries": [1,1,1,1,1,17,1,1,1,1,0,4,0,8,2,0],
+        "indexedBy": "byte & 0x0F",
+        "name": "low nibble"
+       }
+      ],
+      "to": 43
+     },
+     "origin": 177,
+     "verified": true
+    },
+    {
+     "kind": "shortInteger",
+     "origin": 177,
+     "shortInteger": {
+      "digitCount": 1,
+      "fromBuffer": false,
+      "loadFrom": 19,
+      "steps": [
+       {
+        "bytes": [34,111,117,116,34,58,32,55],
+        "hex": "37203A2274756F22",
+        "label": "load",
+        "op": "ldur"
+       },
+       {
+        "bytes": [0,0,0,0,0,0,0,255],
+        "hex": "FF00000000000000",
+        "label": "mask",
+        "op": "lsl"
+       },
+       {
+        "bytes": [0,0,0,0,0,0,0,55],
+        "hex": "3700000000000000",
+        "label": "masked",
+        "op": "and"
+       },
+       {
+        "bytes": [0,0,0,0,0,0,0,7],
+        "hex": "0700000000000000",
+        "label": "bias",
+        "op": "sub"
+       },
+       {
+        "bytes": [0,0,0,0,0,0,0,0],
+        "hex": "0000000000000000",
+        "label": "validate",
+        "op": "tst"
+       },
+       {
+        "bytes": [0,0,0,0,0,0,7,0],
+        "hex": "0007000000000000",
+        "label": "pairs",
+        "op": "mul · lsr 8"
+       },
+       {
+        "bytes": [0,0,0,0,7,0,0,0],
+        "hex": "0000000700000000",
+        "label": "quads",
+        "op": "mul · lsr 16"
+       },
+       {
+        "bytes": [7,0,0,0,0,0,0,0],
+        "hex": "0000000000000007",
+        "label": "value",
+        "op": "mul · lsr 32"
+       }
+      ],
+      "value": "7"
+     },
+     "verified": true
+    },
+    {
+     "conversion": {
+      "info": {
+       "digitCount": 1,
+       "exponent": 0,
+       "fraction": false,
+       "hasExponent": false,
+       "magnitude": "7",
+       "negative": false,
+       "overflowed": false
+      },
+      "member": "usage.out",
+      "stored": "7",
+      "tier": "int"
+     },
+     "kind": "conversion",
+     "verified": true
+    }
+   ],
+   "stateAfter": "afterValue",
+   "stateBefore": "value",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false,
+     "text": "12"
+    },
+    {
+     "changed": true,
+     "path": "usage.out",
+     "streaming": false,
+     "text": "7"
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "method": "endObject"
+    }
+   ],
+   "chunk": 6,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "usage",
+     "schema": "Reply"
+    }
+   ],
+   "index": 54,
+   "kind": "close",
+   "label": "}",
+   "length": 1,
+   "offset": 204,
+   "scenes": [
+    {
+     "kind": "transition",
+     "origin": 177,
+     "transition": {
+      "after": "afterValue",
+      "before": "afterValue",
+      "byte": 125,
+      "containers": [1],
+      "depthAfter": 1,
+      "depthBefore": 2
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "afterValue",
+   "stateBefore": "afterValue",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false,
+     "text": "12"
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false,
+     "text": "7"
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 6,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "usage",
+     "schema": "Reply"
+    }
+   ],
+   "index": 55,
+   "kind": "separator",
+   "label": ",",
+   "length": 1,
+   "offset": 205,
+   "scenes": [
+    {
+     "kind": "transition",
+     "origin": 177,
+     "transition": {
+      "after": "key",
+      "before": "afterValue",
+      "byte": 44,
+      "containers": [1],
+      "depthAfter": 1,
+      "depthBefore": 1
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "key",
+   "stateBefore": "afterValue",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false,
+     "text": "12"
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false,
+     "text": "7"
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "length": 5,
+     "method": "key",
+     "offset": 207,
+     "text": "score"
+    }
+   ],
+   "chunk": 6,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "score",
+     "schema": "Reply"
+    }
+   ],
+   "index": 56,
+   "kind": "key",
+   "label": "\"score\"",
+   "length": 7,
+   "offset": 206,
+   "scenes": [
+    {
+     "kind": "stringRun",
+     "origin": 177,
+     "stringRun": {
+      "blocks": [],
+      "containsNonASCII": false,
+      "end": 35,
+      "from": 30,
+      "peeled": false,
+      "stoppedOn": "quote",
+      "tail": [
+       {
+        "byte": 115,
+        "offset": 30,
+        "terminates": false
+       },
+       {
+        "byte": 99,
+        "offset": 31,
+        "terminates": false
+       },
+       {
+        "byte": 111,
+        "offset": 32,
+        "terminates": false
+       },
+       {
+        "byte": 114,
+        "offset": 33,
+        "terminates": false
+       },
+       {
+        "byte": 101,
+        "offset": 34,
+        "terminates": false
+       },
+       {
+        "byte": 34,
+        "offset": 35,
+        "terminates": true
+       }
+      ],
+      "to": 43
+     },
+     "verified": true
+    },
+    {
+     "keyMatch": {
+      "bytes": [115,99,111,114,101],
+      "inPlace": true,
+      "key": "score",
+      "length": 5,
+      "matched": 4,
+      "shipped": 4,
+      "steps": [
+       {
+        "entry": 0,
+        "hit": false,
+        "lengthEqual": false,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": false
+       },
+       {
+        "entry": 1,
+        "hit": false,
+        "lengthEqual": true,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": false
+       },
+       {
+        "entry": 2,
+        "hit": false,
+        "lengthEqual": false,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": false
+       },
+       {
+        "entry": 3,
+        "hit": false,
+        "lengthEqual": true,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": false
+       },
+       {
+        "entry": 4,
+        "hit": true,
+        "lengthEqual": true,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": true
+       }
+      ],
+      "table": 0,
+      "wordBytes": [115,99,111,114,101,0,0,0]
+     },
+     "kind": "keyMatch",
+     "verified": true
+    }
+   ],
+   "stateAfter": "afterKey",
+   "stateBefore": "key",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false,
+     "text": "12"
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false,
+     "text": "7"
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 6,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "score",
+     "schema": "Reply"
+    }
+   ],
+   "index": 57,
+   "kind": "separator",
+   "label": ":",
+   "length": 1,
+   "offset": 213,
+   "scenes": [
+    {
+     "kind": "transition",
+     "origin": 177,
+     "transition": {
+      "after": "value",
+      "before": "afterKey",
+      "byte": 58,
+      "containers": [1],
+      "depthAfter": 1,
+      "depthBefore": 1
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "value",
+   "stateBefore": "afterKey",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false,
+     "text": "12"
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false,
+     "text": "7"
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 6,
+   "containersAfter": [1],
+   "cut": true,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "score",
+     "schema": "Reply"
+    }
+   ],
+   "index": 58,
+   "kind": "number",
+   "label": "0.9876",
+   "length": 6,
+   "offset": 214,
+   "scenes": [
+    {
+     "kind": "numberScan",
+     "numberScan": {
+      "cut": true,
+      "end": 43,
+      "from": 37,
+      "lanes": [
+       {
+        "byte": 48,
+        "hit": true,
+        "indices": [3,0],
+        "lane": 0,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 46,
+        "hit": true,
+        "indices": [2,14],
+        "lane": 1,
+        "live": true,
+        "values": [14,2]
+       },
+       {
+        "byte": 57,
+        "hit": true,
+        "indices": [3,9],
+        "lane": 2,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 56,
+        "hit": true,
+        "indices": [3,8],
+        "lane": 3,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 55,
+        "hit": true,
+        "indices": [3,7],
+        "lane": 4,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 54,
+        "hit": true,
+        "indices": [3,6],
+        "lane": 5,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 32,
+        "hit": false,
+        "indices": [2,0],
+        "lane": 6,
+        "live": false,
+        "values": [14,1]
+       },
+       {
+        "byte": 32,
+        "hit": false,
+        "indices": [2,0],
+        "lane": 7,
+        "live": false,
+        "values": [14,1]
+       },
+       {
+        "byte": 32,
+        "hit": false,
+        "indices": [2,0],
+        "lane": 8,
+        "live": false,
+        "values": [14,1]
+       },
+       {
+        "byte": 32,
+        "hit": false,
+        "indices": [2,0],
+        "lane": 9,
+        "live": false,
+        "values": [14,1]
+       },
+       {
+        "byte": 32,
+        "hit": false,
+        "indices": [2,0],
+        "lane": 10,
+        "live": false,
+        "values": [14,1]
+       },
+       {
+        "byte": 32,
+        "hit": false,
+        "indices": [2,0],
+        "lane": 11,
+        "live": false,
+        "values": [14,1]
+       },
+       {
+        "byte": 32,
+        "hit": false,
+        "indices": [2,0],
+        "lane": 12,
+        "live": false,
+        "values": [14,1]
+       },
+       {
+        "byte": 32,
+        "hit": false,
+        "indices": [2,0],
+        "lane": 13,
+        "live": false,
+        "values": [14,1]
+       },
+       {
+        "byte": 32,
+        "hit": false,
+        "indices": [2,0],
+        "lane": 14,
+        "live": false,
+        "values": [14,1]
+       },
+       {
+        "byte": 32,
+        "hit": false,
+        "indices": [2,0],
+        "lane": 15,
+        "live": false,
+        "values": [14,1]
+       }
+      ],
+      "tables": [
+       {
+        "bitLabels": ["digit","dot","plus","dash","e/E"],
+        "entries": [0,0,14,1,16,0,16,0,0,0,0,0,0,0,0,0],
+        "indexedBy": "byte >> 4",
+        "name": "high nibble"
+       },
+       {
+        "bitLabels": ["digit","dot","plus","dash","e/E"],
+        "entries": [1,1,1,1,1,17,1,1,1,1,0,4,0,8,2,0],
+        "indexedBy": "byte & 0x0F",
+        "name": "low nibble"
+       }
+      ],
+      "to": 43
+     },
+     "origin": 177,
+     "verified": true
+    }
+   ],
+   "stateAfter": "number",
+   "stateBefore": "value",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false,
+     "text": "12"
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false,
+     "text": "7"
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 7,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "score",
+     "schema": "Reply"
+    }
+   ],
+   "index": 59,
+   "kind": "chunk",
+   "label": "chunk 8",
+   "length": 0,
+   "offset": 220,
+   "scenes": [
+    {
+     "carry": {
+      "arriving": 23,
+      "fields": {
+       "buffer": [48,46,57,56,55,54],
+       "containers": [1],
+       "depth": 1,
+       "highSurrogate": 0,
+       "isKeyToken": false,
+       "literalIndex": 0,
+       "literalKind": 0,
+       "pendingUTF8": [],
+       "state": "number",
+       "stringBeginPending": false,
+       "unicodeRemaining": 0,
+       "unicodeValue": 233
+      },
+      "first": false,
+      "last": false
+     },
+     "kind": "carry",
+     "origin": 220,
+     "verified": true
+    }
+   ],
+   "stateAfter": "number",
+   "stateBefore": "number",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false,
+     "text": "12"
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false,
+     "text": "7"
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "info": {
+      "digitCount": 18,
+      "exponent": -17,
+      "fraction": true,
+      "hasExponent": false,
+      "magnitude": "98765432109876543",
+      "negative": false,
+      "overflowed": false
+     },
+     "length": 19,
+     "method": "number",
+     "text": "0.98765432109876543",
+     "wrote": "score"
+    }
+   ],
+   "chunk": 7,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "score",
+     "schema": "Reply"
+    }
+   ],
+   "index": 60,
+   "kind": "number",
+   "label": "0.98765432109876543",
+   "length": 13,
+   "offset": 220,
+   "scenes": [
+    {
+     "kind": "numberScan",
+     "numberScan": {
+      "cut": false,
+      "end": 13,
+      "from": 0,
+      "lanes": [
+       {
+        "byte": 53,
+        "hit": true,
+        "indices": [3,5],
+        "lane": 0,
+        "live": true,
+        "values": [1,17]
+       },
+       {
+        "byte": 52,
+        "hit": true,
+        "indices": [3,4],
+        "lane": 1,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 51,
+        "hit": true,
+        "indices": [3,3],
+        "lane": 2,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 50,
+        "hit": true,
+        "indices": [3,2],
+        "lane": 3,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 49,
+        "hit": true,
+        "indices": [3,1],
+        "lane": 4,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 48,
+        "hit": true,
+        "indices": [3,0],
+        "lane": 5,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 57,
+        "hit": true,
+        "indices": [3,9],
+        "lane": 6,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 56,
+        "hit": true,
+        "indices": [3,8],
+        "lane": 7,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 55,
+        "hit": true,
+        "indices": [3,7],
+        "lane": 8,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 54,
+        "hit": true,
+        "indices": [3,6],
+        "lane": 9,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 53,
+        "hit": true,
+        "indices": [3,5],
+        "lane": 10,
+        "live": true,
+        "values": [1,17]
+       },
+       {
+        "byte": 52,
+        "hit": true,
+        "indices": [3,4],
+        "lane": 11,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 51,
+        "hit": true,
+        "indices": [3,3],
+        "lane": 12,
+        "live": true,
+        "values": [1,1]
+       },
+       {
+        "byte": 44,
+        "hit": false,
+        "indices": [2,12],
+        "lane": 13,
+        "live": true,
+        "values": [14,0]
+       },
+       {
+        "byte": 34,
+        "hit": false,
+        "indices": [2,2],
+        "lane": 14,
+        "live": true,
+        "values": [14,1]
+       },
+       {
+        "byte": 100,
+        "hit": false,
+        "indices": [6,4],
+        "lane": 15,
+        "live": true,
+        "values": [16,1]
+       }
+      ],
+      "tables": [
+       {
+        "bitLabels": ["digit","dot","plus","dash","e/E"],
+        "entries": [0,0,14,1,16,0,16,0,0,0,0,0,0,0,0,0],
+        "indexedBy": "byte >> 4",
+        "name": "high nibble"
+       },
+       {
+        "bitLabels": ["digit","dot","plus","dash","e/E"],
+        "entries": [1,1,1,1,1,17,1,1,1,1,0,4,0,8,2,0],
+        "indexedBy": "byte & 0x0F",
+        "name": "low nibble"
+       }
+      ],
+      "to": 23
+     },
+     "origin": 220,
+     "verified": true
+    },
+    {
+     "kind": "numberWalk",
+     "numberWalk": {
+      "fromBuffer": true,
+      "info": {
+       "digitCount": 18,
+       "exponent": -17,
+       "fraction": true,
+       "hasExponent": false,
+       "magnitude": "98765432109876543",
+       "negative": false,
+       "overflowed": false
+      },
+      "segments": [
+       {
+        "from": 0,
+        "length": 1,
+        "magnitudeAfter": "0",
+        "role": "integer",
+        "text": "0"
+       },
+       {
+        "from": 1,
+        "length": 1,
+        "magnitudeAfter": "0",
+        "role": "point",
+        "text": "."
+       },
+       {
+        "from": 2,
+        "length": 17,
+        "magnitudeAfter": "98765432109876543",
+        "role": "fraction",
+        "text": "98765432109876543"
+       }
+      ],
+      "text": "0.98765432109876543"
+     },
+     "verified": true
+    },
+    {
+     "conversion": {
+      "eiselLemire": {
+       "biasedExponent": 1022,
+       "bits": "0x3FEF9ADD3C1BE9B8",
+       "carried": false,
+       "exponent": -17,
+       "firstHigh": "0x7E6B74F06FA6E191",
+       "firstLow": "0x805614C5EB857B80",
+       "leadingZeros": 7,
+       "magnitude": "98765432109876543",
+       "mantissa": "0x000F9ADD3C1BE9B8",
+       "mantissaRounded": "0x001F9ADD3C1BE9B8",
+       "mantissaWide": "0x003F35BA7837D370",
+       "normalized": "0xAF7151907FA29F80",
+       "power2": 1022,
+       "precisionMask": "0x00000000000001FF",
+       "productHigh": "0x7E6B74F06FA6E191",
+       "productLow": "0x805614C5EB857B80",
+       "roundBit": 0,
+       "secondMultiply": false,
+       "shift": 9,
+       "sign": 0,
+       "tableHigh": "0xB877AA3236A4B449",
+       "tableIndex": 650,
+       "tableLow": "0x09BEFEB9FAD487C2",
+       "upperBit": 0,
+       "value": "0.9876543210987654"
+      },
+      "info": {
+       "digitCount": 18,
+       "exponent": -17,
+       "fraction": true,
+       "hasExponent": false,
+       "magnitude": "98765432109876543",
+       "negative": false,
+       "overflowed": false
+      },
+      "member": "score",
+      "stored": "0.9876543210987654",
+      "storedBits": "0x3FEF9ADD3C1BE9B8",
+      "tier": "eiselLemire"
+     },
+     "kind": "conversion",
+     "verified": true
+    }
+   ],
+   "stateAfter": "afterValue",
+   "stateBefore": "number",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false,
+     "text": "12"
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false,
+     "text": "7"
+    },
+    {
+     "changed": true,
+     "path": "score",
+     "streaming": false,
+     "text": "0.9876543210987654"
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 7,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "score",
+     "schema": "Reply"
+    }
+   ],
+   "index": 61,
+   "kind": "separator",
+   "label": ",",
+   "length": 1,
+   "offset": 233,
+   "scenes": [
+    {
+     "kind": "transition",
+     "origin": 220,
+     "transition": {
+      "after": "key",
+      "before": "afterValue",
+      "byte": 44,
+      "containers": [1],
+      "depthAfter": 1,
+      "depthBefore": 1
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "key",
+   "stateBefore": "afterValue",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false,
+     "text": "12"
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false,
+     "text": "7"
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false,
+     "text": "0.9876543210987654"
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "length": 4,
+     "method": "key",
+     "offset": 235,
+     "text": "done"
+    }
+   ],
+   "chunk": 7,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "done",
+     "schema": "Reply"
+    }
+   ],
+   "index": 62,
+   "kind": "key",
+   "label": "\"done\"",
+   "length": 6,
+   "offset": 234,
+   "scenes": [
+    {
+     "kind": "stringRun",
+     "origin": 220,
+     "stringRun": {
+      "blocks": [],
+      "containsNonASCII": false,
+      "end": 19,
+      "from": 15,
+      "peeled": false,
+      "stoppedOn": "quote",
+      "tail": [
+       {
+        "byte": 100,
+        "offset": 15,
+        "terminates": false
+       },
+       {
+        "byte": 111,
+        "offset": 16,
+        "terminates": false
+       },
+       {
+        "byte": 110,
+        "offset": 17,
+        "terminates": false
+       },
+       {
+        "byte": 101,
+        "offset": 18,
+        "terminates": false
+       },
+       {
+        "byte": 34,
+        "offset": 19,
+        "terminates": true
+       }
+      ],
+      "to": 23
+     },
+     "verified": true
+    },
+    {
+     "keyMatch": {
+      "bytes": [100,111,110,101],
+      "inPlace": true,
+      "key": "done",
+      "length": 4,
+      "matched": 5,
+      "shipped": 5,
+      "steps": [
+       {
+        "entry": 0,
+        "hit": false,
+        "lengthEqual": false,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": false
+       },
+       {
+        "entry": 1,
+        "hit": false,
+        "lengthEqual": false,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": false
+       },
+       {
+        "entry": 2,
+        "hit": false,
+        "lengthEqual": true,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": false
+       },
+       {
+        "entry": 3,
+        "hit": false,
+        "lengthEqual": false,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": false
+       },
+       {
+        "entry": 4,
+        "hit": false,
+        "lengthEqual": false,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": false
+       },
+       {
+        "entry": 5,
+        "hit": true,
+        "lengthEqual": true,
+        "tailChecked": false,
+        "tailEqual": false,
+        "wordEqual": true
+       }
+      ],
+      "table": 0,
+      "wordBytes": [100,111,110,101,0,0,0,0]
+     },
+     "kind": "keyMatch",
+     "verified": true
+    }
+   ],
+   "stateAfter": "afterKey",
+   "stateBefore": "key",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false,
+     "text": "12"
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false,
+     "text": "7"
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false,
+     "text": "0.9876543210987654"
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 7,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "done",
+     "schema": "Reply"
+    }
+   ],
+   "index": 63,
+   "kind": "separator",
+   "label": ":",
+   "length": 1,
+   "offset": 240,
+   "scenes": [
+    {
+     "kind": "transition",
+     "origin": 220,
+     "transition": {
+      "after": "value",
+      "before": "afterKey",
+      "byte": 58,
+      "containers": [1],
+      "depthAfter": 1,
+      "depthBefore": 1
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "value",
+   "stateBefore": "afterKey",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false,
+     "text": "12"
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false,
+     "text": "7"
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false,
+     "text": "0.9876543210987654"
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 7,
+   "containersAfter": [1],
+   "cut": true,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "done",
+     "schema": "Reply"
+    }
+   ],
+   "index": 64,
+   "kind": "literal",
+   "label": "tr",
+   "length": 2,
+   "offset": 241,
+   "scenes": [
+    {
+     "kind": "literal",
+     "literal": {
+      "bytes": [116,114],
+      "indexAfter": 2,
+      "indexBefore": 0,
+      "literalLength": 4,
+      "text": "true",
+      "whole": false
+     },
+     "origin": 220,
+     "verified": true
+    }
+   ],
+   "stateAfter": "literal",
+   "stateBefore": "value",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false,
+     "text": "12"
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false,
+     "text": "7"
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false,
+     "text": "0.9876543210987654"
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 8,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "done",
+     "schema": "Reply"
+    }
+   ],
+   "index": 65,
+   "kind": "chunk",
+   "label": "chunk 9",
+   "length": 0,
+   "offset": 243,
+   "scenes": [
+    {
+     "carry": {
+      "arriving": 3,
+      "fields": {
+       "buffer": [],
+       "containers": [1],
+       "depth": 1,
+       "highSurrogate": 0,
+       "isKeyToken": false,
+       "literalIndex": 2,
+       "literalKind": 0,
+       "pendingUTF8": [],
+       "state": "literal",
+       "stringBeginPending": false,
+       "unicodeRemaining": 0,
+       "unicodeValue": 233
+      },
+      "first": false,
+      "last": true
+     },
+     "kind": "carry",
+     "origin": 243,
+     "verified": true
+    }
+   ],
+   "stateAfter": "literal",
+   "stateBefore": "literal",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false,
+     "text": "12"
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false,
+     "text": "7"
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false,
+     "text": "0.9876543210987654"
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "length": 4,
+     "method": "boolean",
+     "text": "true",
+     "wrote": "done"
+    }
+   ],
+   "chunk": 8,
+   "containersAfter": [1],
+   "cut": false,
+   "depthAfter": 1,
+   "frames": [
+    {
+     "pending": "done",
+     "schema": "Reply"
+    }
+   ],
+   "index": 66,
+   "kind": "literal",
+   "label": "ue",
+   "length": 2,
+   "offset": 243,
+   "scenes": [
+    {
+     "kind": "literal",
+     "literal": {
+      "bytes": [117,101],
+      "indexAfter": 4,
+      "indexBefore": 2,
+      "literalLength": 4,
+      "text": "true",
+      "whole": false
+     },
+     "origin": 243,
+     "verified": true
+    }
+   ],
+   "stateAfter": "afterValue",
+   "stateBefore": "literal",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false,
+     "text": "12"
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false,
+     "text": "7"
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false,
+     "text": "0.9876543210987654"
+    },
+    {
+     "changed": true,
+     "path": "done",
+     "streaming": false,
+     "text": "true"
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "method": "endObject"
+    }
+   ],
+   "chunk": 8,
+   "containersAfter": [],
+   "cut": false,
+   "depthAfter": 0,
+   "frames": [],
+   "index": 67,
+   "kind": "close",
+   "label": "}",
+   "length": 1,
+   "offset": 245,
+   "scenes": [
+    {
+     "kind": "transition",
+     "origin": 243,
+     "transition": {
+      "after": "done",
+      "before": "afterValue",
+      "byte": 125,
+      "containers": [],
+      "depthAfter": 0,
+      "depthBefore": 1
+     },
+     "verified": true
+    }
+   ],
+   "stateAfter": "done",
+   "stateBefore": "afterValue",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false,
+     "text": "12"
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false,
+     "text": "7"
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false,
+     "text": "0.9876543210987654"
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false,
+     "text": "true"
+    }
+   ]
+  },
+  {
+   "calls": [],
+   "chunk": 9,
+   "containersAfter": [],
+   "cut": false,
+   "depthAfter": 0,
+   "frames": [],
+   "index": 68,
+   "kind": "finish",
+   "label": "finish()",
+   "length": 0,
+   "offset": 246,
+   "scenes": [],
+   "stateAfter": "done",
+   "stateBefore": "done",
+   "storage": {
+    "blocks": [],
+    "inline": false,
+    "inlineCount": 0,
+    "member": "text",
+    "tailCapacity": 512,
+    "tailCount": 83,
+    "utf8Count": 83
+   },
+   "value": [
+    {
+     "changed": false,
+     "path": "id",
+     "streaming": false,
+     "text": "4821"
+    },
+    {
+     "changed": false,
+     "path": "model",
+     "streaming": false,
+     "text": "fable-5"
+    },
+    {
+     "changed": false,
+     "path": "text",
+     "streaming": false,
+     "text": "Café \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks"
+    },
+    {
+     "changed": false,
+     "path": "usage.in",
+     "streaming": false,
+     "text": "12"
+    },
+    {
+     "changed": false,
+     "path": "usage.out",
+     "streaming": false,
+     "text": "7"
+    },
+    {
+     "changed": false,
+     "path": "score",
+     "streaming": false,
+     "text": "0.9876543210987654"
+    },
+    {
+     "changed": false,
+     "path": "done",
+     "streaming": false,
+     "text": "true"
+    }
+   ]
+  }
+ ],
+ "verified": {
+  "content": true,
+  "events": true,
+  "scenes": true,
+  "states": true,
+  "value": true
+ }
+}

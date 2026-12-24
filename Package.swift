@@ -96,19 +96,13 @@ let package = Package(
           .treatWarning("EmbeddedRestrictions", as: .warning)
       ] + suppressedAssociatedTypes + lifetimes + addressableTypes
     ),
-    // The algorithm explorer's content pipeline. This lives in the root package rather than
-    // beside `Web/` because the trace recorder calls the shipped scanner kernels directly, and
-    // `package` access does not cross a SwiftPM package boundary -- which is why no benchmark in
-    // the separate `Benchmarks` package touches them either. Not a product, so consumers of the
-    // library never build it.
+    // Records the site's walkthrough by running the shipped parser. This lives in the root package
+    // rather than beside `Web/` because the recorder calls the scanner kernels directly and reads
+    // the parser's stored state, and neither `package` access nor `@testable` crosses a SwiftPM
+    // package boundary. Not a product, so consumers of the library never build it.
     .executableTarget(
       name: "StreamParsingSiteTool",
-      dependencies: [
-        "StreamParsingCore",
-        "StreamParsingShims",
-        .product(name: "SwiftSyntax", package: "swift-syntax"),
-        .product(name: "SwiftParser", package: "swift-syntax")
-      ],
+      dependencies: ["StreamParsingCore", "StreamParsingShims"],
       swiftSettings: [.enableExperimentalFeature(streamParsing128BitIntegers)]
         + lifetimes + addressableTypes
     ),
