@@ -66,7 +66,8 @@ if only == "all" || only == "content" {
   let cFiles = [
     path("Sources", "StreamParsingShims", "include", "StreamParsingShims.h"),
     path("Sources", "StreamParsingShims", "Unescape.c"),
-    path("Sources", "StreamParsingShims", "AVX2.c")
+    path("Sources", "StreamParsingShims", "AVX2.c"),
+    path("Sources", "StreamParsingShims", "UTF8.h")
   ]
   for file in cFiles {
     sources.merge(try CHeaderExtractor(path: file).extract(), uniquingKeysWith: +)

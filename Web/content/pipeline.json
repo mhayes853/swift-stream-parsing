@@ -4422,9 +4422,9 @@
       "prose": [
         "A 64-byte skipped block reduces to the brackets outside strings. String contents, escape selectors, numbers, literal letters, whitespace, commas and colons never enter the inner loop; the four bracket bytes spell open versus close and object versus array from their own bits.",
         "The classifier loads its block with `vld4q_u8`, so each vector holds every fourth byte, and builds its five masks with `stream_parsing_movemask4_deinterleaved`: three shift-right-inserts, a fourth to copy the nibble, and `shrn`. Only bit 7 of a lane is read, so the bracket class needs no test. The kernel alone: Twitter 8.56 → 7.61 ns a block, CITM 8.03 → 6.75; typed Twitter +2.7%. The skip loop advances by 64 whatever the masks say, so the load's extra latency is hidden here; the structural walk waits on `starts`, and its classifier keeps plain loads.",
-        "Quote parity and odd-backslash state carry across accepted blocks. At a handoff they become `.skippingString` or `.skippingEscape`, so the scalar edge resumes at the same byte and with the same validation obligations. Non-ASCII validation is deferred across adjacent blocks, then settled at an all-ASCII block or before the close/error that would overtake it.",
+        "Quote parity and odd-backslash state carry across accepted blocks. At a handoff they become `.skippingString` or `.skippingEscape`, so the scalar edge resumes at the same byte and with the same validation obligations. On arm64 non-ASCII validation is deferred across adjacent blocks, then settled at an all-ASCII block or before the close/error that would overtake it.",
         "The function is forced out of line. Inlining its classifier hoists tables and splats into callee-saved vector registers, enlarging the scalar skip function's prologue; that measured 5.1% slower on byte-fed escaped Twitter, which can never execute a whole block.",
-        "On x86-64 the classifier cannot be inlined into Swift, and a call per block cost as much as the loop's own work. The loop is C there, `stream_parsing_skip_blocks_avx2`: it runs until a block needs the scalar loop, a bracket closes the container or is in error, or a deferred UTF-8 check fails, and `consumeSkipBlocks` settles that (typed Twitter +5.6%)."
+        "On x86-64 the classifier cannot be inlined into Swift, and a call per block cost as much as the loop's own work. The loop is C there, `stream_parsing_skip_blocks_avx2`: it runs until a block needs the scalar loop or a bracket closes the container or is in error, and `consumeSkipBlocks` settles that (typed Twitter +5.6%). UTF-8 is checked there block by block, from the vectors' own bytes, before the block's brackets are read; a block that fails goes to the scalar loop like any other the classifier will not judge."
       ],
       "evidence": {
         "doc": [
@@ -4434,7 +4434,8 @@
           "landed-the-skip-classifier-s-masks-from-a-deinterleaved-load",
           "landed-the-skip-classifier-s-masks-from-a-deinterleaved-load/measured-the-gate",
           "landed-code-based-escape-mask-and-pre-pmull-string-interior-check-in-the-block-classifiers",
-          "landed-the-skip-loop-in-c-on-x86-64"
+          "landed-the-skip-loop-in-c-on-x86-64",
+          "landed-the-x86-64-skip-loop-checks-utf-8-as-it-classifies"
         ],
         "source": [
           "JSONParserSkip.swift:consumeSkipBlocks",
@@ -4492,7 +4493,7 @@
           "id": "utf8",
           "title": "extend or settle UTF-8 span",
           "kicker": "deferred",
-          "detail": "A non-ASCII block starts or extends the outstanding validation range. The first all-ASCII block settles it: no UTF-8 sequence can cross a block with no high byte.",
+          "detail": "A non-ASCII block starts or extends the outstanding validation range. The first all-ASCII block settles it: no UTF-8 sequence can cross a block with no high byte. The x86-64 loop keeps no range: it checks each non-ASCII block here, and that the block after the last one cuts no sequence.",
           "source": "JSONParserSkip.swift:consumeSkipBlocks",
           "next": [
             {

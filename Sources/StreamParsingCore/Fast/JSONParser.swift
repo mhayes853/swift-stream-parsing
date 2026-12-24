@@ -111,7 +111,7 @@ public struct JSONParser: ~Copyable {
 
   #if arch(x86_64)
     // The structural block path's switch in bit 0 and this CPU's block classifiers (AVX2,
-    // PCLMULQDQ, POPCNT) in bit 1, copied from the process-wide probe once per parser. One byte,
+    // PCLMULQDQ, BMI1, BMI2) in bit 1, copied from the process-wide probe once per parser. One byte,
     // not two `Bool`s: this is the struct's last free byte.
     @usableFromInline var blockPathBits: UInt8 = streamHasAVX2BlockKernels ? 0b11 : 0b01
   #else

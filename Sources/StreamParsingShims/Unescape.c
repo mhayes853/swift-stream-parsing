@@ -1,4 +1,4 @@
-#include "StreamParsingShims.h"
+#include "UTF8.h"
 
 // The escaped string tail's block kernel (`JSONParser.coalescedEscapedBlocks`): string content
 // copied to the coalescing buffer with its escapes decoded and its UTF-8 validated, 64 bytes at a
@@ -258,7 +258,6 @@ stream_parsing_unescape_recopy(uint8_t *target, const uint8_t *source) {
   vst1q_u8(target + 48, r3);
 }
 
-
 // The lowest set bit's index, 64 for none (`rbit` + `clz`, which answers 64 for zero by itself).
 static inline __attribute__((always_inline)) ptrdiff_t
 stream_parsing_unescape_first(uint64_t bits) {
@@ -287,68 +286,8 @@ stream_parsing_unescape_starts(uint64_t backslash, uint64_t *next_is_escaped, ui
   return starts;
 }
 
-// The UTF-8 validator's three nibble tables (`streamUTF8PreviousHighTable`,
-// `streamUTF8PreviousLowTable`, `streamUTF8CurrentHighTable` in StreamScanners.swift), byte for
-// byte; `EscapedTailBlockTests` holds them to the Swift ones through
-// `stream_parsing_unescape_utf8_table`. Here rather than passed in: the Swift tables are
-// computed getters that out-of-module sink specialisations call rather than inline, three `bl`s
-// and three vector spills on every kernel entry, where these are three loads.
-#define STREAM_UTF8_TOO_SHORT (1 << 0)
-#define STREAM_UTF8_TOO_LONG (1 << 1)
-#define STREAM_UTF8_OVERLONG_3 (1 << 2)
-#define STREAM_UTF8_TOO_LARGE (1 << 3)
-#define STREAM_UTF8_SURROGATE (1 << 4)
-#define STREAM_UTF8_OVERLONG_2 (1 << 5)
-#define STREAM_UTF8_TOO_LARGE_1000 (1 << 6)
-#define STREAM_UTF8_OVERLONG_4 (1 << 6)
-#define STREAM_UTF8_TWO_CONTINUATIONS (1 << 7)
-#define STREAM_UTF8_CARRY \
-  (STREAM_UTF8_TOO_SHORT | STREAM_UTF8_TOO_LONG | STREAM_UTF8_TWO_CONTINUATIONS)
-#define STREAM_UTF8_HIGH_LOW (STREAM_UTF8_CARRY | STREAM_UTF8_TOO_LARGE | STREAM_UTF8_TOO_LARGE_1000)
-
-static const uint8_t stream_parsing_unescape_utf8_tables[3][16] = {
-  // Indexed by the high nibble of the previous byte.
-  {
-    STREAM_UTF8_TOO_LONG, STREAM_UTF8_TOO_LONG, STREAM_UTF8_TOO_LONG, STREAM_UTF8_TOO_LONG,
-    STREAM_UTF8_TOO_LONG, STREAM_UTF8_TOO_LONG, STREAM_UTF8_TOO_LONG, STREAM_UTF8_TOO_LONG,
-    STREAM_UTF8_TWO_CONTINUATIONS, STREAM_UTF8_TWO_CONTINUATIONS,
-    STREAM_UTF8_TWO_CONTINUATIONS, STREAM_UTF8_TWO_CONTINUATIONS,
-    STREAM_UTF8_TOO_SHORT | STREAM_UTF8_OVERLONG_2,
-    STREAM_UTF8_TOO_SHORT,
-    STREAM_UTF8_TOO_SHORT | STREAM_UTF8_OVERLONG_3 | STREAM_UTF8_SURROGATE,
-    STREAM_UTF8_TOO_SHORT | STREAM_UTF8_TOO_LARGE | STREAM_UTF8_TOO_LARGE_1000
-      | STREAM_UTF8_OVERLONG_4,
-  },
-  // Indexed by the low nibble of the previous byte.
-  {
-    STREAM_UTF8_CARRY | STREAM_UTF8_OVERLONG_3 | STREAM_UTF8_OVERLONG_2 | STREAM_UTF8_OVERLONG_4,
-    STREAM_UTF8_CARRY | STREAM_UTF8_OVERLONG_2,
-    STREAM_UTF8_CARRY,
-    STREAM_UTF8_CARRY,
-    STREAM_UTF8_CARRY | STREAM_UTF8_TOO_LARGE,
-    STREAM_UTF8_HIGH_LOW, STREAM_UTF8_HIGH_LOW, STREAM_UTF8_HIGH_LOW, STREAM_UTF8_HIGH_LOW,
-    STREAM_UTF8_HIGH_LOW, STREAM_UTF8_HIGH_LOW, STREAM_UTF8_HIGH_LOW, STREAM_UTF8_HIGH_LOW,
-    STREAM_UTF8_HIGH_LOW | STREAM_UTF8_SURROGATE,
-    STREAM_UTF8_HIGH_LOW, STREAM_UTF8_HIGH_LOW,
-  },
-  // Indexed by the high nibble of the current byte.
-  {
-    STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT,
-    STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT,
-    STREAM_UTF8_TOO_LONG | STREAM_UTF8_OVERLONG_2 | STREAM_UTF8_TWO_CONTINUATIONS
-      | STREAM_UTF8_OVERLONG_3 | STREAM_UTF8_TOO_LARGE_1000 | STREAM_UTF8_OVERLONG_4,
-    STREAM_UTF8_TOO_LONG | STREAM_UTF8_OVERLONG_2 | STREAM_UTF8_TWO_CONTINUATIONS
-      | STREAM_UTF8_OVERLONG_3 | STREAM_UTF8_TOO_LARGE,
-    STREAM_UTF8_TOO_LONG | STREAM_UTF8_OVERLONG_2 | STREAM_UTF8_TWO_CONTINUATIONS
-      | STREAM_UTF8_SURROGATE | STREAM_UTF8_TOO_LARGE,
-    STREAM_UTF8_TOO_LONG | STREAM_UTF8_OVERLONG_2 | STREAM_UTF8_TWO_CONTINUATIONS
-      | STREAM_UTF8_SURROGATE | STREAM_UTF8_TOO_LARGE,
-    STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT,
-  },
-};
-
 uint8_t stream_parsing_unescape_utf8_table(int table, int nibble) {
-  return (unsigned)table < 3 ? stream_parsing_unescape_utf8_tables[table][nibble & 15] : 0;
+  return (unsigned)table < 3 ? stream_parsing_utf8_tables[table][nibble & 15] : 0;
 }
 
 // The call's result from its cursors: what the last block left unfinished is given back first.
@@ -364,15 +303,7 @@ stream_parsing_unescape_finish(const uint8_t *src, ptrdiff_t in, ptrdiff_t out, 
     // bytes of a cut sequence are given back, so the next reader starts on its lead. They are
     // the source's own bytes at the end of the output too: the test is on the source, where an
     // escape is ASCII whatever it decodes to.
-    const uint8_t *end = src + in;
-    ptrdiff_t back = 0;
-    if (end[-1] >= 0xC0) {
-      back = 1;
-    } else if (end[-2] >= 0xE0) {
-      back = 2;
-    } else if (end[-3] >= 0xF0) {
-      back = 3;
-    }
+    const ptrdiff_t back = stream_parsing_utf8_cut(src + in);
     in -= back;
     out -= back;
   }
@@ -386,11 +317,11 @@ __attribute__((noinline, aligned(64)))
 stream_parsing_unescape_result stream_parsing_unescape_blocks(
     const uint8_t *src, ptrdiff_t n, uint8_t *dst, ptrdiff_t room) {
   const stream_parsing_u8x16 utf8_previous_high =
-      (stream_parsing_u8x16)vld1q_u8(stream_parsing_unescape_utf8_tables[0]);
+      (stream_parsing_u8x16)vld1q_u8(stream_parsing_utf8_tables[0]);
   const stream_parsing_u8x16 utf8_previous_low =
-      (stream_parsing_u8x16)vld1q_u8(stream_parsing_unescape_utf8_tables[1]);
+      (stream_parsing_u8x16)vld1q_u8(stream_parsing_utf8_tables[1]);
   const stream_parsing_u8x16 utf8_current_high =
-      (stream_parsing_u8x16)vld1q_u8(stream_parsing_unescape_utf8_tables[2]);
+      (stream_parsing_u8x16)vld1q_u8(stream_parsing_utf8_tables[2]);
   const uint8x16_t backslash = vdupq_n_u8('\\');
   const uint8x16_t space = vdupq_n_u8(0x20);
   const uint8x16_t flip = vdupq_n_u8(0x02);
@@ -657,8 +588,6 @@ stream_parsing_unescape_result stream_parsing_unescape_blocks(
 // loop does outside the vector registers); `stream_parsing_has_avx2_block_kernels` checks them.
 #if defined(__x86_64__)
 
-#include <immintrin.h>
-
 #define STREAM_PARSING_UNESCAPE_AVX2 __attribute__((target("avx2,bmi,bmi2")))
 #define STREAM_PARSING_UNESCAPE_AVX2_INLINE \
   static inline __attribute__((target("avx2,bmi,bmi2"), always_inline))
@@ -669,12 +598,6 @@ stream_parsing_unescape_recopy_avx2(uint8_t *target, const uint8_t *source) {
   const __m256i high = _mm256_loadu_si256((const __m256i *)(source + 32));
   _mm256_storeu_si256((__m256i *)target, low);
   _mm256_storeu_si256((__m256i *)(target + 32), high);
-}
-
-STREAM_PARSING_UNESCAPE_AVX2_INLINE uint64_t
-stream_parsing_unescape_mask_avx2(__m256i low, __m256i high) {
-  return (uint64_t)(uint32_t)_mm256_movemask_epi8(low)
-      | ((uint64_t)(uint32_t)_mm256_movemask_epi8(high) << 32);
 }
 
 // `stream_parsing_unescape_four_bmp`, both of its widths at once: how many of the four escapes at
@@ -751,38 +674,12 @@ stream_parsing_unescape_bmp_run_avx2(const uint8_t *s, ptrdiff_t q, uint8_t *e, 
   return q;
 }
 
-// Keiser and Lemire's lookup over the 32 bytes at `block`, nonzero in every lane that is an error
-// (AVX2.c, `stream_parsing_utf8_errors`, has the derivation).
-STREAM_PARSING_UNESCAPE_AVX2_INLINE __m256i
-stream_parsing_unescape_utf8_errors_avx2(const uint8_t *block, __m256i previous_high,
-                                         __m256i previous_low, __m256i current_high) {
-  const __m256i nibble = _mm256_set1_epi8(0x0F);
-  const __m256i current = _mm256_loadu_si256((const __m256i *)block);
-  const __m256i previous1 = _mm256_loadu_si256((const __m256i *)(block - 1));
-  const __m256i previous2 = _mm256_loadu_si256((const __m256i *)(block - 2));
-  const __m256i previous3 = _mm256_loadu_si256((const __m256i *)(block - 3));
-  const __m256i special = _mm256_and_si256(
-      _mm256_and_si256(
-          _mm256_shuffle_epi8(previous_high,
-                              _mm256_and_si256(_mm256_srli_epi16(previous1, 4), nibble)),
-          _mm256_shuffle_epi8(previous_low, _mm256_and_si256(previous1, nibble))),
-      _mm256_shuffle_epi8(current_high, _mm256_and_si256(_mm256_srli_epi16(current, 4), nibble)));
-  const __m256i third = _mm256_subs_epu8(previous2, _mm256_set1_epi8(0xE0 - 0x80));
-  const __m256i fourth = _mm256_subs_epu8(previous3, _mm256_set1_epi8(0xF0 - 0x80));
-  const __m256i must_continue =
-      _mm256_and_si256(_mm256_or_si256(third, fourth), _mm256_set1_epi8((char)0x80));
-  return _mm256_xor_si256(special, must_continue);
-}
-
 STREAM_PARSING_UNESCAPE_AVX2 __attribute__((noinline, aligned(64)))
 stream_parsing_unescape_result stream_parsing_unescape_blocks_avx2(
     const uint8_t *src, ptrdiff_t n, uint8_t *dst, ptrdiff_t room) {
-  const __m256i utf8_previous_high = _mm256_broadcastsi128_si256(
-      _mm_loadu_si128((const __m128i *)stream_parsing_unescape_utf8_tables[0]));
-  const __m256i utf8_previous_low = _mm256_broadcastsi128_si256(
-      _mm_loadu_si128((const __m128i *)stream_parsing_unescape_utf8_tables[1]));
-  const __m256i utf8_current_high = _mm256_broadcastsi128_si256(
-      _mm_loadu_si128((const __m128i *)stream_parsing_unescape_utf8_tables[2]));
+  const __m256i ph = STREAM_PARSING_BLOCK_TABLE(stream_parsing_utf8_tables[0]);
+  const __m256i pl = STREAM_PARSING_BLOCK_TABLE(stream_parsing_utf8_tables[1]);
+  const __m256i ch = STREAM_PARSING_BLOCK_TABLE(stream_parsing_utf8_tables[2]);
   const __m256i backslash = _mm256_set1_epi8('\\');
   const __m256i space = _mm256_set1_epi8(0x20);
   const __m256i flip = _mm256_set1_epi8(0x02);
@@ -803,12 +700,12 @@ stream_parsing_unescape_result stream_parsing_unescape_blocks_avx2(
     _mm256_storeu_si256((__m256i *)d, v0);
     _mm256_storeu_si256((__m256i *)(d + 32), v1);
 
-    uint64_t bs = stream_parsing_unescape_mask_avx2(
+    uint64_t bs = stream_parsing_block_mask(
         _mm256_cmpeq_epi8(v0, backslash), _mm256_cmpeq_epi8(v1, backslash));
     // A quote or a control byte: bit 1 flipped, at most 0x20.
     const __m256i f0 = _mm256_xor_si256(v0, flip);
     const __m256i f1 = _mm256_xor_si256(v1, flip);
-    uint64_t term = stream_parsing_unescape_mask_avx2(
+    uint64_t term = stream_parsing_block_mask(
         _mm256_cmpeq_epi8(_mm256_min_epu8(f0, space), f0),
         _mm256_cmpeq_epi8(_mm256_min_epu8(f1, space), f1));
     int high = _mm256_movemask_epi8(_mm256_or_si256(v0, v1)) != 0;
@@ -818,11 +715,8 @@ stream_parsing_unescape_result stream_parsing_unescape_blocks_avx2(
     // that saves more than half of it.
     validating = high ? STREAM_PARSING_UNESCAPE_VALIDATION_RUN : validating - 1;
     if (__builtin_expect(validating > 0, 0)) {
-      const __m256i errors = _mm256_or_si256(
-          stream_parsing_unescape_utf8_errors_avx2(
-              s, utf8_previous_high, utf8_previous_low, utf8_current_high),
-          stream_parsing_unescape_utf8_errors_avx2(
-              s + 32, utf8_previous_high, utf8_previous_low, utf8_current_high));
+      const __m256i errors =
+          _mm256_or_si256(STREAM_PARSING_UTF8_BLOCK(s), STREAM_PARSING_UTF8_BLOCK(s + 32));
       if (!_mm256_testz_si256(errors, errors)) {
         reason = STREAM_PARSING_UNESCAPE_INVALID;
         break;

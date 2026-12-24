@@ -869,7 +869,7 @@ typedef struct {
 
 // Copies string content from `source` to `target` in whole 64-byte blocks, decoding escapes
 // (`\uXXXX` and surrogate pairs included) and validating UTF-8 (with
-// `stream_parsing_utf8_block_errors` and the kernel's own copy of the three tables). Nothing past
+// `stream_parsing_utf8_block_errors` or its AVX2 twin, over the three tables in UTF8.h). Nothing past
 // `count` is read and nothing past `room` written; bytes past `produced` in the target are junk.
 // Everything up to `consumed` is valid UTF-8 ending on a sequence boundary.
 #if defined(__x86_64__)
@@ -881,7 +881,7 @@ stream_parsing_unescape_result stream_parsing_unescape_blocks(
     const uint8_t *source, ptrdiff_t count, uint8_t *target, ptrdiff_t room);
 #endif
 
-// Byte `nibble` of the kernel's copy of UTF-8 table `table` (0: previous byte's high nibble,
+// Byte `nibble` of UTF8.h's table `table` (0: previous byte's high nibble,
 // 1: its low nibble, 2: the current byte's high nibble), for the test that holds it to the
 // Swift tables.
 uint8_t stream_parsing_unescape_utf8_table(int table, int nibble);
@@ -923,9 +923,9 @@ ptrdiff_t stream_parsing_string_run_avx2(const void *base, ptrdiff_t from, ptrdi
                                          int *out_non_ascii);
 
 // Whether the two block classifiers below and `stream_parsing_unescape_blocks_avx2` may be called:
-// AVX2 plus PCLMULQDQ (the quote parity), BMI1 and BMI2 (the unescape kernel) and POPCNT (no longer
-// used by any of them; every AVX2 part has it). A separate question from `stream_parsing_has_avx2`
-// so a (hypothetical) AVX2 part without one of them keeps the validator and the string scanner. Resolved on first use and cached with the same probe.
+// AVX2 plus PCLMULQDQ (the quote parity), BMI1 and BMI2. A separate question from
+// `stream_parsing_has_avx2` so a (hypothetical) AVX2 part without one of them keeps the validator and
+// the string scanner. Resolved on first use and cached with the same probe.
 int stream_parsing_has_avx2_block_kernels(void);
 
 // The two 64-byte block classifiers with the NEON kernels' names and signatures, so the Swift walks
@@ -938,31 +938,24 @@ stream_parsing_skip_classes stream_parsing_classify_skip_block(
 stream_parsing_structural_classes stream_parsing_classify_structural_block(
     const uint8_t *p, uint64_t in_string_carry, uint64_t ends_odd_carry);
 
-// Why `stream_parsing_skip_blocks_avx2` stopped. `HANDOVER`: fewer than 64 bytes are left, or the
-// block at `position` holds a byte for the scalar loop. `BRACKET`: the bracket at `position` is the
-// skipped container's close, or is in error (past the depth cap, or closing the wrong kind).
-// `INVALID`: the bytes from `validate_from` to `position` are not well formed UTF-8.
-typedef enum {
-  STREAM_PARSING_SKIP_HANDOVER = 0,
-  STREAM_PARSING_SKIP_BRACKET = 1,
-  STREAM_PARSING_SKIP_INVALID = 2
-} stream_parsing_skip_stop;
-
 typedef struct {
   // In: the first byte to read, outside every string. Out: where the loop stopped.
   ptrdiff_t position;
   ptrdiff_t depth;
   uint64_t containers;
-  // Out: the start of the bytes not yet checked as UTF-8, which run to `position`, or -1.
-  ptrdiff_t validate_from;
-  // Out, for `HANDOVER`: the two carries at `position` (`stream_parsing_skip_classes`).
+  // Out, when it did not stop at a bracket: the two carries at `position`
+  // (`stream_parsing_skip_classes`).
   uint64_t in_string;
   uint64_t ends_odd;
 } stream_parsing_skip_state;
 
-// The skip scanner's block loop, whole: 64-byte blocks of `[position, to)` for as long as nothing
-// needs the caller. Precondition: `stream_parsing_has_avx2_block_kernels()`.
-stream_parsing_skip_stop stream_parsing_skip_blocks_avx2(
+// The skip scanner's block loop, whole: 64-byte blocks of `[position, to)`, UTF-8 checked, for as
+// long as nothing needs the caller. 1 = stopped at a bracket that is the skipped container's close
+// or is in error (past the depth cap, or closing the wrong kind); 0 = the scalar loop takes over at
+// `position`, with fewer than 64 bytes left or a block holding something it has to judge. Every byte
+// before `position` is checked, but a sequence it cuts is only a valid prefix.
+// Precondition: `stream_parsing_has_avx2_block_kernels()`.
+int stream_parsing_skip_blocks_avx2(
     const uint8_t *base, ptrdiff_t to, ptrdiff_t end_depth, stream_parsing_skip_state *state);
 
 // The base64 decoder's wide tier (`StreamBase64Data`): decodes whole groups of four characters from

@@ -7875,11 +7875,50 @@ references. One interleaved pass, p50 MB/s:
 `consumeSkipBlocks` called the AVX2 classifier once a block, which rebuilt ten vector constants, returned
 its answer through memory and ran `vzeroupper` each time. On x86-64 the whole loop is now
 `stream_parsing_skip_blocks_avx2`, with the classifier inlined and the constants in registers. It handles
-accepted blocks, matching brackets and well formed UTF-8, and stops at anything else: a block for the
-scalar loop, a bracket that closes the container or is in error, or an invalid sequence. The Swift side
-settles that in the order it always did. arm64, where the classifier is inlined already, keeps the Swift
+accepted blocks, matching brackets and well formed UTF-8, and stops at anything else, which the Swift side
+settles in the order it always did. arm64, where the classifier is inlined already, keeps the Swift
 loop. One interleaved pass against the walk change above: Twitter discarding 1728 → 1825 MB/s (+5.6%); the
 five raw rows, which skip nothing, −0.2..+0.6%.
+
+## Landed: the x86-64 skip loop checks UTF-8 as it classifies
+
+*Recorded 2026-12-23.*
+
+The loop above deferred UTF-8 to a validator call per stretch of non-ASCII blocks, which read those blocks a
+second time. Now each non-ASCII block is checked where it is classified, and the ASCII block after one only
+for a sequence cut in front of it. A block that fails goes to the scalar loop from its first byte, as every
+block the classifier will not judge does, so the loop has no invalid stop, no outstanding range and
+nothing for the Swift side to settle (`consumeSkipBlocks` 176 → 136 instructions). Kept for that: the
+throughput is level. arm64 keeps the deferred check.
+
+The loop alone over whole documents (i7-10710U), ns a block:
+
+| Document | deferred | in the loop |
+| --- | ---: | ---: |
+| Twitter | 10.58 | 10.72 |
+| Twitter spaced | 10.66 | 11.02 |
+| LLM message | 11.17 | 10.38 |
+| CITM catalog | 11.82 | 11.90 |
+| GSoC 2018 | 8.02 | 8.05 |
+
+Twitter has 552 such stretches in 9867 blocks, so there were few calls to save. Two spellings were slower.
+The previous-byte views of a block's first register by `vperm2i128` and `vpalignr` from the block before,
+with the ASCII block checked in full: Twitter +4.6%. The same without marking the check unlikely, which is
+what makes its vectors the ones that spill: Twitter +6.7%, and all-ASCII CITM +6.5%.
+
+End to end, best of three interleaved passes, p50 MB/s:
+
+| Row | before | after | Δ |
+| --- | ---: | ---: | ---: |
+| Twitter - bulk discarding | 1816 | 1826 | +0.6% |
+| Twitter - 16KB chunks discarding | 1728 | 1734 | +0.3% |
+| Twitter spaced - bulk discarding | 1535 | 1549 | +0.9% |
+| GitHub events - bulk discarding | 1271 | 1265 | −0.5% |
+| GSoC 2018 - bulk discarding | 1181 | 1205 | +2.0% |
+| LLM message - bulk discarding | 2309 | 2243 | −2.9% |
+| CITM catalog - bulk discarding | 753 | 739 | −1.9% |
+
+The last two read +1.3% and +0.1% over four more passes.
 
 ## Rejected: a 64-byte string run scanner on x86-64
 

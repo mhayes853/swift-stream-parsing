@@ -3,16 +3,13 @@
 // `immintrin.h` must not be reachable from the umbrella header: from a modular header it forces
 // `_Builtin_intrinsics`, which some x86-64 SDKs cannot build. Nothing is lost -- every function
 // here carries `target("avx2")`, which already bars inlining into a baseline caller.
-#include "include/StreamParsingShims.h"
+#include "UTF8.h"
 
 // MARK: - x86: the UTF-8 validator
 //
-// Keiser and Lemire's lookup kernel at 32 bytes a block with `vpshufb`; AVX2 or nothing. Never
-// `always_inline`: force-inlining one into a baseline caller is a hard LLVM `report_fatal_error`.
+// Keiser and Lemire's lookup kernel (UTF8.h) at 32 bytes a block; AVX2 or nothing.
 #if defined(__x86_64__)
 
-#include <immintrin.h>
-#include <stddef.h>
 #include <string.h>
 
 // C11 atomics, for the feature cache near the bottom of the file only. A freestanding or
@@ -33,99 +30,6 @@
 // Storage class included deliberately: these are file-static, and `static` has to sit
 // alongside the target attribute rather than be spelled separately at each definition.
 #define STREAM_PARSING_AVX2_FN static __attribute__((target("avx2")))
-
-// The error-class bits, and the three nibble tables built from them. These are the Swift tables
-// (`streamUTF8PreviousHighTable`, `streamUTF8PreviousLowTable`, `streamUTF8CurrentHighTable`)
-// byte for byte, kept here so the loop can broadcast them once rather than take them as
-// arguments the way the arm64 block shim does.
-#define STREAM_UTF8_TOO_SHORT         (1 << 0)
-#define STREAM_UTF8_TOO_LONG          (1 << 1)
-#define STREAM_UTF8_OVERLONG_3        (1 << 2)
-#define STREAM_UTF8_TOO_LARGE         (1 << 3)
-#define STREAM_UTF8_SURROGATE         (1 << 4)
-#define STREAM_UTF8_OVERLONG_2        (1 << 5)
-#define STREAM_UTF8_TOO_LARGE_1000    (1 << 6)
-#define STREAM_UTF8_OVERLONG_4        (1 << 6)
-#define STREAM_UTF8_TWO_CONTINUATIONS (1 << 7)
-#define STREAM_UTF8_CARRY \
-  (STREAM_UTF8_TOO_SHORT | STREAM_UTF8_TOO_LONG | STREAM_UTF8_TWO_CONTINUATIONS)
-
-// Indexed by the high nibble of the previous byte.
-static const uint8_t stream_parsing_utf8_previous_high[16] = {
-  STREAM_UTF8_TOO_LONG, STREAM_UTF8_TOO_LONG, STREAM_UTF8_TOO_LONG, STREAM_UTF8_TOO_LONG,
-  STREAM_UTF8_TOO_LONG, STREAM_UTF8_TOO_LONG, STREAM_UTF8_TOO_LONG, STREAM_UTF8_TOO_LONG,
-  STREAM_UTF8_TWO_CONTINUATIONS, STREAM_UTF8_TWO_CONTINUATIONS,
-  STREAM_UTF8_TWO_CONTINUATIONS, STREAM_UTF8_TWO_CONTINUATIONS,
-  STREAM_UTF8_TOO_SHORT | STREAM_UTF8_OVERLONG_2,
-  STREAM_UTF8_TOO_SHORT,
-  STREAM_UTF8_TOO_SHORT | STREAM_UTF8_OVERLONG_3 | STREAM_UTF8_SURROGATE,
-  STREAM_UTF8_TOO_SHORT | STREAM_UTF8_TOO_LARGE | STREAM_UTF8_TOO_LARGE_1000
-    | STREAM_UTF8_OVERLONG_4
-};
-
-// Indexed by the low nibble of the previous byte.
-static const uint8_t stream_parsing_utf8_previous_low[16] = {
-  STREAM_UTF8_CARRY | STREAM_UTF8_OVERLONG_3 | STREAM_UTF8_OVERLONG_2 | STREAM_UTF8_OVERLONG_4,
-  STREAM_UTF8_CARRY | STREAM_UTF8_OVERLONG_2,
-  STREAM_UTF8_CARRY,
-  STREAM_UTF8_CARRY,
-  STREAM_UTF8_CARRY | STREAM_UTF8_TOO_LARGE,
-  STREAM_UTF8_CARRY | STREAM_UTF8_TOO_LARGE | STREAM_UTF8_TOO_LARGE_1000,
-  STREAM_UTF8_CARRY | STREAM_UTF8_TOO_LARGE | STREAM_UTF8_TOO_LARGE_1000,
-  STREAM_UTF8_CARRY | STREAM_UTF8_TOO_LARGE | STREAM_UTF8_TOO_LARGE_1000,
-  STREAM_UTF8_CARRY | STREAM_UTF8_TOO_LARGE | STREAM_UTF8_TOO_LARGE_1000,
-  STREAM_UTF8_CARRY | STREAM_UTF8_TOO_LARGE | STREAM_UTF8_TOO_LARGE_1000,
-  STREAM_UTF8_CARRY | STREAM_UTF8_TOO_LARGE | STREAM_UTF8_TOO_LARGE_1000,
-  STREAM_UTF8_CARRY | STREAM_UTF8_TOO_LARGE | STREAM_UTF8_TOO_LARGE_1000,
-  STREAM_UTF8_CARRY | STREAM_UTF8_TOO_LARGE | STREAM_UTF8_TOO_LARGE_1000,
-  STREAM_UTF8_CARRY | STREAM_UTF8_TOO_LARGE | STREAM_UTF8_TOO_LARGE_1000
-    | STREAM_UTF8_SURROGATE,
-  STREAM_UTF8_CARRY | STREAM_UTF8_TOO_LARGE | STREAM_UTF8_TOO_LARGE_1000,
-  STREAM_UTF8_CARRY | STREAM_UTF8_TOO_LARGE | STREAM_UTF8_TOO_LARGE_1000
-};
-
-// Indexed by the high nibble of the current byte.
-static const uint8_t stream_parsing_utf8_current_high[16] = {
-  STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT,
-  STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT,
-  STREAM_UTF8_TOO_LONG | STREAM_UTF8_OVERLONG_2 | STREAM_UTF8_TWO_CONTINUATIONS
-    | STREAM_UTF8_OVERLONG_3 | STREAM_UTF8_TOO_LARGE_1000 | STREAM_UTF8_OVERLONG_4,
-  STREAM_UTF8_TOO_LONG | STREAM_UTF8_OVERLONG_2 | STREAM_UTF8_TWO_CONTINUATIONS
-    | STREAM_UTF8_OVERLONG_3 | STREAM_UTF8_TOO_LARGE,
-  STREAM_UTF8_TOO_LONG | STREAM_UTF8_OVERLONG_2 | STREAM_UTF8_TWO_CONTINUATIONS
-    | STREAM_UTF8_SURROGATE | STREAM_UTF8_TOO_LARGE,
-  STREAM_UTF8_TOO_LONG | STREAM_UTF8_OVERLONG_2 | STREAM_UTF8_TWO_CONTINUATIONS
-    | STREAM_UTF8_SURROGATE | STREAM_UTF8_TOO_LARGE,
-  STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT
-};
-
-// Nonzero lanes are errors: the three nibble lookups ANDed (Keiser and Lemire's special cases),
-// XORed with 0x80 where a continuation is required by a three byte lead two back or a four byte
-// lead three back.
-STREAM_PARSING_AVX2_FN __m256i
-stream_parsing_utf8_errors(__m256i current, __m256i previous1, __m256i previous2,
-                           __m256i previous3, __m256i ph, __m256i pl, __m256i ch) {
-  const __m256i nibble = _mm256_set1_epi8(0x0F);
-  __m256i special = _mm256_and_si256(
-      _mm256_and_si256(
-          _mm256_shuffle_epi8(ph, _mm256_and_si256(_mm256_srli_epi16(previous1, 4), nibble)),
-          _mm256_shuffle_epi8(pl, _mm256_and_si256(previous1, nibble))),
-      _mm256_shuffle_epi8(ch, _mm256_and_si256(_mm256_srli_epi16(current, 4), nibble)));
-  __m256i third = _mm256_subs_epu8(previous2, _mm256_set1_epi8((char)(0xE0 - 0x80)));
-  __m256i fourth = _mm256_subs_epu8(previous3, _mm256_set1_epi8((char)(0xF0 - 0x80)));
-  __m256i must_continue =
-      _mm256_and_si256(_mm256_or_si256(third, fourth), _mm256_set1_epi8((char)0x80));
-  return _mm256_xor_si256(special, must_continue);
-}
-
-// The block at `q`, its "previous byte" views read from memory too: overlapping unaligned loads
-// rather than lane shifts off a carried block, because they issue on the load ports, where a shift
-// would compete with the lookups for the one shuffle port. The arm64 shim measures the same choice.
-#define STREAM_PARSING_UTF8_BLOCK(q)                                         \
-  stream_parsing_utf8_errors(_mm256_loadu_si256((const __m256i *)(q)),       \
-                             _mm256_loadu_si256((const __m256i *)((q) - 1)), \
-                             _mm256_loadu_si256((const __m256i *)((q) - 2)), \
-                             _mm256_loadu_si256((const __m256i *)((q) - 3)), ph, pl, ch)
 
 // 35 zeros, then 32 ones: a window on it keeps the last lanes of a register.
 static const uint8_t stream_parsing_utf8_run_mask[35 + 32] = {
@@ -153,12 +57,9 @@ stream_parsing_utf8_short_run(const unsigned char *end, ptrdiff_t count, ptrdiff
 STREAM_PARSING_AVX2_FN int
 stream_parsing_utf8_validate_avx2(const unsigned char *p, ptrdiff_t from, ptrdiff_t to) {
   const ptrdiff_t count = to - from;
-  const __m256i ph =
-      _mm256_broadcastsi128_si256(_mm_loadu_si128((const __m128i *)stream_parsing_utf8_previous_high));
-  const __m256i pl =
-      _mm256_broadcastsi128_si256(_mm_loadu_si128((const __m128i *)stream_parsing_utf8_previous_low));
-  const __m256i ch =
-      _mm256_broadcastsi128_si256(_mm_loadu_si128((const __m128i *)stream_parsing_utf8_current_high));
+  const __m256i ph = STREAM_PARSING_BLOCK_TABLE(stream_parsing_utf8_tables[0]);
+  const __m256i pl = STREAM_PARSING_BLOCK_TABLE(stream_parsing_utf8_tables[1]);
+  const __m256i ch = STREAM_PARSING_BLOCK_TABLE(stream_parsing_utf8_tables[2]);
 
   if (count < 32) {
     unsigned char scratch[35 + 32];
@@ -258,19 +159,6 @@ stream_parsing_string_run_avx2(const void *base, ptrdiff_t from, ptrdiff_t to,
 // the structural one with a cheaper verdict on malformed bytes (at the kernel). `vpshufb` zeroes
 // any lane whose index byte has its high bit set, so the low-nibble tables take the raw byte.
 #define STREAM_PARSING_BLOCK_FN __attribute__((target("avx2,bmi,bmi2,pclmul")))
-
-// A 16-entry table in both 128-bit halves. From a `static const` array, as the validator's are,
-// so the table is one `vbroadcasti128` from read-only data rather than a 32-byte literal.
-#define STREAM_PARSING_BLOCK_TABLE(table) \
-  _mm256_broadcastsi128_si256(_mm_loadu_si128((const __m128i *)(table)))
-
-// One bit per byte of the 64-byte block, ascending: the low register's 32 lanes, then the high
-// register's.
-STREAM_PARSING_BLOCK_FN static inline uint64_t
-stream_parsing_block_mask(__m256i low, __m256i high) {
-  return (uint64_t)(uint32_t)_mm256_movemask_epi8(low)
-      | ((uint64_t)(uint32_t)_mm256_movemask_epi8(high) << 32);
-}
 
 // Bit i becomes the XOR of bits 0...i: one carryless multiply by all ones.
 STREAM_PARSING_BLOCK_FN static inline uint64_t
@@ -374,33 +262,47 @@ stream_parsing_classify_skip_block(
 
 // `JSONParser.consumeSkipBlocks`' loop. In Swift it was a call per block, which rebuilt the
 // kernel's ten constants, returned its answer through memory and cleared the upper halves each
-// time; here they stay in registers, and the per-bracket shifts are BMI2's. It handles what a
-// valid document has -- blocks accepted, brackets that match, UTF-8 that is well formed -- and
-// stops at anything else with the state of the byte it stopped at, for the Swift side to settle.
-STREAM_PARSING_BLOCK_FN stream_parsing_skip_stop
+// time; here they stay in registers, and the per-bracket shifts are BMI2's. UTF-8 is checked in the
+// same pass, before a block's brackets are read. A block that fails goes to the scalar loop from its
+// first byte, as every block the classifier will not judge does, so whichever fault or close comes
+// first is found there, in order.
+STREAM_PARSING_BLOCK_FN int
 stream_parsing_skip_blocks_avx2(const uint8_t *base, ptrdiff_t to, ptrdiff_t end_depth,
                                 stream_parsing_skip_state *state) {
+  const __m256i ph = STREAM_PARSING_BLOCK_TABLE(stream_parsing_utf8_tables[0]);
+  const __m256i pl = STREAM_PARSING_BLOCK_TABLE(stream_parsing_utf8_tables[1]);
+  const __m256i ch = STREAM_PARSING_BLOCK_TABLE(stream_parsing_utf8_tables[2]);
   ptrdiff_t p = state->position;
   ptrdiff_t depth = state->depth;
   uint64_t containers = state->containers;
   uint64_t in_string = 0;
   uint64_t ends_odd = 0;
-  ptrdiff_t validate_from = -1;
-  stream_parsing_skip_stop stop = STREAM_PARSING_SKIP_HANDOVER;
+  // Whether the block before `p` held a non-ASCII byte, so that `p` may cut a sequence.
+  uint32_t previous_non_ascii = 0;
+  int at_bracket = 0;
 
   for (; p + 64 <= to; p += 64) {
     const stream_parsing_skip_classes classes =
         stream_parsing_skip_block_classes(base + p, in_string, ends_odd);
     if (__builtin_expect(classes.needs_scalar != 0, 0)) break;
 
-    if (classes.non_ascii != 0) {
-      if (validate_from < 0) validate_from = p;
-    } else if (validate_from >= 0) {
-      if (!stream_parsing_utf8_validate(base, validate_from, p)) {
-        stop = STREAM_PARSING_SKIP_INVALID;
+    // Unlikely only so that the vectors it needs are the ones that spill.
+    if (__builtin_expect((classes.non_ascii | previous_non_ascii) != 0, 0)) {
+      if (classes.non_ascii != 0) {
+        // The bytes in front of the first block end no sequence, but there may not be three of them.
+        uint8_t lead[3 + 32];
+        const uint8_t *first = base + p;
+        if (__builtin_expect(p < 3, 0)) {
+          memset(lead, 0, 3);
+          first = memcpy(lead + 3, first, 32);
+        }
+        const __m256i errors = _mm256_or_si256(STREAM_PARSING_UTF8_BLOCK(first),
+                                               STREAM_PARSING_UTF8_BLOCK(base + p + 32));
+        if (!_mm256_testz_si256(errors, errors)) break;
+      } else if (stream_parsing_utf8_cut(base + p) != 0) {
         break;
       }
-      validate_from = -1;
+      previous_non_ascii = classes.non_ascii;
     }
 
     for (uint64_t brackets = classes.brackets; brackets != 0; brackets &= brackets - 1) {
@@ -411,7 +313,7 @@ stream_parsing_skip_blocks_avx2(const uint8_t *base, ptrdiff_t to, ptrdiff_t end
       if (byte & 0x02) {
         if (__builtin_expect(depth >= 64, 0)) {
           p = at;
-          stop = STREAM_PARSING_SKIP_BRACKET;
+          at_bracket = 1;
           goto done;
         }
         containers = (containers & ~(1ULL << depth)) | (object << depth);
@@ -420,7 +322,7 @@ stream_parsing_skip_blocks_avx2(const uint8_t *base, ptrdiff_t to, ptrdiff_t end
         if (depth - 1 == end_depth || __builtin_expect(depth <= 0, 0)
             || __builtin_expect(((containers >> (depth - 1)) & 1) != object, 0)) {
           p = at;
-          stop = STREAM_PARSING_SKIP_BRACKET;
+          at_bracket = 1;
           goto done;
         }
         depth -= 1;
@@ -432,13 +334,8 @@ stream_parsing_skip_blocks_avx2(const uint8_t *base, ptrdiff_t to, ptrdiff_t end
   }
 
 done:
-  state->position = p;
-  state->depth = depth;
-  state->containers = containers;
-  state->validate_from = validate_from;
-  state->in_string = in_string;
-  state->ends_odd = ends_odd;
-  return stop;
+  *state = (stream_parsing_skip_state){ p, depth, containers, in_string, ends_odd };
+  return at_bracket;
 }
 
 // The structural classifier's two tables, each naming for a low nibble the one byte of its class a
@@ -724,14 +621,12 @@ static int stream_parsing_x86_features(void) {
   if (__builtin_expect(cached == 0, 0)) {
     int avx2 = 0;
     int clmul = 0;
-    int popcnt = 0;
     int bmi = 0;
     int regs[4] = { 0, 0, 0, 0 };
     stream_parsing_cpuid(regs, 0, 0);
     if (regs[0] >= 7) {  // leaf 7, where the AVX2 bit lives, has to exist at all
       stream_parsing_cpuid(regs, 1, 0);
       clmul = (regs[2] >> 1) & 1;    // ECX bit 1 = PCLMULQDQ
-      popcnt = (regs[2] >> 23) & 1;  // ECX bit 23 = POPCNT
       const int osxsave = (regs[2] >> 27) & 1;
       const int avx = (regs[2] >> 28) & 1;
 #if defined(STREAM_PARSING_HAS_XCR0)
@@ -747,7 +642,7 @@ static int stream_parsing_x86_features(void) {
       }
     }
     cached = STREAM_X86_PROBED | (avx2 ? STREAM_X86_AVX2 : 0)
-        | (avx2 && clmul && popcnt && bmi ? STREAM_X86_BLOCK_KERNELS : 0);
+        | (avx2 && clmul && bmi ? STREAM_X86_BLOCK_KERNELS : 0);
     // Racy by design: every thread computes the same value, so the last writer wins with nothing
     // to order against. See the note on the declaration for why it is still spelled atomically.
     STREAM_PARSING_RELAXED_STORE(&features, cached);

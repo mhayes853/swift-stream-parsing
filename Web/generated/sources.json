@@ -1,5 +1,5 @@
 {
-  "generatedAt" : "2026-12-23T18:52:53Z",
+  "generatedAt" : "2026-12-24T06:04:04Z",
   "sources" : {
     "AVX2.c:stream_parsing_base64_block_avx2" : [
       {
@@ -8,14 +8,14 @@
         ],
         "code" : "static inline __attribute__((target(\"avx2\"), always_inline)) int\nstream_parsing_base64_block_avx2(const uint8_t *text_bytes, uint8_t *decoded,\n                                 const stream_parsing_base64_avx2_constants *k) {\n  const __m256i text = _mm256_loadu_si256((const __m256i *)text_bytes);\n  const __m256i hi_nibbles = _mm256_and_si256(_mm256_srli_epi32(text, 4), k->mask_2f);\n  const __m256i lo = _mm256_shuffle_epi8(k->lut_lo, _mm256_and_si256(text, k->mask_2f));\n  const __m256i hi = _mm256_shuffle_epi8(k->lut_hi, hi_nibbles);\n  if (!_mm256_testz_si256(lo, hi)) return 0;\n\n  const __m256i roll = _mm256_shuffle_epi8(\n      k->lut_roll, _mm256_add_epi8(_mm256_cmpeq_epi8(text, k->mask_2f), hi_nibbles));\n  const __m256i sextets = _mm256_add_epi8(text, roll);\n  const __m256i pairs = _mm256_maddubs_epi16(sextets, _mm256_set1_epi32(0x01400140));\n  const __m256i triples = _mm256_madd_epi16(pairs, _mm256_set1_epi32(0x00011000));\n  const __m256i packed =\n      _mm256_permutevar8x32_epi32(_mm256_shuffle_epi8(triples, k->pack_bytes), k->pack_lanes);\n  _mm256_storeu_si256((__m256i *)decoded, packed);\n  return 1;\n}",
         "comment" : "One block: 32 characters to 24 bytes stored as 32, or 0, writing nothing, if any character is\noutside the alphabet. Inlined into the kernel below, which shares its target.",
-        "endLine" : 564,
+        "endLine" : 461,
         "file" : "Sources/StreamParsingShims/AVX2.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_base64_block_avx2",
-        "startLine" : 546,
+        "startLine" : 443,
         "symbol" : "stream_parsing_base64_block_avx2"
       }
     ],
@@ -25,14 +25,14 @@
 
         ],
         "code" : "__attribute__((target(\"avx2\"))) ptrdiff_t\nstream_parsing_base64_decode_avx2(const void *source, ptrdiff_t groups, void *output) {\n  const uint8_t *text_bytes = (const uint8_t *)source;\n  uint8_t *decoded = (uint8_t *)output;\n  stream_parsing_base64_avx2_constants k;\n  k.lut_lo = _mm256_setr_epi8(\n      0x15, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x13, 0x1A, 0x1B, 0x1B, 0x1B, 0x1A,\n      0x15, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x13, 0x1A, 0x1B, 0x1B, 0x1B, 0x1A);\n  k.lut_hi = _mm256_setr_epi8(\n      0x10, 0x10, 0x01, 0x02, 0x04, 0x08, 0x04, 0x08, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10,\n      0x10, 0x10, 0x01, 0x02, 0x04, 0x08, 0x04, 0x08, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10);\n  // '/' + 16, '+' + 19, '0' + 4, 'A' - 65, 'P' - 65, 'a' - 71, 'p' - 71.\n  k.lut_roll = _mm256_setr_epi8(\n      0, 16, 19, 4, -65, -65, -71, -71, 0, 0, 0, 0, 0, 0, 0, 0,\n      0, 16, 19, 4, -65, -65, -71, -71, 0, 0, 0, 0, 0, 0, 0, 0);\n  k.mask_2f = _mm256_set1_epi8(0x2F);\n  k.pack_bytes = _mm256_setr_epi8(\n      2, 1, 0, 6, 5, 4, 10, 9, 8, 14, 13, 12, -1, -1, -1, -1,\n      2, 1, 0, 6, 5, 4, 10, 9, 8, 14, 13, 12, -1, -1, -1, -1);\n  // The last two dwords are the eight bytes past the block's 24, which the next block overwrites.\n  // Dwords 3 and 7 are the zeros `pack_bytes` left; naming them made Clang blend in a zero vector\n  // to match (one more instruction a block, 7-9% at L1 sizes), so these repeat dword 6 instead.\n  k.pack_lanes = _mm256_setr_epi32(0, 1, 2, 4, 5, 6, 6, 6);\n\n  ptrdiff_t group = 0;\n  for (; group + 8 <= groups; group += 8) {\n    if (!stream_parsing_base64_block_avx2(text_bytes + group * 4, decoded + group * 3, &k)) {\n      return group;\n    }\n  }\n  // Fewer than eight left: one more block ending at the last group, overlapping groups already\n  // decoded, which it rewrites with the same bytes. Its eight bytes past the 24 land past the last\n  // group, inside the slack the contract already asks for.\n  if (group < groups && groups >= 8 &&\n      stream_parsing_base64_block_avx2(text_bytes + (groups - 8) * 4, decoded + (groups - 8) * 3,\n                                       &k)) {\n    return groups;\n  }\n  return group;\n}",
-        "endLine" : 605,
+        "endLine" : 502,
         "file" : "Sources/StreamParsingShims/AVX2.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_base64_decode_avx2",
-        "startLine" : 566,
+        "startLine" : 463,
         "symbol" : "stream_parsing_base64_decode_avx2"
       }
     ],
@@ -43,14 +43,14 @@
         ],
         "code" : "STREAM_PARSING_BLOCK_FN static inline uint32_t\nstream_parsing_block_any_control(__m256i v0, __m256i v1) {\n  return _mm256_movemask_epi8(stream_parsing_block_control(_mm256_min_epu8(v0, v1))) != 0;\n}",
         "comment" : "Whether any byte of the block is below 0x20, for the in-string early outs: one reduction over\nthe pair instead of a movemask per register.",
-        "endLine" : 295,
+        "endLine" : 183,
         "file" : "Sources/StreamParsingShims/AVX2.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_block_any_control",
-        "startLine" : 292,
+        "startLine" : 180,
         "symbol" : "stream_parsing_block_any_control"
       }
     ],
@@ -61,33 +61,15 @@
         ],
         "code" : "STREAM_PARSING_BLOCK_FN static inline __m256i\nstream_parsing_block_control(__m256i v) {\n  return _mm256_cmpeq_epi8(_mm256_min_epu8(v, _mm256_set1_epi8(0x1F)), v);\n}",
         "comment" : "Lanes holding a byte below 0x20. Unsigned: `vpcmpgtb` is signed and would count every byte\n>= 0x80 as \"below\", which inside a string is a valid UTF-8 byte, not a control byte.",
-        "endLine" : 288,
+        "endLine" : 176,
         "file" : "Sources/StreamParsingShims/AVX2.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_block_control",
-        "startLine" : 285,
+        "startLine" : 173,
         "symbol" : "stream_parsing_block_control"
-      }
-    ],
-    "AVX2.c:stream_parsing_block_mask" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "STREAM_PARSING_BLOCK_FN static inline uint64_t\nstream_parsing_block_mask(__m256i low, __m256i high) {\n  return (uint64_t)(uint32_t)_mm256_movemask_epi8(low)\n      | ((uint64_t)(uint32_t)_mm256_movemask_epi8(high) << 32);\n}",
-        "comment" : "One bit per byte of the 64-byte block, ascending: the low register's 32 lanes, then the high\nregister's.",
-        "endLine" : 273,
-        "file" : "Sources/StreamParsingShims/AVX2.c",
-        "kind" : "c-func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "stream_parsing_block_mask",
-        "startLine" : 269,
-        "symbol" : "stream_parsing_block_mask"
       }
     ],
     "AVX2.c:stream_parsing_block_prefix_xor" : [
@@ -97,14 +79,14 @@
         ],
         "code" : "STREAM_PARSING_BLOCK_FN static inline uint64_t\nstream_parsing_block_prefix_xor(uint64_t bitmask) {\n  __m128i product = _mm_clmulepi64_si128(\n      _mm_cvtsi64_si128((long long)bitmask), _mm_set1_epi8((char)0xFF), 0);\n  return (uint64_t)_mm_cvtsi128_si64(product);\n}",
         "comment" : "Bit i becomes the XOR of bits 0...i: one carryless multiply by all ones.",
-        "endLine" : 281,
+        "endLine" : 169,
         "file" : "Sources/StreamParsingShims/AVX2.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_block_prefix_xor",
-        "startLine" : 276,
+        "startLine" : 164,
         "symbol" : "stream_parsing_block_prefix_xor"
       }
     ],
@@ -115,14 +97,14 @@
         ],
         "code" : "STREAM_PARSING_BLOCK_FN stream_parsing_skip_classes\nstream_parsing_classify_skip_block(\n  const uint8_t *p, uint64_t in_string_carry, uint64_t ends_odd_carry\n) {\n  return stream_parsing_skip_block_classes(p, in_string_carry, ends_odd_carry);\n}",
         "comment" : "One block on its own, for the tests and the trace recorder; the parser takes the loop below.",
-        "endLine" : 373,
+        "endLine" : 261,
         "file" : "Sources/StreamParsingShims/AVX2.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_classify_skip_block",
-        "startLine" : 368,
+        "startLine" : 256,
         "symbol" : "stream_parsing_classify_skip_block"
       }
     ],
@@ -133,14 +115,14 @@
         ],
         "code" : "STREAM_PARSING_BLOCK_FN stream_parsing_structural_classes\nstream_parsing_classify_structural_block(\n  const uint8_t *p, uint64_t in_string_carry, uint64_t ends_odd_carry\n) {\n  const __m256i v0 = _mm256_loadu_si256((const __m256i *)p);\n  const __m256i v1 = _mm256_loadu_si256((const __m256i *)(p + 32));\n\n  const __m256i backslash_byte = _mm256_set1_epi8('\\\\');\n  const __m256i quote_byte = _mm256_set1_epi8('\"');\n  uint64_t backslash = stream_parsing_block_mask(\n      _mm256_cmpeq_epi8(v0, backslash_byte), _mm256_cmpeq_epi8(v1, backslash_byte));\n  uint64_t quote = stream_parsing_block_mask(\n      _mm256_cmpeq_epi8(v0, quote_byte), _mm256_cmpeq_epi8(v1, quote_byte));\n  quote &= ~stream_parsing_find_escaped(backslash, &ends_odd_carry);\n  uint64_t in_string = stream_parsing_block_prefix_xor(quote) ^ in_string_carry;\n\n  const __m256i ws_table = STREAM_PARSING_BLOCK_TABLE(stream_parsing_structural_ws_table);\n  const __m256i separator_table =\n      STREAM_PARSING_BLOCK_TABLE(stream_parsing_structural_separator_table);\n  const __m256i bit5 = _mm256_set1_epi8(0x20);\n  uint64_t whitespace = stream_parsing_block_mask(\n      _mm256_cmpeq_epi8(v0, _mm256_shuffle_epi8(ws_table, v0)),\n      _mm256_cmpeq_epi8(v1, _mm256_shuffle_epi8(ws_table, v1)));\n  uint64_t separator = stream_parsing_block_mask(\n      _mm256_cmpeq_epi8(_mm256_or_si256(v0, bit5), _mm256_shuffle_epi8(separator_table, v0)),\n      _mm256_cmpeq_epi8(_mm256_or_si256(v1, bit5), _mm256_shuffle_epi8(separator_table, v1)));\n  uint64_t control = stream_parsing_block_mask(\n      stream_parsing_block_control(v0), stream_parsing_block_control(v1));\n\n  uint64_t outer_whitespace = whitespace & ~in_string;\n  stream_parsing_structural_classes out;\n  out.starts = (~(in_string | whitespace | quote)) | (quote & in_string);\n  out.quote = quote;\n  out.backslash = backslash;\n  out.scalar_end = whitespace | separator;\n  out.in_string = (uint64_t)((int64_t)in_string >> 63);\n  out.ends_odd = ends_odd_carry;\n  out.needs_scalar = (control & in_string) != 0;\n  out.non_ascii = (uint32_t)_mm256_movemask_epi8(_mm256_or_si256(v0, v1));\n  out.ladder_block =\n      (outer_whitespace == 0) | ((quote == 0) & ((outer_whitespace & (outer_whitespace << 1)) == 0));\n  return out;\n}",
         "comment" : "Not the NEON kernel's table for table: that one classifies every byte into eight sets so that it\ncan also decline a block with a byte outside every string that starts no token. This one leaves\nsuch a byte in `starts`, where the walk meets it in order, in a state whose arm rejects it as the\nladder would. What that saves is a lane's two 16-entry lookups and a movemask pair; `vpmovmskb`\nand the compares in front of it share two ports, and they are what bounds the kernel.",
-        "endLine" : 508,
+        "endLine" : 405,
         "file" : "Sources/StreamParsingShims/AVX2.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_classify_structural_block",
-        "startLine" : 466,
+        "startLine" : 363,
         "symbol" : "stream_parsing_classify_structural_block"
       }
     ],
@@ -150,14 +132,14 @@
 
         ],
         "code" : "static void stream_parsing_cpuid(int regs[4], int leaf, int subleaf) {\n  __cpuidex(regs, leaf, subleaf);\n}",
-        "endLine" : 691,
+        "endLine" : 588,
         "file" : "Sources/StreamParsingShims/AVX2.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_cpuid",
-        "startLine" : 689,
+        "startLine" : 586,
         "symbol" : "stream_parsing_cpuid"
       },
       {
@@ -165,14 +147,14 @@
 
         ],
         "code" : "static void stream_parsing_cpuid(int regs[4], int leaf, int subleaf) {\n  __cpuid_count(leaf, subleaf, regs[0], regs[1], regs[2], regs[3]);\n}",
-        "endLine" : 696,
+        "endLine" : 593,
         "file" : "Sources/StreamParsingShims/AVX2.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_cpuid",
-        "startLine" : 694,
+        "startLine" : 591,
         "symbol" : "stream_parsing_cpuid"
       }
     ],
@@ -183,14 +165,14 @@
         ],
         "code" : "int stream_parsing_has_avx2(void) {\n  return (stream_parsing_x86_features() & STREAM_X86_AVX2) != 0;\n}",
         "comment" : "Whether the validator and string-scanner kernels above may be called at all. Read once per\nrun from an out-of-line Swift function, never from an inlined scan loop.",
-        "endLine" : 762,
+        "endLine" : 657,
         "file" : "Sources/StreamParsingShims/AVX2.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_has_avx2",
-        "startLine" : 760,
+        "startLine" : 655,
         "symbol" : "stream_parsing_has_avx2"
       }
     ],
@@ -201,14 +183,14 @@
         ],
         "code" : "int stream_parsing_has_avx2_block_kernels(void) {\n  return (stream_parsing_x86_features() & STREAM_X86_BLOCK_KERNELS) != 0;\n}",
         "comment" : "Whether the block classifiers and the unescape kernel (Unescape.c) may be called. Read once per\nparser, into `JSONParser`'s own flags, never per block.",
-        "endLine" : 768,
+        "endLine" : 663,
         "file" : "Sources/StreamParsingShims/AVX2.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_has_avx2_block_kernels",
-        "startLine" : 766,
+        "startLine" : 661,
         "symbol" : "stream_parsing_has_avx2_block_kernels"
       }
     ],
@@ -218,14 +200,14 @@
 
         ],
         "code" : "STREAM_PARSING_BLOCK_FN static inline __attribute__((always_inline)) stream_parsing_skip_classes\nstream_parsing_skip_block_classes(\n  const uint8_t *p, uint64_t in_string_carry, uint64_t ends_odd_carry\n) {\n  const __m256i v0 = _mm256_loadu_si256((const __m256i *)p);\n  const __m256i v1 = _mm256_loadu_si256((const __m256i *)(p + 32));\n\n  const __m256i backslash_byte = _mm256_set1_epi8('\\\\');\n  const __m256i quote_byte = _mm256_set1_epi8('\"');\n  uint64_t backslash = stream_parsing_block_mask(\n      _mm256_cmpeq_epi8(v0, backslash_byte), _mm256_cmpeq_epi8(v1, backslash_byte));\n  uint64_t quote = stream_parsing_block_mask(\n      _mm256_cmpeq_epi8(v0, quote_byte), _mm256_cmpeq_epi8(v1, quote_byte));\n  quote &= ~stream_parsing_find_escaped(backslash, &ends_odd_carry);\n  uint64_t in_string = stream_parsing_block_prefix_xor(quote) ^ in_string_carry;\n\n  stream_parsing_skip_classes out;\n  out.in_string = (uint64_t)((int64_t)in_string >> 63);\n  out.ends_odd = ends_odd_carry;\n  // The high bit of every byte is what `vpmovmskb` reads, so \"any byte >= 0x80\" is one OR and\n  // one movemask -- NEON needs a `umaxv` reduction for it.\n  out.non_ascii = _mm256_movemask_epi8(_mm256_or_si256(v0, v1)) != 0;\n\n  // Edge to edge inside a string: no brackets by construction, only the control test.\n  if (quote == 0 && in_string == ~(uint64_t)0) {\n    out.brackets = 0;\n    out.needs_scalar = stream_parsing_block_any_control(v0, v1);\n    return out;\n  }\n\n  const __m256i lo_table = STREAM_PARSING_BLOCK_TABLE(stream_parsing_skip_lo_table);\n  const __m256i hi_table = STREAM_PARSING_BLOCK_TABLE(stream_parsing_skip_hi_table);\n  const __m256i low_nibble = _mm256_set1_epi8(0x0F);\n  const __m256i accepted_bits = _mm256_set1_epi8(0x7F);\n  const __m256i zero = _mm256_setzero_si256();\n\n  // Raw-byte index into the low table (see the section comment); masked high nibble into the\n  // high one.\n  __m256i c0 = _mm256_and_si256(\n      _mm256_shuffle_epi8(lo_table, v0),\n      _mm256_shuffle_epi8(hi_table, _mm256_and_si256(_mm256_srli_epi16(v0, 4), low_nibble)));\n  __m256i c1 = _mm256_and_si256(\n      _mm256_shuffle_epi8(lo_table, v1),\n      _mm256_shuffle_epi8(hi_table, _mm256_and_si256(_mm256_srli_epi16(v1, 4), low_nibble)));\n\n  uint64_t unaccepted = stream_parsing_block_mask(\n      _mm256_cmpeq_epi8(_mm256_and_si256(c0, accepted_bits), zero),\n      _mm256_cmpeq_epi8(_mm256_and_si256(c1, accepted_bits), zero));\n  // The bracket class is bit 7, and bit 7 is the bit `vpmovmskb` reads: the brackets are the\n  // class vectors' own movemask, no test against a splat.\n  uint64_t brackets = stream_parsing_block_mask(c0, c1);\n  uint64_t control = stream_parsing_block_mask(\n      stream_parsing_block_control(v0), stream_parsing_block_control(v1));\n\n  out.brackets = brackets & ~in_string;\n  out.needs_scalar = ((control & in_string) | (unaccepted & ~in_string)) != 0;\n  return out;\n}",
-        "endLine" : 365,
+        "endLine" : 253,
         "file" : "Sources/StreamParsingShims/AVX2.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_skip_block_classes",
-        "startLine" : 308,
+        "startLine" : 196,
         "symbol" : "stream_parsing_skip_block_classes"
       }
     ],
@@ -234,16 +216,16 @@
         "attributes" : [
 
         ],
-        "code" : "STREAM_PARSING_BLOCK_FN stream_parsing_skip_stop\nstream_parsing_skip_blocks_avx2(const uint8_t *base, ptrdiff_t to, ptrdiff_t end_depth,\n                                stream_parsing_skip_state *state) {\n  ptrdiff_t p = state->position;\n  ptrdiff_t depth = state->depth;\n  uint64_t containers = state->containers;\n  uint64_t in_string = 0;\n  uint64_t ends_odd = 0;\n  ptrdiff_t validate_from = -1;\n  stream_parsing_skip_stop stop = STREAM_PARSING_SKIP_HANDOVER;\n\n  for (; p + 64 <= to; p += 64) {\n    const stream_parsing_skip_classes classes =\n        stream_parsing_skip_block_classes(base + p, in_string, ends_odd);\n    if (__builtin_expect(classes.needs_scalar != 0, 0)) break;\n\n    if (classes.non_ascii != 0) {\n      if (validate_from < 0) validate_from = p;\n    } else if (validate_from >= 0) {\n      if (!stream_parsing_utf8_validate(base, validate_from, p)) {\n        stop = STREAM_PARSING_SKIP_INVALID;\n        break;\n      }\n      validate_from = -1;\n    }\n\n    for (uint64_t brackets = classes.brackets; brackets != 0; brackets &= brackets - 1) {\n      const ptrdiff_t at = p + (ptrdiff_t)__builtin_ctzll(brackets);\n      const uint8_t byte = base[at];\n      // The byte spells its kind: openers carry bit 1, braces bit 5.\n      const uint64_t object = (byte >> 5) & 1;\n      if (byte & 0x02) {\n        if (__builtin_expect(depth >= 64, 0)) {\n          p = at;\n          stop = STREAM_PARSING_SKIP_BRACKET;\n          goto done;\n        }\n        containers = (containers & ~(1ULL << depth)) | (object << depth);\n        depth += 1;\n      } else {\n        if (depth - 1 == end_depth || __builtin_expect(depth <= 0, 0)\n            || __builtin_expect(((containers >> (depth - 1)) & 1) != object, 0)) {\n          p = at;\n          stop = STREAM_PARSING_SKIP_BRACKET;\n          goto done;\n        }\n        depth -= 1;\n      }\n    }\n\n    in_string = classes.in_string;\n    ends_odd = classes.ends_odd;\n  }\n\ndone:\n  state->position = p;\n  state->depth = depth;\n  state->containers = containers;\n  state->validate_from = validate_from;\n  state->in_string = in_string;\n  state->ends_odd = ends_odd;\n  return stop;\n}",
-        "comment" : "`JSONParser.consumeSkipBlocks`' loop. In Swift it was a call per block, which rebuilt the\nkernel's ten constants, returned its answer through memory and cleared the upper halves each\ntime; here they stay in registers, and the per-bracket shifts are BMI2's. It handles what a\nvalid document has -- blocks accepted, brackets that match, UTF-8 that is well formed -- and\nstops at anything else with the state of the byte it stopped at, for the Swift side to settle.",
-        "endLine" : 442,
+        "code" : "STREAM_PARSING_BLOCK_FN int\nstream_parsing_skip_blocks_avx2(const uint8_t *base, ptrdiff_t to, ptrdiff_t end_depth,\n                                stream_parsing_skip_state *state) {\n  const __m256i ph = STREAM_PARSING_BLOCK_TABLE(stream_parsing_utf8_tables[0]);\n  const __m256i pl = STREAM_PARSING_BLOCK_TABLE(stream_parsing_utf8_tables[1]);\n  const __m256i ch = STREAM_PARSING_BLOCK_TABLE(stream_parsing_utf8_tables[2]);\n  ptrdiff_t p = state->position;\n  ptrdiff_t depth = state->depth;\n  uint64_t containers = state->containers;\n  uint64_t in_string = 0;\n  uint64_t ends_odd = 0;\n  // Whether the block before `p` held a non-ASCII byte, so that `p` may cut a sequence.\n  uint32_t previous_non_ascii = 0;\n  int at_bracket = 0;\n\n  for (; p + 64 <= to; p += 64) {\n    const stream_parsing_skip_classes classes =\n        stream_parsing_skip_block_classes(base + p, in_string, ends_odd);\n    if (__builtin_expect(classes.needs_scalar != 0, 0)) break;\n\n    // Unlikely only so that the vectors it needs are the ones that spill.\n    if (__builtin_expect((classes.non_ascii | previous_non_ascii) != 0, 0)) {\n      if (classes.non_ascii != 0) {\n        // The bytes in front of the first block end no sequence, but there may not be three of them.\n        uint8_t lead[3 + 32];\n        const uint8_t *first = base + p;\n        if (__builtin_expect(p < 3, 0)) {\n          memset(lead, 0, 3);\n          first = memcpy(lead + 3, first, 32);\n        }\n        const __m256i errors = _mm256_or_si256(STREAM_PARSING_UTF8_BLOCK(first),\n                                               STREAM_PARSING_UTF8_BLOCK(base + p + 32));\n        if (!_mm256_testz_si256(errors, errors)) break;\n      } else if (stream_parsing_utf8_cut(base + p) != 0) {\n        break;\n      }\n      previous_non_ascii = classes.non_ascii;\n    }\n\n    for (uint64_t brackets = classes.brackets; brackets != 0; brackets &= brackets - 1) {\n      const ptrdiff_t at = p + (ptrdiff_t)__builtin_ctzll(brackets);\n      const uint8_t byte = base[at];\n      // The byte spells its kind: openers carry bit 1, braces bit 5.\n      const uint64_t object = (byte >> 5) & 1;\n      if (byte & 0x02) {\n        if (__builtin_expect(depth >= 64, 0)) {\n          p = at;\n          at_bracket = 1;\n          goto done;\n        }\n        containers = (containers & ~(1ULL << depth)) | (object << depth);\n        depth += 1;\n      } else {\n        if (depth - 1 == end_depth || __builtin_expect(depth <= 0, 0)\n            || __builtin_expect(((containers >> (depth - 1)) & 1) != object, 0)) {\n          p = at;\n          at_bracket = 1;\n          goto done;\n        }\n        depth -= 1;\n      }\n    }\n\n    in_string = classes.in_string;\n    ends_odd = classes.ends_odd;\n  }\n\ndone:\n  *state = (stream_parsing_skip_state){ p, depth, containers, in_string, ends_odd };\n  return at_bracket;\n}",
+        "comment" : "`JSONParser.consumeSkipBlocks`' loop. In Swift it was a call per block, which rebuilt the\nkernel's ten constants, returned its answer through memory and cleared the upper halves each\ntime; here they stay in registers, and the per-bracket shifts are BMI2's. UTF-8 is checked in the\nsame pass, before a block's brackets are read. A block that fails goes to the scalar loop from its\nfirst byte, as every block the classifier will not judge does, so whichever fault or close comes\nfirst is found there, in order.",
+        "endLine" : 339,
         "file" : "Sources/StreamParsingShims/AVX2.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_skip_blocks_avx2",
-        "startLine" : 380,
+        "startLine" : 269,
         "symbol" : "stream_parsing_skip_blocks_avx2"
       }
     ],
@@ -254,48 +236,15 @@
         ],
         "code" : "__attribute__((target(\"avx2\"))) ptrdiff_t\nstream_parsing_string_run_avx2(const void *base, ptrdiff_t from, ptrdiff_t to,\n                               int *out_non_ascii) {\n  const unsigned char *p = (const unsigned char *)base;\n  const __m256i quote = _mm256_set1_epi8('\"');\n  const __m256i escape = _mm256_set1_epi8('\\\\');\n  const __m256i control = _mm256_set1_epi8(0x1F);\n  __m256i seen = _mm256_setzero_si256();  // OR of every byte scanned in full\n  ptrdiff_t i = from;\n\n  for (; i + 32 <= to; i += 32) {\n    __m256i c = _mm256_loadu_si256((const __m256i *)(p + i));\n    __m256i hit = _mm256_or_si256(\n        _mm256_or_si256(_mm256_cmpeq_epi8(c, quote), _mm256_cmpeq_epi8(c, escape)),\n        _mm256_cmpeq_epi8(_mm256_min_epu8(c, control), c));  // c <= 0x1F\n    unsigned m = (unsigned)_mm256_movemask_epi8(hit);\n    if (m) {\n      unsigned lane = (unsigned)__builtin_ctz(m);\n      unsigned high = (unsigned)_mm256_movemask_epi8(c) & ((1u << lane) - 1u);\n      *out_non_ascii = ((unsigned)_mm256_movemask_epi8(seen) | high) != 0;\n      return i + (ptrdiff_t)lane;\n    }\n    seen = _mm256_or_si256(seen, c);\n  }\n\n  // At most 31 bytes, and only where a chunk ends inside a run.\n  int hi = _mm256_movemask_epi8(seen) != 0;\n  for (; i < to; ++i) {\n    unsigned char b = p[i];\n    if (b == '\"' || b == '\\\\' || b < 0x20) break;\n    hi |= (b >= 0x80);\n  }\n  *out_non_ascii = hi;\n  return i;\n}",
         "comment" : "MARK: - x86: the string run scanner, wide tier\n\nThe escalation tier behind `streamStringRun`; Swift scans the first two 16-byte blocks inline, so\na run reaching here is long. `containsNonASCII` must stay exact: an ASCII run skips validation.",
-        "endLine" : 253,
+        "endLine" : 154,
         "file" : "Sources/StreamParsingShims/AVX2.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_string_run_avx2",
-        "startLine" : 219,
+        "startLine" : 120,
         "symbol" : "stream_parsing_string_run_avx2"
-      }
-    ],
-    "AVX2.c:stream_parsing_utf8_errors" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "STREAM_PARSING_AVX2_FN __m256i\nstream_parsing_utf8_errors(__m256i current, __m256i previous1, __m256i previous2,\n                           __m256i previous3, __m256i ph, __m256i pl, __m256i ch) {\n  const __m256i nibble = _mm256_set1_epi8(0x0F);\n  __m256i special = _mm256_and_si256(\n      _mm256_and_si256(\n          _mm256_shuffle_epi8(ph, _mm256_and_si256(_mm256_srli_epi16(previous1, 4), nibble)),\n          _mm256_shuffle_epi8(pl, _mm256_and_si256(previous1, nibble))),\n      _mm256_shuffle_epi8(ch, _mm256_and_si256(_mm256_srli_epi16(current, 4), nibble)));\n  __m256i third = _mm256_subs_epu8(previous2, _mm256_set1_epi8((char)(0xE0 - 0x80)));\n  __m256i fourth = _mm256_subs_epu8(previous3, _mm256_set1_epi8((char)(0xF0 - 0x80)));\n  __m256i must_continue =\n      _mm256_and_si256(_mm256_or_si256(third, fourth), _mm256_set1_epi8((char)0x80));\n  return _mm256_xor_si256(special, must_continue);\n}",
-        "comment" : "Nonzero lanes are errors: the three nibble lookups ANDed (Keiser and Lemire's special cases),\nXORed with 0x80 where a continuation is required by a three byte lead two back or a four byte\nlead three back.",
-        "endLine" : 119,
-        "file" : "Sources/StreamParsingShims/AVX2.c",
-        "kind" : "c-func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "stream_parsing_utf8_errors",
-        "startLine" : 105,
-        "symbol" : "stream_parsing_utf8_errors"
-      },
-      {
-        "attributes" : [
-
-        ],
-        "code" : "  stream_parsing_utf8_errors(_mm256_loadu_si256((const __m256i *)(q)),       \\\n                             _mm256_loadu_si256((const __m256i *)((q) - 1)), \\\n                             _mm256_loadu_si256((const __m256i *)((q) - 2)), \\\n                             _mm256_loadu_si256((const __m256i *)((q) - 3)), ph, pl, ch)\n\n// 35 zeros, then 32 ones: a window on it keeps the last lanes of a register.\nstatic const uint8_t stream_parsing_utf8_run_mask[35 + 32] = {\n  [35] = 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,\n  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,\n  0xFF\n};",
-        "endLine" : 135,
-        "file" : "Sources/StreamParsingShims/AVX2.c",
-        "kind" : "c-func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "stream_parsing_utf8_errors",
-        "startLine" : 125,
-        "symbol" : "stream_parsing_utf8_errors"
       }
     ],
     "AVX2.c:stream_parsing_utf8_short_run" : [
@@ -305,14 +254,14 @@
         ],
         "code" : "STREAM_PARSING_AVX2_FN __m256i\nstream_parsing_utf8_short_run(const unsigned char *end, ptrdiff_t count, ptrdiff_t back) {\n  return _mm256_and_si256(\n      _mm256_loadu_si256((const __m256i *)(end - 32 - back)),\n      _mm256_loadu_si256((const __m256i *)(stream_parsing_utf8_run_mask + 3 + count - back)));\n}",
         "comment" : "The 32 bytes ending `back` before `end`, the end of a run `count` bytes long, with those ahead of\nthe run read as zero, which is ASCII.",
-        "endLine" : 144,
+        "endLine" : 48,
         "file" : "Sources/StreamParsingShims/AVX2.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_utf8_short_run",
-        "startLine" : 139,
+        "startLine" : 43,
         "symbol" : "stream_parsing_utf8_short_run"
       }
     ],
@@ -323,14 +272,14 @@
         ],
         "code" : "int stream_parsing_utf8_validate(const void *base, ptrdiff_t from, ptrdiff_t to) {\n  const unsigned char *p = (const unsigned char *)base;\n  ptrdiff_t count = to - from;\n  if (count <= 0) return 1;\n\n  // A sequence cut by the end of the run: the block test sees the lead and never the missing\n  // continuation, so the last three bytes are checked against what may legally sit there. Identical\n  // to `streamValidateUTF8Scalar`'s prologue. 0xC0, not 0x80: a run may legally end on a\n  // continuation byte; what cannot sit there is a lead whose continuations the run does not contain.\n  if (p[to - 1] >= 0xC0) return 0;\n  if (count >= 2 && p[to - 2] >= 0xE0) return 0;\n  if (count >= 3 && p[to - 3] >= 0xF0) return 0;\n\n  return stream_parsing_utf8_validate_avx2(p, from, to);\n}",
         "comment" : "1 = valid, 0 = invalid. `from`/`to` bound the run; nothing before `from` is part of a sequence and\nno sequence may run past `to`, matching `streamValidateUTF8Scalar`. `ptrdiff_t` not `long`:\n`long` is 32 bits on Windows. Precondition: `stream_parsing_has_avx2()`.",
-        "endLine" : 787,
+        "endLine" : 682,
         "file" : "Sources/StreamParsingShims/AVX2.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_utf8_validate",
-        "startLine" : 773,
+        "startLine" : 668,
         "symbol" : "stream_parsing_utf8_validate"
       }
     ],
@@ -339,16 +288,16 @@
         "attributes" : [
 
         ],
-        "code" : "STREAM_PARSING_AVX2_FN int\nstream_parsing_utf8_validate_avx2(const unsigned char *p, ptrdiff_t from, ptrdiff_t to) {\n  const ptrdiff_t count = to - from;\n  const __m256i ph =\n      _mm256_broadcastsi128_si256(_mm_loadu_si128((const __m128i *)stream_parsing_utf8_previous_high));\n  const __m256i pl =\n      _mm256_broadcastsi128_si256(_mm_loadu_si128((const __m128i *)stream_parsing_utf8_previous_low));\n  const __m256i ch =\n      _mm256_broadcastsi128_si256(_mm_loadu_si128((const __m128i *)stream_parsing_utf8_current_high));\n\n  if (count < 32) {\n    unsigned char scratch[35 + 32];\n    const unsigned char *end = p + to;\n    if (__builtin_expect(to < 35, 0)) {\n      // The run sits within the first bytes of its buffer: there are not 35 behind `to` to load.\n      memset(scratch, 0, 35);\n      memcpy(scratch + 35, p + from, (size_t)count);\n      end = scratch + 35 + count;\n    }\n    const __m256i errors = stream_parsing_utf8_errors(\n        stream_parsing_utf8_short_run(end, count, 0), stream_parsing_utf8_short_run(end, count, 1),\n        stream_parsing_utf8_short_run(end, count, 2), stream_parsing_utf8_short_run(end, count, 3),\n        ph, pl, ch);\n    return _mm256_testz_si256(errors, errors);\n  }\n\n  const __m256i first = _mm256_loadu_si256((const __m256i *)(p + from));\n  // Zero in the low half, `first`'s low half in the high one: what `vpalignr` shifts in from.\n  const __m256i before = _mm256_permute2x128_si256(first, first, 0x08);\n  const __m256i first1 = _mm256_alignr_epi8(first, before, 15);\n  const __m256i first2 = _mm256_alignr_epi8(first, before, 14);\n  __m256i errors = stream_parsing_utf8_errors(\n      first, first1, first2, _mm256_alignr_epi8(first, before, 13), ph, pl, ch);\n\n  ptrdiff_t i = from + 32;\n  // Two independent blocks an iteration.\n  for (; i + 64 <= to; i += 64) {\n    const __m256i low = STREAM_PARSING_UTF8_BLOCK(p + i);\n    const __m256i high = STREAM_PARSING_UTF8_BLOCK(p + i + 32);\n    errors = _mm256_or_si256(errors, _mm256_or_si256(low, high));\n  }\n  if (i + 32 <= to) {\n    errors = _mm256_or_si256(errors, STREAM_PARSING_UTF8_BLOCK(p + i));\n    i += 32;\n  }\n  if (i < to) {\n    const unsigned char *q = p + to - 32;\n    if (__builtin_expect(count >= 35, 1)) {\n      errors = _mm256_or_si256(errors, STREAM_PARSING_UTF8_BLOCK(q));\n    } else {\n      // 33 or 34 bytes: the views two and three back would reach ahead of `from`; what belongs\n      // there is `first`'s own views.\n      errors = _mm256_or_si256(\n          errors,\n          stream_parsing_utf8_errors(\n              _mm256_loadu_si256((const __m256i *)q), _mm256_loadu_si256((const __m256i *)(q - 1)),\n              count == 34 ? first : first1, count == 34 ? first1 : first2, ph, pl, ch));\n    }\n  }\n  return _mm256_testz_si256(errors, errors);\n}",
+        "code" : "STREAM_PARSING_AVX2_FN int\nstream_parsing_utf8_validate_avx2(const unsigned char *p, ptrdiff_t from, ptrdiff_t to) {\n  const ptrdiff_t count = to - from;\n  const __m256i ph = STREAM_PARSING_BLOCK_TABLE(stream_parsing_utf8_tables[0]);\n  const __m256i pl = STREAM_PARSING_BLOCK_TABLE(stream_parsing_utf8_tables[1]);\n  const __m256i ch = STREAM_PARSING_BLOCK_TABLE(stream_parsing_utf8_tables[2]);\n\n  if (count < 32) {\n    unsigned char scratch[35 + 32];\n    const unsigned char *end = p + to;\n    if (__builtin_expect(to < 35, 0)) {\n      // The run sits within the first bytes of its buffer: there are not 35 behind `to` to load.\n      memset(scratch, 0, 35);\n      memcpy(scratch + 35, p + from, (size_t)count);\n      end = scratch + 35 + count;\n    }\n    const __m256i errors = stream_parsing_utf8_errors(\n        stream_parsing_utf8_short_run(end, count, 0), stream_parsing_utf8_short_run(end, count, 1),\n        stream_parsing_utf8_short_run(end, count, 2), stream_parsing_utf8_short_run(end, count, 3),\n        ph, pl, ch);\n    return _mm256_testz_si256(errors, errors);\n  }\n\n  const __m256i first = _mm256_loadu_si256((const __m256i *)(p + from));\n  // Zero in the low half, `first`'s low half in the high one: what `vpalignr` shifts in from.\n  const __m256i before = _mm256_permute2x128_si256(first, first, 0x08);\n  const __m256i first1 = _mm256_alignr_epi8(first, before, 15);\n  const __m256i first2 = _mm256_alignr_epi8(first, before, 14);\n  __m256i errors = stream_parsing_utf8_errors(\n      first, first1, first2, _mm256_alignr_epi8(first, before, 13), ph, pl, ch);\n\n  ptrdiff_t i = from + 32;\n  // Two independent blocks an iteration.\n  for (; i + 64 <= to; i += 64) {\n    const __m256i low = STREAM_PARSING_UTF8_BLOCK(p + i);\n    const __m256i high = STREAM_PARSING_UTF8_BLOCK(p + i + 32);\n    errors = _mm256_or_si256(errors, _mm256_or_si256(low, high));\n  }\n  if (i + 32 <= to) {\n    errors = _mm256_or_si256(errors, STREAM_PARSING_UTF8_BLOCK(p + i));\n    i += 32;\n  }\n  if (i < to) {\n    const unsigned char *q = p + to - 32;\n    if (__builtin_expect(count >= 35, 1)) {\n      errors = _mm256_or_si256(errors, STREAM_PARSING_UTF8_BLOCK(q));\n    } else {\n      // 33 or 34 bytes: the views two and three back would reach ahead of `from`; what belongs\n      // there is `first`'s own views.\n      errors = _mm256_or_si256(\n          errors,\n          stream_parsing_utf8_errors(\n              _mm256_loadu_si256((const __m256i *)q), _mm256_loadu_si256((const __m256i *)(q - 1)),\n              count == 34 ? first : first1, count == 34 ? first1 : first2, ph, pl, ch));\n    }\n  }\n  return _mm256_testz_si256(errors, errors);\n}",
         "comment" : "No byte goes through memory, as in the arm64 validator: a run shorter than a block is the 32\nbytes ending at `to` with the lanes ahead of `from` cleared; a longer one starts with a block\nwhose views are shifted in from zero and ends with the 32 bytes ending at `to`, overlapping\nbytes already checked. The errors are ORed and reduced once. Nothing outside `[0, to)` is read.\nAssembling the first block and the tail in a zeroed stack scratch, as this used to, was a\nvariable-length `memcpy` call each, and the four overlapping 32-byte loads behind it spanned its\nstores, so none of them could be forwarded.",
-        "endLine" : 213,
+        "endLine" : 114,
         "file" : "Sources/StreamParsingShims/AVX2.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_utf8_validate_avx2",
-        "startLine" : 153,
+        "startLine" : 57,
         "symbol" : "stream_parsing_utf8_validate_avx2"
       }
     ],
@@ -358,14 +307,14 @@
 
         ],
         "code" : "__attribute__((target(\"avx2\"))) stream_parsing_uuid_words\nstream_parsing_uuid_decode_avx2(const void *source) {\n  const uint8_t *text = (const uint8_t *)source;\n  const __m256i hyphen_mask = _mm256_loadu_si256((const __m256i *)stream_parsing_uuid_hyphen_mask);\n  const __m256i hyphens = _mm256_and_si256(hyphen_mask, _mm256_set1_epi8('-'));\n\n  uint32_t tail;\n  memcpy(&tail, text + 32, 4);\n  __m256i digits = _mm256_loadu_si256((const __m256i *)text);\n  __m256i invalid = _mm256_andnot_si256(_mm256_cmpeq_epi8(digits, hyphens), hyphen_mask);\n  digits = _mm256_blendv_epi8(digits, _mm256_set1_epi32((int)tail), hyphen_mask);\n\n  const __m256i high_classes = _mm256_broadcastsi128_si256(\n      _mm_loadu_si128((const __m128i *)stream_parsing_uuid_high_classes));\n  const __m256i low_classes = _mm256_broadcastsi128_si256(\n      _mm_loadu_si128((const __m128i *)stream_parsing_uuid_low_classes));\n  const __m256i high_nibbles =\n      _mm256_and_si256(_mm256_srli_epi16(digits, 4), _mm256_set1_epi8(0x0F));\n  const __m256i offsets = _mm256_shuffle_epi8(high_classes, high_nibbles);\n  // A byte with bit 7 set reads class 0 from the low table as well: `pshufb` zeroes that lane.\n  const __m256i classes = _mm256_and_si256(offsets, _mm256_shuffle_epi8(low_classes, digits));\n  invalid = _mm256_or_si256(invalid, _mm256_cmpeq_epi8(classes, _mm256_setzero_si256()));\n\n  stream_parsing_uuid_words result = {0, 0, 0};\n  if (_mm256_movemask_epi8(invalid) != 0) return result;\n\n  const __m256i values = _mm256_shuffle_epi8(\n      _mm256_add_epi8(digits, offsets),\n      _mm256_loadu_si256((const __m256i *)stream_parsing_uuid_gather));\n  const __m256i pairs = _mm256_maddubs_epi16(values, _mm256_set1_epi16(0x0110));\n  const __m128i packed =\n      _mm_packus_epi16(_mm256_castsi256_si128(pairs), _mm256_extracti128_si256(pairs, 1));\n  const __m128i bytes =\n      _mm_shuffle_epi8(packed, _mm_loadu_si128((const __m128i *)stream_parsing_uuid_reorder));\n  result.first = (uint64_t)_mm_cvtsi128_si64(bytes);\n  result.second = (uint64_t)_mm_extract_epi64(bytes, 1);\n  result.valid = 1;\n  return result;\n}",
-        "endLine" : 681,
+        "endLine" : 578,
         "file" : "Sources/StreamParsingShims/AVX2.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_uuid_decode_avx2",
-        "startLine" : 643,
+        "startLine" : 540,
         "symbol" : "stream_parsing_uuid_decode_avx2"
       }
     ],
@@ -374,16 +323,16 @@
         "attributes" : [
 
         ],
-        "code" : "static int stream_parsing_x86_features(void) {\n  static STREAM_PARSING_ATOMIC_INT features = 0;\n  int cached = STREAM_PARSING_RELAXED_LOAD(&features);\n  if (__builtin_expect(cached == 0, 0)) {\n    int avx2 = 0;\n    int clmul = 0;\n    int popcnt = 0;\n    int bmi = 0;\n    int regs[4] = { 0, 0, 0, 0 };\n    stream_parsing_cpuid(regs, 0, 0);\n    if (regs[0] >= 7) {  // leaf 7, where the AVX2 bit lives, has to exist at all\n      stream_parsing_cpuid(regs, 1, 0);\n      clmul = (regs[2] >> 1) & 1;    // ECX bit 1 = PCLMULQDQ\n      popcnt = (regs[2] >> 23) & 1;  // ECX bit 23 = POPCNT\n      const int osxsave = (regs[2] >> 27) & 1;\n      const int avx = (regs[2] >> 28) & 1;\n#if defined(STREAM_PARSING_HAS_XCR0)\n      const int os_saves_ymm = osxsave && (stream_parsing_xcr0() & 0x6) == 0x6;\n#else\n      // No way to ask; OSXSAVE alone is the best available answer.\n      const int os_saves_ymm = osxsave;\n#endif\n      if (avx && os_saves_ymm) {\n        stream_parsing_cpuid(regs, 7, 0);\n        avx2 = (regs[1] >> 5) & 1;  // EBX bit 5 = AVX2\n        bmi = (regs[1] >> 3) & (regs[1] >> 8) & 1;  // EBX bits 3 and 8 = BMI1, BMI2\n      }\n    }\n    cached = STREAM_X86_PROBED | (avx2 ? STREAM_X86_AVX2 : 0)\n        | (avx2 && clmul && popcnt && bmi ? STREAM_X86_BLOCK_KERNELS : 0);\n    // Racy by design: every thread computes the same value, so the last writer wins with nothing\n    // to order against. See the note on the declaration for why it is still spelled atomically.\n    STREAM_PARSING_RELAXED_STORE(&features, cached);\n  }\n  return cached;\n}",
+        "code" : "static int stream_parsing_x86_features(void) {\n  static STREAM_PARSING_ATOMIC_INT features = 0;\n  int cached = STREAM_PARSING_RELAXED_LOAD(&features);\n  if (__builtin_expect(cached == 0, 0)) {\n    int avx2 = 0;\n    int clmul = 0;\n    int bmi = 0;\n    int regs[4] = { 0, 0, 0, 0 };\n    stream_parsing_cpuid(regs, 0, 0);\n    if (regs[0] >= 7) {  // leaf 7, where the AVX2 bit lives, has to exist at all\n      stream_parsing_cpuid(regs, 1, 0);\n      clmul = (regs[2] >> 1) & 1;    // ECX bit 1 = PCLMULQDQ\n      const int osxsave = (regs[2] >> 27) & 1;\n      const int avx = (regs[2] >> 28) & 1;\n#if defined(STREAM_PARSING_HAS_XCR0)\n      const int os_saves_ymm = osxsave && (stream_parsing_xcr0() & 0x6) == 0x6;\n#else\n      // No way to ask; OSXSAVE alone is the best available answer.\n      const int os_saves_ymm = osxsave;\n#endif\n      if (avx && os_saves_ymm) {\n        stream_parsing_cpuid(regs, 7, 0);\n        avx2 = (regs[1] >> 5) & 1;  // EBX bit 5 = AVX2\n        bmi = (regs[1] >> 3) & (regs[1] >> 8) & 1;  // EBX bits 3 and 8 = BMI1, BMI2\n      }\n    }\n    cached = STREAM_X86_PROBED | (avx2 ? STREAM_X86_AVX2 : 0)\n        | (avx2 && clmul && bmi ? STREAM_X86_BLOCK_KERNELS : 0);\n    // Racy by design: every thread computes the same value, so the last writer wins with nothing\n    // to order against. See the note on the declaration for why it is still spelled atomically.\n    STREAM_PARSING_RELAXED_STORE(&features, cached);\n  }\n  return cached;\n}",
         "comment" : "Resolved on first use and cached; every later call is a relaxed load and a predicted branch.\n`_Atomic` relaxed rather than a plain `int`: racing threads all compute the same value, so no\nordering is needed, but a plain object written from several threads is a C11 data race -- and a\nload the compiler may split or repeat. Relaxed costs nothing on x86 (a plain `mov` either way).",
-        "endLine" : 756,
+        "endLine" : 651,
         "file" : "Sources/StreamParsingShims/AVX2.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_x86_features",
-        "startLine" : 721,
+        "startLine" : 618,
         "symbol" : "stream_parsing_x86_features"
       }
     ],
@@ -4665,7 +4614,7 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline var blockPathBits: UInt8 = streamHasAVX2BlockKernels ? 0b11 : 0b01",
-        "comment" : "The structural block path's switch in bit 0 and this CPU's block classifiers (AVX2,\nPCLMULQDQ, POPCNT) in bit 1, copied from the process-wide probe once per parser. One byte,\nnot two `Bool`s: this is the struct's last free byte.",
+        "comment" : "The structural block path's switch in bit 0 and this CPU's block classifiers (AVX2,\nPCLMULQDQ, BMI1, BMI2) in bit 1, copied from the process-wide probe once per parser. One byte,\nnot two `Bool`s: this is the struct's last free byte.",
         "endLine" : 116,
         "file" : "Sources/StreamParsingCore/Fast/JSONParser.swift",
         "kind" : "var",
@@ -6813,7 +6762,7 @@
         ],
         "code" : "extension JSONParser {\n  …\n}",
         "comment" : "The skip scanner: from a container open whose sink answered `.skip` to its matching close, the\nonly event it delivers. Structural only: brackets matched, depth cap held, strings still reject\ncontrol bytes and invalid UTF-8; token interiors are not checked (the `.skip` contract). The\nper-byte loop is the block path's reference (`SkipBlockScanTests`) and its fallback, keeping\nerror offsets byte-identical to a byte-fed parse. PROGRESSION.md, \"The skip block scanner\".",
-        "endLine" : 376,
+        "endLine" : 370,
         "file" : "Sources/StreamParsingCore/Fast/JSONParserSkip.swift",
         "kind" : "extension",
         "members" : [
@@ -6832,9 +6781,9 @@
           "@inlinable",
           "@inline(never)"
         ],
-        "code" : "@inlinable\n    @inline(never)\n    mutating func consumeSkipBlocks<Sink: StreamParseSink & ~Copyable>(\n      base: UnsafeRawPointer,\n      from: Int,\n      to: Int,\n      state: inout State,\n      depth: inout Int,\n      containers: inout UInt64,\n      into sink: inout Sink\n    ) throws(JSONParsingError) -> Int {\n      let skipEnd = Int(self.skipEndDepth)\n      #if arch(x86_64)\n        // The loop below, in C (AVX2.c): there a call per block costs as much as the bookkeeping.\n        // It stops at whatever is not a valid interior, and at the close, which are settled here.\n        var walk = stream_parsing_skip_state()\n        walk.position = from\n        walk.depth = depth\n        walk.containers = containers\n        let stop = stream_parsing_skip_blocks_avx2(\n          base.assumingMemoryBound(to: UInt8.self), to, skipEnd, &walk\n        )\n        depth = walk.depth\n        containers = walk.containers\n        var p = walk.position\n        var validateFrom = walk.validate_from\n        let inStringCarry = walk.in_string\n        let endsOddCarry = walk.ends_odd\n        if stop != STREAM_PARSING_SKIP_HANDOVER {\n          // Everything outstanding is earlier in the document than the byte the loop stopped at, so\n          // it is reported first — the order a byte-fed parse would have found them in. For\n          // `INVALID` this is the throw.\n          validateFrom = try self.settleValidation(base: base, from: validateFrom, to: p)\n        }\n        if stop == STREAM_PARSING_SKIP_BRACKET {\n          let byte = base.load(fromByteOffset: p, as: UInt8.self)\n          let isObject = byte & 0x20 != 0\n          guard byte & 0x02 == 0 else {\n            try Self.fail(.depthExceeded, byteOffset: self.consumedByteCount &+ p)\n          }\n          guard depth > 0, isObject == Self.topIsObject(depth: depth, containers: containers) else {\n            try Self.fail(.unexpectedToken, byteOffset: self.consumedByteCount &+ p)\n          }\n          // The event precedes the depth/state updates, exactly as the structural run orders them,\n          // so a failure the check surfaces leaves the same parser state behind.\n          try self.record(\n            isObject ? .endObject : .endArray,\n            start: p, length: 1, end: p &+ 1, base: base, into: &sink\n          )\n          depth &-= 1\n          state = depth == 0 ? .done : .afterValue\n          return p &+ 1\n        }\n      #else\n        // Both carries describe the byte at `p`: `inStringCarry` is all ones inside a string, and\n        // `endsOddCarry` is one when the byte before `p` was an unescaped backslash. They are\n        // updated only after a block is accepted, so a block handed to the scalar loop is handed\n        // to it with the state of its *first* byte.\n        var inStringCarry: UInt64 = 0\n        var endsOddCarry: UInt64 = 0\n        // Deferred UTF-8 validation: the first block with a non-ASCII byte since the last settlement,\n        // or -1. Settled at the first all-ASCII block -- short-ranged, and safe because a sequence\n        // cannot straddle a block with no high bit in it.\n        var validateFrom = -1\n        var p = from\n        while p &+ 64 <= to {\n          let classes = stream_parsing_classify_skip_block(\n            base.advanced(by: p).assumingMemoryBound(to: UInt8.self), inStringCarry, endsOddCarry\n          )\n          // Anything unusual is the scalar loop's, from this block's first byte, so the byte an\n          // error names is the byte the scalar loop names.\n          if classes.needs_scalar != 0 { break }\n\n          if classes.non_ascii != 0 {\n            if validateFrom < 0 { validateFrom = p }\n          } else {\n            validateFrom = try self.settleValidation(base: base, from: validateFrom, to: p)\n          }\n\n          var brackets = classes.brackets\n          while brackets != 0 {\n            let at = p &+ brackets.trailingZeroBitCount\n            brackets &= brackets &- 1\n            // The byte spells its kind: openers carry bit 1, braces bit 5. One load from a line the\n            // classifier just read beats two more movemasks.\n            let byte = base.load(fromByteOffset: at, as: UInt8.self)\n            let isObject = byte & 0x20 != 0\n            if byte & 0x02 != 0 {\n              // The cap is checked per open, as the scalar loop checks it, so it reports at the\n              // breaching bracket; a per-block popcount verdict costs four instructions every block.\n              guard depth < Self.maximumDepth else {\n                validateFrom = try self.settleValidation(base: base, from: validateFrom, to: at)\n                try Self.fail(.depthExceeded, byteOffset: self.consumedByteCount &+ at)\n              }\n              Self.pushContainer(object: isObject, depth: &depth, containers: &containers)\n            } else {\n              guard depth > 0, isObject == Self.topIsObject(depth: depth, containers: containers)\n              else {\n                // Everything outstanding is earlier in the document than this bracket, so it is\n                // reported first — the order a byte-fed parse would have found them in.\n                validateFrom = try self.settleValidation(base: base, from: validateFrom, to: at)\n                try Self.fail(.unexpectedToken, byteOffset: self.consumedByteCount &+ at)\n              }\n              if depth &- 1 == skipEnd {\n                validateFrom = try self.settleValidation(base: base, from: validateFrom, to: at)\n                // The event precedes the depth/state updates, exactly as the structural run orders\n                // them, so a failure the check surfaces leaves the same parser state behind.\n                try self.record(\n                  isObject ? .endObject : .endArray,\n                  start: at, length: 1, end: at &+ 1, base: base, into: &sink\n                )\n                depth &-= 1\n                state = depth == 0 ? .done : .afterValue\n                return at &+ 1\n              }\n              depth &-= 1\n            }\n          }\n\n          inStringCarry = classes.in_string\n          endsOddCarry = classes.ends_odd\n          p &+= 64\n        }\n      #endif\n\n      // Hand over at `p`, with the state the carries describe. A byte after an unescaped\n      // backslash is an escape selector whatever else it is; otherwise the parity says it.\n      if endsOddCarry != 0 {\n        state = .skippingEscape\n      } else if inStringCarry != 0 {\n        state = .skippingString\n        // A sequence may straddle the handover. Back up to its lead so the scalar loop reads it\n        // whole — and so the deferred validation below stops before it, exactly where the string\n        // loop's own trim would have.\n        p = try self.trimmingIncompleteUTF8(base: base, from: from, to: p)\n      }\n      validateFrom = try self.settleValidation(base: base, from: validateFrom, to: p)\n      return p\n    }",
+        "code" : "@inlinable\n    @inline(never)\n    mutating func consumeSkipBlocks<Sink: StreamParseSink & ~Copyable>(\n      base: UnsafeRawPointer,\n      from: Int,\n      to: Int,\n      state: inout State,\n      depth: inout Int,\n      containers: inout UInt64,\n      into sink: inout Sink\n    ) throws(JSONParsingError) -> Int {\n      let skipEnd = Int(self.skipEndDepth)\n      #if arch(x86_64)\n        // The loop below, in C (AVX2.c): there a call per block costs as much as the bookkeeping,\n        // and UTF-8 is checked in the same pass, so nothing is outstanding wherever it stops.\n        var walk = stream_parsing_skip_state(\n          position: from, depth: depth, containers: containers, in_string: 0, ends_odd: 0\n        )\n        let atBracket = stream_parsing_skip_blocks_avx2(\n          base.assumingMemoryBound(to: UInt8.self), to, skipEnd, &walk\n        )\n        depth = walk.depth\n        containers = walk.containers\n        var p = walk.position\n        let inStringCarry = walk.in_string\n        let endsOddCarry = walk.ends_odd\n        if atBracket != 0 {\n          let byte = base.load(fromByteOffset: p, as: UInt8.self)\n          let isObject = byte & 0x20 != 0\n          guard byte & 0x02 == 0 else {\n            try Self.fail(.depthExceeded, byteOffset: self.consumedByteCount &+ p)\n          }\n          guard depth > 0, isObject == Self.topIsObject(depth: depth, containers: containers) else {\n            try Self.fail(.unexpectedToken, byteOffset: self.consumedByteCount &+ p)\n          }\n          // The event precedes the depth/state updates, exactly as the structural run orders them,\n          // so a failure the check surfaces leaves the same parser state behind.\n          try self.record(\n            isObject ? .endObject : .endArray,\n            start: p, length: 1, end: p &+ 1, base: base, into: &sink\n          )\n          depth &-= 1\n          state = depth == 0 ? .done : .afterValue\n          return p &+ 1\n        }\n      #else\n        // Both carries describe the byte at `p`: `inStringCarry` is all ones inside a string, and\n        // `endsOddCarry` is one when the byte before `p` was an unescaped backslash. They are\n        // updated only after a block is accepted, so a block handed to the scalar loop is handed\n        // to it with the state of its *first* byte.\n        var inStringCarry: UInt64 = 0\n        var endsOddCarry: UInt64 = 0\n        // Deferred UTF-8 validation: the first block with a non-ASCII byte since the last settlement,\n        // or -1. Settled at the first all-ASCII block -- short-ranged, and safe because a sequence\n        // cannot straddle a block with no high bit in it.\n        var validateFrom = -1\n        var p = from\n        while p &+ 64 <= to {\n          let classes = stream_parsing_classify_skip_block(\n            base.advanced(by: p).assumingMemoryBound(to: UInt8.self), inStringCarry, endsOddCarry\n          )\n          // Anything unusual is the scalar loop's, from this block's first byte, so the byte an\n          // error names is the byte the scalar loop names.\n          if classes.needs_scalar != 0 { break }\n\n          if classes.non_ascii != 0 {\n            if validateFrom < 0 { validateFrom = p }\n          } else {\n            validateFrom = try self.settleValidation(base: base, from: validateFrom, to: p)\n          }\n\n          var brackets = classes.brackets\n          while brackets != 0 {\n            let at = p &+ brackets.trailingZeroBitCount\n            brackets &= brackets &- 1\n            // The byte spells its kind: openers carry bit 1, braces bit 5. One load from a line the\n            // classifier just read beats two more movemasks.\n            let byte = base.load(fromByteOffset: at, as: UInt8.self)\n            let isObject = byte & 0x20 != 0\n            if byte & 0x02 != 0 {\n              // The cap is checked per open, as the scalar loop checks it, so it reports at the\n              // breaching bracket; a per-block popcount verdict costs four instructions every block.\n              guard depth < Self.maximumDepth else {\n                validateFrom = try self.settleValidation(base: base, from: validateFrom, to: at)\n                try Self.fail(.depthExceeded, byteOffset: self.consumedByteCount &+ at)\n              }\n              Self.pushContainer(object: isObject, depth: &depth, containers: &containers)\n            } else {\n              guard depth > 0, isObject == Self.topIsObject(depth: depth, containers: containers)\n              else {\n                // Everything outstanding is earlier in the document than this bracket, so it is\n                // reported first — the order a byte-fed parse would have found them in.\n                validateFrom = try self.settleValidation(base: base, from: validateFrom, to: at)\n                try Self.fail(.unexpectedToken, byteOffset: self.consumedByteCount &+ at)\n              }\n              if depth &- 1 == skipEnd {\n                validateFrom = try self.settleValidation(base: base, from: validateFrom, to: at)\n                // The event precedes the depth/state updates, exactly as the structural run orders\n                // them, so a failure the check surfaces leaves the same parser state behind.\n                try self.record(\n                  isObject ? .endObject : .endArray,\n                  start: at, length: 1, end: at &+ 1, base: base, into: &sink\n                )\n                depth &-= 1\n                state = depth == 0 ? .done : .afterValue\n                return at &+ 1\n              }\n              depth &-= 1\n            }\n          }\n\n          inStringCarry = classes.in_string\n          endsOddCarry = classes.ends_odd\n          p &+= 64\n        }\n      #endif\n\n      // Hand over at `p`, with the state the carries describe. A byte after an unescaped\n      // backslash is an escape selector whatever else it is; otherwise the parity says it.\n      if endsOddCarry != 0 {\n        state = .skippingEscape\n      } else if inStringCarry != 0 {\n        state = .skippingString\n        // A sequence may straddle the handover. Back up to its lead so the scalar loop reads it\n        // whole — and so arm64's deferred validation below stops before it, exactly where the\n        // string loop's own trim would have.\n        p = try self.trimmingIncompleteUTF8(base: base, from: from, to: p)\n      }\n      #if arch(arm64)\n        validateFrom = try self.settleValidation(base: base, from: validateFrom, to: p)\n      #endif\n      return p\n    }",
         "comment" : "Whole 64-byte blocks of the skipped interior; only brackets outside strings are read. Entered\noutside a string with a whole block ahead. Returns where the scalar loop takes over, `state`\nnaming what the carries say sits there, or the index after the delivered matching close with\n`state` structural. Out of line for the d8 prologue reason in `consumeSkipRun`.",
-        "endLine" : 294,
+        "endLine" : 288,
         "file" : "Sources/StreamParsingCore/Fast/JSONParserSkip.swift",
         "kind" : "func",
         "members" : [
@@ -6872,14 +6821,14 @@
         ],
         "code" : "@inlinable\n  @inline(__always)\n  mutating func resumeSkippedString(\n    base: UnsafeRawPointer, from: Int, to: Int, state: inout State\n  ) throws(JSONParsingError) -> Int? {\n    var i = from\n    if state == .skippingEscape {\n      guard i < to else { return nil }\n      // Escape selectors remain unchecked, but a backslash cannot hide a raw control byte.\n      let selector = base.load(fromByteOffset: i, as: UInt8.self)\n      guard selector >= .asciiSpace else {\n        try Self.fail(.unterminatedString, byteOffset: self.consumedByteCount &+ i)\n      }\n      // Only ASCII selectors can be consumed as one byte. Let the string scanner validate\n      // a non-ASCII selector and carry any incomplete sequence across the next boundary.\n      if selector < .utf8ContinuationFloor { i &+= 1 }\n      state = .skippingString\n    }\n    guard let end = try self.skipStringBody(base: base, from: i, to: to, state: &state) else {\n      return nil\n    }\n    state = .skipping\n    return end\n  }",
         "comment" : "A skipped string the previous chunk (or the block path's handover) left open, finished at\n`from`: the escape selector first if one is pending, then the body. Returns the index after\nthe closing quote, or nil when the chunk ran out — in which case `state` names where the cut\nfell and the caller is done with this run.",
-        "endLine" : 324,
+        "endLine" : 318,
         "file" : "Sources/StreamParsingCore/Fast/JSONParserSkip.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.resumeSkippedString",
-        "startLine" : 301,
+        "startLine" : 295,
         "symbol" : "resumeSkippedString"
       }
     ],
@@ -6909,14 +6858,14 @@
         ],
         "code" : "@inlinable\n  mutating func skipStringBody(\n    base: UnsafeRawPointer, from: Int, to: Int, state: inout State\n  ) throws(JSONParsingError) -> Int? {\n    var i = from\n    while true {\n      let run = streamStringRun(base: base, from: i, to: to)\n      if run.end > i {\n        let emitEnd =\n          run.end == to ? try self.trimmingIncompleteUTF8(base: base, from: i, to: run.end) : run.end\n        if emitEnd > i {\n          try self.validateUTF8IfNeeded(\n            base: base, from: i, to: emitEnd, containsNonASCII: run.containsNonASCII, reportAt: nil\n          )\n        }\n        if emitEnd < run.end {\n          try self.holdPendingUTF8(base: base, from: emitEnd, to: run.end)\n        }\n        i = run.end\n      }\n      guard i < to else {\n        state = .skippingString\n        return nil\n      }\n      let byte = base.load(fromByteOffset: i, as: UInt8.self)\n      let byteAt = i\n      i &+= 1\n      if byte == .asciiQuote {\n        return i\n      } else if byte == .asciiBackslash {\n        guard i < to else {\n          state = .skippingEscape\n          return nil\n        }\n        // Match the cross-chunk escape path: selectors are loose, raw controls are not.\n        let selector = base.load(fromByteOffset: i, as: UInt8.self)\n        guard selector >= .asciiSpace else {\n          throw self.error(.unterminatedString, at: i)\n        }\n        // Leave non-ASCII bytes for the next run's UTF-8 validation instead of hiding\n        // a lead or continuation byte behind the backslash.\n        if selector < .utf8ContinuationFloor { i &+= 1 }\n      } else {\n        throw self.error(.unterminatedString, at: byteAt)\n      }\n    }\n  }",
         "comment" : "The interior of a skipped string, from just past a quote or where the last chunk left off.\nReturns the index after the closing quote, or nil at the chunk's end with `state` naming the\ncut. The streaming loop's scanner and UTF-8 checks, minus every emission.",
-        "endLine" : 375,
+        "endLine" : 369,
         "file" : "Sources/StreamParsingCore/Fast/JSONParserSkip.swift",
         "kind" : "func",
         "members" : [
 
         ],
         "qualifiedName" : "JSONParser.skipStringBody",
-        "startLine" : 329,
+        "startLine" : 323,
         "symbol" : "skipStringBody"
       }
     ],
@@ -30329,14 +30278,14 @@
         ],
         "code" : "ptrdiff_t stream_parsing_base64_decode_avx2(const void *source, ptrdiff_t groups, void *output);",
         "comment" : "The base64 decoder's wide tier (`StreamBase64Data`): decodes whole groups of four characters from\n`source`, eight at a time, until fewer than eight remain or a block of eight holds a byte outside\nthe standard alphabet (`=` included), and returns how many it decoded: a multiple of eight, or all\nof them when a last, overlapping block covers the remainder. The caller decodes the rest. A block\nstores 32 bytes for its 24, so `output` needs room for 8 bytes past the last group's three.\nPrecondition: `stream_parsing_has_avx2()`.",
-        "endLine" : 974,
+        "endLine" : 967,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-decl",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_base64_decode_avx2",
-        "startLine" : 974,
+        "startLine" : 967,
         "symbol" : "stream_parsing_base64_decode_avx2"
       }
     ],
@@ -30363,14 +30312,14 @@
           "static inline always_inline"
         ],
         "code" : "STREAM_PARSING_SIMD_SHIM const uint32_t *stream_parsing_base64_decode_tables(void) {\n  return stream_parsing_base64_decode_storage;\n}",
-        "endLine" : 1018,
+        "endLine" : 1011,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_base64_decode_tables",
-        "startLine" : 1016,
+        "startLine" : 1009,
         "symbol" : "stream_parsing_base64_decode_tables"
       }
     ],
@@ -30501,7 +30450,7 @@
 
         ],
         "code" : "int stream_parsing_has_avx2_block_kernels(void);",
-        "comment" : "Whether the two block classifiers below and `stream_parsing_unescape_blocks_avx2` may be called:\nAVX2 plus PCLMULQDQ (the quote parity), BMI1 and BMI2 (the unescape kernel) and POPCNT (no longer\nused by any of them; every AVX2 part has it). A separate question from `stream_parsing_has_avx2`\nso a (hypothetical) AVX2 part without one of them keeps the validator and the string scanner. Resolved on first use and cached with the same probe.",
+        "comment" : "Whether the two block classifiers below and `stream_parsing_unescape_blocks_avx2` may be called:\nAVX2 plus PCLMULQDQ (the quote parity), BMI1 and BMI2. A separate question from\n`stream_parsing_has_avx2` so a (hypothetical) AVX2 part without one of them keeps the validator and\nthe string scanner. Resolved on first use and cached with the same probe.",
         "endLine" : 929,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-decl",
@@ -30644,14 +30593,14 @@
           "static inline always_inline"
         ],
         "code" : "STREAM_PARSING_SIMD_SHIM const uint64_t *stream_parsing_pow10_128(void) {\n  return stream_parsing_pow10_128_storage;\n}",
-        "endLine" : 990,
+        "endLine" : 983,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_pow10_128",
-        "startLine" : 988,
+        "startLine" : 981,
         "symbol" : "stream_parsing_pow10_128"
       }
     ],
@@ -30661,14 +30610,14 @@
           "static inline always_inline"
         ],
         "code" : "STREAM_PARSING_SIMD_SHIM const double *stream_parsing_pow10_double(void) {\n  return stream_parsing_pow10_double_storage;\n}",
-        "endLine" : 1005,
+        "endLine" : 998,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_pow10_double",
-        "startLine" : 1003,
+        "startLine" : 996,
         "symbol" : "stream_parsing_pow10_double"
       }
     ],
@@ -30679,14 +30628,14 @@
         ],
         "code" : "STREAM_PARSING_SIMD_SHIM uint64_t stream_parsing_pow10_u64(uint32_t k) {\n  static const uint64_t table[17] = {\n    1ULL, 10ULL, 100ULL, 1000ULL, 10000ULL, 100000ULL, 1000000ULL, 10000000ULL, 100000000ULL,\n    1000000000ULL, 10000000000ULL, 100000000000ULL, 1000000000000ULL, 10000000000000ULL,\n    100000000000000ULL, 1000000000000000ULL, 10000000000000000ULL\n  };\n  return table[k];\n}",
         "comment" : "10^k as an integer for k in 0 ... 16: `streamAccumulateLeadingDigits` scales the magnitude by\n10^count for the 0...7 numerals it takes from a partial word. A function-local table rather\nthan a Swift array, which would be a lazily initialised global.",
-        "endLine" : 1030,
+        "endLine" : 1023,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_pow10_u64",
-        "startLine" : 1023,
+        "startLine" : 1016,
         "symbol" : "stream_parsing_pow10_u64"
       }
     ],
@@ -30713,16 +30662,16 @@
         "attributes" : [
 
         ],
-        "code" : "stream_parsing_skip_stop stream_parsing_skip_blocks_avx2(\n    const uint8_t *base, ptrdiff_t to, ptrdiff_t end_depth, stream_parsing_skip_state *state);",
-        "comment" : "The skip scanner's block loop, whole: 64-byte blocks of `[position, to)` for as long as nothing\nneeds the caller. Precondition: `stream_parsing_has_avx2_block_kernels()`.",
-        "endLine" : 966,
+        "code" : "int stream_parsing_skip_blocks_avx2(\n    const uint8_t *base, ptrdiff_t to, ptrdiff_t end_depth, stream_parsing_skip_state *state);",
+        "comment" : "The skip scanner's block loop, whole: 64-byte blocks of `[position, to)`, UTF-8 checked, for as\nlong as nothing needs the caller. 1 = stopped at a bracket that is the skipped container's close\nor is in error (past the depth cap, or closing the wrong kind); 0 = the scalar loop takes over at\n`position`, with fewer than 64 bytes left or a block holding something it has to judge. Every byte\nbefore `position` is checked, but a sequence it cuts is only a valid prefix.\nPrecondition: `stream_parsing_has_avx2_block_kernels()`.",
+        "endLine" : 959,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-decl",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_skip_blocks_avx2",
-        "startLine" : 965,
+        "startLine" : 958,
         "symbol" : "stream_parsing_skip_blocks_avx2"
       }
     ],
@@ -30802,7 +30751,7 @@
 
         ],
         "code" : "uint8_t stream_parsing_unescape_utf8_table(int table, int nibble);",
-        "comment" : "Byte `nibble` of the kernel's copy of UTF-8 table `table` (0: previous byte's high nibble,\n1: its low nibble, 2: the current byte's high nibble), for the test that holds it to the\nSwift tables.",
+        "comment" : "Byte `nibble` of UTF8.h's table `table` (0: previous byte's high nibble,\n1: its low nibble, 2: the current byte's high nibble), for the test that holds it to the\nSwift tables.",
         "endLine" : 887,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-decl",
@@ -30893,14 +30842,14 @@
         ],
         "code" : "stream_parsing_uuid_words stream_parsing_uuid_decode_avx2(const void *source);",
         "comment" : "The UUID decoder's AVX2 twin of `stream_parsing_uuid_decode_neon`: a whole 36-character UUID\nstring to its sixteen bytes, reading exactly 36 bytes. Precondition: `stream_parsing_has_avx2()`.",
-        "endLine" : 978,
+        "endLine" : 971,
         "file" : "Sources/StreamParsingShims/include/StreamParsingShims.h",
         "kind" : "c-decl",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_uuid_decode_avx2",
-        "startLine" : 978,
+        "startLine" : 971,
         "symbol" : "stream_parsing_uuid_decode_avx2"
       }
     ],
@@ -39522,7 +39471,7 @@
           "@usableFromInline"
         ],
         "code" : "@usableFromInline\nlet streamHasAVX2BlockKernels: Bool = stream_parsing_has_avx2_block_kernels() != 0",
-        "comment" : "Whether the 64-byte block classifiers (AVX2.c) may be called: AVX2 plus PCLMULQDQ and POPCNT.\nRead once per parser, into `JSONParser.blockKernelsAvailable`, and never on a parse path.",
+        "comment" : "Whether the 64-byte block classifiers (AVX2.c) may be called: AVX2 plus PCLMULQDQ, BMI1 and BMI2.\nRead once per parser, into `JSONParser.blockKernelsAvailable`, and never on a parse path.",
         "endLine" : 133,
         "file" : "Sources/StreamParsingCore/Fast/StreamUTF8Validation.swift",
         "kind" : "var",
@@ -42369,20 +42318,89 @@
         "symbol" : "utf8TwoByteMinimum"
       }
     ],
+    "UTF8.h:stream_parsing_block_mask" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "STREAM_PARSING_AVX2_INLINE uint64_t\nstream_parsing_block_mask(__m256i low, __m256i high) {\n  return (uint64_t)(uint32_t)_mm256_movemask_epi8(low)\n      | ((uint64_t)(uint32_t)_mm256_movemask_epi8(high) << 32);\n}",
+        "comment" : "One bit per byte of the 64-byte block, ascending: the low register's 32 lanes, then the high\nregister's.",
+        "endLine" : 98,
+        "file" : "Sources/StreamParsingShims/UTF8.h",
+        "kind" : "c-func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "stream_parsing_block_mask",
+        "startLine" : 94,
+        "symbol" : "stream_parsing_block_mask"
+      }
+    ],
+    "UTF8.h:stream_parsing_utf8_cut" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "static inline __attribute__((always_inline)) ptrdiff_t\nstream_parsing_utf8_cut(const uint8_t *end) {\n  if (end[-1] >= 0xC0) return 1;\n  if (end[-2] >= 0xE0) return 2;\n  if (end[-3] >= 0xF0) return 3;\n  return 0;\n}",
+        "comment" : "How many bytes in front of `end` begin a sequence that `end` cuts short, 0 for none. Reads three.",
+        "endLine" : 77,
+        "file" : "Sources/StreamParsingShims/UTF8.h",
+        "kind" : "c-func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "stream_parsing_utf8_cut",
+        "startLine" : 71,
+        "symbol" : "stream_parsing_utf8_cut"
+      }
+    ],
+    "UTF8.h:stream_parsing_utf8_errors" : [
+      {
+        "attributes" : [
+
+        ],
+        "code" : "STREAM_PARSING_AVX2_INLINE __m256i\nstream_parsing_utf8_errors(__m256i current, __m256i previous1, __m256i previous2,\n                           __m256i previous3, __m256i ph, __m256i pl, __m256i ch) {\n  const __m256i nibble = _mm256_set1_epi8(0x0F);\n  __m256i special = _mm256_and_si256(\n      _mm256_and_si256(\n          _mm256_shuffle_epi8(ph, _mm256_and_si256(_mm256_srli_epi16(previous1, 4), nibble)),\n          _mm256_shuffle_epi8(pl, _mm256_and_si256(previous1, nibble))),\n      _mm256_shuffle_epi8(ch, _mm256_and_si256(_mm256_srli_epi16(current, 4), nibble)));\n  __m256i third = _mm256_subs_epu8(previous2, _mm256_set1_epi8((char)(0xE0 - 0x80)));\n  __m256i fourth = _mm256_subs_epu8(previous3, _mm256_set1_epi8((char)(0xF0 - 0x80)));\n  __m256i must_continue =\n      _mm256_and_si256(_mm256_or_si256(third, fourth), _mm256_set1_epi8((char)0x80));\n  return _mm256_xor_si256(special, must_continue);\n}",
+        "comment" : "Nonzero lanes are errors: the three nibble lookups ANDed (Keiser and Lemire's special cases),\nXORed with 0x80 where a continuation is required by a three byte lead two back or a four byte\nlead three back.",
+        "endLine" : 117,
+        "file" : "Sources/StreamParsingShims/UTF8.h",
+        "kind" : "c-func",
+        "members" : [
+
+        ],
+        "qualifiedName" : "stream_parsing_utf8_errors",
+        "startLine" : 103,
+        "symbol" : "stream_parsing_utf8_errors"
+      },
+      {
+        "attributes" : [
+
+        ],
+        "code" : "  stream_parsing_utf8_errors(_mm256_loadu_si256((const __m256i *)(q)),       \\\n                             _mm256_loadu_si256((const __m256i *)((q) - 1)), \\\n                             _mm256_loadu_si256((const __m256i *)((q) - 2)), \\\n                             _mm256_loadu_si256((const __m256i *)((q) - 3)), ph, pl, ch)\n\n#endif  // __x86_64__\n\n#endif\n",
+        "endLine" : 132,
+        "file" : "Sources/StreamParsingShims/UTF8.h",
+        "kind" : "c-decl",
+        "members" : [
+
+        ],
+        "qualifiedName" : "stream_parsing_utf8_errors",
+        "startLine" : 124,
+        "symbol" : "stream_parsing_utf8_errors"
+      }
+    ],
     "Unescape.c:stream_parsing_unescape_blocks" : [
       {
         "attributes" : [
 
         ],
-        "code" : "__attribute__((noinline, aligned(64)))\nstream_parsing_unescape_result stream_parsing_unescape_blocks(\n    const uint8_t *src, ptrdiff_t n, uint8_t *dst, ptrdiff_t room) {\n  const stream_parsing_u8x16 utf8_previous_high =\n      (stream_parsing_u8x16)vld1q_u8(stream_parsing_unescape_utf8_tables[0]);\n  const stream_parsing_u8x16 utf8_previous_low =\n      (stream_parsing_u8x16)vld1q_u8(stream_parsing_unescape_utf8_tables[1]);\n  const stream_parsing_u8x16 utf8_current_high =\n      (stream_parsing_u8x16)vld1q_u8(stream_parsing_unescape_utf8_tables[2]);\n  const uint8x16_t backslash = vdupq_n_u8('\\\\');\n  const uint8x16_t space = vdupq_n_u8(0x20);\n  const uint8x16_t flip = vdupq_n_u8(0x02);\n  ptrdiff_t in = 0;\n  ptrdiff_t out = 0;\n  // Whether the block before this one ended on the backslash of an escape, whose selector is then\n  // this block's first byte; whether it held a non-ASCII byte; how many more blocks are to be\n  // validated on the strength of the last one that did; and whether it was validated in full.\n  uint64_t carry = 0;\n  int previous_high = 0;\n  ptrdiff_t validating = 0;\n  int wide = 0;\n  // Blocks in a row without an escape.\n  ptrdiff_t quiet = 0;\n  uint32_t reason = STREAM_PARSING_UNESCAPE_POSITIONAL;\n\n  while (in + STREAM_PARSING_UNESCAPE_SOURCE_SLACK <= n\n         && out + STREAM_PARSING_UNESCAPE_TARGET_SLACK <= room) {\n    const uint8_t *s = src + in;\n    uint8_t *d = dst + out;\n    uint8x16_t v0 = vld1q_u8(s);\n    uint8x16_t v1 = vld1q_u8(s + 16);\n    uint8x16_t v2 = vld1q_u8(s + 32);\n    uint8x16_t v3 = vld1q_u8(s + 48);\n    vst1q_u8(d, v0);\n    vst1q_u8(d + 16, v1);\n    vst1q_u8(d + 32, v2);\n    vst1q_u8(d + 48, v3);\n\n    uint64_t bs = stream_parsing_movemask4(\n        vceqq_u8(v0, backslash), vceqq_u8(v1, backslash),\n        vceqq_u8(v2, backslash), vceqq_u8(v3, backslash));\n    // A quote or a control byte in two operations a vector: flipping bit 1 swaps 0x22 with 0x20\n    // and keeps everything below 0x20 below it, so \"at most 0x20\" afterwards is exactly those.\n    uint64_t term = stream_parsing_movemask4(\n        vcleq_u8(veorq_u8(v0, flip), space), vcleq_u8(veorq_u8(v1, flip), space),\n        vcleq_u8(veorq_u8(v2, flip), space), vcleq_u8(veorq_u8(v3, flip), space));\n    // Where the non-ASCII bytes are, to four bytes: three pairwise maxima leave one byte per\n    // group of four, and the `shrn` movemask makes that a nibble per group.\n    uint64_t high_groups = vget_lane_u64(vreinterpret_u64_u8(vshrn_n_u16(vreinterpretq_u16_u8(\n        vcltzq_s8(vreinterpretq_s8_u8(\n            vpmaxq_u8(vpmaxq_u8(v0, v1), vpmaxq_u8(v2, v3))))), 4)), 0);\n    int high = high_groups != 0;\n\n    // UTF-8, over the source: an escape is ASCII there, so it ends a sequence exactly as the end\n    // of the run it closes did for the per-run loop.\n    //\n    // *When* to check. A block with a non-ASCII byte must be, and what follows its last such byte\n    // must be, which is where a cut sequence shows. Branching on exactly that was measured and is\n    // the wrong test: in prose with a non-ASCII character every few hundred bytes (`LLM message`:\n    // a third of its blocks, in three thousand separate stretches) it goes the data's way, and it\n    // resolves a reduction and an `fmov` after the load. So a non-ASCII block turns validation on\n    // for the sixteen blocks from it, ASCII or not: text with such characters is checked\n    // throughout, text with none never is, and the branch changes its mind once per kilobyte of\n    // plain ASCII at most.\n    //\n    // *What* to check. All four vectors, every block, cost that same prose 38% of this kernel\n    // (4.7 of 12.4 ns a block): its non-ASCII is one dash or quote at a time. So one vector is\n    // checked, placed a byte ahead of the first non-ASCII group. Its sixteen lanes reach the byte\n    // after the last non-ASCII one -- the lane a cut sequence is reported in -- whenever those\n    // bytes span at most three groups, and only a block where they do not (text *in* another\n    // script, where that is every block and the branch is as predictable) pays for all four. A\n    // block with none puts the vector on its own first bytes, which is the check that the block\n    // before did not end mid-sequence. The lookup's three views of the bytes before each lane\n    // are loads at -1/-2/-3 from the vector, so four bytes in front of `src` are the caller's to\n    // keep readable.\n    validating = high ? STREAM_PARSING_UNESCAPE_VALIDATION_RUN : validating - 1;\n    if (__builtin_expect(validating > 0, 0)) {\n      ptrdiff_t first_group = high ? __builtin_ctzll(high_groups) >> 2 : 0;\n      ptrdiff_t last_group = high ? (63 - __builtin_clzll(high_groups)) >> 2 : 0;\n      const uint8_t *w = s + 4 * first_group - 1;\n      uint8x16_t errors = (uint8x16_t)stream_parsing_utf8_block_errors(\n          (stream_parsing_u8x16)vld1q_u8(w), (stream_parsing_u8x16)vld1q_u8(w - 1),\n          (stream_parsing_u8x16)vld1q_u8(w - 2), (stream_parsing_u8x16)vld1q_u8(w - 3),\n          utf8_previous_high, utf8_previous_low, utf8_current_high);\n      wide = (last_group - first_group > 2) | wide;\n      if (__builtin_expect(wide, 0)) {\n        wide = last_group - first_group > 2;\n        errors = vorrq_u8(errors, (uint8x16_t)stream_parsing_utf8_block_errors(\n            (stream_parsing_u8x16)v0, (stream_parsing_u8x16)vld1q_u8(s - 1),\n            (stream_parsing_u8x16)vld1q_u8(s - 2), (stream_parsing_u8x16)vld1q_u8(s - 3),\n            utf8_previous_high, utf8_previous_low, utf8_current_high));\n        errors = vorrq_u8(errors, (uint8x16_t)stream_parsing_utf8_block_errors(\n            (stream_parsing_u8x16)v1, (stream_parsing_u8x16)vld1q_u8(s + 15),\n            (stream_parsing_u8x16)vld1q_u8(s + 14), (stream_parsing_u8x16)vld1q_u8(s + 13),\n            utf8_previous_high, utf8_previous_low, utf8_current_high));\n        errors = vorrq_u8(errors, (uint8x16_t)stream_parsing_utf8_block_errors(\n            (stream_parsing_u8x16)v2, (stream_parsing_u8x16)vld1q_u8(s + 31),\n            (stream_parsing_u8x16)vld1q_u8(s + 30), (stream_parsing_u8x16)vld1q_u8(s + 29),\n            utf8_previous_high, utf8_previous_low, utf8_current_high));\n        errors = vorrq_u8(errors, (uint8x16_t)stream_parsing_utf8_block_errors(\n            (stream_parsing_u8x16)v3, (stream_parsing_u8x16)vld1q_u8(s + 47),\n            (stream_parsing_u8x16)vld1q_u8(s + 46), (stream_parsing_u8x16)vld1q_u8(s + 45),\n            utf8_previous_high, utf8_previous_low, utf8_current_high));\n        // The four vectors end with the block, so a sequence cut by its end shows in the next\n        // block's first lane, which that block's one vector need not cover: the block after a\n        // wide one is checked wide too, whatever it holds.\n      }\n      if (vmaxvq_u8(errors) != 0) {\n        // Not necessarily an error in this value -- the bytes checked may lie past its closing\n        // quote -- so nothing is concluded here: the per-run loop takes it from the block's\n        // first byte.\n        reason = STREAM_PARSING_UNESCAPE_INVALID;\n        break;\n      }\n    }\n\n    uint64_t carry_in = carry;\n    // The backslashes that begin an escape, the bytes that are a selector, and the quotes and\n    // control bytes that are not one.\n    uint64_t escaped;\n    uint64_t starts = stream_parsing_unescape_starts(bs, &carry, &escaped);\n    uint64_t stops = term & ~escaped;\n\n    // The selector of the last block's final backslash, which that block found to be simple and\n    // whose decoded byte the block store above has just overwritten. About one escape in 64.\n    if (carry_in) d[0] = stream_parsing_simple_escape[s[0]];\n\n    // Two escapes, present or not. An absent one has position 64: its selector read is `s[65]`,\n    // its decoded byte and its recopy land at or past `d + 64 - removed`, which is past\n    // everything this block produces.\n    ptrdiff_t p0 = stream_parsing_unescape_first(starts);\n    uint64_t rest = starts & (starts - 1);\n    ptrdiff_t p1 = stream_parsing_unescape_first(rest);\n    rest &= rest - 1;\n    ptrdiff_t has0 = p0 < 64;\n    ptrdiff_t has1 = p1 < 64;\n    uint8_t decoded0 = stream_parsing_simple_escape[s[p0 + 1]];\n    uint8_t decoded1 = stream_parsing_simple_escape[s[p1 + 1]];\n    uint8_t *e0 = d + p0;\n    uint8_t *e1 = d + p1 - has0;\n    e0[0] = decoded0;\n    stream_parsing_unescape_recopy(e0 + 1, s + p0 + 2);\n    e1[0] = decoded1;\n    stream_parsing_unescape_recopy(e1 + 1, s + p1 + 2);\n    ptrdiff_t removed = has0 + has1;\n    // `\\u`, or a selector with a diagnostic.\n    int unhandled = (int)((has0 & (decoded0 == 0)) | (has1 & (decoded1 == 0)));\n\n    // Two tests, not one ORed: the first is known from the masks, the second only after the\n    // selector and the table have been loaded, and a branch cannot resolve before its last input.\n    // The first is the one the data decides (a third escape in one block in nine of `LLM\n    // message`); kept apart, its mispredictions are found two loads sooner.\n    // How far this block moves the input: 64, but for a `\\u` escape across its end.\n    ptrdiff_t advance = 64;\n    if (__builtin_expect((rest | stops) != 0, 0) || __builtin_expect(unhandled, 0)) {\n      // A third escape, a stop, or an escape that is not simple: the block again, in order. The\n      // stores above are either what this writes too or past where it ends.\n      //\n      // `\\u` escapes are decoded here and nowhere else in the kernel, so a block that has one\n      // always comes this way; in text that has them at all that is as predictable as not\n      // coming. Measured: stopping at each for the caller to decode cost 17 ns an escape (the\n      // call out and back in, and the block read twice), which was 3% of raw `GSoC 2018`.\n      ptrdiff_t t = stream_parsing_unescape_first(stops);\n      uint64_t pending = t < 64 ? starts & ((1ULL << t) - 1) : starts;\n      ptrdiff_t k = 0;\n      ptrdiff_t stop_at = t;\n      while (pending != 0) {\n        ptrdiff_t p = (ptrdiff_t)__builtin_ctzll(pending);\n        uint8_t *e = d + p - k;\n        uint8_t decoded = stream_parsing_simple_escape[s[p + 1]];\n        pending &= pending - 1;\n        if (decoded != 0) {\n          e[0] = decoded;\n          stream_parsing_unescape_recopy(e + 1, s + p + 2);\n          k += 1;\n          continue;\n        }\n        // Marked unlikely for the register allocator rather than the branch predictor: the call\n        // clobbers the vector registers the block loop keeps its constants in, and at the walk's\n        // usual frequency LLVM saved them on every entry to the walk (LLM's and GSoC's third\n        // escapes and closing quotes) instead of around the call.\n        if (__builtin_expect(s[p + 6] == '\\\\' && s[p + 18] == '\\\\', 0)) {\n          // Possibly a run of three-byte scalars: four at a time for as long as it lasts, past\n          // this block if need be, but only as far as the run's reads and the recopy after it\n          // stay inside the source and its writes inside the target (the output never runs\n          // ahead of the input, so the source's bound serves both). Measured on\n          // `twitterescaped`, the kernel alone: 161.7 -> 70.2 us; bounded to the block's own\n          // slack (a run starting at or before byte 52) it was 85.2.\n          ptrdiff_t reach = (n - in < room - out ? n - in : room - out) - 88;\n          ptrdiff_t q = stream_parsing_unescape_bmp_run(s, p, e, reach);\n          if (q != p) {\n            e += (q - p) >> 1;\n            k += (q - p) >> 1;\n            stream_parsing_unescape_recopy(e, s + q);\n            pending = q >= 64 ? 0 : pending & (~0ULL << q);\n            if (q > 64) {\n              advance = q;\n              carry = 0;\n              break;\n            }\n            continue;\n          }\n        }\n        ptrdiff_t taken;\n        int second;\n        uint32_t scalar = stream_parsing_unescape_unicode(s + p, p, starts, &taken, &second);\n        if (taken == 0) {\n          stop_at = p;\n          break;\n        }\n        // One to four bytes in one store (none for a pair's second half); the recopy begins\n        // where they end.\n        ptrdiff_t made;\n        uint32_t word = stream_parsing_unescape_utf8(scalar, &made);\n        made = second ? 0 : made;\n        __builtin_memcpy(e, &word, 4);\n        stream_parsing_unescape_recopy(e + made, s + p + taken);\n        k += taken - made;\n        if (p + taken > 64) {\n          // The escape runs past the block (no stop can lie inside one), so nothing of the block\n          // is left and the next begins behind the escape rather than at the next 64. This is\n          // the one place the input cursor follows the data, with the run above.\n          advance = p + taken;\n          carry = 0;\n          break;\n        }\n      }\n      if (stop_at < 64) {\n        // `src[consumed]` is the quote, the control byte or the backslash.\n        in += stop_at;\n        out += stop_at - k;\n        carry = 0;\n        reason = STREAM_PARSING_UNESCAPE_STOP;\n        break;\n      }\n      removed = k;\n    }\n\n    in += advance;\n    out += advance - removed;\n    previous_high = high;\n\n    // A long stretch with no escape in it is not this kernel's text: every block still pays for\n    // two escapes it does not have, and the per-run loop's sixteen-byte scan, which pays for none\n    // and does not even copy a run longer than the buffer, is more than twice as fast there\n    // (measured, a megabyte after one escape: 24.5 against 9.9 GB/s). The two meet at about one\n    // escape per 256 bytes. So after sixteen blocks without one the rest of the run is the\n    // loop's, and it sends the text back here when the run has ended. Measured, whole parse:\n    // letting go after four blocks cost raw `LLM message` 18% against eight (4.25 for 5.18\n    // GB/s: paragraphs handed over and taken back); eight and sixteen are level there; and at an\n    // escape per 256 bytes four is -13% on the per-run loop alone, eight -3%, sixteen level.\n    quiet = starts != 0 ? 0 : quiet + 1;\n    if (__builtin_expect(quiet >= STREAM_PARSING_UNESCAPE_QUIET_RUN, 0)) {\n      reason = STREAM_PARSING_UNESCAPE_QUIET;\n      break;\n    }\n  }\n\n  return stream_parsing_unescape_finish(src, in, out, carry, previous_high, reason);\n}",
-        "endLine" : 644,
+        "code" : "__attribute__((noinline, aligned(64)))\nstream_parsing_unescape_result stream_parsing_unescape_blocks(\n    const uint8_t *src, ptrdiff_t n, uint8_t *dst, ptrdiff_t room) {\n  const stream_parsing_u8x16 utf8_previous_high =\n      (stream_parsing_u8x16)vld1q_u8(stream_parsing_utf8_tables[0]);\n  const stream_parsing_u8x16 utf8_previous_low =\n      (stream_parsing_u8x16)vld1q_u8(stream_parsing_utf8_tables[1]);\n  const stream_parsing_u8x16 utf8_current_high =\n      (stream_parsing_u8x16)vld1q_u8(stream_parsing_utf8_tables[2]);\n  const uint8x16_t backslash = vdupq_n_u8('\\\\');\n  const uint8x16_t space = vdupq_n_u8(0x20);\n  const uint8x16_t flip = vdupq_n_u8(0x02);\n  ptrdiff_t in = 0;\n  ptrdiff_t out = 0;\n  // Whether the block before this one ended on the backslash of an escape, whose selector is then\n  // this block's first byte; whether it held a non-ASCII byte; how many more blocks are to be\n  // validated on the strength of the last one that did; and whether it was validated in full.\n  uint64_t carry = 0;\n  int previous_high = 0;\n  ptrdiff_t validating = 0;\n  int wide = 0;\n  // Blocks in a row without an escape.\n  ptrdiff_t quiet = 0;\n  uint32_t reason = STREAM_PARSING_UNESCAPE_POSITIONAL;\n\n  while (in + STREAM_PARSING_UNESCAPE_SOURCE_SLACK <= n\n         && out + STREAM_PARSING_UNESCAPE_TARGET_SLACK <= room) {\n    const uint8_t *s = src + in;\n    uint8_t *d = dst + out;\n    uint8x16_t v0 = vld1q_u8(s);\n    uint8x16_t v1 = vld1q_u8(s + 16);\n    uint8x16_t v2 = vld1q_u8(s + 32);\n    uint8x16_t v3 = vld1q_u8(s + 48);\n    vst1q_u8(d, v0);\n    vst1q_u8(d + 16, v1);\n    vst1q_u8(d + 32, v2);\n    vst1q_u8(d + 48, v3);\n\n    uint64_t bs = stream_parsing_movemask4(\n        vceqq_u8(v0, backslash), vceqq_u8(v1, backslash),\n        vceqq_u8(v2, backslash), vceqq_u8(v3, backslash));\n    // A quote or a control byte in two operations a vector: flipping bit 1 swaps 0x22 with 0x20\n    // and keeps everything below 0x20 below it, so \"at most 0x20\" afterwards is exactly those.\n    uint64_t term = stream_parsing_movemask4(\n        vcleq_u8(veorq_u8(v0, flip), space), vcleq_u8(veorq_u8(v1, flip), space),\n        vcleq_u8(veorq_u8(v2, flip), space), vcleq_u8(veorq_u8(v3, flip), space));\n    // Where the non-ASCII bytes are, to four bytes: three pairwise maxima leave one byte per\n    // group of four, and the `shrn` movemask makes that a nibble per group.\n    uint64_t high_groups = vget_lane_u64(vreinterpret_u64_u8(vshrn_n_u16(vreinterpretq_u16_u8(\n        vcltzq_s8(vreinterpretq_s8_u8(\n            vpmaxq_u8(vpmaxq_u8(v0, v1), vpmaxq_u8(v2, v3))))), 4)), 0);\n    int high = high_groups != 0;\n\n    // UTF-8, over the source: an escape is ASCII there, so it ends a sequence exactly as the end\n    // of the run it closes did for the per-run loop.\n    //\n    // *When* to check. A block with a non-ASCII byte must be, and what follows its last such byte\n    // must be, which is where a cut sequence shows. Branching on exactly that was measured and is\n    // the wrong test: in prose with a non-ASCII character every few hundred bytes (`LLM message`:\n    // a third of its blocks, in three thousand separate stretches) it goes the data's way, and it\n    // resolves a reduction and an `fmov` after the load. So a non-ASCII block turns validation on\n    // for the sixteen blocks from it, ASCII or not: text with such characters is checked\n    // throughout, text with none never is, and the branch changes its mind once per kilobyte of\n    // plain ASCII at most.\n    //\n    // *What* to check. All four vectors, every block, cost that same prose 38% of this kernel\n    // (4.7 of 12.4 ns a block): its non-ASCII is one dash or quote at a time. So one vector is\n    // checked, placed a byte ahead of the first non-ASCII group. Its sixteen lanes reach the byte\n    // after the last non-ASCII one -- the lane a cut sequence is reported in -- whenever those\n    // bytes span at most three groups, and only a block where they do not (text *in* another\n    // script, where that is every block and the branch is as predictable) pays for all four. A\n    // block with none puts the vector on its own first bytes, which is the check that the block\n    // before did not end mid-sequence. The lookup's three views of the bytes before each lane\n    // are loads at -1/-2/-3 from the vector, so four bytes in front of `src` are the caller's to\n    // keep readable.\n    validating = high ? STREAM_PARSING_UNESCAPE_VALIDATION_RUN : validating - 1;\n    if (__builtin_expect(validating > 0, 0)) {\n      ptrdiff_t first_group = high ? __builtin_ctzll(high_groups) >> 2 : 0;\n      ptrdiff_t last_group = high ? (63 - __builtin_clzll(high_groups)) >> 2 : 0;\n      const uint8_t *w = s + 4 * first_group - 1;\n      uint8x16_t errors = (uint8x16_t)stream_parsing_utf8_block_errors(\n          (stream_parsing_u8x16)vld1q_u8(w), (stream_parsing_u8x16)vld1q_u8(w - 1),\n          (stream_parsing_u8x16)vld1q_u8(w - 2), (stream_parsing_u8x16)vld1q_u8(w - 3),\n          utf8_previous_high, utf8_previous_low, utf8_current_high);\n      wide = (last_group - first_group > 2) | wide;\n      if (__builtin_expect(wide, 0)) {\n        wide = last_group - first_group > 2;\n        errors = vorrq_u8(errors, (uint8x16_t)stream_parsing_utf8_block_errors(\n            (stream_parsing_u8x16)v0, (stream_parsing_u8x16)vld1q_u8(s - 1),\n            (stream_parsing_u8x16)vld1q_u8(s - 2), (stream_parsing_u8x16)vld1q_u8(s - 3),\n            utf8_previous_high, utf8_previous_low, utf8_current_high));\n        errors = vorrq_u8(errors, (uint8x16_t)stream_parsing_utf8_block_errors(\n            (stream_parsing_u8x16)v1, (stream_parsing_u8x16)vld1q_u8(s + 15),\n            (stream_parsing_u8x16)vld1q_u8(s + 14), (stream_parsing_u8x16)vld1q_u8(s + 13),\n            utf8_previous_high, utf8_previous_low, utf8_current_high));\n        errors = vorrq_u8(errors, (uint8x16_t)stream_parsing_utf8_block_errors(\n            (stream_parsing_u8x16)v2, (stream_parsing_u8x16)vld1q_u8(s + 31),\n            (stream_parsing_u8x16)vld1q_u8(s + 30), (stream_parsing_u8x16)vld1q_u8(s + 29),\n            utf8_previous_high, utf8_previous_low, utf8_current_high));\n        errors = vorrq_u8(errors, (uint8x16_t)stream_parsing_utf8_block_errors(\n            (stream_parsing_u8x16)v3, (stream_parsing_u8x16)vld1q_u8(s + 47),\n            (stream_parsing_u8x16)vld1q_u8(s + 46), (stream_parsing_u8x16)vld1q_u8(s + 45),\n            utf8_previous_high, utf8_previous_low, utf8_current_high));\n        // The four vectors end with the block, so a sequence cut by its end shows in the next\n        // block's first lane, which that block's one vector need not cover: the block after a\n        // wide one is checked wide too, whatever it holds.\n      }\n      if (vmaxvq_u8(errors) != 0) {\n        // Not necessarily an error in this value -- the bytes checked may lie past its closing\n        // quote -- so nothing is concluded here: the per-run loop takes it from the block's\n        // first byte.\n        reason = STREAM_PARSING_UNESCAPE_INVALID;\n        break;\n      }\n    }\n\n    uint64_t carry_in = carry;\n    // The backslashes that begin an escape, the bytes that are a selector, and the quotes and\n    // control bytes that are not one.\n    uint64_t escaped;\n    uint64_t starts = stream_parsing_unescape_starts(bs, &carry, &escaped);\n    uint64_t stops = term & ~escaped;\n\n    // The selector of the last block's final backslash, which that block found to be simple and\n    // whose decoded byte the block store above has just overwritten. About one escape in 64.\n    if (carry_in) d[0] = stream_parsing_simple_escape[s[0]];\n\n    // Two escapes, present or not. An absent one has position 64: its selector read is `s[65]`,\n    // its decoded byte and its recopy land at or past `d + 64 - removed`, which is past\n    // everything this block produces.\n    ptrdiff_t p0 = stream_parsing_unescape_first(starts);\n    uint64_t rest = starts & (starts - 1);\n    ptrdiff_t p1 = stream_parsing_unescape_first(rest);\n    rest &= rest - 1;\n    ptrdiff_t has0 = p0 < 64;\n    ptrdiff_t has1 = p1 < 64;\n    uint8_t decoded0 = stream_parsing_simple_escape[s[p0 + 1]];\n    uint8_t decoded1 = stream_parsing_simple_escape[s[p1 + 1]];\n    uint8_t *e0 = d + p0;\n    uint8_t *e1 = d + p1 - has0;\n    e0[0] = decoded0;\n    stream_parsing_unescape_recopy(e0 + 1, s + p0 + 2);\n    e1[0] = decoded1;\n    stream_parsing_unescape_recopy(e1 + 1, s + p1 + 2);\n    ptrdiff_t removed = has0 + has1;\n    // `\\u`, or a selector with a diagnostic.\n    int unhandled = (int)((has0 & (decoded0 == 0)) | (has1 & (decoded1 == 0)));\n\n    // Two tests, not one ORed: the first is known from the masks, the second only after the\n    // selector and the table have been loaded, and a branch cannot resolve before its last input.\n    // The first is the one the data decides (a third escape in one block in nine of `LLM\n    // message`); kept apart, its mispredictions are found two loads sooner.\n    // How far this block moves the input: 64, but for a `\\u` escape across its end.\n    ptrdiff_t advance = 64;\n    if (__builtin_expect((rest | stops) != 0, 0) || __builtin_expect(unhandled, 0)) {\n      // A third escape, a stop, or an escape that is not simple: the block again, in order. The\n      // stores above are either what this writes too or past where it ends.\n      //\n      // `\\u` escapes are decoded here and nowhere else in the kernel, so a block that has one\n      // always comes this way; in text that has them at all that is as predictable as not\n      // coming. Measured: stopping at each for the caller to decode cost 17 ns an escape (the\n      // call out and back in, and the block read twice), which was 3% of raw `GSoC 2018`.\n      ptrdiff_t t = stream_parsing_unescape_first(stops);\n      uint64_t pending = t < 64 ? starts & ((1ULL << t) - 1) : starts;\n      ptrdiff_t k = 0;\n      ptrdiff_t stop_at = t;\n      while (pending != 0) {\n        ptrdiff_t p = (ptrdiff_t)__builtin_ctzll(pending);\n        uint8_t *e = d + p - k;\n        uint8_t decoded = stream_parsing_simple_escape[s[p + 1]];\n        pending &= pending - 1;\n        if (decoded != 0) {\n          e[0] = decoded;\n          stream_parsing_unescape_recopy(e + 1, s + p + 2);\n          k += 1;\n          continue;\n        }\n        // Marked unlikely for the register allocator rather than the branch predictor: the call\n        // clobbers the vector registers the block loop keeps its constants in, and at the walk's\n        // usual frequency LLVM saved them on every entry to the walk (LLM's and GSoC's third\n        // escapes and closing quotes) instead of around the call.\n        if (__builtin_expect(s[p + 6] == '\\\\' && s[p + 18] == '\\\\', 0)) {\n          // Possibly a run of three-byte scalars: four at a time for as long as it lasts, past\n          // this block if need be, but only as far as the run's reads and the recopy after it\n          // stay inside the source and its writes inside the target (the output never runs\n          // ahead of the input, so the source's bound serves both). Measured on\n          // `twitterescaped`, the kernel alone: 161.7 -> 70.2 us; bounded to the block's own\n          // slack (a run starting at or before byte 52) it was 85.2.\n          ptrdiff_t reach = (n - in < room - out ? n - in : room - out) - 88;\n          ptrdiff_t q = stream_parsing_unescape_bmp_run(s, p, e, reach);\n          if (q != p) {\n            e += (q - p) >> 1;\n            k += (q - p) >> 1;\n            stream_parsing_unescape_recopy(e, s + q);\n            pending = q >= 64 ? 0 : pending & (~0ULL << q);\n            if (q > 64) {\n              advance = q;\n              carry = 0;\n              break;\n            }\n            continue;\n          }\n        }\n        ptrdiff_t taken;\n        int second;\n        uint32_t scalar = stream_parsing_unescape_unicode(s + p, p, starts, &taken, &second);\n        if (taken == 0) {\n          stop_at = p;\n          break;\n        }\n        // One to four bytes in one store (none for a pair's second half); the recopy begins\n        // where they end.\n        ptrdiff_t made;\n        uint32_t word = stream_parsing_unescape_utf8(scalar, &made);\n        made = second ? 0 : made;\n        __builtin_memcpy(e, &word, 4);\n        stream_parsing_unescape_recopy(e + made, s + p + taken);\n        k += taken - made;\n        if (p + taken > 64) {\n          // The escape runs past the block (no stop can lie inside one), so nothing of the block\n          // is left and the next begins behind the escape rather than at the next 64. This is\n          // the one place the input cursor follows the data, with the run above.\n          advance = p + taken;\n          carry = 0;\n          break;\n        }\n      }\n      if (stop_at < 64) {\n        // `src[consumed]` is the quote, the control byte or the backslash.\n        in += stop_at;\n        out += stop_at - k;\n        carry = 0;\n        reason = STREAM_PARSING_UNESCAPE_STOP;\n        break;\n      }\n      removed = k;\n    }\n\n    in += advance;\n    out += advance - removed;\n    previous_high = high;\n\n    // A long stretch with no escape in it is not this kernel's text: every block still pays for\n    // two escapes it does not have, and the per-run loop's sixteen-byte scan, which pays for none\n    // and does not even copy a run longer than the buffer, is more than twice as fast there\n    // (measured, a megabyte after one escape: 24.5 against 9.9 GB/s). The two meet at about one\n    // escape per 256 bytes. So after sixteen blocks without one the rest of the run is the\n    // loop's, and it sends the text back here when the run has ended. Measured, whole parse:\n    // letting go after four blocks cost raw `LLM message` 18% against eight (4.25 for 5.18\n    // GB/s: paragraphs handed over and taken back); eight and sixteen are level there; and at an\n    // escape per 256 bytes four is -13% on the per-run loop alone, eight -3%, sixteen level.\n    quiet = starts != 0 ? 0 : quiet + 1;\n    if (__builtin_expect(quiet >= STREAM_PARSING_UNESCAPE_QUIET_RUN, 0)) {\n      reason = STREAM_PARSING_UNESCAPE_QUIET;\n      break;\n    }\n  }\n\n  return stream_parsing_unescape_finish(src, in, out, carry, previous_high, reason);\n}",
+        "endLine" : 575,
         "file" : "Sources/StreamParsingShims/Unescape.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_unescape_blocks",
-        "startLine" : 385,
+        "startLine" : 316,
         "symbol" : "stream_parsing_unescape_blocks"
       }
     ],
@@ -42391,15 +42409,15 @@
         "attributes" : [
 
         ],
-        "code" : "STREAM_PARSING_UNESCAPE_AVX2 __attribute__((noinline, aligned(64)))\nstream_parsing_unescape_result stream_parsing_unescape_blocks_avx2(\n    const uint8_t *src, ptrdiff_t n, uint8_t *dst, ptrdiff_t room) {\n  const __m256i utf8_previous_high = _mm256_broadcastsi128_si256(\n      _mm_loadu_si128((const __m128i *)stream_parsing_unescape_utf8_tables[0]));\n  const __m256i utf8_previous_low = _mm256_broadcastsi128_si256(\n      _mm_loadu_si128((const __m128i *)stream_parsing_unescape_utf8_tables[1]));\n  const __m256i utf8_current_high = _mm256_broadcastsi128_si256(\n      _mm_loadu_si128((const __m128i *)stream_parsing_unescape_utf8_tables[2]));\n  const __m256i backslash = _mm256_set1_epi8('\\\\');\n  const __m256i space = _mm256_set1_epi8(0x20);\n  const __m256i flip = _mm256_set1_epi8(0x02);\n  ptrdiff_t in = 0;\n  ptrdiff_t out = 0;\n  uint64_t carry = 0;\n  int previous_high = 0;\n  ptrdiff_t validating = 0;\n  ptrdiff_t quiet = 0;\n  uint32_t reason = STREAM_PARSING_UNESCAPE_POSITIONAL;\n\n  while (in + STREAM_PARSING_UNESCAPE_SOURCE_SLACK <= n\n         && out + STREAM_PARSING_UNESCAPE_TARGET_SLACK <= room) {\n    const uint8_t *s = src + in;\n    uint8_t *d = dst + out;\n    const __m256i v0 = _mm256_loadu_si256((const __m256i *)s);\n    const __m256i v1 = _mm256_loadu_si256((const __m256i *)(s + 32));\n    _mm256_storeu_si256((__m256i *)d, v0);\n    _mm256_storeu_si256((__m256i *)(d + 32), v1);\n\n    uint64_t bs = stream_parsing_unescape_mask_avx2(\n        _mm256_cmpeq_epi8(v0, backslash), _mm256_cmpeq_epi8(v1, backslash));\n    // A quote or a control byte: bit 1 flipped, at most 0x20.\n    const __m256i f0 = _mm256_xor_si256(v0, flip);\n    const __m256i f1 = _mm256_xor_si256(v1, flip);\n    uint64_t term = stream_parsing_unescape_mask_avx2(\n        _mm256_cmpeq_epi8(_mm256_min_epu8(f0, space), f0),\n        _mm256_cmpeq_epi8(_mm256_min_epu8(f1, space), f1));\n    int high = _mm256_movemask_epi8(_mm256_or_si256(v0, v1)) != 0;\n\n    // A block with a non-ASCII byte turns validation on for the sixteen from it, as above.\n    // Both registers in full, always: unlike NEON's one vector of four, there is no placement\n    // that saves more than half of it.\n    validating = high ? STREAM_PARSING_UNESCAPE_VALIDATION_RUN : validating - 1;\n    if (__builtin_expect(validating > 0, 0)) {\n      const __m256i errors = _mm256_or_si256(\n          stream_parsing_unescape_utf8_errors_avx2(\n              s, utf8_previous_high, utf8_previous_low, utf8_current_high),\n          stream_parsing_unescape_utf8_errors_avx2(\n              s + 32, utf8_previous_high, utf8_previous_low, utf8_current_high));\n      if (!_mm256_testz_si256(errors, errors)) {\n        reason = STREAM_PARSING_UNESCAPE_INVALID;\n        break;\n      }\n    }\n\n    uint64_t carry_in = carry;\n    uint64_t escaped;\n    uint64_t starts = stream_parsing_unescape_starts(bs, &carry, &escaped);\n    uint64_t stops = term & ~escaped;\n\n    // The selector of the last block's final backslash, which the store above has overwritten.\n    if (carry_in) d[0] = stream_parsing_simple_escape[s[0]];\n\n    // Two escapes, present or not: an absent one has position 64.\n    ptrdiff_t p0 = (ptrdiff_t)_tzcnt_u64(starts);\n    uint64_t rest = _blsr_u64(starts);\n    ptrdiff_t p1 = (ptrdiff_t)_tzcnt_u64(rest);\n    rest = _blsr_u64(rest);\n    ptrdiff_t has0 = p0 < 64;\n    ptrdiff_t has1 = p1 < 64;\n    uint8_t decoded0 = stream_parsing_simple_escape[s[p0 + 1]];\n    uint8_t decoded1 = stream_parsing_simple_escape[s[p1 + 1]];\n    uint8_t *e0 = d + p0;\n    uint8_t *e1 = d + p1 - has0;\n    e0[0] = decoded0;\n    stream_parsing_unescape_recopy_avx2(e0 + 1, s + p0 + 2);\n    e1[0] = decoded1;\n    stream_parsing_unescape_recopy_avx2(e1 + 1, s + p1 + 2);\n    ptrdiff_t removed = has0 + has1;\n    int unhandled = (int)((has0 & (decoded0 == 0)) | (has1 & (decoded1 == 0)));\n\n    ptrdiff_t advance = 64;\n    if (__builtin_expect((rest | stops) != 0, 0) || __builtin_expect(unhandled, 0)) {\n      // A third escape, a stop, or an escape that is not simple: the block again, in order.\n      ptrdiff_t t = (ptrdiff_t)_tzcnt_u64(stops);\n      uint64_t pending = t < 64 ? starts & ((1ULL << t) - 1) : starts;\n      ptrdiff_t k = 0;\n      ptrdiff_t stop_at = t;\n      while (pending != 0) {\n        ptrdiff_t p = (ptrdiff_t)_tzcnt_u64(pending);\n        uint8_t *e = d + p - k;\n        uint8_t decoded = stream_parsing_simple_escape[s[p + 1]];\n        pending = _blsr_u64(pending);\n        if (decoded != 0) {\n          e[0] = decoded;\n          stream_parsing_unescape_recopy_avx2(e + 1, s + p + 2);\n          k += 1;\n          continue;\n        }\n        if (__builtin_expect(s[p + 6] == '\\\\' && s[p + 18] == '\\\\', 0)) {\n          // Possibly a run of three-byte scalars, past this block if need be; see above for the\n          // bound.\n          ptrdiff_t reach = (n - in < room - out ? n - in : room - out) - 88;\n          ptrdiff_t q = stream_parsing_unescape_bmp_run_avx2(s, p, e, reach);\n          if (q != p) {\n            e += (q - p) >> 1;\n            k += (q - p) >> 1;\n            stream_parsing_unescape_recopy_avx2(e, s + q);\n            pending = q >= 64 ? 0 : pending & (~0ULL << q);\n            if (q > 64) {\n              advance = q;\n              carry = 0;\n              break;\n            }\n            continue;\n          }\n        }\n        ptrdiff_t taken;\n        int second;\n        uint32_t scalar = stream_parsing_unescape_unicode(s + p, p, starts, &taken, &second);\n        if (taken == 0) {\n          stop_at = p;\n          break;\n        }\n        ptrdiff_t made;\n        uint32_t word = stream_parsing_unescape_utf8(scalar, &made);\n        made = second ? 0 : made;\n        __builtin_memcpy(e, &word, 4);\n        stream_parsing_unescape_recopy_avx2(e + made, s + p + taken);\n        k += taken - made;\n        if (p + taken > 64) {\n          // The escape runs past the block, so the next begins behind it.\n          advance = p + taken;\n          carry = 0;\n          break;\n        }\n      }\n      if (stop_at < 64) {\n        in += stop_at;\n        out += stop_at - k;\n        carry = 0;\n        reason = STREAM_PARSING_UNESCAPE_STOP;\n        break;\n      }\n      removed = k;\n    }\n\n    in += advance;\n    out += advance - removed;\n    previous_high = high;\n\n    // A stretch with no escape in it goes back to the per-run loop, as above.\n    quiet = starts != 0 ? 0 : quiet + 1;\n    if (__builtin_expect(quiet >= STREAM_PARSING_UNESCAPE_QUIET_RUN, 0)) {\n      reason = STREAM_PARSING_UNESCAPE_QUIET;\n      break;\n    }\n  }\n\n  return stream_parsing_unescape_finish(src, in, out, carry, previous_high, reason);\n}",
-        "endLine" : 937,
+        "code" : "STREAM_PARSING_UNESCAPE_AVX2 __attribute__((noinline, aligned(64)))\nstream_parsing_unescape_result stream_parsing_unescape_blocks_avx2(\n    const uint8_t *src, ptrdiff_t n, uint8_t *dst, ptrdiff_t room) {\n  const __m256i ph = STREAM_PARSING_BLOCK_TABLE(stream_parsing_utf8_tables[0]);\n  const __m256i pl = STREAM_PARSING_BLOCK_TABLE(stream_parsing_utf8_tables[1]);\n  const __m256i ch = STREAM_PARSING_BLOCK_TABLE(stream_parsing_utf8_tables[2]);\n  const __m256i backslash = _mm256_set1_epi8('\\\\');\n  const __m256i space = _mm256_set1_epi8(0x20);\n  const __m256i flip = _mm256_set1_epi8(0x02);\n  ptrdiff_t in = 0;\n  ptrdiff_t out = 0;\n  uint64_t carry = 0;\n  int previous_high = 0;\n  ptrdiff_t validating = 0;\n  ptrdiff_t quiet = 0;\n  uint32_t reason = STREAM_PARSING_UNESCAPE_POSITIONAL;\n\n  while (in + STREAM_PARSING_UNESCAPE_SOURCE_SLACK <= n\n         && out + STREAM_PARSING_UNESCAPE_TARGET_SLACK <= room) {\n    const uint8_t *s = src + in;\n    uint8_t *d = dst + out;\n    const __m256i v0 = _mm256_loadu_si256((const __m256i *)s);\n    const __m256i v1 = _mm256_loadu_si256((const __m256i *)(s + 32));\n    _mm256_storeu_si256((__m256i *)d, v0);\n    _mm256_storeu_si256((__m256i *)(d + 32), v1);\n\n    uint64_t bs = stream_parsing_block_mask(\n        _mm256_cmpeq_epi8(v0, backslash), _mm256_cmpeq_epi8(v1, backslash));\n    // A quote or a control byte: bit 1 flipped, at most 0x20.\n    const __m256i f0 = _mm256_xor_si256(v0, flip);\n    const __m256i f1 = _mm256_xor_si256(v1, flip);\n    uint64_t term = stream_parsing_block_mask(\n        _mm256_cmpeq_epi8(_mm256_min_epu8(f0, space), f0),\n        _mm256_cmpeq_epi8(_mm256_min_epu8(f1, space), f1));\n    int high = _mm256_movemask_epi8(_mm256_or_si256(v0, v1)) != 0;\n\n    // A block with a non-ASCII byte turns validation on for the sixteen from it, as above.\n    // Both registers in full, always: unlike NEON's one vector of four, there is no placement\n    // that saves more than half of it.\n    validating = high ? STREAM_PARSING_UNESCAPE_VALIDATION_RUN : validating - 1;\n    if (__builtin_expect(validating > 0, 0)) {\n      const __m256i errors =\n          _mm256_or_si256(STREAM_PARSING_UTF8_BLOCK(s), STREAM_PARSING_UTF8_BLOCK(s + 32));\n      if (!_mm256_testz_si256(errors, errors)) {\n        reason = STREAM_PARSING_UNESCAPE_INVALID;\n        break;\n      }\n    }\n\n    uint64_t carry_in = carry;\n    uint64_t escaped;\n    uint64_t starts = stream_parsing_unescape_starts(bs, &carry, &escaped);\n    uint64_t stops = term & ~escaped;\n\n    // The selector of the last block's final backslash, which the store above has overwritten.\n    if (carry_in) d[0] = stream_parsing_simple_escape[s[0]];\n\n    // Two escapes, present or not: an absent one has position 64.\n    ptrdiff_t p0 = (ptrdiff_t)_tzcnt_u64(starts);\n    uint64_t rest = _blsr_u64(starts);\n    ptrdiff_t p1 = (ptrdiff_t)_tzcnt_u64(rest);\n    rest = _blsr_u64(rest);\n    ptrdiff_t has0 = p0 < 64;\n    ptrdiff_t has1 = p1 < 64;\n    uint8_t decoded0 = stream_parsing_simple_escape[s[p0 + 1]];\n    uint8_t decoded1 = stream_parsing_simple_escape[s[p1 + 1]];\n    uint8_t *e0 = d + p0;\n    uint8_t *e1 = d + p1 - has0;\n    e0[0] = decoded0;\n    stream_parsing_unescape_recopy_avx2(e0 + 1, s + p0 + 2);\n    e1[0] = decoded1;\n    stream_parsing_unescape_recopy_avx2(e1 + 1, s + p1 + 2);\n    ptrdiff_t removed = has0 + has1;\n    int unhandled = (int)((has0 & (decoded0 == 0)) | (has1 & (decoded1 == 0)));\n\n    ptrdiff_t advance = 64;\n    if (__builtin_expect((rest | stops) != 0, 0) || __builtin_expect(unhandled, 0)) {\n      // A third escape, a stop, or an escape that is not simple: the block again, in order.\n      ptrdiff_t t = (ptrdiff_t)_tzcnt_u64(stops);\n      uint64_t pending = t < 64 ? starts & ((1ULL << t) - 1) : starts;\n      ptrdiff_t k = 0;\n      ptrdiff_t stop_at = t;\n      while (pending != 0) {\n        ptrdiff_t p = (ptrdiff_t)_tzcnt_u64(pending);\n        uint8_t *e = d + p - k;\n        uint8_t decoded = stream_parsing_simple_escape[s[p + 1]];\n        pending = _blsr_u64(pending);\n        if (decoded != 0) {\n          e[0] = decoded;\n          stream_parsing_unescape_recopy_avx2(e + 1, s + p + 2);\n          k += 1;\n          continue;\n        }\n        if (__builtin_expect(s[p + 6] == '\\\\' && s[p + 18] == '\\\\', 0)) {\n          // Possibly a run of three-byte scalars, past this block if need be; see above for the\n          // bound.\n          ptrdiff_t reach = (n - in < room - out ? n - in : room - out) - 88;\n          ptrdiff_t q = stream_parsing_unescape_bmp_run_avx2(s, p, e, reach);\n          if (q != p) {\n            e += (q - p) >> 1;\n            k += (q - p) >> 1;\n            stream_parsing_unescape_recopy_avx2(e, s + q);\n            pending = q >= 64 ? 0 : pending & (~0ULL << q);\n            if (q > 64) {\n              advance = q;\n              carry = 0;\n              break;\n            }\n            continue;\n          }\n        }\n        ptrdiff_t taken;\n        int second;\n        uint32_t scalar = stream_parsing_unescape_unicode(s + p, p, starts, &taken, &second);\n        if (taken == 0) {\n          stop_at = p;\n          break;\n        }\n        ptrdiff_t made;\n        uint32_t word = stream_parsing_unescape_utf8(scalar, &made);\n        made = second ? 0 : made;\n        __builtin_memcpy(e, &word, 4);\n        stream_parsing_unescape_recopy_avx2(e + made, s + p + taken);\n        k += taken - made;\n        if (p + taken > 64) {\n          // The escape runs past the block, so the next begins behind it.\n          advance = p + taken;\n          carry = 0;\n          break;\n        }\n      }\n      if (stop_at < 64) {\n        in += stop_at;\n        out += stop_at - k;\n        carry = 0;\n        reason = STREAM_PARSING_UNESCAPE_STOP;\n        break;\n      }\n      removed = k;\n    }\n\n    in += advance;\n    out += advance - removed;\n    previous_high = high;\n\n    // A stretch with no escape in it goes back to the per-run loop, as above.\n    quiet = starts != 0 ? 0 : quiet + 1;\n    if (__builtin_expect(quiet >= STREAM_PARSING_UNESCAPE_QUIET_RUN, 0)) {\n      reason = STREAM_PARSING_UNESCAPE_QUIET;\n      break;\n    }\n  }\n\n  return stream_parsing_unescape_finish(src, in, out, carry, previous_high, reason);\n}",
+        "endLine" : 831,
         "file" : "Sources/StreamParsingShims/Unescape.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_unescape_blocks_avx2",
-        "startLine" : 777,
+        "startLine" : 677,
         "symbol" : "stream_parsing_unescape_blocks_avx2"
       }
     ],
@@ -42428,14 +42446,14 @@
         ],
         "code" : "STREAM_PARSING_UNESCAPE_AVX2 static __attribute__((noinline)) ptrdiff_t\nstream_parsing_unescape_bmp_run_avx2(const uint8_t *s, ptrdiff_t q, uint8_t *e, ptrdiff_t reach) {\n  if (!stream_parsing_unescape_run_lead(s[q + 2]) || !stream_parsing_unescape_run_lead(s[q + 8])) {\n    return q;\n  }\n  while (q <= reach) {\n    int decoded = stream_parsing_unescape_four_bmp_avx2(s + q, e);\n    q += 6 * decoded;\n    e += 3 * decoded;\n    if (decoded != 4) break;\n  }\n  return q;\n}",
         "comment" : "`stream_parsing_unescape_bmp_run`: out of line for the reason given there.",
-        "endLine" : 752,
+        "endLine" : 675,
         "file" : "Sources/StreamParsingShims/Unescape.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_unescape_bmp_run_avx2",
-        "startLine" : 740,
+        "startLine" : 663,
         "symbol" : "stream_parsing_unescape_bmp_run_avx2"
       }
     ],
@@ -42444,16 +42462,16 @@
         "attributes" : [
 
         ],
-        "code" : "static inline __attribute__((always_inline)) stream_parsing_unescape_result\nstream_parsing_unescape_finish(const uint8_t *src, ptrdiff_t in, ptrdiff_t out, uint64_t carry,\n                               int previous_high, uint32_t reason) {\n  if (carry) {\n    // Left mid-content with the last byte taken a backslash: it produced nothing, and its escape\n    // is whoever reads next's to decode.\n    in -= 1;\n  } else if (reason != STREAM_PARSING_UNESCAPE_STOP && previous_high) {\n    // Left mid-content after a non-ASCII block, whose last sequence may continue past it. The\n    // bytes of a cut sequence are given back, so the next reader starts on its lead. They are\n    // the source's own bytes at the end of the output too: the test is on the source, where an\n    // escape is ASCII whatever it decodes to.\n    const uint8_t *end = src + in;\n    ptrdiff_t back = 0;\n    if (end[-1] >= 0xC0) {\n      back = 1;\n    } else if (end[-2] >= 0xE0) {\n      back = 2;\n    } else if (end[-3] >= 0xF0) {\n      back = 3;\n    }\n    in -= back;\n    out -= back;\n  }\n\n  stream_parsing_unescape_result result = { in, (out << 2) | (ptrdiff_t)reason };\n  return result;\n}",
+        "code" : "static inline __attribute__((always_inline)) stream_parsing_unescape_result\nstream_parsing_unescape_finish(const uint8_t *src, ptrdiff_t in, ptrdiff_t out, uint64_t carry,\n                               int previous_high, uint32_t reason) {\n  if (carry) {\n    // Left mid-content with the last byte taken a backslash: it produced nothing, and its escape\n    // is whoever reads next's to decode.\n    in -= 1;\n  } else if (reason != STREAM_PARSING_UNESCAPE_STOP && previous_high) {\n    // Left mid-content after a non-ASCII block, whose last sequence may continue past it. The\n    // bytes of a cut sequence are given back, so the next reader starts on its lead. They are\n    // the source's own bytes at the end of the output too: the test is on the source, where an\n    // escape is ASCII whatever it decodes to.\n    const ptrdiff_t back = stream_parsing_utf8_cut(src + in);\n    in -= back;\n    out -= back;\n  }\n\n  stream_parsing_unescape_result result = { in, (out << 2) | (ptrdiff_t)reason };\n  return result;\n}",
         "comment" : "The call's result from its cursors: what the last block left unfinished is given back first.",
-        "endLine" : 382,
+        "endLine" : 313,
         "file" : "Sources/StreamParsingShims/Unescape.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_unescape_finish",
-        "startLine" : 355,
+        "startLine" : 294,
         "symbol" : "stream_parsing_unescape_finish"
       }
     ],
@@ -42464,14 +42482,14 @@
         ],
         "code" : "static inline __attribute__((always_inline)) ptrdiff_t\nstream_parsing_unescape_first(uint64_t bits) {\n  return bits != 0 ? (ptrdiff_t)__builtin_ctzll(bits) : 64;\n}",
         "comment" : "The lowest set bit's index, 64 for none (`rbit` + `clz`, which answers 64 for zero by itself).",
-        "endLine" : 266,
+        "endLine" : 265,
         "file" : "Sources/StreamParsingShims/Unescape.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_unescape_first",
-        "startLine" : 263,
+        "startLine" : 262,
         "symbol" : "stream_parsing_unescape_first"
       }
     ],
@@ -42500,14 +42518,14 @@
         ],
         "code" : "STREAM_PARSING_UNESCAPE_AVX2_INLINE int\nstream_parsing_unescape_four_bmp_avx2(const uint8_t *escape, uint8_t *utf8) {\n  // Two escapes a lane, at the same offsets in both.\n  const __m256i text = _mm256_inserti128_si256(\n      _mm256_castsi128_si256(_mm_loadu_si128((const __m128i *)escape)),\n      _mm_loadu_si128((const __m128i *)(escape + 12)), 1);\n  const __m256i literals = _mm256_setr_epi8(\n      '\\\\', 'u', 0, 0, 0, 0, '\\\\', 'u', 0, 0, 0, 0, 0, 0, 0, 0,\n      '\\\\', 'u', 0, 0, 0, 0, '\\\\', 'u', 0, 0, 0, 0, 0, 0, 0, 0);\n  const __m256i digit_lanes = _mm256_setr_epi8(\n      0, 0, -1, -1, -1, -1, 0, 0, -1, -1, -1, -1, 0, 0, 0, 0,\n      0, 0, -1, -1, -1, -1, 0, 0, -1, -1, -1, -1, 0, 0, 0, 0);\n  const __m256i decimal = _mm256_sub_epi8(text, _mm256_set1_epi8('0'));\n  const __m256i letter = _mm256_sub_epi8(\n      _mm256_or_si256(text, _mm256_set1_epi8(0x20)), _mm256_set1_epi8('a'));\n  const __m256i is_decimal =\n      _mm256_cmpeq_epi8(_mm256_min_epu8(decimal, _mm256_set1_epi8(9)), decimal);\n  const __m256i is_letter =\n      _mm256_cmpeq_epi8(_mm256_min_epu8(letter, _mm256_set1_epi8(5)), letter);\n  const __m256i shape = _mm256_blendv_epi8(\n      _mm256_cmpeq_epi8(text, literals), _mm256_or_si256(is_decimal, is_letter), digit_lanes);\n\n  // `0x30 + n` and `0x41 + n` / `0x61 + n`: the low nibble, and nine more for a letter.\n  const __m256i nibbles = _mm256_add_epi8(\n      _mm256_and_si256(text, _mm256_set1_epi8(0x0F)),\n      _mm256_andnot_si256(is_decimal, _mm256_set1_epi8(9)));\n  // Each escape's four digits to a dword, joined high digit first into its code unit.\n  const __m256i digits = _mm256_shuffle_epi8(nibbles, _mm256_setr_epi8(\n      2, 3, 4, 5, 8, 9, 10, 11, -1, -1, -1, -1, -1, -1, -1, -1,\n      2, 3, 4, 5, 8, 9, 10, 11, -1, -1, -1, -1, -1, -1, -1, -1));\n  const __m256i units = _mm256_madd_epi16(\n      _mm256_maddubs_epi16(digits, _mm256_set1_epi16(0x0110)), _mm256_set1_epi32(0x00010100));\n\n  // Three bytes and not a surrogate: the top five bits are neither zero nor those of D800-DFFF.\n  const __m256i top = _mm256_and_si256(units, _mm256_set1_epi32(0xF800));\n  const __m256i outside = _mm256_or_si256(\n      _mm256_cmpeq_epi32(top, _mm256_setzero_si256()),\n      _mm256_cmpeq_epi32(top, _mm256_set1_epi32(0xD800)));\n  const uint32_t bad = (~(uint32_t)_mm256_movemask_epi8(shape) & 0x0FFF0FFFu)\n      | ((uint32_t)_mm256_movemask_epi8(outside) & 0x00FF00FFu);\n  if ((bad & 0xFFFF) != 0) return 0;\n\n  // 1110xxxx 10xxxxxx 10xxxxxx, little-endian in each dword, then the dwords' three bytes closed up.\n  const __m256i encoded = _mm256_or_si256(\n      _mm256_or_si256(_mm256_srli_epi32(units, 12), _mm256_set1_epi32(0x008080E0)),\n      _mm256_or_si256(\n          _mm256_and_si256(_mm256_slli_epi32(units, 2), _mm256_set1_epi32(0x3F00)),\n          _mm256_and_si256(_mm256_slli_epi32(units, 16), _mm256_set1_epi32(0x3F0000))));\n  const __m256i packed = _mm256_shuffle_epi8(encoded, _mm256_setr_epi8(\n      0, 1, 2, 4, 5, 6, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,\n      0, 1, 2, 4, 5, 6, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1));\n  _mm_storel_epi64((__m128i *)utf8, _mm256_castsi256_si128(packed));\n  _mm_storel_epi64((__m128i *)(utf8 + 6), _mm256_extracti128_si256(packed, 1));\n  return bad == 0 ? 4 : 2;\n}",
         "comment" : "`stream_parsing_unescape_four_bmp`, both of its widths at once: how many of the four escapes at\n`escape` were decoded to `utf8` -- all four, the first two when only they are three-byte scalars,\nor none. Reads 28 bytes and writes 14, of which three an escape are good.",
-        "endLine" : 737,
+        "endLine" : 660,
         "file" : "Sources/StreamParsingShims/Unescape.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_unescape_four_bmp_avx2",
-        "startLine" : 683,
+        "startLine" : 606,
         "symbol" : "stream_parsing_unescape_four_bmp_avx2"
       }
     ],
@@ -42527,23 +42545,6 @@
         "qualifiedName" : "stream_parsing_unescape_hex_quad",
         "startLine" : 50,
         "symbol" : "stream_parsing_unescape_hex_quad"
-      }
-    ],
-    "Unescape.c:stream_parsing_unescape_mask_avx2" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "STREAM_PARSING_UNESCAPE_AVX2_INLINE uint64_t\nstream_parsing_unescape_mask_avx2(__m256i low, __m256i high) {\n  return (uint64_t)(uint32_t)_mm256_movemask_epi8(low)\n      | ((uint64_t)(uint32_t)_mm256_movemask_epi8(high) << 32);\n}",
-        "endLine" : 678,
-        "file" : "Sources/StreamParsingShims/Unescape.c",
-        "kind" : "c-func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "stream_parsing_unescape_mask_avx2",
-        "startLine" : 674,
-        "symbol" : "stream_parsing_unescape_mask_avx2"
       }
     ],
     "Unescape.c:stream_parsing_unescape_recopy" : [
@@ -42570,14 +42571,14 @@
 
         ],
         "code" : "STREAM_PARSING_UNESCAPE_AVX2_INLINE void\nstream_parsing_unescape_recopy_avx2(uint8_t *target, const uint8_t *source) {\n  const __m256i low = _mm256_loadu_si256((const __m256i *)source);\n  const __m256i high = _mm256_loadu_si256((const __m256i *)(source + 32));\n  _mm256_storeu_si256((__m256i *)target, low);\n  _mm256_storeu_si256((__m256i *)(target + 32), high);\n}",
-        "endLine" : 672,
+        "endLine" : 601,
         "file" : "Sources/StreamParsingShims/Unescape.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_unescape_recopy_avx2",
-        "startLine" : 666,
+        "startLine" : 595,
         "symbol" : "stream_parsing_unescape_recopy_avx2"
       }
     ],
@@ -42606,14 +42607,14 @@
         ],
         "code" : "static inline __attribute__((always_inline)) uint64_t\nstream_parsing_unescape_starts(uint64_t backslash, uint64_t *next_is_escaped, uint64_t *escaped) {\n  const uint64_t odd_bits = 0xAAAAAAAAAAAAAAAAULL;\n  uint64_t potential = backslash & ~*next_is_escaped;\n  uint64_t code = (((potential << 1) | odd_bits) - potential) ^ odd_bits;\n  *escaped = code ^ (backslash | *next_is_escaped);\n  uint64_t starts = code & backslash;\n  *next_is_escaped = starts >> 63;\n  return starts;\n}",
         "comment" : "Which backslashes of a block begin an escape, and through `escaped` which bytes are a selector\n(the byte after such a backslash, itself a backslash or not). `next_is_escaped` carries \"the\nblock before ended on an escape's backslash\" in and out. This is simdjson's newer escape\nscanner, not `stream_parsing_find_escaped`: that one marks only the byte after an odd-length run,\nwhich is the question a quote asks, and says nothing of the backslashes inside the run.\n\nA backslash not already a selector may begin an escape. Subtracting those from the odd bits\n(with their successors set) carries through each run, leaving a pattern whose XOR with the odd\nbits marks every second position of a run from its own start: the selectors, and one past an\nodd run's end.",
-        "endLine" : 288,
+        "endLine" : 287,
         "file" : "Sources/StreamParsingShims/Unescape.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_unescape_starts",
-        "startLine" : 279,
+        "startLine" : 278,
         "symbol" : "stream_parsing_unescape_starts"
       }
     ],
@@ -42653,38 +42654,20 @@
         "symbol" : "stream_parsing_unescape_utf8"
       }
     ],
-    "Unescape.c:stream_parsing_unescape_utf8_errors_avx2" : [
-      {
-        "attributes" : [
-
-        ],
-        "code" : "STREAM_PARSING_UNESCAPE_AVX2_INLINE __m256i\nstream_parsing_unescape_utf8_errors_avx2(const uint8_t *block, __m256i previous_high,\n                                         __m256i previous_low, __m256i current_high) {\n  const __m256i nibble = _mm256_set1_epi8(0x0F);\n  const __m256i current = _mm256_loadu_si256((const __m256i *)block);\n  const __m256i previous1 = _mm256_loadu_si256((const __m256i *)(block - 1));\n  const __m256i previous2 = _mm256_loadu_si256((const __m256i *)(block - 2));\n  const __m256i previous3 = _mm256_loadu_si256((const __m256i *)(block - 3));\n  const __m256i special = _mm256_and_si256(\n      _mm256_and_si256(\n          _mm256_shuffle_epi8(previous_high,\n                              _mm256_and_si256(_mm256_srli_epi16(previous1, 4), nibble)),\n          _mm256_shuffle_epi8(previous_low, _mm256_and_si256(previous1, nibble))),\n      _mm256_shuffle_epi8(current_high, _mm256_and_si256(_mm256_srli_epi16(current, 4), nibble)));\n  const __m256i third = _mm256_subs_epu8(previous2, _mm256_set1_epi8(0xE0 - 0x80));\n  const __m256i fourth = _mm256_subs_epu8(previous3, _mm256_set1_epi8(0xF0 - 0x80));\n  const __m256i must_continue =\n      _mm256_and_si256(_mm256_or_si256(third, fourth), _mm256_set1_epi8((char)0x80));\n  return _mm256_xor_si256(special, must_continue);\n}",
-        "comment" : "Keiser and Lemire's lookup over the 32 bytes at `block`, nonzero in every lane that is an error\n(AVX2.c, `stream_parsing_utf8_errors`, has the derivation).",
-        "endLine" : 775,
-        "file" : "Sources/StreamParsingShims/Unescape.c",
-        "kind" : "c-func",
-        "members" : [
-
-        ],
-        "qualifiedName" : "stream_parsing_unescape_utf8_errors_avx2",
-        "startLine" : 756,
-        "symbol" : "stream_parsing_unescape_utf8_errors_avx2"
-      }
-    ],
     "Unescape.c:stream_parsing_unescape_utf8_table" : [
       {
         "attributes" : [
 
         ],
-        "code" : "uint8_t stream_parsing_unescape_utf8_table(int table, int nibble) {\n  return (unsigned)table < 3 ? stream_parsing_unescape_utf8_tables[table][nibble & 15] : 0;\n}",
-        "endLine" : 352,
+        "code" : "uint8_t stream_parsing_unescape_utf8_table(int table, int nibble) {\n  return (unsigned)table < 3 ? stream_parsing_utf8_tables[table][nibble & 15] : 0;\n}",
+        "endLine" : 291,
         "file" : "Sources/StreamParsingShims/Unescape.c",
         "kind" : "c-func",
         "members" : [
 
         ],
         "qualifiedName" : "stream_parsing_unescape_utf8_table",
-        "startLine" : 350,
+        "startLine" : 289,
         "symbol" : "stream_parsing_unescape_utf8_table"
       }
     ]

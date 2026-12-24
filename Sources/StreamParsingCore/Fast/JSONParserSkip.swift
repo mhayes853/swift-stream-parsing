@@ -166,28 +166,20 @@ extension JSONParser {
     ) throws(JSONParsingError) -> Int {
       let skipEnd = Int(self.skipEndDepth)
       #if arch(x86_64)
-        // The loop below, in C (AVX2.c): there a call per block costs as much as the bookkeeping.
-        // It stops at whatever is not a valid interior, and at the close, which are settled here.
-        var walk = stream_parsing_skip_state()
-        walk.position = from
-        walk.depth = depth
-        walk.containers = containers
-        let stop = stream_parsing_skip_blocks_avx2(
+        // The loop below, in C (AVX2.c): there a call per block costs as much as the bookkeeping,
+        // and UTF-8 is checked in the same pass, so nothing is outstanding wherever it stops.
+        var walk = stream_parsing_skip_state(
+          position: from, depth: depth, containers: containers, in_string: 0, ends_odd: 0
+        )
+        let atBracket = stream_parsing_skip_blocks_avx2(
           base.assumingMemoryBound(to: UInt8.self), to, skipEnd, &walk
         )
         depth = walk.depth
         containers = walk.containers
         var p = walk.position
-        var validateFrom = walk.validate_from
         let inStringCarry = walk.in_string
         let endsOddCarry = walk.ends_odd
-        if stop != STREAM_PARSING_SKIP_HANDOVER {
-          // Everything outstanding is earlier in the document than the byte the loop stopped at, so
-          // it is reported first — the order a byte-fed parse would have found them in. For
-          // `INVALID` this is the throw.
-          validateFrom = try self.settleValidation(base: base, from: validateFrom, to: p)
-        }
-        if stop == STREAM_PARSING_SKIP_BRACKET {
+        if atBracket != 0 {
           let byte = base.load(fromByteOffset: p, as: UInt8.self)
           let isObject = byte & 0x20 != 0
           guard byte & 0x02 == 0 else {
@@ -285,11 +277,13 @@ extension JSONParser {
       } else if inStringCarry != 0 {
         state = .skippingString
         // A sequence may straddle the handover. Back up to its lead so the scalar loop reads it
-        // whole — and so the deferred validation below stops before it, exactly where the string
-        // loop's own trim would have.
+        // whole — and so arm64's deferred validation below stops before it, exactly where the
+        // string loop's own trim would have.
         p = try self.trimmingIncompleteUTF8(base: base, from: from, to: p)
       }
-      validateFrom = try self.settleValidation(base: base, from: validateFrom, to: p)
+      #if arch(arm64)
+        validateFrom = try self.settleValidation(base: base, from: validateFrom, to: p)
+      #endif
       return p
     }
   #endif
