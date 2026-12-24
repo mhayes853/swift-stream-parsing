@@ -24,6 +24,11 @@ export function App() {
     <>
       <header className="topbar">
         <a className="brand" href={HOME}>
+          <span className="brand-mark" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
           swift-stream-parsing
         </a>
         <nav className="site-nav" aria-label="Site">
@@ -42,6 +47,15 @@ export function App() {
       </header>
 
       <main className="page">{route.page === "home" ? <Home /> : <DocsPage section={route.section} />}</main>
+
+      <footer className="footer">
+        <span>swift-stream-parsing · MIT licence</span>
+        <nav aria-label="Footer">
+          <a href={DOCS}>Docs</a>
+          <a href={API_REFERENCE_URL}>API reference</a>
+          <a href={REPOSITORY_URL}>GitHub</a>
+        </nav>
+      </footer>
     </>
   );
 }
