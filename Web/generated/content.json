@@ -108767,7 +108767,7 @@
           "recordedCommit" : "d0025aec7",
           "recordedSubject" : "Run the skip loop in C on x86-64 with AVX2",
           "revised" : "2026-12-23T22:03:47-08:00",
-          "revisedCommit" : "e0328889e",
+          "revisedCommit" : "5d54962a0",
           "revisedSubject" : "Check UTF-8 inside the x86-64 skip loop, and share the UTF-8 kernel",
           "revisions" : 2
         },
@@ -108793,10 +108793,10 @@
         ],
         "history" : {
           "recorded" : "2026-12-23T22:03:47-08:00",
-          "recordedCommit" : "e0328889e",
+          "recordedCommit" : "5d54962a0",
           "recordedSubject" : "Check UTF-8 inside the x86-64 skip loop, and share the UTF-8 kernel",
           "revised" : "2026-12-23T22:03:47-08:00",
-          "revisedCommit" : "e0328889e",
+          "revisedCommit" : "5d54962a0",
           "revisedSubject" : "Check UTF-8 inside the x86-64 skip loop, and share the UTF-8 kernel",
           "revisions" : 1
         },
@@ -110341,7 +110341,7 @@
     ],
     "title" : "Progression"
   },
-  "generatedAt" : "2026-12-24T06:04:04Z",
+  "generatedAt" : "2026-12-24T06:04:53Z",
   "sources" : {
 
   },
