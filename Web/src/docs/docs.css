@@ -12,15 +12,14 @@
 .docs h1 {
   grid-column: 1 / -1;
   margin: 0 0 28px;
-  font-size: clamp(40px, 6vw, 68px);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.04em;
+  font-size: var(--hero-size);
+  line-height: 1.05;
   width: fit-content;
-  background: var(--gradient-hot);
+  background: var(--hot-fill);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  font-style: var(--hot-style);
 }
 .docs h2 {
   display: flex;
@@ -28,8 +27,6 @@
   gap: 12px;
   margin: 0 0 14px;
   font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
 }
 .docs h2::before {
   counter-increment: section;
@@ -39,17 +36,18 @@
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
+  text-transform: none;
   color: var(--series-1);
   padding: 2px 8px;
   border: 1px solid color-mix(in srgb, var(--series-1) 50%, transparent);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   transform: translateY(-4px);
 }
 .docs p { color: var(--text-secondary); margin: 0 0 14px; font-size: 16px; }
 .docs p code, .docs li code {
   font-size: 0.88em;
   padding: 1px 6px;
-  border-radius: 5px;
+  border-radius: var(--radius-cell);
   color: var(--text-primary);
   background: var(--surface-3);
 }
@@ -68,7 +66,7 @@
   position: relative;
   display: block;
   padding: 5px 10px;
-  border-radius: 7px;
+  border-radius: var(--radius-s);
   color: var(--text-secondary);
   text-decoration: none;
   transition: color 140ms ease, background 140ms ease;
@@ -96,7 +94,6 @@
   position: relative;
   border-color: var(--border);
   background: var(--surface-1);
-  box-shadow: var(--panel-shadow);
 }
 
 .docs summary {
@@ -105,11 +102,11 @@
   margin-bottom: 12px;
   padding: 5px 14px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--text-secondary);
   font-size: 14px;
 }
-.docs summary:hover { color: var(--text-primary); border-color: var(--series-1); }
+.docs summary:hover { color: var(--text-primary); border-color: var(--text-secondary); }
 .docs summary:focus-visible, .docs a:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
 
 @media (max-width: 860px) {

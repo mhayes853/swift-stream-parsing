@@ -1,0 +1,127 @@
+/* Blueprint: a technical drawing. Line work on drafting blue, square corners, lettering in capitals,
+ * and a double rule around each figure. Amber marks the part being worked on. */
+
+:root[data-look="blueprint"] {
+  --font-sans: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  --font-display: var(--font-mono);
+  --cta-font: var(--font-mono);
+  --label-font: var(--font-mono);
+  --body-size: 16px;
+  --display-stretch: normal;
+  --display-weight: 500;
+  --display-tracking: 0.01em;
+  --display-transform: uppercase;
+  --hot-style: normal;
+  --hero-size: clamp(28px, 4.4vw, 58px);
+  --hero-leading: 1.12;
+  --h2-size: clamp(22px, 2.8vw, 34px);
+  --label-weight: 500;
+  --label-tracking: 0.18em;
+  --label-transform: uppercase;
+  --radius: 0px;
+  --radius-s: 0px;
+  --radius-pill: 0px;
+  --radius-cell: 0px;
+  --frame-width: 1px;
+  --plane-size: 16px 16px, 16px 16px, 80px 80px, 80px 80px;
+
+  color-scheme: dark;
+  --plane: #0e3263;
+  --plane-image: linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px), linear-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+  --surface-1: #0b2a55;
+  --surface-2: #123a70;
+  --surface-3: #1b4b8a;
+  --text-primary: #f0f6ff;
+  --text-secondary: #c5d6f0;
+  --text-muted: #9db5da;
+  --grid: #28508a;
+  --axis: #5578ad;
+  --border: rgba(214, 230, 255, 0.36);
+  --grid-line: rgba(255, 255, 255, 0.05);
+  --link: #b8e2ff;
+  --series-1: #b8e2ff;
+  --series-2: #ffc857;
+  --series-3: #7ff0c0;
+  --series-7: #d6c2ff;
+  --on-accent: #0b2a55;
+  --warning: #ffc857;
+  --critical: #ffa3a3;
+  --accent-fill: #f0f6ff;
+  --accent-text: #0e3263;
+  --accent-shadow: none;
+  --hot-fill: linear-gradient(#ffc857, #ffc857);
+  --data-fill: var(--series-1);
+  --label-color: var(--series-1);
+  --bar-raw: var(--series-1);
+  --bar-typed: var(--series-2);
+  --frame-border: rgba(240, 246, 255, 0.75);
+  --frame-shadow: 0 0 0 4px var(--plane), 0 0 0 5px rgba(240, 246, 255, 0.4);
+  --glow-1: 0 0 0 0 transparent;
+  --glow-2: 0 0 0 0 transparent;
+  --glow-3: 0 0 0 0 transparent;
+  --panel-shadow: none;
+  --topbar-bg: rgba(11, 42, 85, 0.94);
+  --hl-com: #9db5da;
+  --hl-kw: #ffc857;
+  --hl-str: #7ff0c0;
+  --hl-num: #ffb39c;
+  --hl-type: #b8e2ff;
+  --hl-attr: #d6c2ff;
+}
+
+:root[data-look="blueprint"][data-theme="light"] {
+  color-scheme: light;
+  --plane: #f3f6fb;
+  --plane-image: linear-gradient(rgba(26, 86, 168, 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(26, 86, 168, 0.07) 1px, transparent 1px), linear-gradient(rgba(26, 86, 168, 0.13) 1px, transparent 1px), linear-gradient(90deg, rgba(26, 86, 168, 0.13) 1px, transparent 1px);
+  --surface-1: #ffffff;
+  --surface-2: #e8eef8;
+  --surface-3: #d8e3f3;
+  --text-primary: #0e3263;
+  --text-secondary: #35527f;
+  --text-muted: #556d94;
+  --grid: #cddbee;
+  --axis: #9bb3d6;
+  --border: rgba(14, 50, 99, 0.36);
+  --grid-line: rgba(26, 86, 168, 0.06);
+  --link: #1a56a8;
+  --series-1: #1a56a8;
+  --series-2: #b05200;
+  --series-3: #0f7a55;
+  --series-7: #6846b0;
+  --on-accent: #ffffff;
+  --warning: #8a5a00;
+  --critical: #b3261e;
+  --accent-fill: #0e3263;
+  --accent-text: #ffffff;
+  --accent-shadow: none;
+  --hot-fill: linear-gradient(#b05200, #b05200);
+  --data-fill: var(--series-1);
+  --label-color: var(--series-1);
+  --bar-raw: var(--series-1);
+  --bar-typed: var(--series-2);
+  --frame-border: #0e3263;
+  --frame-shadow: 0 0 0 4px var(--plane), 0 0 0 5px rgba(14, 50, 99, 0.4);
+  --glow-1: 0 0 0 0 transparent;
+  --glow-2: 0 0 0 0 transparent;
+  --glow-3: 0 0 0 0 transparent;
+  --panel-shadow: none;
+  --topbar-bg: rgba(243, 246, 251, 0.94);
+  --hl-com: #556d94;
+  --hl-kw: #6846b0;
+  --hl-str: #0f7a55;
+  --hl-num: #b05200;
+  --hl-type: #1a56a8;
+  --hl-attr: #8a5a00;
+}
+
+:root[data-look="blueprint"] .brand { text-transform: uppercase; letter-spacing: 0.06em; font-size: 14px; }
+@media (max-width: 640px) {
+  :root[data-look="blueprint"] .brand { letter-spacing: 0; font-size: 12.5px; }
+}
+:root[data-look="blueprint"] .cta,
+:root[data-look="blueprint"] .wt-controls .wt-play { text-transform: uppercase; letter-spacing: 0.08em; font-size: 12.5px; font-weight: 500; }
+:root[data-look="blueprint"] .wt-stage-head h2 { font-size: 17px; }
+:root[data-look="blueprint"] .docs h2 { font-size: 20px; }
+/* A figure's fill is the sheet showing through, so the line work carries the drawing. */
+:root[data-look="blueprint"] .throughput-chart { border-color: var(--frame-border); box-shadow: var(--frame-shadow); }

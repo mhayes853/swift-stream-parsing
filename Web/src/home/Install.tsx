@@ -30,11 +30,6 @@ export function Install() {
       </div>
       <div className="terminal">
         <div className="terminal-bar">
-          <span className="terminal-dots" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
           <span className="terminal-name">Package.swift</span>
           <button onClick={copy} aria-live="polite">
             {copied ? "Copied" : "Copy"}

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { API_REFERENCE_URL } from "./docs/links";
+import { DEFAULT_LOOK, LOOKS } from "./lib/look";
 import { serveGenerated } from "./test/fixtures";
 
 // The shell and the home page only; each of these has its own tests.
@@ -72,6 +73,23 @@ describe("App", () => {
     render(<App />);
     expect(screen.getByTestId("docs")).toHaveTextContent("getting-started");
     expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("offers every look, applies the one chosen and remembers it", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const picker = screen.getByRole("combobox", { name: "Look" });
+    expect(within(picker).getAllByRole("option").map((option) => option.textContent)).toEqual(LOOKS.map((look) => look.name));
+    expect(picker).toHaveValue(DEFAULT_LOOK);
+    expect(document.documentElement.dataset.look).toBe(DEFAULT_LOOK);
+
+    const other = LOOKS[LOOKS.length - 1];
+    await user.selectOptions(picker, other.name);
+    expect(document.documentElement.dataset.look).toBe(other.id);
+    expect(localStorage.getItem("look")).toBe(other.id);
+
+    delete document.documentElement.dataset.look;
+    localStorage.removeItem("look");
   });
 
   it("toggles the colour scheme", async () => {

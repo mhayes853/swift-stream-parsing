@@ -1,111 +1,5 @@
-/* The site's look: a signal lab at night. Near-black ink, a faint measuring grid, and two signal
- * colours — cyan for data on the wire, Swift's orange for the thing acting on it. Every colour is
- * a variable so the light theme is the same design on paper instead of a second one. */
-
-:root {
-  color-scheme: dark;
-
-  --plane: #06070c;
-  --surface-1: #0c0e16;
-  --surface-2: #12151f;
-  --surface-3: #1a1e2c;
-  --text-primary: #f5f6fb;
-  --text-secondary: #b7bbcf;
-  --text-muted: #8287a0;
-  --grid: #1f2333;
-  --axis: #2e3349;
-  --border: rgba(160, 175, 255, 0.14);
-  --grid-line: rgba(160, 175, 255, 0.035);
-
-  --link: #6cc4ff;
-
-  /* Roles, not just hues: 1 is data and whatever is current, 2 is an operation or a change,
-   * 3 is a match or a valid result, 7 is a second kind of thing beside 1. */
-  --series-1: #35d6ff;
-  --series-2: #ff6b35;
-  --series-3: #2ee89a;
-  --series-7: #a488ff;
-  --pink: #ff3d8b;
-  /* Text on a fill of any of the above. */
-  --on-accent: #04121a;
-
-  --good: #2ee89a;
-  --warning: #ffc14d;
-  --critical: #ff5470;
-
-  --gradient-hot: linear-gradient(100deg, #ff8a3d 0%, #ff3d8b 55%, #a488ff 100%);
-  --gradient-data: linear-gradient(100deg, #35d6ff 0%, #a488ff 100%);
-  --glow-1: 0 0 18px color-mix(in srgb, var(--series-1) 50%, transparent);
-  --glow-2: 0 0 18px color-mix(in srgb, var(--series-2) 55%, transparent);
-  --glow-3: 0 0 16px color-mix(in srgb, var(--series-3) 45%, transparent);
-  --panel-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.9), 0 0 0 1px var(--border);
-
-  /* Syntax colours clear 4.5:1 against --surface-2. */
-  --hl-com: #8287a0;
-  --hl-kw: #c59bff;
-  --hl-str: #5ff0b0;
-  --hl-num: #ff9a6b;
-  --hl-type: #6cd4ff;
-  --hl-attr: #ffc14d;
-  --hl-addr: #8287a0;
-  --hl-mn: #c59bff;
-  --hl-reg: #6cd4ff;
-  --hl-sym: #5ff0b0;
-
-  --font-sans: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
-  /* Headings are set in a mono face drawn narrow: the subject is bytes. */
-  --font-display: "Martian Mono Variable", "JetBrains Mono Variable", ui-monospace, monospace;
-  --radius: 14px;
-}
-
-:root[data-theme="light"] {
-  color-scheme: light;
-
-  --plane: #f4f1ea;
-  --surface-1: #fffdf8;
-  --surface-2: #f0ece2;
-  --surface-3: #e6e1d4;
-  --text-primary: #14121a;
-  --text-secondary: #4a4759;
-  --text-muted: #63606f;
-  --grid: #ddd8ca;
-  --axis: #bdb7a6;
-  --border: rgba(20, 18, 26, 0.13);
-  --grid-line: rgba(20, 18, 26, 0.04);
-
-  --link: #0a5fc0;
-
-  --series-1: #0a67d0;
-  --series-2: #e0431a;
-  --series-3: #0b8a55;
-  --series-7: #5a3fd0;
-  --pink: #d81e6a;
-  --on-accent: #ffffff;
-
-  --good: #0b8a55;
-  --warning: #9a6a00;
-  --critical: #c8243f;
-
-  --gradient-hot: linear-gradient(100deg, #e0431a 0%, #d81e6a 55%, #5a3fd0 100%);
-  --gradient-data: linear-gradient(100deg, #0a67d0 0%, #5a3fd0 100%);
-  /* Light does not glow; the same slots hold a soft coloured shadow. */
-  --glow-1: 0 4px 14px -6px color-mix(in srgb, var(--series-1) 60%, transparent);
-  --glow-2: 0 4px 14px -6px color-mix(in srgb, var(--series-2) 60%, transparent);
-  --glow-3: 0 4px 14px -6px color-mix(in srgb, var(--series-3) 60%, transparent);
-  --panel-shadow: 0 30px 60px -40px rgba(60, 50, 20, 0.35), 0 0 0 1px var(--border);
-
-  --hl-com: #63606f;
-  --hl-kw: #5a3fd0;
-  --hl-str: #0b7a4c;
-  --hl-num: #b8471c;
-  --hl-type: #0a5fc0;
-  --hl-attr: #8a6100;
-  --hl-addr: #63606f;
-  --hl-mn: #5a3fd0;
-  --hl-reg: #0a5fc0;
-  --hl-sym: #0b7a4c;
-}
+/* The site's structure. Nothing here names a colour, a font or a corner radius: those are
+ * variables, and a set of them is a look (`src/looks/`). */
 
 * { box-sizing: border-box; }
 
@@ -115,37 +9,41 @@ html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust
 body {
   margin: 0;
   background-color: var(--plane);
-  /* The measuring grid, fixed so content moves over it. */
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 32px 32px;
+  background-image: var(--plane-image);
+  background-size: var(--plane-size);
   background-attachment: fixed;
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 16px;
+  font-size: var(--body-size);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
 
-::selection { background: color-mix(in srgb, var(--series-2) 60%, transparent); color: var(--text-primary); }
+::selection { background: color-mix(in srgb, var(--series-2) 45%, transparent); color: var(--text-primary); }
 
 a { color: var(--link); }
-a:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 4px; }
+a:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: var(--radius-cell); }
 
 code, pre, .mono { font-family: var(--font-mono); }
 /* `break-word`, not `anywhere`: `anywhere` lowers a table cell's minimum width. */
 code { overflow-wrap: break-word; }
 pre code { overflow-wrap: normal; }
 
-h1, h2, h3 { font-family: var(--font-display); font-stretch: 78%; }
+h1, h2, h3 {
+  font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+  text-transform: var(--display-transform);
+}
 
-/* Text filled with the hot gradient: the one place a heading gets to shout. */
+/* The emphasised part of a heading. A look fills it with a colour or a gradient. */
 .hot-text {
-  background: var(--gradient-hot);
+  background: var(--hot-fill);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  font-style: var(--hot-style);
 }
 @media (forced-colors: active) {
   .hot-text { background: none; color: CanvasText; }
@@ -159,11 +57,11 @@ h1, h2, h3 { font-family: var(--font-display); font-stretch: 78%; }
   z-index: 40;
   display: flex;
   align-items: center;
-  gap: 4px 16px;
+  gap: 4px 14px;
   padding: 10px 24px;
-  background: color-mix(in srgb, var(--plane) 72%, transparent);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  backdrop-filter: blur(16px) saturate(1.4);
+  background: var(--topbar-bg);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--border);
 }
 .brand {
@@ -173,22 +71,22 @@ h1, h2, h3 { font-family: var(--font-display); font-stretch: 78%; }
   gap: 10px;
   color: var(--text-primary);
   font-family: var(--font-display);
-  font-stretch: 78%;
+  font-stretch: var(--display-stretch);
   font-weight: 700;
-  font-size: 15px;
-  letter-spacing: -0.02em;
+  font-size: 15.5px;
+  letter-spacing: -0.01em;
   text-decoration: none;
 }
-/* The mark: three bytes on a wire, the last still arriving. */
+/* The mark: three bytes on a wire. */
 .brand-mark { display: inline-flex; gap: 3px; }
-.brand-mark i { width: 7px; height: 16px; border-radius: 2px; background: var(--series-1); box-shadow: var(--glow-1); }
+.brand-mark i { width: 7px; height: 16px; border-radius: var(--radius-cell); background: var(--series-1); }
 .brand-mark i:nth-child(2) { background: var(--series-7); }
-.brand-mark i:nth-child(3) { background: var(--series-2); box-shadow: var(--glow-2); }
+.brand-mark i:nth-child(3) { background: var(--series-2); }
 
 .site-nav { display: flex; gap: 2px; }
 .site-nav a {
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--text-secondary);
   font-size: 14.5px;
   text-decoration: none;
@@ -202,7 +100,21 @@ h1, h2, h3 { font-family: var(--font-display); font-stretch: 78%; }
   box-shadow: inset 0 0 0 1px var(--border);
   font-weight: 600;
 }
-.theme-toggle { border-radius: 999px; width: 36px; height: 36px; padding: 0; }
+.theme-toggle { border-radius: var(--radius-pill); width: 36px; height: 36px; padding: 0; }
+
+/* Which look the site is drawn in. */
+.look-picker { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-muted); }
+.look-picker select {
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--text-primary);
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  background: var(--surface-1);
+  cursor: pointer;
+}
+.look-picker select:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
 
 .page { max-width: 1220px; margin: 0 auto; padding: 0 24px 64px; }
 
@@ -230,12 +142,11 @@ button {
   cursor: pointer;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius-s);
   padding: 6px 12px;
-  transition: background 120ms ease, border-color 120ms ease, transform 120ms ease, box-shadow 160ms ease;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 button:hover { background: var(--surface-2); }
-button:active { transform: translateY(1px); }
 button[aria-pressed="true"], button.active {
   background: var(--surface-2);
   border-color: var(--border);
@@ -248,33 +159,33 @@ button:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; 
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  padding: 11px 20px;
+  padding: 10px 20px;
   border: 1px solid var(--border);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--surface-2) 80%, transparent);
+  border-radius: var(--radius-pill);
+  background: var(--surface-1);
   color: var(--text-primary);
-  font-family: var(--font-display);
-  font-stretch: 78%;
-  font-size: 14px;
+  font-family: var(--cta-font);
+  font-stretch: var(--display-stretch);
+  font-size: 14.5px;
   font-weight: 600;
   text-decoration: none;
-  transition: box-shadow 160ms ease, border-color 140ms ease, background 140ms ease;
+  transition: border-color 140ms ease, background 140ms ease;
 }
-.cta:hover { border-color: var(--series-1); background: var(--surface-2); box-shadow: var(--glow-1); }
+.cta:hover { border-color: var(--text-secondary); background: var(--surface-2); }
 .cta.primary {
   border-color: transparent;
-  background: var(--gradient-hot);
-  color: #fff;
-  box-shadow: 0 8px 30px -10px color-mix(in srgb, var(--pink) 80%, transparent);
+  background: var(--accent-fill);
+  color: var(--accent-text);
+  box-shadow: var(--accent-shadow);
 }
-.cta.primary:hover { box-shadow: 0 12px 40px -8px color-mix(in srgb, var(--pink) 90%, transparent); }
+.cta.primary:hover { background: var(--accent-fill); filter: brightness(1.08); }
 
 /* MARK: - Code */
 
 pre {
   background: var(--surface-2);
   border: 1px solid var(--grid);
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   padding: 14px 16px;
   overflow-x: auto;
   font-size: 12.5px;
@@ -283,18 +194,12 @@ pre {
 }
 pre code { background: none; border: none; padding: 0; font-size: inherit; }
 
-/* MARK: - Syntax highlighting */
-
 .hl .t-com { color: var(--hl-com); font-style: italic; }
 .hl .t-kw { color: var(--hl-kw); }
 .hl .t-str { color: var(--hl-str); }
 .hl .t-num { color: var(--hl-num); }
 .hl .t-type { color: var(--hl-type); }
 .hl .t-attr { color: var(--hl-attr); }
-.hl-asm .t-addr { color: var(--hl-addr); }
-.hl-asm .t-mn { color: var(--hl-mn); font-weight: 600; }
-.hl-asm .t-reg { color: var(--hl-reg); }
-.hl-asm .t-sym { color: var(--hl-sym); }
 
 /* MARK: - Tables */
 
@@ -309,29 +214,23 @@ th { color: var(--text-muted); font-weight: 500; font-size: 12px; letter-spacing
 
 /* MARK: - Sections of the home page */
 
-/* A section's heading: a small label on the wire, then the title. */
+/* A section's heading: a small label, then the title. */
 .section-head { margin: 0 0 22px; }
 .eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   margin: 0 0 10px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--series-1);
+  font-family: var(--label-font);
+  font-size: 12.5px;
+  font-weight: var(--label-weight);
+  letter-spacing: var(--label-tracking);
+  text-transform: var(--label-transform);
+  color: var(--label-color);
 }
-.eyebrow::before { content: ""; width: 22px; height: 2px; border-radius: 1px; background: var(--gradient-data); }
-.section-head h2 {
-  margin: 0 0 8px;
-  font-size: clamp(26px, 3.6vw, 40px);
-  font-weight: 800;
-  line-height: 1.08;
-  letter-spacing: -0.035em;
-}
-.section-head p { margin: 0; max-width: 62ch; color: var(--text-secondary); font-size: 16.5px; }
+.eyebrow::before { content: ""; width: 22px; height: 2px; background: var(--data-fill); }
+.section-head h2 { margin: 0 0 8px; font-size: var(--h2-size); line-height: 1.1; }
+.section-head p:not(.eyebrow) { margin: 0; max-width: 62ch; color: var(--text-secondary); font-size: 1.03em; }
 
 /* Motion degrades to an instant state change rather than being removed. */
 @media (prefers-reduced-motion: reduce) {
@@ -344,10 +243,15 @@ th { color: var(--text-muted); font-weight: 500; font-size: 12px; letter-spacing
 
 @media (max-width: 720px) {
   .page { padding: 0 16px 48px; }
+  .look-picker span { display: none; }
 }
 
 @media (max-width: 640px) {
-  .topbar { flex-wrap: wrap; padding: 6px 16px; }
+  .topbar { flex-wrap: wrap; gap: 4px 8px; padding: 6px 16px; }
+  /* The name, the look and the scheme share the first row; the links take the second. */
+  .brand { font-size: 13.5px; gap: 8px; letter-spacing: 0; }
+  .look-picker select { padding: 4px 2px; font-size: 12.5px; }
+  .theme-toggle { width: 30px; height: 30px; }
   .site-nav { order: 3; justify-content: space-between; margin: 0 -8px; width: calc(100% + 16px); }
   .site-nav a { padding: 6px 8px; font-size: 14px; }
   .footer { padding: 24px 16px 40px; }

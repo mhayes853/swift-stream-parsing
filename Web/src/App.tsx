@@ -1,7 +1,8 @@
 import { useEffect } from "react";
-import { useRoute, useTheme } from "./components/hooks";
+import { useLook, useRoute, useTheme } from "./components/hooks";
 import { DocsPage } from "./docs/DocsPage";
 import { API_REFERENCE_URL } from "./docs/links";
+import { LOOKS } from "./lib/look";
 import { formatRoute } from "./lib/route";
 import { Home } from "./pages/Home";
 
@@ -12,6 +13,7 @@ const DOCS = formatRoute({ page: "docs", section: null });
 export function App() {
   const route = useRoute();
   const [theme, toggleTheme] = useTheme();
+  const [look, chooseLook] = useLook();
   const { page } = route;
   const section = route.page === "docs" ? route.section : null;
 
@@ -41,6 +43,16 @@ export function App() {
           <a href={API_REFERENCE_URL}>API reference</a>
           <a href={REPOSITORY_URL}>GitHub</a>
         </nav>
+        <label className="look-picker">
+          <span>Look</span>
+          <select value={look} onChange={(event) => chooseLook(event.target.value)} aria-label="Look">
+            {LOOKS.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
         <button className="theme-toggle" onClick={toggleTheme} aria-label="Toggle colour scheme">
           {theme === "dark" ? "☾" : "☀"}
         </button>

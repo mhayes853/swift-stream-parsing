@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-look="paper">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,18 +9,19 @@
       content="A Swift library that parses JSON that has not finished arriving, with the value being built readable between chunks."
     />
     <script>
-      // Before first paint: a theme named in the link, else the one chosen last time, else the
-      // system's.
+      // Before first paint: a theme and a look named in the link, else the ones chosen last time,
+      // else the system's theme and the first look. The list mirrors LOOKS in src/lib/look.ts.
       (function () {
-        var stored = null;
+        var looks = ["paper", "blueprint", "clean", "terminal", "night"];
+        var query = new URLSearchParams(location.search);
+        var stored = {};
         try {
-          stored = localStorage.getItem("theme");
+          stored = { theme: localStorage.getItem("theme"), look: localStorage.getItem("look") };
         } catch (error) {}
-        var theme =
-          new URLSearchParams(location.search).get("theme") ||
-          stored ||
-          (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+        var theme = query.get("theme") || stored.theme || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+        var look = looks.indexOf(query.get("look")) >= 0 ? query.get("look") : stored.look;
         document.documentElement.dataset.theme = theme === "light" ? "light" : "dark";
+        document.documentElement.dataset.look = looks.indexOf(look) >= 0 ? look : looks[0];
       })();
     </script>
   </head>

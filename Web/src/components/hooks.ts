@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { DEFAULT_LOOK, type LookId, parseLook } from "../lib/look";
 import { parseRoute, type Route } from "../lib/route";
 
 export function useInnerWidth<T extends HTMLElement>(initial: number) {
@@ -62,6 +63,26 @@ export function useTheme() {
     []
   );
   return [theme, toggle] as const;
+}
+
+/** The look the document is drawn in. The script in index.html has already set it by the time
+ *  this runs; choosing another is remembered the same way the colour scheme is. */
+export function useLook() {
+  const [look, setLook] = useState<LookId>(() => parseLook(document.documentElement.dataset.look) ?? DEFAULT_LOOK);
+  useEffect(() => {
+    document.documentElement.dataset.look = look;
+  }, [look]);
+  const choose = useCallback((value: string) => {
+    const next = parseLook(value);
+    if (next === null) return;
+    try {
+      localStorage.setItem("look", next);
+    } catch {
+      // Storage can be unavailable; the choice still holds for this visit.
+    }
+    setLook(next);
+  }, []);
+  return [look, choose] as const;
 }
 
 export function useRoute(): Route {

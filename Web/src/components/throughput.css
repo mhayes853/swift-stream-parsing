@@ -3,9 +3,7 @@
   /* Room right of the axis maximum for the longest bar's label. */
   --throughput-gutter: 84px;
 }
-.throughput-panel, .throughput-chart {
-  position: relative;
-}
+.throughput-chart { position: relative; }
 
 .throughput-legend {
   display: flex;
@@ -20,16 +18,10 @@
 }
 .throughput-legend li { display: flex; gap: 9px; }
 .throughput-legend strong { color: var(--text-primary); font-weight: 700; }
-.throughput-swatch { flex: none; width: 22px; height: 8px; margin-top: 7px; border-radius: 4px; }
+.throughput-swatch { flex: none; width: 22px; height: 8px; margin-top: 7px; border-radius: var(--radius-cell); }
 
-.throughput-swatch[data-series="raw"], .throughput-fill[data-series="raw"] {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--series-1) 45%, var(--series-7)), var(--series-1));
-  --bar-glow: var(--series-1);
-}
-.throughput-swatch[data-series="typed"], .throughput-fill[data-series="typed"] {
-  background: linear-gradient(90deg, var(--pink), var(--series-2));
-  --bar-glow: var(--series-2);
-}
+.throughput-swatch[data-series="raw"], .throughput-fill[data-series="raw"] { background: var(--bar-raw); }
+.throughput-swatch[data-series="typed"], .throughput-fill[data-series="typed"] { background: var(--bar-typed); }
 
 .throughput-chart {
   padding: 22px 22px 46px;
@@ -62,7 +54,7 @@
 
 .throughput-bars { display: grid; gap: 3px; padding-right: var(--throughput-gutter); }
 .throughput-bar { display: flex; align-items: center; height: 16px; }
-.throughput-fill { flex: none; height: 13px; border-radius: 0 7px 7px 0; }
+.throughput-fill { flex: none; height: 13px; border-radius: 0 var(--radius-cell) var(--radius-cell) 0; }
 .throughput-value {
   flex: none;
   margin-left: 7px;

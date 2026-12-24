@@ -1,17 +1,14 @@
-/* The home page: the hero, its live demo, and the install card. */
+/* The home page: the hero, its demo, and the install card. */
 
 /* MARK: Hero */
 
-.hero { padding: 64px 0 56px; }
+.hero { padding: 72px 0 56px; }
 
 .hero-copy { max-width: 1120px; }
 .hero h1 {
   margin: 0 0 22px;
-  font-size: clamp(36px, 6vw, 78px);
-  font-stretch: 75%;
-  font-weight: 800;
-  line-height: 0.96;
-  letter-spacing: -0.055em;
+  font-size: var(--hero-size);
+  line-height: var(--hero-leading);
   text-wrap: balance;
 }
 .hero h1 .hot-text {
@@ -20,48 +17,46 @@
   /* Descenders are clipped by the tight line height otherwise. */
   padding-bottom: 0.08em;
 }
-.hero-sub { margin: 0 0 28px; max-width: 54ch; color: var(--text-secondary); font-size: clamp(16px, 1.6vw, 20px); line-height: 1.55; }
+.hero-sub { margin: 0 0 28px; max-width: 54ch; color: var(--text-secondary); font-size: clamp(1.02em, 1.6vw, 1.25em); line-height: 1.55; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
-.hero-stats { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 40px; margin: 36px 0 0; }
+.hero-stats { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 40px; margin: 40px 0 0; }
 .hero-stats > div { margin: 0; }
-.hero-stats dt { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
-.hero-stats dd { margin: 0; font-family: var(--font-display); font-stretch: 78%; font-size: 15px; color: var(--text-secondary); }
-.hero-stats dd b { font-size: clamp(30px, 4vw, 46px); font-weight: 800; letter-spacing: -0.04em; margin-right: 4px; }
-.hero-stats-source button { padding: 4px 10px; border-color: var(--border); border-radius: 999px; font-size: 12.5px; color: var(--text-secondary); }
-.hero-stats-source button:hover { color: var(--text-primary); border-color: var(--series-1); }
+.hero-stats dt {
+  font-family: var(--label-font);
+  font-size: 12px;
+  font-weight: var(--label-weight);
+  letter-spacing: var(--label-tracking);
+  text-transform: var(--label-transform);
+  color: var(--text-muted);
+}
+.hero-stats dd { margin: 0; font-family: var(--font-display); font-stretch: var(--display-stretch); font-size: 15px; color: var(--text-secondary); }
+.hero-stats dd b { font-size: clamp(30px, 4vw, 46px); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); margin-right: 4px; }
+.hero-stats-source button { padding: 4px 10px; border-color: var(--border); border-radius: var(--radius-pill); font-size: 12.5px; color: var(--text-secondary); }
+.hero-stats-source button:hover { color: var(--text-primary); border-color: var(--text-secondary); }
 
-/* MARK: The live demo */
+/* MARK: The demo */
 
 .hero-demo { margin-top: 48px; }
 .demo { display: grid; grid-template-columns: minmax(0, 1.25fr) 56px minmax(0, 1fr); align-items: stretch; }
-.demo.skeleton { min-height: 300px; border-radius: var(--radius); background: color-mix(in srgb, var(--surface-1) 70%, transparent); box-shadow: var(--panel-shadow); }
+.demo.skeleton { min-height: 300px; border-radius: var(--radius); border: var(--frame-width) solid var(--border); background: var(--surface-1); }
 
 .demo-panel {
-  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
   padding: 0 0 14px;
+  border: var(--frame-width) solid var(--frame-border);
   border-radius: var(--radius);
-  /* A gradient hairline: the panel's own colour over a gradient the border box shows through. */
-  border: 1px solid transparent;
-  background:
-    linear-gradient(color-mix(in srgb, var(--surface-1) 88%, transparent), color-mix(in srgb, var(--surface-1) 88%, transparent)) padding-box,
-    var(--gradient-data) border-box;
-  box-shadow: 0 40px 90px -50px color-mix(in srgb, var(--series-1) 70%, transparent);
-}
-.demo-value {
-  background:
-    linear-gradient(color-mix(in srgb, var(--surface-1) 88%, transparent), color-mix(in srgb, var(--surface-1) 88%, transparent)) padding-box,
-    var(--gradient-hot) border-box;
-  box-shadow: 0 40px 90px -50px color-mix(in srgb, var(--pink) 70%, transparent);
+  background: var(--surface-1);
+  box-shadow: var(--frame-shadow);
 }
 .demo-panel header {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 11px 16px;
+  min-height: 44px;
+  padding: 8px 16px;
   border-bottom: 1px solid var(--border);
   font-family: var(--font-mono);
   font-size: 12px;
@@ -69,20 +64,20 @@
 }
 .demo-tag {
   padding: 1px 9px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--series-1) 18%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--series-1) 16%, transparent);
   color: var(--series-1);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.demo-tag.hot { background: color-mix(in srgb, var(--series-2) 18%, transparent); color: var(--series-2); text-transform: none; letter-spacing: 0; }
+.demo-tag.hot { background: color-mix(in srgb, var(--series-2) 16%, transparent); color: var(--series-2); text-transform: none; letter-spacing: 0; }
 .demo-status { display: inline-flex; align-items: center; gap: 7px; }
-.demo-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--series-3); box-shadow: var(--glow-3); }
-.demo.waiting .demo-status i { background: var(--warning); box-shadow: none; }
+.demo-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--series-3); }
+.demo.waiting .demo-status i { background: var(--warning); }
 .demo-count { margin-left: auto; font-variant-numeric: tabular-nums; }
-.demo-replay { padding: 1px 10px; border-color: var(--border); border-radius: 999px; font-size: 12px; color: var(--text-secondary); }
-.demo-replay:hover { color: var(--text-primary); border-color: var(--series-1); }
+.demo-replay { padding: 1px 10px; border-color: var(--border); border-radius: var(--radius-pill); font-size: 12px; color: var(--text-secondary); }
+.demo-replay:hover { color: var(--text-primary); border-color: var(--text-secondary); }
 /* Present but unseen during the pass: it keeps its place in the header. */
 .demo-replay:disabled { visibility: hidden; }
 
@@ -100,7 +95,7 @@
   overflow: hidden;
 }
 .demo-wire .old { color: var(--text-secondary); }
-.demo-wire .fresh { color: var(--series-1); text-shadow: var(--glow-1); }
+.demo-wire .fresh { color: var(--series-1); }
 .demo-wire .unseen { color: transparent; }
 .demo-caret {
   display: inline-block;
@@ -109,12 +104,11 @@
   margin-left: 1px;
   vertical-align: text-bottom;
   background: var(--series-2);
-  box-shadow: var(--glow-2);
 }
 .demo-chunks { display: flex; align-items: center; gap: 3px; padding: 0 16px; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted); }
-.demo-chunks i { flex: 1 1 0; height: 5px; border-radius: 3px; background: var(--grid); transition: background 200ms ease, box-shadow 200ms ease; }
+.demo-chunks i { flex: 1 1 0; height: 5px; border-radius: var(--radius-cell); background: var(--grid); transition: background 200ms ease; }
 .demo-chunks i.in { background: var(--series-1); }
-.demo-chunks i.now { background: var(--series-2); box-shadow: var(--glow-2); }
+.demo-chunks i.now { background: var(--series-2); }
 .demo-chunks span { flex: none; margin-left: 10px; font-variant-numeric: tabular-nums; }
 
 /* Three chevrons from one panel to the other, lit while bytes are arriving. */
@@ -132,7 +126,7 @@
 .demo-members { padding: 14px 16px 0; font-family: var(--font-mono); font-size: 14px; line-height: 1.5; }
 .demo-member { display: flex; gap: 14px; padding: 3px 0; }
 .demo-key { flex: none; min-width: 52px; color: var(--text-muted); }
-.demo-val { min-width: 0; overflow-wrap: anywhere; color: var(--hl-num); border-radius: 4px; animation: demo-set 600ms ease-out; }
+.demo-val { min-width: 0; overflow-wrap: anywhere; color: var(--hl-num); border-radius: var(--radius-cell); animation: demo-set 600ms ease-out; }
 .demo-cell { display: grid; min-width: 0; justify-items: start; }
 .demo-cell > * { grid-area: 1 / 1; }
 .demo-val.sizer { visibility: hidden; animation: none; }
@@ -149,28 +143,23 @@
 
 /* MARK: Sections */
 
-.home-section { padding-top: 88px; scroll-margin-top: 20px; }
+.home-section { padding-top: 96px; scroll-margin-top: 20px; }
 
 /* MARK: Install */
 
-.install { max-width: 760px; padding-top: 88px; }
+.install { max-width: 760px; padding-top: 96px; }
 .terminal {
   margin: 0 0 18px;
+  border: var(--frame-width) solid var(--frame-border);
   border-radius: var(--radius);
-  border: 1px solid transparent;
-  background: linear-gradient(var(--surface-1), var(--surface-1)) padding-box, var(--gradient-hot) border-box;
-  box-shadow: 0 40px 90px -55px color-mix(in srgb, var(--pink) 70%, transparent);
+  background: var(--surface-1);
+  box-shadow: var(--frame-shadow);
   overflow: hidden;
 }
-.terminal-bar { display: flex; align-items: center; gap: 12px; padding: 9px 12px 9px 16px; border-bottom: 1px solid var(--border); }
-.terminal-dots { display: inline-flex; gap: 6px; }
-.terminal-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--axis); }
-.terminal-dots i:first-child { background: var(--series-2); }
-.terminal-dots i:nth-child(2) { background: var(--warning); }
-.terminal-dots i:nth-child(3) { background: var(--series-3); }
+.terminal-bar { display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 18px; border-bottom: 1px solid var(--border); }
 .terminal-name { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); }
-.terminal-bar button { margin-left: auto; padding: 3px 12px; border-color: var(--border); border-radius: 999px; font-size: 12.5px; color: var(--text-secondary); }
-.terminal-bar button:hover { color: var(--text-primary); border-color: var(--series-1); }
+.terminal-bar button { margin-left: auto; padding: 3px 12px; border-color: var(--border); border-radius: var(--radius-pill); font-size: 12.5px; color: var(--text-secondary); }
+.terminal-bar button:hover { color: var(--text-primary); border-color: var(--text-secondary); }
 .terminal pre { margin: 0; border: none; border-radius: 0; background: none; font-size: 14px; padding: 18px 20px; }
 
 /* MARK: Phones */

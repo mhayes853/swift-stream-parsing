@@ -28,7 +28,7 @@
   font-family: var(--font-mono);
   font-size: 13px;
   border: 1px solid transparent;
-  border-radius: 3px;
+  border-radius: var(--radius-cell);
 }
 .wt-walk-cell { border-color: var(--grid); background: var(--surface-1); color: var(--text-primary); }
 .wt-walk-cell.ahead { color: var(--text-muted); }
@@ -44,7 +44,7 @@
 .wt-values > .wt-value:has(.wt-flags) { flex: 0 0 auto; }
 .wt-magnitude .wt-value { min-width: 148px; }
 .wt-flags { display: flex; flex-wrap: wrap; gap: 3px; }
-.wt-flags i { padding: 0 6px; border: 1px dashed var(--axis); border-radius: 999px; font-style: normal; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+.wt-flags i { padding: 0 6px; border: 1px dashed var(--axis); border-radius: var(--radius-pill); font-style: normal; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
 .wt-flags i.on { border: 1px solid var(--series-2); background: color-mix(in srgb, var(--series-2) 22%, var(--surface-1)); color: var(--text-primary); }
 
 /* MARK: Bit strips */
@@ -85,7 +85,7 @@
 .wt-strip-caption { display: flex; flex-wrap: wrap; gap: 0 14px; min-height: 18px; margin-top: 2px; font-size: 11px; color: var(--text-muted); white-space: pre-wrap; }
 .wt-strip-caption code { font-size: 11px; color: var(--text-secondary); }
 .wt-key { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono); color: var(--text-secondary); }
-.wt-key i { width: 9px; height: 9px; border-radius: 2px; background: color-mix(in srgb, var(--tone) 48%, var(--surface-1)); border: 1px solid var(--tone); }
+.wt-key i { width: 9px; height: 9px; border-radius: var(--radius-cell); background: color-mix(in srgb, var(--tone) 48%, var(--surface-1)); border: 1px solid var(--tone); }
 .wt-strip-caption .wt-tested { color: var(--text-primary); border-bottom: 2px solid var(--series-2); }
 
 .wt-strip-scale { display: flex; max-width: 660px; margin: 6px 0 2px 104px; font-family: var(--font-mono); font-size: 9.5px; color: var(--text-muted); }

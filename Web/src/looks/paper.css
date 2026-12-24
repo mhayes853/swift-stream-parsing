@@ -1,0 +1,138 @@
+/* Paper: a technical journal. Ink on warm paper, a serif for headings and running text, hairline
+ * rules instead of cards, and one vermilion for emphasis. */
+
+:root[data-look="paper"] {
+  --font-sans: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  --font-display: "Newsreader Variable", "Iowan Old Style", Georgia, serif;
+  --cta-font: var(--font-sans);
+  --label-font: var(--font-sans);
+  --body-size: 16px;
+  --display-stretch: normal;
+  --display-weight: 500;
+  --display-tracking: -0.022em;
+  --display-transform: none;
+  --hot-style: italic;
+  --hero-size: clamp(44px, 7vw, 92px);
+  --hero-leading: 1;
+  --h2-size: clamp(30px, 4vw, 48px);
+  --label-weight: 600;
+  --label-tracking: 0.12em;
+  --label-transform: uppercase;
+  --radius: 3px;
+  --radius-s: 3px;
+  --radius-pill: 3px;
+  --radius-cell: 2px;
+  --frame-width: 1px;
+  --plane-size: auto;
+
+  color-scheme: dark;
+  --plane: #17150f;
+  --plane-image: none;
+  --surface-1: #1d1a13;
+  --surface-2: #27231a;
+  --surface-3: #332e22;
+  --text-primary: #f0e9d8;
+  --text-secondary: #c6bda8;
+  --text-muted: #9a917c;
+  --grid: #332e22;
+  --axis: #575040;
+  --border: rgba(240, 233, 216, 0.22);
+  --grid-line: transparent;
+  --link: #9cc0f0;
+  --series-1: #8fb8f0;
+  --series-2: #ff8757;
+  --series-3: #7fcf9c;
+  --series-7: #c0a2ec;
+  --on-accent: #17150f;
+  --warning: #e3c16f;
+  --critical: #ff8a80;
+  --accent-fill: #f0e9d8;
+  --accent-text: #17150f;
+  --accent-shadow: none;
+  --hot-fill: linear-gradient(#ff8757, #ff8757);
+  --data-fill: var(--text-primary);
+  --label-color: var(--text-secondary);
+  --bar-raw: var(--series-1);
+  --bar-typed: var(--series-2);
+  --frame-border: rgba(240, 233, 216, 0.6);
+  --frame-shadow: none;
+  --glow-1: 0 0 0 0 transparent;
+  --glow-2: 0 0 0 0 transparent;
+  --glow-3: 0 0 0 0 transparent;
+  --panel-shadow: none;
+  --topbar-bg: rgba(23, 21, 15, 0.94);
+  --hl-com: #9a917c;
+  --hl-kw: #c9a0e8;
+  --hl-str: #8fd0a4;
+  --hl-num: #ffa07a;
+  --hl-type: #9cc0f0;
+  --hl-attr: #e3c16f;
+}
+
+:root[data-look="paper"][data-theme="light"] {
+  color-scheme: light;
+  --plane: #f6f2e8;
+  --plane-image: none;
+  --surface-1: #fbf8f0;
+  --surface-2: #efe9db;
+  --surface-3: #e4dccb;
+  --text-primary: #1b1814;
+  --text-secondary: #4b453b;
+  --text-muted: #6b6457;
+  --grid: #ddd5c3;
+  --axis: #b3a98f;
+  --border: rgba(27, 24, 20, 0.24);
+  --grid-line: transparent;
+  --link: #1b4f8f;
+  --series-1: #1b4f8f;
+  --series-2: #c23b16;
+  --series-3: #2c7a4b;
+  --series-7: #6c4a9e;
+  --on-accent: #fbf8f0;
+  --warning: #8a6100;
+  --critical: #b3261e;
+  --accent-fill: #1b1814;
+  --accent-text: #fbf8f0;
+  --accent-shadow: none;
+  --hot-fill: linear-gradient(#c23b16, #c23b16);
+  --data-fill: var(--text-primary);
+  --label-color: var(--text-secondary);
+  --bar-raw: var(--series-1);
+  --bar-typed: var(--series-2);
+  --frame-border: #1b1814;
+  --frame-shadow: none;
+  --glow-1: 0 0 0 0 transparent;
+  --glow-2: 0 0 0 0 transparent;
+  --glow-3: 0 0 0 0 transparent;
+  --panel-shadow: none;
+  --topbar-bg: rgba(246, 242, 232, 0.94);
+  --hl-com: #7a7263;
+  --hl-kw: #7b3f9c;
+  --hl-str: #2c6e49;
+  --hl-num: #b5451b;
+  --hl-type: #1b4f8f;
+  --hl-attr: #8a6100;
+}
+
+/* Running text is set in the serif; controls and labels stay in the sans. */
+:root[data-look="paper"] .hero-sub,
+:root[data-look="paper"] .section-head p:not(.eyebrow),
+:root[data-look="paper"] .docs p,
+:root[data-look="paper"] .docs li,
+:root[data-look="paper"] .step-note > span,
+:root[data-look="paper"] .throughput-caption {
+  font-family: var(--font-display);
+  font-size: 1.12em;
+  line-height: 1.5;
+}
+:root[data-look="paper"] .docs p code,
+:root[data-look="paper"] .docs li code { font-size: 0.8em; }
+:root[data-look="paper"] .brand { font-size: 19px; font-weight: 600; }
+@media (max-width: 640px) {
+  :root[data-look="paper"] .brand { font-size: 16px; }
+}
+/* A section opens under a rule, like a chapter. */
+:root[data-look="paper"] .section-head { padding-top: 18px; border-top: 1px solid var(--text-primary); }
+:root[data-look="paper"] .eyebrow::before { display: none; }
+:root[data-look="paper"] .hero-stats dd b { font-weight: 400; }
