@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { loadContent, loadLibrary, loadSources, loadTraces } from "../data";
-import { formatRoute, parseRoute, type Route } from "../lib/route";
-import type { ContentBundle, LibraryBundle, SourceDecl, TraceBundle } from "../types";
+import { parseRoute, type Route } from "../lib/route";
 
 export function useInnerWidth<T extends HTMLElement>(initial: number) {
   const ref = useRef<T>(null);
@@ -44,17 +42,6 @@ export function useEscape(action: () => void) {
   }, [action]);
 }
 
-export function useBundles() {
-  const [content, setContent] = useState<ContentBundle | null>(null);
-  const [traces, setTraces] = useState<TraceBundle | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    loadContent().then(setContent, (e) => setError(String(e)));
-    loadTraces().then(setTraces, (e) => setError(String(e)));
-  }, []);
-  return { content, traces, error };
-}
-
 export function useTheme() {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme ?? "dark");
   useEffect(() => {
@@ -64,69 +51,12 @@ export function useTheme() {
   return [theme, toggle] as const;
 }
 
-export function useRoute(nodeIds: ReadonlySet<string>) {
-  const read = useCallback(() => parseRoute(window.location.hash, nodeIds), [nodeIds]);
-  const [route, setRoute] = useState(read);
-
+export function useRoute(): Route {
+  const [route, setRoute] = useState(() => parseRoute(window.location.hash));
   useEffect(() => {
-    const sync = () => setRoute(read());
-    window.addEventListener("popstate", sync);
+    const sync = () => setRoute(parseRoute(window.location.hash));
     window.addEventListener("hashchange", sync);
-    return () => {
-      window.removeEventListener("popstate", sync);
-      window.removeEventListener("hashchange", sync);
-    };
-  }, [read]);
-
-  const go = useCallback((next: Route) => {
-    const hash = formatRoute(next);
-    if (hash === window.location.hash) return;
-    // Marked so closing a panel this page opened steps back rather than pushing another entry.
-    window.history.pushState({ opened: next.node !== null }, "", hash);
-    setRoute(next);
+    return () => window.removeEventListener("hashchange", sync);
   }, []);
-
-  const closeNode = useCallback(() => {
-    if (window.history.state?.opened) {
-      window.history.back();
-    } else {
-      window.history.replaceState(null, "", formatRoute({ view: "flow", node: null }));
-      setRoute({ view: "flow", node: null });
-    }
-  }, []);
-
-  return { route, go, closeNode };
-}
-
-export interface Sources {
-  value: Record<string, SourceDecl[]> | null;
-  error: string | null;
-}
-
-/** The declaration bodies, fetched the first time something asks for them. */
-export function useSources(): Sources {
-  const [sources, setSources] = useState<Sources>({ value: null, error: null });
-  useEffect(() => {
-    loadSources().then(
-      (bundle) => setSources({ value: bundle.sources, error: null }),
-      (e) => setSources({ value: null, error: String(e) })
-    );
-  }, []);
-  return sources;
-}
-
-/** `library.json`, for the Tests and Macros views; fetched when one of them is first opened. */
-export function useLibrary(enabled: boolean): { library: LibraryBundle | null; error: string | null } {
-  const [state, setState] = useState<{ library: LibraryBundle | null; error: string | null }>({
-    library: null,
-    error: null
-  });
-  useEffect(() => {
-    if (!enabled) return;
-    loadLibrary().then(
-      (library) => setState({ library, error: null }),
-      (e) => setState({ library: null, error: String(e) })
-    );
-  }, [enabled]);
-  return state;
+  return route;
 }

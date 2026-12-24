@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Visual walkthrough of the swift-stream-parsing JSON parser, with the evidence behind every step.",
+  "description": "Site for swift-stream-parsing: a parser walkthrough, a throughput chart and a guide.",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

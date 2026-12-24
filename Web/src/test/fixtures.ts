@@ -1,19 +1,7 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { vi } from "vitest";
-import pipelineJson from "../../content/pipeline.json";
-import testsJson from "../../content/tests.json";
-import macrosJson from "../../content/macros.json";
-import type {
-  ContentBundle,
-  DocHistory,
-  DocSection,
-  LibraryBundle,
-  MacrosContent,
-  Pipeline,
-  SourceBundle,
-  TestsContent,
-  TraceBundle,
-  Verdict
-} from "../types";
+import type { TraceBundle, VizKind } from "../types";
 
 const files = Object.fromEntries(
   Object.entries(
@@ -27,13 +15,59 @@ function generated(name: string): string {
   return text;
 }
 
-export const pipeline = pipelineJson as Pipeline;
-export const content = JSON.parse(generated("content.json")) as ContentBundle;
 export const traces = JSON.parse(generated("traces.json")) as TraceBundle;
-export const sources = JSON.parse(generated("sources.json")) as SourceBundle;
-export const library = JSON.parse(generated("library.json")) as LibraryBundle;
-export const testsContent = testsJson as TestsContent;
-export const macrosContent = macrosJson as unknown as MacrosContent;
+
+// Every kind `src/viz` draws, in the shape `Visualization.test.tsx` reads. The record makes a kind
+// missing from here, or no longer in `VizKind`, a type error.
+const kinds: Record<VizKind, true> = {
+  stringRun: true,
+  whitespace: true,
+  containers: true,
+  structuralBlocks: true,
+  number: true,
+  movemask: true,
+  whitespaceTable: true,
+  numberTable: true,
+  utf8: true,
+  escapes: true,
+  sinkCalls: true,
+  dispositions: true,
+  skipRun: true,
+  skipBlocks: true,
+  keyMatch: true,
+  fieldTable: true,
+  frames: true,
+  schemaRouting: true,
+  streamString: true,
+  collections: true,
+  views: true
+};
+export const pipeline = {
+  nodes: (Object.keys(kinds) as VizKind[]).map((viz): { viz: VizKind | null } => ({ viz }))
+};
+
+// The library's own Swift and C, as text for the highlighter's round-trip test. Read from disk
+// because Vite does not import files from outside its root.
+const library = join(import.meta.dirname, "../../../Sources");
+export const sources = {
+  sources: Object.fromEntries(
+    ["StreamParsingCore", "StreamParsingShims"]
+      .flatMap((target) => readdirSync(join(library, target), { recursive: true, encoding: "utf8" })
+        .map((file) => join(target, file)))
+      .filter((file) => /\.(swift|c|h)$/.test(file))
+      .sort()
+      .map((file) => [
+        file,
+        [
+          {
+            qualifiedName: file,
+            kind: file.endsWith(".swift") ? "file" : "c-file",
+            code: readFileSync(join(library, file), "utf8")
+          }
+        ]
+      ])
+  )
+};
 
 export function serveGenerated(fail: (path: string) => boolean = () => false) {
   const fetchStub = vi.fn(async (input: string | URL | Request) => {
@@ -47,33 +81,4 @@ export function serveGenerated(fail: (path: string) => boolean = () => false) {
   });
   vi.stubGlobal("fetch", fetchStub);
   return fetchStub;
-}
-
-export function section(overrides: Partial<DocSection> & { title: string; verdict?: Verdict }): DocSection {
-  return {
-    path: overrides.title.toLowerCase().replace(/\W+/g, "-"),
-    slug: "",
-    level: 3,
-    chapter: overrides.title,
-    line: 1,
-    verdict: "neutral",
-    markdown: "",
-    summary: "",
-    tables: [],
-    codeBlocks: [],
-    measurements: [],
-    ...overrides
-  };
-}
-
-export function history(recorded: string, revised = recorded, revisions = 1): DocHistory {
-  return {
-    recorded,
-    recordedCommit: "a".repeat(40),
-    recordedSubject: "Record it",
-    revised,
-    revisedCommit: "b".repeat(40),
-    revisedSubject: "Revise it",
-    revisions
-  };
 }

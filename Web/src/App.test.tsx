@@ -1,113 +1,77 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
-import { laneID } from "./lib/graph";
-import { citations, lanes } from "./lib/overview";
-import { content, pipeline, serveGenerated } from "./test/fixtures";
+import { API_REFERENCE_URL } from "./docs/links";
+import { serveGenerated } from "./test/fixtures";
+
+// The shell and the home page only; each of these has its own tests.
+vi.mock("./walkthrough/Walkthrough", () => ({ Walkthrough: () => <div data-testid="walkthrough" /> }));
+vi.mock("./components/ThroughputChart", () => ({ ThroughputChart: () => <div data-testid="throughput" /> }));
+vi.mock("./docs/DocsPage", () => ({
+  DocsPage: ({ section }: { section: string | null }) => <div data-testid="docs">{section ?? "top"}</div>
+}));
+
+beforeEach(() => {
+  serveGenerated();
+});
+
+const nav = () => within(screen.getByRole("navigation", { name: "Site" }));
 
 describe("App", () => {
-  it("loads the bundles and draws the parse path with the log's numbers", async () => {
-    serveGenerated();
+  it("opens on the walkthrough, then the chart, then the install block", () => {
     render(<App />);
-    expect(screen.getByRole("heading", { name: "The parse path" })).toBeInTheDocument();
-    expect(await screen.findByText(String(content.stats.sectionCount))).toBeInTheDocument();
-    expect(screen.getByText(String(pipeline.nodes.length))).toBeInTheDocument();
+    const parts = [
+      screen.getByRole("heading", { level: 1 }),
+      screen.getByTestId("walkthrough"),
+      screen.getByTestId("throughput"),
+      screen.getByRole("heading", { name: "Install" })
+    ];
+    for (let i = 1; i < parts.length; i++) {
+      expect(parts[i - 1].compareDocumentPosition(parts[i])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    }
+    expect(screen.getByText(/mhayes853\/swift-stream-parsing"/)).toBeInTheDocument();
+    expect(nav().getByRole("link", { name: "Walkthrough" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("explains how the algorithm works and why, and its citations open the step", async () => {
-    const user = userEvent.setup();
-    serveGenerated();
+  it("links out to the API reference and the repository", () => {
     render(<App />);
-    expect(screen.getByRole("heading", { name: "How it works" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Why it is built this way" })).toBeInTheDocument();
-    for (const item of [...pipeline.overview.how, ...pipeline.overview.why]) {
-      expect(screen.getByRole("heading", { name: item.title })).toBeInTheDocument();
-    }
-    await screen.findByText(String(content.stats.sectionCount));
-    for (const item of pipeline.overview.how) {
-      for (const lane of lanes(item, pipeline.stages)) {
-        expect(document.getElementById(laneID(lane.id)), lane.id).not.toBeNull();
-        expect(screen.getAllByRole("button", { name: `Scroll the chart to ${lane.title}` })).not.toHaveLength(0);
-      }
-    }
+    expect(nav().getByRole("link", { name: "API reference" })).toHaveAttribute("href", API_REFERENCE_URL);
+    expect(nav().getByRole("link", { name: "GitHub" })).toHaveAttribute(
+      "href",
+      "https://github.com/mhayes853/swift-stream-parsing"
+    );
+  });
+
+  it("follows a nav link to the guide, marks it current, and goes back", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(nav().getByRole("link", { name: "Docs" }));
+    expect(await screen.findByTestId("docs")).toHaveTextContent("top");
+    expect(window.location.hash).toBe("#/docs");
+    expect(nav().getByRole("link", { name: "Docs" })).toHaveAttribute("aria-current", "page");
+    expect(nav().getByRole("link", { name: "Walkthrough" })).not.toHaveAttribute("aria-current");
+
+    act(() => window.history.back());
+    await waitFor(() => expect(screen.getByTestId("walkthrough")).toBeInTheDocument());
+  });
+
+  it("opens the section a link names, and leaves the scrolling to the guide", () => {
     const scrollTo = vi.fn();
     vi.stubGlobal("scrollTo", scrollTo);
-    await user.click(screen.getAllByRole("button", { name: /^Scroll the chart to / })[0]);
-    expect(scrollTo).toHaveBeenCalled();
-
-    const cited = pipeline.overview.why.flatMap((item) => citations(item, new Map(), pipeline.nodes))[0];
-    await user.click(screen.getAllByRole("link", { name: cited.label })[0]);
-    expect(await screen.findByRole("dialog", { name: cited.label })).toBeInTheDocument();
-  });
-
-  it("opens a node's evidence from the chart and closes it again", async () => {
-    const user = userEvent.setup();
-    serveGenerated();
+    window.history.replaceState(null, "", "#/docs/getting-started");
     render(<App />);
-    await screen.findByText(String(content.stats.sectionCount));
-    const node = pipeline.nodes[3];
-    await user.click(screen.getByRole("button", { name: new RegExp(`^${node.title.replace(/[()]/g, ".")} — `) }));
-    expect(screen.getByRole("dialog", { name: node.title })).toBeInTheDocument();
-    expect(window.location.hash).toBe(`#/flow/${node.id}`);
-    await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(window.location.hash).not.toContain(node.id);
-  });
-
-  it("opens the node a link names, and closes it without leaving the page", async () => {
-    const node = pipeline.nodes[5];
-    window.history.replaceState(null, "", `#/flow/${node.id}`);
-    serveGenerated();
-    render(<App />);
-    expect(screen.getByRole("dialog", { name: node.title })).toBeInTheDocument();
-    await userEvent.setup().click(screen.getByRole("button", { name: "Close" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(window.location.hash).toBe("#/flow");
-  });
-
-  it("follows the back button between views", async () => {
-    const user = userEvent.setup();
-    serveGenerated();
-    render(<App />);
-    await screen.findByText(String(content.stats.sectionCount));
-    await user.click(screen.getByRole("button", { name: "Payloads" }));
-    expect(window.location.hash).toBe("#/payloads");
-    act(() => window.history.back());
-    await screen.findByRole("heading", { name: "The parse path" });
-  });
-
-  it("switches between the three views", async () => {
-    const user = userEvent.setup();
-    serveGenerated();
-    render(<App />);
-    await screen.findByText(String(content.stats.sectionCount));
-
-    await user.click(screen.getByRole("button", { name: "Experiments" }));
-    expect(screen.getByRole("heading", { name: "Experiments" })).toBeInTheDocument();
-    expect(screen.getByRole("searchbox")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Payloads" }));
-    expect(screen.getByRole("heading", { name: "By payload" })).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Parse path" }));
-    expect(screen.getByRole("heading", { name: "The parse path" })).toBeInTheDocument();
+    expect(screen.getByTestId("docs")).toHaveTextContent("getting-started");
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 
   it("toggles the colour scheme", async () => {
     const user = userEvent.setup();
-    serveGenerated();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: "Toggle colour scheme" }));
+    const toggle = screen.getByRole("button", { name: "Toggle colour scheme" });
+    await user.click(toggle);
     const theme = document.documentElement.dataset.theme;
-    await user.click(screen.getByRole("button", { name: "Toggle colour scheme" }));
+    await user.click(toggle);
     expect(document.documentElement.dataset.theme).not.toBe(theme);
-  });
-
-  it("says how to regenerate when a bundle cannot load", async () => {
-    serveGenerated((path) => path === "traces.json");
-    render(<App />);
-    expect(await screen.findByText(/Could not load the generated content: Error: traces.json: 500/)).toBeInTheDocument();
-    expect(screen.getByText("./Web/generate")).toBeInTheDocument();
   });
 });
