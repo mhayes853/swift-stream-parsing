@@ -107555,28 +107555,2810 @@
         ],
         "title" : "Measured",
         "verdict" : "neutral"
+      },
+      {
+        "chapter" : "Landed: the unescape kernel on x86-64, 32 bytes a register",
+        "codeBlocks" : [
+
+        ],
+        "history" : {
+          "recorded" : "2026-12-23T10:05:33-08:00",
+          "recordedCommit" : "37dfa664d",
+          "recordedSubject" : "Take escaped string tails 64 bytes at a time on x86-64 with AVX2",
+          "revised" : "2026-12-23T10:05:33-08:00",
+          "revisedCommit" : "37dfa664d",
+          "revisedSubject" : "Take escaped string tails 64 bytes at a time on x86-64 with AVX2",
+          "revisions" : 1
+        },
+        "level" : 2,
+        "line" : 7756,
+        "markdown" : "*Recorded 2026-12-23.*\n\n`stream_parsing_unescape_blocks_avx2` (`Unescape.c`) restates the arm64 kernel for AVX2, and\n`coalescedEscapedStringTail` now takes its block path on x86-64 when `blockKernelsAvailable` (whose\nprobe asks for BMI1 and BMI2 as well). Same slots, walk, carry, quiet and validation rules; the scalar\nhelpers and tables are shared, the arm64 object code is byte-identical. What differs:\n\n- `vpmovmskb` gives exact positions, `tzcnt` answers 64 for the absent slot by itself.\n- UTF-8: both 32-byte registers of a block in full, no window. Placing one register at the first\n  non-ASCII byte (two when the span passes 30 bytes) measured level: LLM 15.1–15.4 against\n  15.6–16.1 ns a block, Twitter escaped 35.9–36.6 against 34.7–36.3.\n- A run of three-byte `\\u` escapes decodes four at a time as two per 128-bit lane, joined to 32-bit\n  code units by `vpmaddubsw` and `vpmaddwd`; one evaluation answers four, two or none.\n\nThe kernel alone over every escaped tail: LLM message 15.1 ns a block, GSoC 13.0 (about 145\ninstructions, 68% of slots retiring, so bound by uop count).",
+        "measurements" : [
+
+        ],
+        "path" : "landed-the-unescape-kernel-on-x86-64-32-bytes-a-register",
+        "slug" : "landed-the-unescape-kernel-on-x86-64-32-bytes-a-register",
+        "summary" : "stream_parsing_unescape_blocks_avx2 (Unescape.c) restates the arm64 kernel for AVX2, and coalescedEscapedStringTail now takes its block path on x86-64 when blockKernelsAvailable (whose probe asks for BMI1 and BMI2 as well). Same slots, walk, carry, quiet and…",
+        "tables" : [
+
+        ],
+        "title" : "Landed: the unescape kernel on x86-64, 32 bytes a register",
+        "verdict" : "landed"
+      },
+      {
+        "chapter" : "Landed: the unescape kernel on x86-64, 32 bytes a register",
+        "codeBlocks" : [
+
+        ],
+        "history" : {
+          "recorded" : "2026-12-23T10:05:33-08:00",
+          "recordedCommit" : "37dfa664d",
+          "recordedSubject" : "Take escaped string tails 64 bytes at a time on x86-64 with AVX2",
+          "revised" : "2026-12-23T10:05:33-08:00",
+          "revisedCommit" : "37dfa664d",
+          "revisedSubject" : "Take escaped string tails 64 bytes at a time on x86-64 with AVX2",
+          "revisions" : 1
+        },
+        "level" : 3,
+        "line" : 7775,
+        "markdown" : "*Recorded 2026-12-23.*\n\nThe walk of a block's third escape, stop or `\\u` as its own function, to free the block loop of about\nfourteen spills: LLM 15.1 → 16.4 ns a block, GSoC 13.2 → 14.0, Twitter escaped 35.9 → 37.4.",
+        "measurements" : [
+
+        ],
+        "parentPath" : "landed-the-unescape-kernel-on-x86-64-32-bytes-a-register",
+        "path" : "landed-the-unescape-kernel-on-x86-64-32-bytes-a-register/rejected-the-escape-walk-out-of-line",
+        "slug" : "rejected-the-escape-walk-out-of-line",
+        "summary" : "The walk of a block's third escape, stop or \\u as its own function, to free the block loop of about fourteen spills: LLM 15.1 → 16.4 ns a block, GSoC 13.2 → 14.0, Twitter escaped 35.9 → 37.4.",
+        "tables" : [
+
+        ],
+        "title" : "Rejected: the escape walk out of line",
+        "verdict" : "rejected"
+      },
+      {
+        "chapter" : "Landed: the unescape kernel on x86-64, 32 bytes a register",
+        "codeBlocks" : [
+
+        ],
+        "history" : {
+          "recorded" : "2026-12-23T10:05:33-08:00",
+          "recordedCommit" : "37dfa664d",
+          "recordedSubject" : "Take escaped string tails 64 bytes at a time on x86-64 with AVX2",
+          "revised" : "2026-12-23T10:05:33-08:00",
+          "revisedCommit" : "37dfa664d",
+          "revisedSubject" : "Take escaped string tails 64 bytes at a time on x86-64 with AVX2",
+          "revisions" : 1
+        },
+        "level" : 3,
+        "line" : 7782,
+        "markdown" : "*Recorded 2026-12-23.*\n\nx86 (i7-10710U), pinned-layout builds against `df532560`, one interleaved pass, p50 MB/s:\n\n| Row | before | after | Δ |\n| --- | ---: | ---: | ---: |\n| LLM message - bulk | 2517 | 3621 | +43.9% |\n| LLM message - bulk discarding | 1805 | 2315 | +28.3% |\n| Twitter escaped - bulk | 1136 | 1251 | +10.1% |\n| GSoC 2018 - bulk | 3171 | 3433 | +8.3% |\n| Twitter - bulk | 1478 | 1550 | +4.9% |\n| Qwen 3 workspace edit - bulk | 1417 | 1408 | −0.6% |",
+        "measurements" : [
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk",
+            "value" : 2517
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk",
+            "value" : 3621
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk",
+            "unit" : "%",
+            "value" : 43.9
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk discarding",
+            "value" : 1805
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk discarding",
+            "value" : 2315
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk discarding",
+            "unit" : "%",
+            "value" : 28.3
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped - bulk",
+            "value" : 1136
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped - bulk",
+            "value" : 1251
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped - bulk",
+            "unit" : "%",
+            "value" : 10.1
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk",
+            "value" : 3171
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk",
+            "value" : 3433
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk",
+            "unit" : "%",
+            "value" : 8.3
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "value" : 1478
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "value" : 1550
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "unit" : "%",
+            "value" : 4.9
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit - bulk",
+            "value" : 1417
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit - bulk",
+            "value" : 1408
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit - bulk",
+            "unit" : "%",
+            "value" : -0.6
+          }
+        ],
+        "parentPath" : "landed-the-unescape-kernel-on-x86-64-32-bytes-a-register",
+        "path" : "landed-the-unescape-kernel-on-x86-64-32-bytes-a-register/measured",
+        "slug" : "measured",
+        "summary" : "x86 (i7-10710U), pinned-layout builds against df532560, one interleaved pass, p50 MB/s:",
+        "tables" : [
+          {
+            "headers" : [
+              "Row",
+              "before",
+              "after",
+              "Δ"
+            ],
+            "labelColumn" : 0,
+            "rows" : [
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "LLM message - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2517",
+                  "value" : 2517
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3621",
+                  "value" : 3621
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+43.9%",
+                  "unit" : "%",
+                  "value" : 43.9
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "LLM message - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1805",
+                  "value" : 1805
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2315",
+                  "value" : 2315
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+28.3%",
+                  "unit" : "%",
+                  "value" : 28.3
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter escaped - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1136",
+                  "value" : 1136
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1251",
+                  "value" : 1251
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+10.1%",
+                  "unit" : "%",
+                  "value" : 10.1
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GSoC 2018 - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3171",
+                  "value" : 3171
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3433",
+                  "value" : 3433
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+8.3%",
+                  "unit" : "%",
+                  "value" : 8.3
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1478",
+                  "value" : 1478
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1550",
+                  "value" : 1550
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+4.9%",
+                  "unit" : "%",
+                  "value" : 4.9
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Qwen 3 workspace edit - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1417",
+                  "value" : 1417
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1408",
+                  "value" : 1408
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.6%",
+                  "unit" : "%",
+                  "value" : -0.6
+                }
+              ]
+            ]
+          }
+        ],
+        "title" : "Measured",
+        "verdict" : "neutral"
+      },
+      {
+        "chapter" : "Landed: the x86-64 UTF-8 validator keeps every byte in registers",
+        "codeBlocks" : [
+
+        ],
+        "history" : {
+          "recorded" : "2026-12-23T10:38:45-08:00",
+          "recordedCommit" : "5a2b9a679",
+          "recordedSubject" : "Cheaper AVX2 UTF-8 validator and structural classifier on x86-64",
+          "revised" : "2026-12-23T10:38:45-08:00",
+          "revisedCommit" : "5a2b9a679",
+          "revisedSubject" : "Cheaper AVX2 UTF-8 validator and structural classifier on x86-64",
+          "revisions" : 1
+        },
+        "level" : 2,
+        "line" : 7797,
+        "markdown" : "*Recorded 2026-12-23.*\n\nWhat the arm64 validator already did (above), for `stream_parsing_utf8_validate_avx2`: no zero-padded\nstack scratch. A run under 32 bytes is the 32 bytes ending at `to` with the lanes before `from` cleared,\nthe first block's previous-byte views are `vpalignr` against zero, the tail is the last 32 bytes again,\nand the errors are ORed and tested once at the end. Runs of 33 and 34 bytes borrow the first block's\nviews; a run within the first 35 bytes of its buffer still goes through a scratch. 4M random runs agree\nwith the scalar validator.\n\nKernel alone (i7-10710U), ns a call:\n\n| Run | before | after |\n| --- | ---: | ---: |\n| 6–30 B | 13.5 | 5.9 |\n| 33 B | 23.4 | 7.2 |\n| 60 B | 24.1 | 6.3 |\n| 120 B | 26.9 | 9.5 |\n| 600 B | 51.6 | 36.6 |\n| 3000 B | 184 | 164 |\n\nEnd to end, one interleaved pass, p50: Twitter +2.0% raw / +0.9% typed, Twitter spaced +2.8%,\nGitHub +0.4%, CITM +0.4%, GSoC −0.3%.",
+        "measurements" : [
+
+        ],
+        "path" : "landed-the-x86-64-utf-8-validator-keeps-every-byte-in-registers",
+        "slug" : "landed-the-x86-64-utf-8-validator-keeps-every-byte-in-registers",
+        "summary" : "What the arm64 validator already did (above), for stream_parsing_utf8_validate_avx2: no zero-padded stack scratch. A run under 32 bytes is the 32 bytes ending at to with the lanes before from cleared, the first block's previous-byte views are vpalignr against…",
+        "tables" : [
+          {
+            "headers" : [
+              "Run",
+              "before",
+              "after"
+            ],
+            "rows" : [
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "6–30 B",
+                  "unit" : "–30 B",
+                  "value" : 6
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "13.5",
+                  "value" : 13.5
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "5.9",
+                  "value" : 5.9
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "33 B",
+                  "unit" : "B",
+                  "value" : 33
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "23.4",
+                  "value" : 23.4
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "7.2",
+                  "value" : 7.2
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "60 B",
+                  "unit" : "B",
+                  "value" : 60
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "24.1",
+                  "value" : 24.1
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "6.3",
+                  "value" : 6.3
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "120 B",
+                  "unit" : "B",
+                  "value" : 120
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "26.9",
+                  "value" : 26.9
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "9.5",
+                  "value" : 9.5
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "600 B",
+                  "unit" : "B",
+                  "value" : 600
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "51.6",
+                  "value" : 51.6
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "36.6",
+                  "value" : 36.6
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3000 B",
+                  "unit" : "B",
+                  "value" : 3000
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "184",
+                  "value" : 184
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "164",
+                  "value" : 164
+                }
+              ]
+            ]
+          }
+        ],
+        "title" : "Landed: the x86-64 UTF-8 validator keeps every byte in registers",
+        "verdict" : "landed"
+      },
+      {
+        "chapter" : "Landed: a cheaper structural classifier on x86-64",
+        "codeBlocks" : [
+
+        ],
+        "history" : {
+          "recorded" : "2026-12-23T10:38:45-08:00",
+          "recordedCommit" : "5a2b9a679",
+          "recordedSubject" : "Cheaper AVX2 UTF-8 validator and structural classifier on x86-64",
+          "revised" : "2026-12-23T10:38:45-08:00",
+          "revisedCommit" : "5a2b9a679",
+          "revisedSubject" : "Cheaper AVX2 UTF-8 validator and structural classifier on x86-64",
+          "revisions" : 1
+        },
+        "level" : 2,
+        "line" : 7822,
+        "markdown" : "*Recorded 2026-12-23.*\n\n`vpmovmskb` and the compares in front of it share ports 0 and 1, and they bound the AVX2 classifier. It\nnow makes five masks, whitespace and separators each from one table lookup and one compare (separators\nwith bit 5 set, simdjson's folding), where it made six and classified every byte into eight sets. The sixth mask was the\nbytes outside strings that start no token. Such a byte now stays in `starts`, and the walk rejects it in\norder, at the ladder's offset and for its reason; `needs_scalar` is left with control bytes inside\nstrings. `:`, form feed and 0x1A join `scalar_end`. arm64 is unchanged, and so is the skip classifier,\nwhose loop looks at no byte that could reject one.\n\nKernel alone: 14.5 → 11.3 ns a block (throughput), 13.8 → 12.9 (latency). End to end with the validator\nabove, one interleaved pass, p50:\n\n| Row | before | after | Δ |\n| --- | ---: | ---: | ---: |\n| Twitter - bulk | 1556 | 1657 | +6.5% |\n| Twitter - bulk discarding | 1606 | 1676 | +4.4% |\n| CITM catalog - bulk | 1795 | 1915 | +6.7% |\n| GSoC 2018 - bulk | 3429 | 3551 | +3.6% |\n| Twitter spaced - bulk | 1322 | 1415 | +7.0% |\n| GitHub events - bulk | 1826 | 1923 | +5.3% |\n\n`BlockClassifierTests` now runs on x86-64 too, and `StructuralBlockWalkTests` writes every byte value over\nevery position of a block and compares the error with the ladder's.",
+        "measurements" : [
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "value" : 1556
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "value" : 1657
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "unit" : "%",
+            "value" : 6.5
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk discarding",
+            "value" : 1606
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk discarding",
+            "value" : 1676
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk discarding",
+            "unit" : "%",
+            "value" : 4.4
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk",
+            "value" : 1795
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk",
+            "value" : 1915
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk",
+            "unit" : "%",
+            "value" : 6.7
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk",
+            "value" : 3429
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk",
+            "value" : 3551
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk",
+            "unit" : "%",
+            "value" : 3.6
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter spaced - bulk",
+            "value" : 1322
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter spaced - bulk",
+            "value" : 1415
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter spaced - bulk",
+            "unit" : "%",
+            "value" : 7
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events - bulk",
+            "value" : 1826
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events - bulk",
+            "value" : 1923
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events - bulk",
+            "unit" : "%",
+            "value" : 5.3
+          }
+        ],
+        "path" : "landed-a-cheaper-structural-classifier-on-x86-64",
+        "slug" : "landed-a-cheaper-structural-classifier-on-x86-64",
+        "summary" : "vpmovmskb and the compares in front of it share ports 0 and 1, and they bound the AVX2 classifier. It now makes five masks, whitespace and separators each from one table lookup and one compare (separators with bit 5 set, simdjson's folding), where it made six…",
+        "tables" : [
+          {
+            "headers" : [
+              "Row",
+              "before",
+              "after",
+              "Δ"
+            ],
+            "labelColumn" : 0,
+            "rows" : [
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1556",
+                  "value" : 1556
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1657",
+                  "value" : 1657
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+6.5%",
+                  "unit" : "%",
+                  "value" : 6.5
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1606",
+                  "value" : 1606
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1676",
+                  "value" : 1676
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+4.4%",
+                  "unit" : "%",
+                  "value" : 4.4
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "CITM catalog - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1795",
+                  "value" : 1795
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1915",
+                  "value" : 1915
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+6.7%",
+                  "unit" : "%",
+                  "value" : 6.7
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GSoC 2018 - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3429",
+                  "value" : 3429
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3551",
+                  "value" : 3551
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+3.6%",
+                  "unit" : "%",
+                  "value" : 3.6
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter spaced - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1322",
+                  "value" : 1322
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1415",
+                  "value" : 1415
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+7.0%",
+                  "unit" : "%",
+                  "value" : 7
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GitHub events - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1826",
+                  "value" : 1826
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1923",
+                  "value" : 1923
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+5.3%",
+                  "unit" : "%",
+                  "value" : 5.3
+                }
+              ]
+            ]
+          }
+        ],
+        "title" : "Landed: a cheaper structural classifier on x86-64",
+        "verdict" : "landed"
+      },
+      {
+        "chapter" : "Landed: the block walk's masks without variable shifts on x86-64",
+        "codeBlocks" : [
+
+        ],
+        "history" : {
+          "recorded" : "2026-12-23T10:39:26-08:00",
+          "recordedCommit" : "3550ebb35",
+          "recordedSubject" : "Make the block walk's masks without variable shifts on x86-64",
+          "revised" : "2026-12-23T10:39:26-08:00",
+          "revisedCommit" : "3550ebb35",
+          "revisedSubject" : "Make the block walk's masks without variable shifts on x86-64",
+          "revisions" : 1
+        },
+        "level" : 2,
+        "line" : 7849,
+        "markdown" : "*Recorded 2026-12-23.*\n\nOn baseline x86-64 a shift by a variable count is three micro-operations and takes `rcx`. Every such shift\nin `consumeStructuralBlocks` made a mask from the position of some mask's lowest set bit, so the x86\nspelling now makes it from the bit: `m ^ (m - 1)`, `~m & (m - 1)`, `-((m & -m) << k)`. A bit shifted out\nleaves an empty mask, which ends the block, so the tests for a string closing on byte 62 or 63 go too.\n`throughLowest`, `belowLowest` and `fromLowest` keep the arm64 spelling as it was.\n\nThe raw walk's specialization: 1118 → 1099 instructions, 22 → 15 shifts by `cl`, 156 → 185 stack\nreferences. One interleaved pass, p50 MB/s:\n\n| Row | before | after | Δ |\n| --- | ---: | ---: | ---: |\n| Twitter - bulk | 1657 | 1665 | +0.5% |\n| Twitter - bulk discarding | 1663 | 1728 | +3.9% |\n| CITM catalog - bulk | 1913 | 1980 | +3.5% |\n| GSoC 2018 - bulk | 3529 | 3637 | +3.1% |\n| Twitter spaced - bulk | 1414 | 1412 | −0.1% |\n| GitHub events - bulk | 1924 | 1965 | +2.1% |",
+        "measurements" : [
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "value" : 1657
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "value" : 1665
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "unit" : "%",
+            "value" : 0.5
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk discarding",
+            "value" : 1663
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk discarding",
+            "value" : 1728
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk discarding",
+            "unit" : "%",
+            "value" : 3.9
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk",
+            "value" : 1913
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk",
+            "value" : 1980
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk",
+            "unit" : "%",
+            "value" : 3.5
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk",
+            "value" : 3529
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk",
+            "value" : 3637
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk",
+            "unit" : "%",
+            "value" : 3.1
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter spaced - bulk",
+            "value" : 1414
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter spaced - bulk",
+            "value" : 1412
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter spaced - bulk",
+            "unit" : "%",
+            "value" : -0.1
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events - bulk",
+            "value" : 1924
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events - bulk",
+            "value" : 1965
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events - bulk",
+            "unit" : "%",
+            "value" : 2.1
+          }
+        ],
+        "path" : "landed-the-block-walk-s-masks-without-variable-shifts-on-x86-64",
+        "slug" : "landed-the-block-walk-s-masks-without-variable-shifts-on-x86-64",
+        "summary" : "On baseline x86-64 a shift by a variable count is three micro-operations and takes rcx. Every such shift in consumeStructuralBlocks made a mask from the position of some mask's lowest set bit, so the x86 spelling now makes it from the bit: m ^ (m - 1), ~m &…",
+        "tables" : [
+          {
+            "headers" : [
+              "Row",
+              "before",
+              "after",
+              "Δ"
+            ],
+            "labelColumn" : 0,
+            "rows" : [
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1657",
+                  "value" : 1657
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1665",
+                  "value" : 1665
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.5%",
+                  "unit" : "%",
+                  "value" : 0.5
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1663",
+                  "value" : 1663
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1728",
+                  "value" : 1728
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+3.9%",
+                  "unit" : "%",
+                  "value" : 3.9
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "CITM catalog - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1913",
+                  "value" : 1913
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1980",
+                  "value" : 1980
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+3.5%",
+                  "unit" : "%",
+                  "value" : 3.5
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GSoC 2018 - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3529",
+                  "value" : 3529
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3637",
+                  "value" : 3637
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+3.1%",
+                  "unit" : "%",
+                  "value" : 3.1
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter spaced - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1414",
+                  "value" : 1414
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1412",
+                  "value" : 1412
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.1%",
+                  "unit" : "%",
+                  "value" : -0.1
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GitHub events - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1924",
+                  "value" : 1924
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1965",
+                  "value" : 1965
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+2.1%",
+                  "unit" : "%",
+                  "value" : 2.1
+                }
+              ]
+            ]
+          }
+        ],
+        "title" : "Landed: the block walk's masks without variable shifts on x86-64",
+        "verdict" : "landed"
+      },
+      {
+        "chapter" : "Landed: the skip loop in C on x86-64",
+        "codeBlocks" : [
+
+        ],
+        "history" : {
+          "recorded" : "2026-12-23T10:40:07-08:00",
+          "recordedCommit" : "d0025aec7",
+          "recordedSubject" : "Run the skip loop in C on x86-64 with AVX2",
+          "revised" : "2026-12-23T22:03:47-08:00",
+          "revisedCommit" : "5d54962a0",
+          "revisedSubject" : "Check UTF-8 inside the x86-64 skip loop, and share the UTF-8 kernel",
+          "revisions" : 2
+        },
+        "level" : 2,
+        "line" : 7871,
+        "markdown" : "*Recorded 2026-12-23.*\n\n`consumeSkipBlocks` called the AVX2 classifier once a block, which rebuilt ten vector constants, returned\nits answer through memory and ran `vzeroupper` each time. On x86-64 the whole loop is now\n`stream_parsing_skip_blocks_avx2`, with the classifier inlined and the constants in registers. It handles\naccepted blocks, matching brackets and well formed UTF-8, and stops at anything else, which the Swift side\nsettles in the order it always did. arm64, where the classifier is inlined already, keeps the Swift\nloop. One interleaved pass against the walk change above: Twitter discarding 1728 → 1825 MB/s (+5.6%); the\nfive raw rows, which skip nothing, −0.2..+0.6%.",
+        "measurements" : [
+
+        ],
+        "path" : "landed-the-skip-loop-in-c-on-x86-64",
+        "slug" : "landed-the-skip-loop-in-c-on-x86-64",
+        "summary" : "consumeSkipBlocks called the AVX2 classifier once a block, which rebuilt ten vector constants, returned its answer through memory and ran vzeroupper each time. On x86-64 the whole loop is now stream_parsing_skip_blocks_avx2, with the classifier inlined and…",
+        "tables" : [
+
+        ],
+        "title" : "Landed: the skip loop in C on x86-64",
+        "verdict" : "landed"
+      },
+      {
+        "chapter" : "Landed: the x86-64 skip loop checks UTF-8 as it classifies",
+        "codeBlocks" : [
+
+        ],
+        "history" : {
+          "recorded" : "2026-12-23T22:03:47-08:00",
+          "recordedCommit" : "5d54962a0",
+          "recordedSubject" : "Check UTF-8 inside the x86-64 skip loop, and share the UTF-8 kernel",
+          "revised" : "2026-12-23T22:03:47-08:00",
+          "revisedCommit" : "5d54962a0",
+          "revisedSubject" : "Check UTF-8 inside the x86-64 skip loop, and share the UTF-8 kernel",
+          "revisions" : 1
+        },
+        "level" : 2,
+        "line" : 7883,
+        "markdown" : "*Recorded 2026-12-23.*\n\nThe loop above deferred UTF-8 to a validator call per stretch of non-ASCII blocks, which read those blocks a\nsecond time. Now each non-ASCII block is checked where it is classified, and the ASCII block after one only\nfor a sequence cut in front of it. A block that fails goes to the scalar loop from its first byte, as every\nblock the classifier will not judge does, so the loop has no invalid stop, no outstanding range and\nnothing for the Swift side to settle (`consumeSkipBlocks` 176 → 136 instructions). Kept for that: the\nthroughput is level. arm64 keeps the deferred check.\n\nThe loop alone over whole documents (i7-10710U), ns a block:\n\n| Document | deferred | in the loop |\n| --- | ---: | ---: |\n| Twitter | 10.58 | 10.72 |\n| Twitter spaced | 10.66 | 11.02 |\n| LLM message | 11.17 | 10.38 |\n| CITM catalog | 11.82 | 11.90 |\n| GSoC 2018 | 8.02 | 8.05 |\n\nTwitter has 552 such stretches in 9867 blocks, so there were few calls to save. Two spellings were slower.\nThe previous-byte views of a block's first register by `vperm2i128` and `vpalignr` from the block before,\nwith the ASCII block checked in full: Twitter +4.6%. The same without marking the check unlikely, which is\nwhat makes its vectors the ones that spill: Twitter +6.7%, and all-ASCII CITM +6.5%.\n\nEnd to end, best of three interleaved passes, p50 MB/s:\n\n| Row | before | after | Δ |\n| --- | ---: | ---: | ---: |\n| Twitter - bulk discarding | 1816 | 1826 | +0.6% |\n| Twitter - 16KB chunks discarding | 1728 | 1734 | +0.3% |\n| Twitter spaced - bulk discarding | 1535 | 1549 | +0.9% |\n| GitHub events - bulk discarding | 1271 | 1265 | −0.5% |\n| GSoC 2018 - bulk discarding | 1181 | 1205 | +2.0% |\n| LLM message - bulk discarding | 2309 | 2243 | −2.9% |\n| CITM catalog - bulk discarding | 753 | 739 | −1.9% |\n\nThe last two read +1.3% and +0.1% over four more passes.",
+        "measurements" : [
+          {
+            "column" : "deferred",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter",
+            "value" : 10.58
+          },
+          {
+            "column" : "in the loop",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter",
+            "value" : 10.72
+          },
+          {
+            "column" : "deferred",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter spaced",
+            "value" : 10.66
+          },
+          {
+            "column" : "in the loop",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter spaced",
+            "value" : 11.02
+          },
+          {
+            "column" : "deferred",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message",
+            "value" : 11.17
+          },
+          {
+            "column" : "in the loop",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message",
+            "value" : 10.38
+          },
+          {
+            "column" : "deferred",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog",
+            "value" : 11.82
+          },
+          {
+            "column" : "in the loop",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog",
+            "value" : 11.9
+          },
+          {
+            "column" : "deferred",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018",
+            "value" : 8.02
+          },
+          {
+            "column" : "in the loop",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018",
+            "value" : 8.05
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk discarding",
+            "value" : 1816
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk discarding",
+            "value" : 1826
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk discarding",
+            "unit" : "%",
+            "value" : 0.6
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - 16KB chunks discarding",
+            "value" : 1728
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - 16KB chunks discarding",
+            "value" : 1734
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - 16KB chunks discarding",
+            "unit" : "%",
+            "value" : 0.3
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter spaced - bulk discarding",
+            "value" : 1535
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter spaced - bulk discarding",
+            "value" : 1549
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter spaced - bulk discarding",
+            "unit" : "%",
+            "value" : 0.9
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events - bulk discarding",
+            "value" : 1271
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events - bulk discarding",
+            "value" : 1265
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events - bulk discarding",
+            "unit" : "%",
+            "value" : -0.5
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk discarding",
+            "value" : 1181
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk discarding",
+            "value" : 1205
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk discarding",
+            "unit" : "%",
+            "value" : 2
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk discarding",
+            "value" : 2309
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk discarding",
+            "value" : 2243
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk discarding",
+            "unit" : "%",
+            "value" : -2.9
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk discarding",
+            "value" : 753
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk discarding",
+            "value" : 739
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk discarding",
+            "unit" : "%",
+            "value" : -1.9
+          }
+        ],
+        "path" : "landed-the-x86-64-skip-loop-checks-utf-8-as-it-classifies",
+        "slug" : "landed-the-x86-64-skip-loop-checks-utf-8-as-it-classifies",
+        "summary" : "The loop above deferred UTF-8 to a validator call per stretch of non-ASCII blocks, which read those blocks a second time. Now each non-ASCII block is checked where it is classified, and the ASCII block after one only for a sequence cut in front of it. A block…",
+        "tables" : [
+          {
+            "headers" : [
+              "Document",
+              "deferred",
+              "in the loop"
+            ],
+            "labelColumn" : 0,
+            "rows" : [
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "10.58",
+                  "value" : 10.58
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "10.72",
+                  "value" : 10.72
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter spaced"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "10.66",
+                  "value" : 10.66
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "11.02",
+                  "value" : 11.02
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "LLM message"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "11.17",
+                  "value" : 11.17
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "10.38",
+                  "value" : 10.38
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "CITM catalog"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "11.82",
+                  "value" : 11.82
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "11.90",
+                  "value" : 11.9
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GSoC 2018"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "8.02",
+                  "value" : 8.02
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "8.05",
+                  "value" : 8.05
+                }
+              ]
+            ]
+          },
+          {
+            "headers" : [
+              "Row",
+              "before",
+              "after",
+              "Δ"
+            ],
+            "labelColumn" : 0,
+            "rows" : [
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1816",
+                  "value" : 1816
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1826",
+                  "value" : 1826
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.6%",
+                  "unit" : "%",
+                  "value" : 0.6
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter - 16KB chunks discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1728",
+                  "value" : 1728
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1734",
+                  "value" : 1734
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.3%",
+                  "unit" : "%",
+                  "value" : 0.3
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter spaced - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1535",
+                  "value" : 1535
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1549",
+                  "value" : 1549
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.9%",
+                  "unit" : "%",
+                  "value" : 0.9
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GitHub events - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1271",
+                  "value" : 1271
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1265",
+                  "value" : 1265
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−0.5%",
+                  "unit" : "%",
+                  "value" : -0.5
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GSoC 2018 - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1181",
+                  "value" : 1181
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1205",
+                  "value" : 1205
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+2.0%",
+                  "unit" : "%",
+                  "value" : 2
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "LLM message - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2309",
+                  "value" : 2309
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2243",
+                  "value" : 2243
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−2.9%",
+                  "unit" : "%",
+                  "value" : -2.9
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "CITM catalog - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "753",
+                  "value" : 753
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "739",
+                  "value" : 739
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−1.9%",
+                  "unit" : "%",
+                  "value" : -1.9
+                }
+              ]
+            ]
+          }
+        ],
+        "title" : "Landed: the x86-64 skip loop checks UTF-8 as it classifies",
+        "verdict" : "landed"
+      },
+      {
+        "chapter" : "Rejected: a 64-byte string run scanner on x86-64",
+        "codeBlocks" : [
+
+        ],
+        "history" : {
+          "recorded" : "2026-12-23T10:40:07-08:00",
+          "recordedCommit" : "d0025aec7",
+          "recordedSubject" : "Run the skip loop in C on x86-64 with AVX2",
+          "revised" : "2026-12-23T10:40:07-08:00",
+          "revisedCommit" : "d0025aec7",
+          "revisedSubject" : "Run the skip loop in C on x86-64 with AVX2",
+          "revisions" : 1
+        },
+        "level" : 2,
+        "line" : 7923,
+        "markdown" : "*Recorded 2026-12-23.*\n\n`stream_parsing_string_run_avx2` at 64 bytes and one branch an iteration with arm64's\n`(c ^ 2) <= 0x20 || c == '\\\\'` test, and the same test in the inlined 16-byte tier. The kernel gained at\nalmost every length; the parse did not (three interleaved passes: GSoC +0.3%, Twitter discarding −0.4%).\n\n| Run, average | before | after |\n| --- | ---: | ---: |\n| 10 B | 4.11 | 4.23 |\n| 40 B | 6.45 | 4.75 |\n| 100 B | 9.15 | 7.58 |\n| 500 B | 27.2 | 19.5 |\n| 2000 B | 105.5 | 83.0 |\n\n(ns a run, i7-10710U.)",
+        "measurements" : [
+
+        ],
+        "path" : "rejected-a-64-byte-string-run-scanner-on-x86-64",
+        "slug" : "rejected-a-64-byte-string-run-scanner-on-x86-64",
+        "summary" : "stream_parsing_string_run_avx2 at 64 bytes and one branch an iteration with arm64's (c ^ 2) <= 0x20 || c == '\\\\' test, and the same test in the inlined 16-byte tier. The kernel gained at almost every length; the parse did not (three interleaved passes: GSoC…",
+        "tables" : [
+          {
+            "headers" : [
+              "Run, average",
+              "before",
+              "after"
+            ],
+            "rows" : [
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "10 B",
+                  "unit" : "B",
+                  "value" : 10
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "4.11",
+                  "value" : 4.11
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "4.23",
+                  "value" : 4.23
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "40 B",
+                  "unit" : "B",
+                  "value" : 40
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "6.45",
+                  "value" : 6.45
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "4.75",
+                  "value" : 4.75
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "100 B",
+                  "unit" : "B",
+                  "value" : 100
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "9.15",
+                  "value" : 9.15
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "7.58",
+                  "value" : 7.58
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "500 B",
+                  "unit" : "B",
+                  "value" : 500
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "27.2",
+                  "value" : 27.2
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "19.5",
+                  "value" : 19.5
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2000 B",
+                  "unit" : "B",
+                  "value" : 2000
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "105.5",
+                  "value" : 105.5
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "83.0",
+                  "value" : 83
+                }
+              ]
+            ]
+          }
+        ],
+        "title" : "Rejected: a 64-byte string run scanner on x86-64",
+        "verdict" : "rejected"
+      },
+      {
+        "chapter" : "Rejected: the short-ASCII dictionary key path on x86-64",
+        "codeBlocks" : [
+
+        ],
+        "history" : {
+          "recorded" : "2026-12-23T10:40:07-08:00",
+          "recordedCommit" : "d0025aec7",
+          "recordedSubject" : "Run the skip loop in C on x86-64 with AVX2",
+          "revised" : "2026-12-23T10:40:07-08:00",
+          "revisedCommit" : "d0025aec7",
+          "revisedSubject" : "Run the skip loop in C on x86-64 with AVX2",
+          "revisions" : 1
+        },
+        "level" : 2,
+        "line" : 7941,
+        "markdown" : "*Recorded 2026-12-23.*\n\n`_streamMakeKeyString`'s arm64 path (word loads, then `String(unsafeUninitializedCapacity:)`) against\n`String(decoding:as:)` over twelve Twitter keys: 29.9 against 29.8 ns a key. Not built into the library.",
+        "measurements" : [
+
+        ],
+        "path" : "rejected-the-short-ascii-dictionary-key-path-on-x86-64",
+        "slug" : "rejected-the-short-ascii-dictionary-key-path-on-x86-64",
+        "summary" : "_streamMakeKeyString's arm64 path (word loads, then String(unsafeUninitializedCapacity:)) against String(decoding:as:) over twelve Twitter keys: 29.9 against 29.8 ns a key. Not built into the library.",
+        "tables" : [
+
+        ],
+        "title" : "Rejected: the short-ASCII dictionary key path on x86-64",
+        "verdict" : "rejected"
+      },
+      {
+        "chapter" : "Measured: the four x86-64 changes together",
+        "codeBlocks" : [
+
+        ],
+        "history" : {
+          "recorded" : "2026-12-23T10:40:07-08:00",
+          "recordedCommit" : "d0025aec7",
+          "recordedSubject" : "Run the skip loop in C on x86-64 with AVX2",
+          "revised" : "2026-12-23T10:40:07-08:00",
+          "revisedCommit" : "d0025aec7",
+          "revisedSubject" : "Run the skip loop in C on x86-64 with AVX2",
+          "revisions" : 1
+        },
+        "level" : 2,
+        "line" : 7948,
+        "markdown" : "*Recorded 2026-12-23.*\n\ni7-10710U, pinned-layout builds, one interleaved pass, p50 MB/s. `before` is `df532560`, `unescape` adds\nthe escaped tail kernel, `after` adds the validator, the classifier, the walk's masks and the skip loop:\n\n| Row | before | unescape | after | Δ |\n| --- | ---: | ---: | ---: | ---: |\n| Twitter - bulk | 1470 | 1553 | 1657 | +12.7% |\n| Twitter - bulk discarding | 1562 | 1611 | 1818 | +16.4% |\n| Twitter - 16KB chunks discarding | 1503 | 1544 | 1734 | +15.4% |\n| Twitter escaped - bulk | 1134 | 1256 | 1250 | +10.2% |\n| CITM catalog - bulk | 1839 | 1800 | 1989 | +8.2% |\n| CITM catalog - bulk discarding | 710 | 714 | 746 | +5.1% |\n| GSoC 2018 - bulk discarding | 1161 | 1184 | 1195 | +2.9% |\n| GitHub events - bulk discarding | 1166 | 1166 | 1266 | +8.6% |\n| Canada - bulk | 708 | 715 | 715 | +1.0% |\n| Canada - bulk discarding | 464 | 467 | 468 | +0.9% |\n| Mesh - bulk | 667 | 668 | 670 | +0.4% |\n| LLM message - bulk | 2535 | 3701 | 3679 | +45.1% |\n| Qwen 3 workspace edit tool call - bulk | 1418 | 1409 | 1351 | −4.7% |\n\nQwen's 564 bytes are placement: every function its raw row runs is instruction for instruction the same in\nthe last three builds, at other addresses, and it reads 1441, 1403 and 1364 in them.",
+        "measurements" : [
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "value" : 1470
+          },
+          {
+            "column" : "unescape",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "value" : 1553
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "value" : 1657
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk",
+            "unit" : "%",
+            "value" : 12.7
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk discarding",
+            "value" : 1562
+          },
+          {
+            "column" : "unescape",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk discarding",
+            "value" : 1611
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk discarding",
+            "value" : 1818
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - bulk discarding",
+            "unit" : "%",
+            "value" : 16.4
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - 16KB chunks discarding",
+            "value" : 1503
+          },
+          {
+            "column" : "unescape",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - 16KB chunks discarding",
+            "value" : 1544
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - 16KB chunks discarding",
+            "value" : 1734
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitter",
+            "rowLabel" : "Twitter - 16KB chunks discarding",
+            "unit" : "%",
+            "value" : 15.4
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped - bulk",
+            "value" : 1134
+          },
+          {
+            "column" : "unescape",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped - bulk",
+            "value" : 1256
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped - bulk",
+            "value" : 1250
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "twitterescaped",
+            "rowLabel" : "Twitter escaped - bulk",
+            "unit" : "%",
+            "value" : 10.2
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk",
+            "value" : 1839
+          },
+          {
+            "column" : "unescape",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk",
+            "value" : 1800
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk",
+            "value" : 1989
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk",
+            "unit" : "%",
+            "value" : 8.2
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk discarding",
+            "value" : 710
+          },
+          {
+            "column" : "unescape",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk discarding",
+            "value" : 714
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk discarding",
+            "value" : 746
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "citm_catalog",
+            "rowLabel" : "CITM catalog - bulk discarding",
+            "unit" : "%",
+            "value" : 5.1
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk discarding",
+            "value" : 1161
+          },
+          {
+            "column" : "unescape",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk discarding",
+            "value" : 1184
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk discarding",
+            "value" : 1195
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "gsoc-2018",
+            "rowLabel" : "GSoC 2018 - bulk discarding",
+            "unit" : "%",
+            "value" : 2.9
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events - bulk discarding",
+            "value" : 1166
+          },
+          {
+            "column" : "unescape",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events - bulk discarding",
+            "value" : 1166
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events - bulk discarding",
+            "value" : 1266
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "github_events",
+            "rowLabel" : "GitHub events - bulk discarding",
+            "unit" : "%",
+            "value" : 8.6
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada - bulk",
+            "value" : 708
+          },
+          {
+            "column" : "unescape",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada - bulk",
+            "value" : 715
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada - bulk",
+            "value" : 715
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "canada",
+            "rowLabel" : "Canada - bulk",
+            "unit" : "%",
+            "value" : 1
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada - bulk discarding",
+            "value" : 464
+          },
+          {
+            "column" : "unescape",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada - bulk discarding",
+            "value" : 467
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "canada",
+            "rowLabel" : "Canada - bulk discarding",
+            "value" : 468
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "canada",
+            "rowLabel" : "Canada - bulk discarding",
+            "unit" : "%",
+            "value" : 0.9
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh - bulk",
+            "value" : 667
+          },
+          {
+            "column" : "unescape",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh - bulk",
+            "value" : 668
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh - bulk",
+            "value" : 670
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "mesh",
+            "rowLabel" : "Mesh - bulk",
+            "unit" : "%",
+            "value" : 0.4
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk",
+            "value" : 2535
+          },
+          {
+            "column" : "unescape",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk",
+            "value" : 3701
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk",
+            "value" : 3679
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "llm_message",
+            "rowLabel" : "LLM message - bulk",
+            "unit" : "%",
+            "value" : 45.1
+          },
+          {
+            "column" : "before",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit tool call - bulk",
+            "value" : 1418
+          },
+          {
+            "column" : "unescape",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit tool call - bulk",
+            "value" : 1409
+          },
+          {
+            "column" : "after",
+            "isDelta" : false,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit tool call - bulk",
+            "value" : 1351
+          },
+          {
+            "column" : "Δ",
+            "isDelta" : true,
+            "payload" : "qwen",
+            "rowLabel" : "Qwen 3 workspace edit tool call - bulk",
+            "unit" : "%",
+            "value" : -4.7
+          }
+        ],
+        "path" : "measured-the-four-x86-64-changes-together",
+        "slug" : "measured-the-four-x86-64-changes-together",
+        "summary" : "i7-10710U, pinned-layout builds, one interleaved pass, p50 MB/s. before is df532560, unescape adds the escaped tail kernel, after adds the validator, the classifier, the walk's masks and the skip loop:",
+        "tables" : [
+          {
+            "headers" : [
+              "Row",
+              "before",
+              "unescape",
+              "after",
+              "Δ"
+            ],
+            "labelColumn" : 0,
+            "rows" : [
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1470",
+                  "value" : 1470
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1553",
+                  "value" : 1553
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1657",
+                  "value" : 1657
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+12.7%",
+                  "unit" : "%",
+                  "value" : 12.7
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1562",
+                  "value" : 1562
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1611",
+                  "value" : 1611
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1818",
+                  "value" : 1818
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+16.4%",
+                  "unit" : "%",
+                  "value" : 16.4
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter - 16KB chunks discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1503",
+                  "value" : 1503
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1544",
+                  "value" : 1544
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1734",
+                  "value" : 1734
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+15.4%",
+                  "unit" : "%",
+                  "value" : 15.4
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Twitter escaped - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1134",
+                  "value" : 1134
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1256",
+                  "value" : 1256
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1250",
+                  "value" : 1250
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+10.2%",
+                  "unit" : "%",
+                  "value" : 10.2
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "CITM catalog - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1839",
+                  "value" : 1839
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1800",
+                  "value" : 1800
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1989",
+                  "value" : 1989
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+8.2%",
+                  "unit" : "%",
+                  "value" : 8.2
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "CITM catalog - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "710",
+                  "value" : 710
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "714",
+                  "value" : 714
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "746",
+                  "value" : 746
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+5.1%",
+                  "unit" : "%",
+                  "value" : 5.1
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GSoC 2018 - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1161",
+                  "value" : 1161
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1184",
+                  "value" : 1184
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1195",
+                  "value" : 1195
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+2.9%",
+                  "unit" : "%",
+                  "value" : 2.9
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "GitHub events - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1166",
+                  "value" : 1166
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1166",
+                  "value" : 1166
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1266",
+                  "value" : 1266
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+8.6%",
+                  "unit" : "%",
+                  "value" : 8.6
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Canada - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "708",
+                  "value" : 708
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "715",
+                  "value" : 715
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "715",
+                  "value" : 715
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+1.0%",
+                  "unit" : "%",
+                  "value" : 1
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Canada - bulk discarding"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "464",
+                  "value" : 464
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "467",
+                  "value" : 467
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "468",
+                  "value" : 468
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.9%",
+                  "unit" : "%",
+                  "value" : 0.9
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Mesh - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "667",
+                  "value" : 667
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "668",
+                  "value" : 668
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "670",
+                  "value" : 670
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+0.4%",
+                  "unit" : "%",
+                  "value" : 0.4
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "LLM message - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "2535",
+                  "value" : 2535
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3701",
+                  "value" : 3701
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "3679",
+                  "value" : 3679
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "+45.1%",
+                  "unit" : "%",
+                  "value" : 45.1
+                }
+              ],
+              [
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "Qwen 3 workspace edit tool call - bulk"
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1418",
+                  "value" : 1418
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1409",
+                  "value" : 1409
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : false,
+                  "text" : "1351",
+                  "value" : 1351
+                },
+                {
+                  "bold" : false,
+                  "isDelta" : true,
+                  "text" : "−4.7%",
+                  "unit" : "%",
+                  "value" : -4.7
+                }
+              ]
+            ]
+          }
+        ],
+        "title" : "Measured: the four x86-64 changes together",
+        "verdict" : "neutral"
       }
     ],
     "title" : "Progression"
   },
-  "generatedAt" : "2026-12-23T08:33:04Z",
+  "generatedAt" : "2026-12-24T06:04:53Z",
   "sources" : {
 
   },
   "stats" : {
     "codeBlockCount" : 1,
-    "datedSections" : 465,
-    "declCount" : 2394,
-    "fileCount" : 77,
+    "datedSections" : 476,
+    "declCount" : 2427,
+    "fileCount" : 79,
     "firstRecorded" : "2026-08-11T21:38:05-07:00",
-    "lastRecorded" : "2026-12-23T00:33:04-08:00",
-    "sectionCount" : 465,
-    "tableCount" : 254,
+    "lastRecorded" : "2026-12-23T22:03:47-08:00",
+    "sectionCount" : 476,
+    "tableCount" : 262,
     "verdictCounts" : {
-      "landed" : 62,
+      "landed" : 68,
       "mixed" : 5,
-      "neutral" : 338,
-      "rejected" : 60
+      "neutral" : 340,
+      "rejected" : 63
     }
   }
 }

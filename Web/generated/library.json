@@ -89,17 +89,17 @@
     },
     "BlockClassifierTests.swift:Every byte value at every position classifies as documented" : {
       "attributes" : [
-        "@Test"
+        "@Test(.enabled(if: Self.isSupported))"
       ],
-      "code" : "@Test\n    func `Every byte value at every position classifies as documented`() {\n      for (backgroundIndex, background) in Self.backgrounds.enumerated() {\n        for byte in UInt8.min...UInt8.max {\n          for position in 0..<64 {\n            var block = background\n            block[position] = byte\n            for carries in 0..<4 {\n              Self.expectClassifiers(\n                block, inStringCarry: carries & 1 != 0, endsOddCarry: carries & 2 != 0,\n                \"background \\(backgroundIndex), byte 0x\\(String(byte, radix: 16)) at \\(position), carries \\(carries)\"\n              )\n            }\n          }\n        }\n      }\n    }",
-      "endLine" : 152,
+      "code" : "@Test(.enabled(if: Self.isSupported))\n    func `Every byte value at every position classifies as documented`() {\n      for (backgroundIndex, background) in Self.backgrounds.enumerated() {\n        for byte in UInt8.min...UInt8.max {\n          for position in 0..<64 {\n            var block = background\n            block[position] = byte\n            for carries in 0..<4 {\n              Self.expectClassifiers(\n                block, inStringCarry: carries & 1 != 0, endsOddCarry: carries & 2 != 0,\n                \"background \\(backgroundIndex), byte 0x\\(String(byte, radix: 16)) at \\(position), carries \\(carries)\"\n              )\n            }\n          }\n        }\n      }\n    }",
+      "endLine" : 182,
       "file" : "Tests/StreamParsingTests/Scanning/BlockClassifierTests.swift",
       "kind" : "func",
       "members" : [
 
       ],
       "qualifiedName" : "`Block classifier tests`.`Every byte value at every position classifies as documented`",
-      "startLine" : 136,
+      "startLine" : 166,
       "symbol" : "`Every byte value at every position classifies as documented`"
     },
     "BufferCapacityTests.swift:Exhaustion does not depend on chunking" : {
@@ -1182,14 +1182,14 @@
         "@Test(arguments: Self.interiors.indices)"
       ],
       "code" : "@Test(arguments: Self.interiors.indices)\n  func `Block and scalar skips agree at every alignment`(index: Int) {\n    let interior = Self.interiors[index]\n    for pad in 0..<70 {\n      // Whitespace padding moves the interior across the grid; string padding does the same with\n      // the grid falling inside a string instead.\n      let spaces = Array(repeating: UInt8(0x20), count: pad)\n      let quoted = pad == 0 ? [UInt8]() : Array(\"\\\"\\(String(repeating: \"x\", count: pad - 1))\\\",\".utf8)\n      for (style, prefix) in [(\"spaces\", spaces), (\"string\", quoted)] {\n        let document =\n          Array(#\"{\"u\":[\"#.utf8) + prefix + interior.bytes + Array(#\"],\"k\":1}\"#.utf8)\n        Self.expectAgreement(document, \"\\(interior.name) \\(style) pad \\(pad)\")\n      }\n    }\n  }",
-      "endLine" : 203,
+      "endLine" : 220,
       "file" : "Tests/StreamParsingTests/JSON/SkipBlockScanTests.swift",
       "kind" : "func",
       "members" : [
 
       ],
       "qualifiedName" : "SkipBlockScanTests.`Block and scalar skips agree at every alignment`",
-      "startLine" : 189,
+      "startLine" : 206,
       "symbol" : "`Block and scalar skips agree at every alignment`"
     },
     "SnapshotStabilityTests.swift:Array states stay stable" : {
@@ -1697,7 +1697,7 @@
       ],
       "code" : "@Suite\nstruct StructuralBlockWalkTests {\n  …\n}",
       "comment" : "The structural run's 64-byte block path (JSONParserBlocks.swift) against the per-byte ladder it\nrestates. The scalar loop is the reference, and it is reachable two ways: a chunk of fewer than\n64 bytes can never enter the block path at all, and `blockWalkEnabled = false` turns it off at\nany chunking. Both are used below — the switch is what makes \"the same bytes, the same\nchunking, the two paths\" a fair comparison, which is the only comparison that pins the event\nstream exactly (how a string is cut into `stringChunk` calls is a property of the chunking).\n\nEvery assertion is on the raw call sequence with the bytes each call carried, plus the error's\nreason and byte offset. Nothing is normalised.",
-      "endLine" : 688,
+      "endLine" : 708,
       "file" : "Tests/StreamParsingTests/JSON/StructuralBlockWalkTests.swift",
       "kind" : "struct",
       "members" : [
@@ -1720,6 +1720,7 @@
         "`Number extents read from the block masks agree with the ladder`",
         "`A block the walk refuses where it was signalled cannot loop`",
         "`Bytes that alias into the signal after whitespace report the same error`",
+        "`A wrong byte anywhere in a block reports the same error`",
         "`The depth cap reports the same byte at every chunking`",
         "SkippingProbe",
         "runSkipping",
@@ -1885,7 +1886,7 @@
       "symbol" : "oracle"
     }
   },
-  "generatedAt" : "2026-12-23T08:33:04Z",
+  "generatedAt" : "2026-12-24T06:04:53Z",
   "guides" : {
     "macro-support" : {
       "path" : "Sources/StreamParsingMacroSupport/Documentation.docc/StreamParsingMacroSupport.md",
@@ -7822,7 +7823,7 @@
       {
         "file" : "Tests/StreamParsingTests/JSON/SkipBlockScanTests.swift",
         "key" : "SkipBlockScanTests.swift:Block and scalar skips agree at every alignment",
-        "line" : 189,
+        "line" : 206,
         "name" : "Block and scalar skips agree at every alignment",
         "parameterized" : true,
         "suite" : "SkipBlockScanTests",
@@ -7831,7 +7832,7 @@
       {
         "file" : "Tests/StreamParsingTests/JSON/SkipBlockScanTests.swift",
         "key" : "SkipBlockScanTests.swift:Blocks entirely inside a string agree with the scalar loop",
-        "line" : 208,
+        "line" : 225,
         "name" : "Blocks entirely inside a string agree with the scalar loop",
         "parameterized" : false,
         "suite" : "SkipBlockScanTests",
@@ -7840,7 +7841,7 @@
       {
         "file" : "Tests/StreamParsingTests/JSON/SkipBlockScanTests.swift",
         "key" : "SkipBlockScanTests.swift:The depth cap reports the same byte at every chunking",
-        "line" : 225,
+        "line" : 242,
         "name" : "The depth cap reports the same byte at every chunking",
         "parameterized" : false,
         "suite" : "SkipBlockScanTests",
@@ -7849,7 +7850,7 @@
       {
         "file" : "Tests/StreamParsingTests/JSON/SkipBlockScanTests.swift",
         "key" : "SkipBlockScanTests.swift:Every truncation of a swept document agrees",
-        "line" : 240,
+        "line" : 257,
         "name" : "Every truncation of a swept document agrees",
         "parameterized" : false,
         "suite" : "SkipBlockScanTests",
@@ -7858,7 +7859,7 @@
       {
         "file" : "Tests/StreamParsingTests/JSON/SkipBlockScanTests.swift",
         "key" : "SkipBlockScanTests.swift:Resource documents skip identically on both paths",
-        "line" : 256,
+        "line" : 273,
         "name" : "Resource documents skip identically on both paths",
         "parameterized" : true,
         "suite" : "SkipBlockScanTests",
@@ -7867,7 +7868,7 @@
       {
         "file" : "Tests/StreamParsingTests/JSON/SkipBlockScanTests.swift",
         "key" : "SkipBlockScanTests.swift:The matching close is found at every offset in a block",
-        "line" : 268,
+        "line" : 285,
         "name" : "The matching close is found at every offset in a block",
         "parameterized" : false,
         "suite" : "SkipBlockScanTests",
@@ -7983,8 +7984,17 @@
       },
       {
         "file" : "Tests/StreamParsingTests/JSON/StructuralBlockWalkTests.swift",
+        "key" : "StructuralBlockWalkTests.swift:A wrong byte anywhere in a block reports the same error",
+        "line" : 469,
+        "name" : "A wrong byte anywhere in a block reports the same error",
+        "parameterized" : true,
+        "suite" : "StructuralBlockWalkTests",
+        "target" : "StreamParsingTests"
+      },
+      {
+        "file" : "Tests/StreamParsingTests/JSON/StructuralBlockWalkTests.swift",
         "key" : "StructuralBlockWalkTests.swift:The depth cap reports the same byte at every chunking",
-        "line" : 467,
+        "line" : 487,
         "name" : "The depth cap reports the same byte at every chunking",
         "parameterized" : false,
         "suite" : "StructuralBlockWalkTests",
@@ -7993,7 +8003,7 @@
       {
         "file" : "Tests/StreamParsingTests/JSON/StructuralBlockWalkTests.swift",
         "key" : "StructuralBlockWalkTests.swift:Benchmark corpora parse identically on both paths",
-        "line" : 547,
+        "line" : 567,
         "name" : "Benchmark corpora parse identically on both paths",
         "parameterized" : true,
         "suite" : "StructuralBlockWalkTests",
@@ -8002,7 +8012,7 @@
       {
         "file" : "Tests/StreamParsingTests/JSON/StructuralBlockWalkTests.swift",
         "key" : "StructuralBlockWalkTests.swift:A skipping sink agrees at every alignment",
-        "line" : 576,
+        "line" : 596,
         "name" : "A skipping sink agrees at every alignment",
         "parameterized" : true,
         "suite" : "StructuralBlockWalkTests",
@@ -8011,7 +8021,7 @@
       {
         "file" : "Tests/StreamParsingTests/JSON/StructuralBlockWalkTests.swift",
         "key" : "StructuralBlockWalkTests.swift:Benchmark corpora agree with a skipping sink",
-        "line" : 603,
+        "line" : 623,
         "name" : "Benchmark corpora agree with a skipping sink",
         "parameterized" : true,
         "suite" : "StructuralBlockWalkTests",
@@ -8020,7 +8030,7 @@
       {
         "file" : "Tests/StreamParsingTests/JSON/StructuralBlockWalkTests.swift",
         "key" : "StructuralBlockWalkTests.swift:A stream that changes shape agrees with the ladder",
-        "line" : 669,
+        "line" : 689,
         "name" : "A stream that changes shape agrees with the ladder",
         "parameterized" : true,
         "suite" : "StructuralBlockWalkTests",
@@ -8029,7 +8039,7 @@
       {
         "file" : "Tests/StreamParsingTests/JSON/StructuralBlockWalkTests.swift",
         "key" : "StructuralBlockWalkTests.swift:Test fixtures parse identically on both paths",
-        "line" : 678,
+        "line" : 698,
         "name" : "Test fixtures parse identically on both paths",
         "parameterized" : true,
         "suite" : "StructuralBlockWalkTests",
@@ -10495,7 +10505,7 @@
       {
         "file" : "Tests/StreamParsingTests/Scanning/BlockClassifierTests.swift",
         "key" : "BlockClassifierTests.swift:Every byte value at every position classifies as documented",
-        "line" : 136,
+        "line" : 166,
         "name" : "Every byte value at every position classifies as documented",
         "parameterized" : false,
         "suite" : "Block classifier tests",
@@ -10504,7 +10514,7 @@
       {
         "file" : "Tests/StreamParsingTests/Scanning/BlockClassifierTests.swift",
         "key" : "BlockClassifierTests.swift:Random blocks over the JSON alphabet classify as documented",
-        "line" : 154,
+        "line" : 184,
         "name" : "Random blocks over the JSON alphabet classify as documented",
         "parameterized" : false,
         "suite" : "Block classifier tests",
@@ -13407,9 +13417,9 @@
       {
         "files" : 96,
         "name" : "StreamParsingTests",
-        "parameterized" : 232,
+        "parameterized" : 233,
         "path" : "Tests/StreamParsingTests",
-        "tests" : 980
+        "tests" : 981
       },
       {
         "files" : 2,

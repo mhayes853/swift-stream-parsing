@@ -127,7 +127,7 @@ package func streamValidateUTF8Portable(base: UnsafeRawPointer, from: Int, to: I
 @usableFromInline
 let streamHasAVX2: Bool = stream_parsing_has_avx2() != 0
 
-// Whether the 64-byte block classifiers (AVX2.c) may be called: AVX2 plus PCLMULQDQ and POPCNT.
+// Whether the 64-byte block classifiers (AVX2.c) may be called: AVX2 plus PCLMULQDQ, BMI1 and BMI2.
 // Read once per parser, into `JSONParser.blockKernelsAvailable`, and never on a parse path.
 @usableFromInline
 let streamHasAVX2BlockKernels: Bool = stream_parsing_has_avx2_block_kernels() != 0
