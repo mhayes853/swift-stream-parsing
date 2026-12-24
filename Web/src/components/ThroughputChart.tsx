@@ -58,30 +58,34 @@ export function ThroughputChart() {
         </div>
       </div>
 
-      <table className="throughput-table">
-        <caption>Throughput in {data.unit}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Payload</th>
-            {data.series.map((series) => (
-              <th scope="col" key={series.id}>{series.name}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {data.payloads.map((payload) => (
-            <tr key={payload.name}>
-              <th scope="row">
-                {payload.name}: {payload.note}
-              </th>
-              {data.series.map(({ id }) => {
-                const value = payload.values[id];
-                return <td key={id}>{value === undefined ? "Not recorded" : formatValue(value)}</td>;
-              })}
+      {/* The same numbers as a table, for a screen reader. Hidden by its wrapper: a table
+          itself ignores `overflow` and widens the page to fit its cells. */}
+      <div className="throughput-table">
+        <table>
+          <caption>Throughput in {data.unit}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Payload</th>
+              {data.series.map((series) => (
+                <th scope="col" key={series.id}>{series.name}</th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.payloads.map((payload) => (
+              <tr key={payload.name}>
+                <th scope="row">
+                  {payload.name}: {payload.note}
+                </th>
+                {data.series.map(({ id }) => {
+                  const value = payload.values[id];
+                  return <td key={id}>{value === undefined ? "Not recorded" : formatValue(value)}</td>;
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       <p className="throughput-caption">{caption(data)}</p>
       <p className="throughput-caption">A payload with one bar has no raw row in the source table.</p>

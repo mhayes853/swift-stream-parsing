@@ -1,0 +1,72 @@
+/* The three string scenes: the run scanner, the UTF-8 validator, an escape. */
+
+/* A byte row that has not been produced keeps the second line its hex will fill. */
+.wt-strings .vec-lane.ghost .s:empty::before { content: "\00a0"; }
+
+.wt-run-block { margin-bottom: 8px; padding-bottom: 7px; border-bottom: 1px solid var(--grid); }
+.wt-run-result { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0 104px; }
+
+/* One lane's AND by error class: three ticks for the three tables, in their order. */
+.wt-classes { display: flex; align-items: center; gap: 8px; margin: 7px 0 10px; }
+.wt-classes ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, max-content); grid-auto-flow: column; grid-template-rows: repeat(4, auto); gap: 2px 26px; }
+.wt-classes li { display: flex; align-items: center; gap: 7px; font-size: 11px; line-height: 1.35; color: var(--text-muted); }
+.wt-classes.future li { opacity: 0.45; }
+.wt-classes li.present { color: var(--text-primary); font-weight: 600; }
+.wt-class-bits { display: inline-flex; gap: 2px; }
+.wt-class-bits i { width: 10px; height: 8px; border: 1px solid var(--axis); border-radius: 2px; }
+.wt-class-bits i.on { background: var(--text-muted); border-color: var(--text-muted); }
+.wt-classes li.present .wt-class-bits i { background: var(--series-2); border-color: var(--series-2); }
+.wt-classes.now .wt-class-bits i { animation: lane-in 260ms ease-out; }
+
+.wt-esc-row { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+.wt-esc-row > :last-child { min-width: 0; flex: 1; }
+.wt-esc-source { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 44px)); gap: 3px; align-items: start; }
+.wt-esc-col { display: grid; gap: 3px; min-width: 0; }
+/* Where the next chunk began: the same rule the tape draws. */
+.wt-esc-col.cut { box-shadow: -3px 0 0 -1px var(--series-2); }
+.wt-esc-byte, .wt-esc-nibble, .wt-esc-cell, .wt-esc-encoded, .wt-esc-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  border: 1px solid var(--grid);
+  border-radius: 4px;
+  background: var(--surface-1);
+  color: var(--text-secondary);
+}
+.wt-esc-byte { padding: 3px 0; line-height: 1.2; }
+.wt-esc-byte b { font-size: 15px; font-weight: 500; }
+.wt-esc-byte small, .wt-esc-encoded small { font-size: 9.5px; color: var(--text-muted); }
+.wt-esc-byte.read { border-color: var(--series-1); background: color-mix(in srgb, var(--series-1) 20%, var(--surface-1)); color: var(--text-primary); }
+.wt-esc-nibble { padding: 2px 0; font-size: 11.5px; }
+.wt-esc-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); }
+.wt-esc-pair code { padding: 3px 7px; border: 1px solid var(--grid); border-radius: 4px; background: var(--surface-1); color: var(--text-primary); }
+.wt-esc-pair.future { opacity: 0.45; }
+.wt-esc-bytes { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.wt-esc-cell { min-width: 44px; padding: 7px 0; font-size: 13px; color: var(--text-primary); }
+.wt-esc-encoded { min-width: 84px; padding: 4px 6px; }
+.wt-esc-encoded .bits-of { font-size: 13px; }
+.wt-esc-encoded i { font-style: normal; color: var(--text-muted); margin-right: 3px; }
+.wt-esc-encoded b { color: var(--text-primary); font-weight: 600; border-bottom: 2px solid var(--series-1); }
+.wt-esc-text { min-width: 42px; padding: 5px 9px; margin-left: 4px; font-size: 19px; font-weight: 600; color: var(--text-primary); border-color: var(--series-3); background: color-mix(in srgb, var(--series-3) 20%, var(--surface-1)); }
+.wt-esc-row .future:not(.wt-esc-pair) { border-style: dashed; border-color: var(--axis); background: var(--surface-2); color: var(--axis); }
+.wt-esc-row .now { animation: lane-in 260ms ease-out; }
+
+@media (max-width: 640px) {
+  /* Thirds, so a longer answer cannot wrap the row when it is filled in. */
+  .wt-run-result { margin-left: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .wt-run-result .wt-value { min-width: 0; padding: 5px; }
+  .wt-run-result .wt-value-body { font-size: 11px; }
+  .wt-classes, .wt-esc-row { flex-direction: column; align-items: stretch; gap: 4px; }
+  .wt-classes ul { gap: 2px 12px; }
+  .wt-classes li { font-size: 10px; gap: 5px; }
+  .wt-class-bits i { width: 7px; }
+  .wt-esc-nibble { font-size: 9px; }
+  .wt-esc-encoded { min-width: 68px; padding: 4px 3px; }
+  .wt-esc-encoded .bits-of { font-size: 10.5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wt-classes.now .wt-class-bits i, .wt-esc-row .now { animation: none; }
+}

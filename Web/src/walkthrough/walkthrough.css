@@ -251,6 +251,8 @@
 .vec-lanes.mask .vec-lane:not(.on) .v { color: var(--text-muted); opacity: 0.5; }
 .vec-lane.ghost { background: var(--surface-2); border-style: dashed; border-color: var(--axis); }
 .vec-lane.ghost .v { color: var(--axis); }
+/* A ghost lane's second line is empty and would collapse, making the row shorter than it will be. */
+.vec-lane.ghost .s:empty::before { content: "\00a0"; }
 .vec-row.future .vec-gutter { opacity: 0.3; }
 .vec-row.now .vec-op { color: var(--series-1); }
 .vec-row.now .vec-lane { animation: lane-in 260ms ease-out backwards; animation-delay: var(--lane-delay, 0ms); }
