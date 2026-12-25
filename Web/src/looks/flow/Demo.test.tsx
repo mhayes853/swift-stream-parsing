@@ -210,7 +210,7 @@ describe("the river and the divider", () => {
     );
     expect(container.querySelector("canvas")).toHaveAttribute("aria-hidden", "true");
     expect(container.querySelector("textPath")).toHaveTextContent("49 6E 73 74 61 6C 6C");
-    expect(container.querySelector("path")!.getAttribute("d")).toMatch(/^M0/);
+    expect(container.querySelector(".flow-divider path")!.getAttribute("d")).toMatch(/^M0/);
     unmount();
   });
 });

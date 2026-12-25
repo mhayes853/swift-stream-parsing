@@ -1,9 +1,8 @@
-// The river behind the page, as arithmetic: the course it runs, what disturbs it, and how a
+// The river in the hero, as arithmetic: the course it runs, what disturbs it, and how a
 // thing floating in it answers. No canvas and no DOM here; `River.tsx` draws what this decides.
 //
 // Two kinds of thing float. A mote is carried along by the current on a lane of its own and is
-// pushed off it by whatever disturbs the water. A buoy (a letter of a heading or of the
-// document) is anchored: it is pushed the same way and comes back to where it was set.
+// pushed off it by whatever disturbs the water. A buoy (a letter of the headline) is anchored: it is pushed the same way and comes back to where it was set.
 
 export interface Vec {
   x: number;
@@ -76,10 +75,14 @@ export function currentFor(scroll: number, receiving: boolean): number {
  *  stream and ±1 its banks. */
 export function courseY(world: Pick<World, "width" | "height" | "time" | "bend">, x: number, lane: number): number {
   const { width, height, time, bend } = world;
-  const u = (x / width) * Math.PI * 2;
-  const middle = 0.5 + 0.17 * Math.sin(u * 0.72 + 2.5 + bend) + 0.045 * Math.sin(u * 1.7 + time * 0.11 + bend * 1.7);
-  const half = 0.31 + 0.13 * Math.sin(u * 0.85 + 0.4 + bend * 1.3);
-  return height * (middle + lane * half) + 5 * Math.sin(x * 0.011 + lane * 5 - time * 0.6);
+  // A fan of filaments either side of the gap between the braces. The extra turn
+  // depends on the lane so the strands cross, but every one goes through the gap.
+  const u = x / width - 0.5;
+  const phase = u * 9 + bend + time * 0.15;
+  const middle = 0.5 - 0.13 * Math.sin(u * 7) + u * 0.06 * Math.sin(phase);
+  const spread = 0.024 + 0.25 * Math.sin(u * 5) ** 2;
+  const twist = Math.sin(phase + lane * 3.2);
+  return height * (middle + spread * (lane * 0.86 + twist * 0.48));
 }
 
 /** The river's slope there, as an angle: what a mote on it is turned to. */
@@ -189,8 +192,10 @@ export interface Mote {
   /** 0 far and slow, 1 near and fast. */
   depth: number;
   glyph: string;
-  /** One in a few is drawn in the warm colour. */
-  warm: boolean;
+  /** One in a few is drawn as a glyph. */
+  letter: boolean;
+  /** How far the spray reaches above or below the strands, in fractions of the height. */
+  spray: number;
   drift: Drift;
 }
 
@@ -207,7 +212,7 @@ export function noise(seed: number): number {
 }
 
 export function moteCount(width: number, height: number): number {
-  return Math.round(Math.min(Math.max((width * height) / 3600, 80), 420));
+  return Math.round(Math.min(Math.max((width * height) / 1800, 100), 420));
 }
 
 export function seedMotes(count: number, width: number): Mote[] {
@@ -219,7 +224,8 @@ export function seedMotes(count: number, width: number): Mote[] {
       lane,
       depth: noise(i * 11 + 3),
       glyph: GLYPHS[Math.floor(noise(i * 13 + 9) * GLYPHS.length)],
-      warm: noise(i * 17 + 4) < 0.12,
+      letter: noise(i * 17 + 4) < 0.13,
+      spray: (noise(i * 19 + 8) - 0.5) * 0.68,
       drift: { x: 0, y: 0, vx: 0, vy: 0 }
     };
   });
@@ -228,6 +234,12 @@ export function seedMotes(count: number, width: number): Mote[] {
 /** Water is faster in the middle than at the banks, and near things pass faster than far ones. */
 export function moteSpeed(world: World, mote: Mote): number {
   return world.current * (0.45 + 0.85 * mote.depth) * (1 - 0.45 * Math.min(Math.abs(mote.lane), 1));
+}
+
+/** The spray gathers back in as it passes the gap. */
+export function moteY(world: World, x: number, mote: Mote): number {
+  const spread = Math.min(1, Math.abs(x / world.width - 0.5) * 6);
+  return courseY(world, x, mote.lane) + mote.spray * spread * world.height;
 }
 
 /** The mote `dt` seconds later: along its lane by the current, off it by whatever pushes. */
@@ -239,7 +251,7 @@ export function stepMote(world: World, mote: Mote, dt: number): Mote {
     x = ((((x + MARGIN) % span) + span) % span) - MARGIN;
     drift = { x: 0, y: 0, vx: 0, vy: 0 };
   }
-  const push = forceAt(world, x + drift.x, courseY(world, x, mote.lane) + drift.y);
+  const push = forceAt(world, x + drift.x, moteY(world, x, mote) + drift.y);
   // The page moving drags the near ones with it more than the far ones.
   push.y -= world.scroll * mote.depth * 0.1;
   return { ...mote, x, drift: stepDrift(drift, push, 13, 4.2, dt) };

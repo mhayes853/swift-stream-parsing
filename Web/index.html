@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="light" data-look="tape">
+<html lang="en" data-theme="dark" data-look="flow">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -13,7 +13,7 @@
       // last time, else the first look and the scheme it is designed in. The table mirrors LOOKS
       // in src/lib/look.ts.
       (function () {
-        var looks = {"tape": "light", "wire": "dark", "flow": "dark"};
+        var looks = {"flow": "dark", "tape": "light", "wire": "dark"};
         var query = new URLSearchParams(location.search);
         var read = function (key) {
           try {

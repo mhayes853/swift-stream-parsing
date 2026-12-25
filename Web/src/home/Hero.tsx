@@ -15,7 +15,7 @@ export function scrollToSection(id: string) {
 }
 
 export function Hero({ trace }: { trace: WalkthroughTrace | null }) {
-  const { Demo } = PARTS[useLookId()];
+  const { Demo, Illustration } = PARTS[useLookId()];
   return (
     <header className="hero">
       <div className="hero-copy">
@@ -26,6 +26,7 @@ export function Hero({ trace }: { trace: WalkthroughTrace | null }) {
             <Arrive>hasn’t finished arriving.</Arrive>
           </span>
         </h1>
+        {Illustration && <Illustration />}
         <p className="hero-sub">
           <Arrive only="type">
             Feed the parser bytes as they come off the wire. The value it is building is readable after every chunk, down

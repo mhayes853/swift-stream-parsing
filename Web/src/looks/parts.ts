@@ -11,6 +11,8 @@ export interface LookParts {
   /** The hero's demo: the recording, fed a byte at a time. It labels the region the bytes are
    *  drawn in "Bytes on the wire", whatever it draws them as. */
   Demo: ComponentType<{ trace: WalkthroughTrace }>;
+  /** Illustration beside the headline. */
+  Illustration?: ComponentType;
   /** Mounted once beside the page: a backdrop behind it, a status bar over it. */
   Ambient?: ComponentType;
   /** Drawn between two sections of the home page, named for the one it opens. */

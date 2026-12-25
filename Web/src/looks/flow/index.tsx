@@ -4,5 +4,5 @@ import { Divider } from "./Divider";
 import { River } from "./River";
 import "./look.css";
 
-const parts: LookParts = { Demo: FlowDemo, Ambient: River, Divider };
+const parts: LookParts = { Demo: FlowDemo, Illustration: River, Divider };
 export default parts;

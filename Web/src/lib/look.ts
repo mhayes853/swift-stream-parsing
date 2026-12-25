@@ -12,9 +12,9 @@ export type Arrival = "plain" | "type" | "decode";
 // `lens`: whether the letters under the pointer show the byte that encodes them.
 
 export const LOOKS = [
+  { id: "flow", name: "Flow", scheme: "dark", arrival: "decode", rate: 48, lens: false },
   { id: "tape", name: "Tape", scheme: "light", arrival: "plain", rate: 120, lens: false },
   { id: "wire", name: "Wire", scheme: "dark", arrival: "type", rate: 120, lens: true },
-  { id: "flow", name: "Flow", scheme: "dark", arrival: "decode", rate: 48, lens: false }
 ] as const satisfies readonly { id: string; name: string; scheme: Scheme; arrival: Arrival; rate: number; lens: boolean }[];
 
 export type LookId = (typeof LOOKS)[number]["id"];

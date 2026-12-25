@@ -32,7 +32,21 @@ import {
 const REST: Drift = { x: 0, y: 0, vx: 0, vy: 0 };
 const water = (over: Partial<World> = {}): World => ({ ...stillWater(1400, 900), ...over });
 const rock = (x: number, y: number) => ({ x, y, vx: 0, vy: 0, presence: 1 });
-const mote = (over: Partial<Mote> = {}): Mote => ({ x: 400, lane: 0, depth: 0.5, glyph: "{", warm: false, drift: REST, ...over });
+const mote = (over: Partial<Mote> = {}): Mote => ({ x: 400, lane: 0, depth: 0.5, glyph: "{", letter: false, spray: 0, drift: REST, ...over });
+
+describe("courseY", () => {
+  it("keeps every strand inside the gap as the river turns", () => {
+    for (const width of [540, 1050]) {
+      const height = width / 2;
+      for (const time of [0, 5, 15, 30]) {
+        for (const lane of [-1.12, -0.5, 0, 0.5, 1.12]) {
+          const y = courseY(water({ width, height, time, bend: time / 3 }), width / 2, lane);
+          expect(Math.abs(y - height / 2)).toBeLessThan(height * 0.04);
+        }
+      }
+    }
+  });
+});
 
 describe("currentFor", () => {
   it("runs with the page's scroll, faster while bytes arrive, and backwards on the way up", () => {
