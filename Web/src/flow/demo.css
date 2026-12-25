@@ -218,6 +218,7 @@
   }
   @media (max-width: 860px) {
     .flow-demo { grid-template-columns: minmax(0, 1fr); }
+    .hero-demo .demo.skeleton { min-height: 790px; }
     .flow-connections, .flow-port { display: none; }
     .flow-value { padding: 18px 20px 20px; }
   }

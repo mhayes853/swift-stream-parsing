@@ -1,11 +1,13 @@
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
+import { prefersReducedMotion } from "../home/useInView";
 import { cx } from "../lib/cx";
 import { Output, ParserPanel } from "./Panels";
 import { BackIcon, ForwardIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon } from "./icons";
 import { Swap } from "./Swap";
 import { Tape } from "./Tape";
 import { panelState, plainNote, stepTitle } from "./lib/describe";
+import { followTo } from "./lib/follow";
 import { glyph, hex, utf8Glyphs } from "./lib/format";
 import { usePlayer } from "./lib/player";
 import type { SceneContext, SceneFrame } from "./lib/scene";
@@ -68,6 +70,21 @@ export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughT
   };
   const seekStep = (index: number, sceneIndex = 0) =>
     player.seek(locate(list, { step: index, scene: trace.steps[index].scenes.length === 0 ? -1 : sceneIndex }));
+
+  // Stepped through, a drawing too tall for the stage follows the row in hand. Drawn finished, it
+  // is read from the top.
+  const stage = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const drawing = stage.current?.querySelector(".wt-swap-item:not(.out) > .vec-stack");
+    if (!detail || !drawing || drawing.scrollHeight <= drawing.clientHeight) return;
+    const rows = [...drawing.querySelectorAll(".now")].map((row) => row.getBoundingClientRect());
+    if (rows.length === 0) return;
+    const { scrollTop: at, clientHeight: height, scrollHeight: content } = drawing;
+    const origin = drawing.getBoundingClientRect().top - at;
+    const top = Math.min(...rows.map((row) => row.top)) - origin;
+    const bottom = Math.max(...rows.map((row) => row.bottom)) - origin;
+    drawing.scrollTo({ top: followTo({ at, height, content }, top, bottom), behavior: prefersReducedMotion() ? "instant" : "smooth" });
+  }, [detail, player.index]);
 
   const keys = (event: KeyboardEvent) => {
     if (event.target instanceof HTMLInputElement) return;
@@ -182,7 +199,7 @@ export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughT
       <Output trace={trace} step={step} shown={shown} />
 
       <div className="wt-body">
-        <div className="wt-stage">
+        <div ref={stage} className="wt-stage">
           {/* Three slots, each replaced only when what it holds is: the title with the step, the
               note with the beat, the drawing with the scene. */}
           <Swap id={`${step.index}`} {...swap}>

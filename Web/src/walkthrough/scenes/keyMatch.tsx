@@ -63,28 +63,30 @@ function View({ scene, frame, context }: { scene: SceneOf<"keyMatch">; frame: nu
           {table.name}'s field table
         </span>
       </div>
-      {table.entries.map((entry) => {
-        const visit = visited.get(entry.index);
-        const phase = visit ? phaseOf(visit.at, frame) : "future";
-        const reached = visit !== undefined && phase !== "future";
-        return (
-          <div
-            key={entry.index}
-            className={cx("wt-entry", reached && (visit.step.hit ? "hit" : "miss"), phase === "now" && "now", !visit && "unvisited")}
-          >
-            <VectorRow
-              op={entry.key}
-              note={`${entry.keyLength} bytes · ${entry.kind}`}
-              cells={byteCells(entry.wordBytes, { live: (lane) => lane < entry.keyLength }).map((cell, lane) => ({
-                ...cell,
-                on: reached && visit.step.hit,
-                marked: reached && !visit.step.hit && entry.wordBytes[lane] !== k.wordBytes[lane]
-              }))}
-            />
-            <span className="wt-entry-verdict">{reached ? (visit.step.hit ? "match" : "≠") : ""}</span>
-          </div>
-        );
-      })}
+      <div className="wt-entries">
+        {table.entries.map((entry) => {
+          const visit = visited.get(entry.index);
+          const phase = visit ? phaseOf(visit.at, frame) : "future";
+          const reached = visit !== undefined && phase !== "future";
+          return (
+            <div
+              key={entry.index}
+              className={cx("wt-entry", reached && (visit.step.hit ? "hit" : "miss"), phase === "now" && "now", !visit && "unvisited")}
+            >
+              <VectorRow
+                op={entry.key}
+                note={`${entry.keyLength} bytes · ${entry.kind}`}
+                cells={byteCells(entry.wordBytes, { live: (lane) => lane < entry.keyLength }).map((cell, lane) => ({
+                  ...cell,
+                  on: reached && visit.step.hit,
+                  marked: reached && !visit.step.hit && entry.wordBytes[lane] !== k.wordBytes[lane]
+                }))}
+              />
+              <span className="wt-entry-verdict">{reached ? (visit.step.hit ? "match" : "≠") : ""}</span>
+            </div>
+          );
+        })}
+      </div>
     </Stack>
   );
 }

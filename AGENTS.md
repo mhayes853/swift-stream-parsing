@@ -231,6 +231,11 @@ The rules for a drawing:
   behind it, and the slot's height runs from one to the other. The change takes a share of the
   beat (`lib/swap.ts`), so it shortens as the walkthrough is played faster. Content that changes
   under the same key is updated in place: a scene stepping through its frames is one drawing.
+- **On a phone the stage is one height for every step.** Below 900px the page is a single column, and
+  a stage that grew and shrank with its drawing moved everything under it. The title and its tabs,
+  the note and the drawing each have a fixed place there (`walkthrough.css`). A drawing sits in
+  the middle of its place; one that is taller scrolls inside it, and follows the current row when it
+  is stepped through (`lib/follow.ts`). A new drawing should fit in 420px at 390px wide if it can.
 - **The finished drawing has to read on its own**, because the overview shows a scene only at its
   last frame.
 - **A value shown as the parser's is in the recording**, or is a pure reformatting of something in
