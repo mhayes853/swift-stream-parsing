@@ -28,8 +28,9 @@
   }
   .flow-art::after { inset: 46% 15%; background: radial-gradient(closest-side, var(--flow-glint), transparent); filter: blur(8px); opacity: 0.65; }
   .flow-braces { position: absolute; inset: 0; width: 100%; rotate: -9deg; overflow: visible; }
-  .flow-braces .cold { color: var(--flow-quick); }
-  .flow-braces .warm { color: var(--flow-warm); }
+  .flow-braces .cold { color: var(--flow-quick); translate: calc(-1 * var(--flow-open, 0%)) 0; }
+  .flow-braces .warm { color: var(--flow-warm); translate: var(--flow-open, 0%) 0; }
+  .flow-reflection { opacity: var(--flow-light, 0); }
   .flow-braces g:is(.cold, .warm) { filter: drop-shadow(0 0 16px color-mix(in srgb, currentColor 45%, transparent)); }
   .flow-river {
     position: absolute;

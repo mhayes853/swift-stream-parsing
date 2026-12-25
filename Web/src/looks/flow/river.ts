@@ -167,6 +167,23 @@ export function stepRock(rock: World["rock"], pointer: Vec, present: boolean, dt
   return { x, y, vx: dt > 0 ? (x - rock.x) / dt : 0, vy: dt > 0 ? (y - rock.y) / dt : 0, presence };
 }
 
+/** The square of glass is centred on the wider canvas. Follow the same eased
+ *  pointer as the water, fading the tilt outside the square. The halves spread
+ *  furthest when the pointer passes through the middle. */
+export function bracePose({ width, height, rock }: Pick<World, "width" | "height" | "rock">) {
+  const x = (2 * rock.x - width) / height;
+  const y = (2 * rock.y - height) / height;
+  const radius = Math.hypot(x, y);
+  const proximity = Math.max(0, Math.min(1, (1.6 - radius) / 0.8));
+  const weight = rock.presence * proximity * proximity * (3 - 2 * proximity);
+  return {
+    x: x * weight,
+    y: y * weight,
+    open: weight * Math.exp(-2 * radius * radius),
+    light: weight
+  };
+}
+
 /** Off its place by (`x`, `y`), and how fast. */
 export interface Drift {
   x: number;

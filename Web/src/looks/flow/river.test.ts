@@ -11,6 +11,7 @@ import {
   ROCK_RADIUS,
   SHED_EVERY,
   type World,
+  bracePose,
   courseY,
   currentFor,
   forceAt,
@@ -182,6 +183,31 @@ describe("a mote", () => {
   it("has a few hundred like it on a desktop, fewer on a phone, never thousands", () => {
     expect(moteCount(1440, 900)).toBeGreaterThan(moteCount(390, 844));
     expect(moteCount(5000, 3000)).toBeLessThanOrEqual(420);
+  });
+});
+
+describe("bracePose", () => {
+  const pose = (x: number, y: number, presence = 1, height = 500) =>
+    bracePose({ width: height * 2, height, rock: { ...rock(x * height, y * height), presence } });
+
+  it("parts at the centre of the glass and tips towards either side", () => {
+    expect(pose(1, 0.5)).toEqual({ x: 0, y: 0, open: 1, light: 1 });
+    const left = pose(0.75, 0.25);
+    const right = pose(1.25, 0.75);
+    expect(left.x).toBeLessThan(0);
+    expect(left.y).toBeLessThan(0);
+    expect(right.x).toBe(-left.x);
+    expect(right.y).toBe(-left.y);
+    expect(left.open).toBeLessThan(1);
+    expect(left.open).toBe(right.open);
+    expect(pose(0.75, 0.25, 1, 240)).toEqual(left);
+  });
+
+  it("settles when the pointer leaves the art or the window", () => {
+    expect(pose(1.2, 0.5, 0.5).x).toBeCloseTo(pose(1.2, 0.5).x / 2);
+    for (const at of [pose(1.2, 0.5, 0), pose(2, 0.5)]) {
+      expect(at).toEqual({ x: 0, y: 0, open: 0, light: 0 });
+    }
   });
 });
 

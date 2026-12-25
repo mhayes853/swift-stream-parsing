@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { type Ref, useId } from "react";
 
 // One continuous outline. A second impression behind the face gives the glass its thickness.
 const outline = `M208 67 H180 Q115 67 115 131 V180 Q115 229 68 229
@@ -7,10 +7,10 @@ const outline = `M208 67 H180 Q115 67 115 131 V180 Q115 229 68 229
   Q166 112 186 112 H208 Z`;
 
 /** Two halves of the same glass mould, lit from opposite sides of the stream. */
-export function Braces() {
+export function Braces({ ref }: { ref: Ref<SVGSVGElement> }) {
   const id = useId();
   return (
-    <svg className="flow-braces" viewBox="0 0 500 500" aria-hidden="true">
+    <svg ref={ref} className="flow-braces" viewBox="0 0 500 500" aria-hidden="true">
       <defs>
         <path id={id} d={outline} />
       </defs>
@@ -40,6 +40,10 @@ export function Braces() {
                 <stop offset=".68" stopColor="var(--flow-glint)" />
                 <stop offset="1" stopColor="currentColor" />
               </linearGradient>
+              <radialGradient id={face + "light"} gradientUnits="userSpaceOnUse" cx="0" cy="0" r="140">
+                <stop stopColor="var(--flow-glint)" stopOpacity=".8" />
+                <stop offset="1" stopColor="var(--flow-glint)" stopOpacity="0" />
+              </radialGradient>
             </defs>
             <g strokeLinejoin="round" stroke={`url(#${face}edge)`}>
               <use href={`#${id}`} transform="translate(15 10)" fill={`url(#${face})`} strokeWidth="2" />
@@ -48,6 +52,7 @@ export function Braces() {
               <use href={`#${id}`} fill={`url(#${face})`} strokeWidth="3" />
               <use href={`#${id}`} fill="none" strokeWidth="10" opacity=".18" />
             </g>
+            <use className="flow-reflection" href={`#${id}`} fill={`url(#${face}light)`} />
             <path fill="none" stroke="var(--flow-glint)" strokeWidth="1.6" strokeLinecap="round"
               d="M205 68H180Q116 68 116 131V158 M165 162V186Q165 235 126 250 M116 353V369Q116 432 180 432H194" />
           </g>

@@ -7,12 +7,13 @@ import {
   FULL_EFFORT,
   type Mote,
   type World,
+  bracePose,
   courseAngle,
-  moteY,
   currentFor,
   lineY,
   moteCount,
   moteSpeed,
+  moteY,
   noise,
   seedMotes,
   stepMote,
@@ -51,11 +52,13 @@ function readInk(): Ink {
 /** The river bends around the pointer, runs faster with the scroll and ripples on press. */
 export function River() {
   const ref = useRef<HTMLCanvasElement>(null);
+  const braces = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
     const canvas = ref.current;
+    const glass = braces.current;
     const context = canvas && typeof CanvasRenderingContext2D !== "undefined" ? canvas.getContext("2d") : null;
-    if (!canvas || !context) return;
+    if (!canvas || !context || !glass) return;
     const still = prefersReducedMotion();
     let ink = readInk();
     let world = stillWater(1, 1);
@@ -90,6 +93,26 @@ export function River() {
       resize();
     };
 
+    const lights = glass.querySelectorAll("radialGradient");
+    let lastPose = "";
+    const tilt = () => {
+      const { x, y, open, light } = bracePose(world);
+      // Leave the SVG alone once the pointer comes to rest. The river still moves.
+      const pose = [x, y, open, light].map((value) => value.toFixed(3)).join(" ");
+      if (pose === lastPose) return;
+      lastPose = pose;
+      glass.style.transform = `perspective(800px) translate(${x * 3}%, ${y * 3}%) rotateX(${y * 16}deg) rotateY(${-x * 20}deg)`;
+      glass.style.setProperty("--flow-open", `${open * 4}%`);
+      glass.style.setProperty("--flow-light", String(light));
+      // Each half has its own coordinates in the 500-unit viewBox. The second
+      // is turned through 180 degrees, so its reflection moves the opposite way.
+      lights.forEach((gradient, i) => {
+        const half = i === 0 ? 250 : -250;
+        gradient.setAttribute("cx", String(250 + half * x));
+        gradient.setAttribute("cy", String(250 + half * y));
+      });
+    };
+
     const tick = (now: number) => {
       const dt = before === null ? 0 : Math.min((now - before) / 1000, 1 / 24);
       const { given } = effort;
@@ -97,6 +120,7 @@ export function River() {
       if (effort.given !== given) giveUp();
       before = now;
       world = { ...world, rock: stepRock(world.rock, { x: pointer.x - left, y: pointer.y + window.scrollY - top }, pointer.present, dt) };
+      tilt();
       world = stepWorld(world, dt, currentFor(world.scroll, isReceiving()));
       motes = motes.map((mote) => stepMote(world, mote, dt));
       paint(context, world, motes, ink, effort.given === 2 ? 2 : 1);
@@ -126,7 +150,7 @@ export function River() {
     };
     const drop = (event: PointerEvent) => {
       if (!visible) return;
-      if (event.pointerType === "mouse") move(event);
+      move(event);
       world = { ...world, ripples: [...world.ripples.slice(-5), { x: event.clientX - left, y: event.clientY + window.scrollY - top, age: 0 }] };
     };
     const visibility = () => (document.hidden || !visible ? stop() : start());
@@ -152,6 +176,7 @@ export function River() {
       window.addEventListener("pointerdown", drop, { passive: true });
       window.addEventListener("pointerup", lift, { passive: true });
       window.addEventListener("pointercancel", leave, { passive: true });
+      window.addEventListener("blur", leave);
       document.documentElement.addEventListener("pointerleave", leave);
       document.addEventListener("visibilitychange", visibility);
     }
@@ -169,6 +194,7 @@ export function River() {
       window.removeEventListener("pointerdown", drop);
       window.removeEventListener("pointerup", lift);
       window.removeEventListener("pointercancel", leave);
+      window.removeEventListener("blur", leave);
       document.documentElement.removeEventListener("pointerleave", leave);
       document.removeEventListener("visibilitychange", visibility);
       delete document.documentElement.dataset.flowGiven;
@@ -177,7 +203,7 @@ export function River() {
 
   return (
     <div className="flow-art" aria-hidden="true">
-      <Braces />
+      <Braces ref={braces} />
       <canvas ref={ref} className="flow-river" aria-hidden="true" />
     </div>
   );
