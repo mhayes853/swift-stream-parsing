@@ -4,7 +4,7 @@ import { LOOKS } from "../lib/look";
 import { frames } from "../test/frames";
 import { media } from "../test/setup";
 import { Arrive } from "./Arrive";
-import { NOISE_MS, arrivalDuration, glyphState, glyphWords } from "./arrive";
+import { NOISE_MS, arrivalDuration, glyphState, glyphWords } from "./glyphs";
 import { LookContext } from "./look";
 import { easeVelocity } from "./scroll";
 import { onReceived, receive, resendStream, setStreamRate } from "./stream";

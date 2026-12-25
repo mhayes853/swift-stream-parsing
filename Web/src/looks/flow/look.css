@@ -274,7 +274,7 @@
   .footer { border-top: none; }
   .footer span, .footer a { text-shadow: var(--flow-hush); }
 
-  /* A browser that cannot keep up with the river (`watch` in river.ts) loses the blur and the
+  /* A browser that cannot keep up with the river (`watch` in course.ts) loses the blur and the
      river's halo first. */
   &[data-flow-given] .flow-river { filter: none; }
   &[data-flow-given] :is(.topbar, .throughput-chart, .flow-value, .cta) { -webkit-backdrop-filter: none; backdrop-filter: none; }

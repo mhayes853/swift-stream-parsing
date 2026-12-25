@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { prefersReducedMotion, useInView } from "../home/useInView";
 import { type Arrival, lookOf } from "../lib/look";
-import { arrivalDuration, glyphState, glyphWords } from "./arrive";
+import { arrivalDuration, glyphState, glyphWords } from "./glyphs";
 import { useLookId } from "./look";
 import { receive, useStream } from "./stream";
 

@@ -22,7 +22,7 @@ import {
   stillWater,
   stir,
   watch
-} from "./river";
+} from "./course";
 
 /** The lines drawn along the water, bank to bank. */
 const LANES = Array.from({ length: 51 }, (_, i) => -1.12 + (i * 2.24) / 50);

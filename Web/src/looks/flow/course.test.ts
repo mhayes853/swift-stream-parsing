@@ -26,7 +26,7 @@ import {
   stillWater,
   stir,
   watch
-} from "./river";
+} from "./course";
 
 const REST: Drift = { x: 0, y: 0, vx: 0, vy: 0 };
 const water = (over: Partial<World> = {}): World => ({ ...stillWater(1400, 900), ...over });
