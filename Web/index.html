@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark" data-look="flow">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,27 +9,19 @@
       content="A Swift library that parses JSON that has not finished arriving, with the value being built readable between chunks."
     />
     <script>
-      // Before first paint: a look and a colour scheme named in the link, else the ones chosen
-      // last time, else the first look and the scheme it is designed in. The table mirrors LOOKS
-      // in src/lib/look.ts.
+      // Before first paint: the colour scheme a link names, else the one chosen last time, else
+      // the one the site is designed in, which the document already has.
       (function () {
-        var looks = {"flow": "dark", "tape": "light", "wire": "dark"};
-        var query = new URLSearchParams(location.search);
-        var read = function (key) {
-          try {
-            return localStorage.getItem(key);
-          } catch (error) {
-            return null;
-          }
-        };
-        var look = [query.get("look"), read("look")].filter(function (id) {
-          return Object.prototype.hasOwnProperty.call(looks, id);
-        })[0] || Object.keys(looks)[0];
-        var theme = [query.get("theme"), read("theme:" + look)].filter(function (scheme) {
+        var stored = null;
+        try {
+          stored = localStorage.getItem("theme");
+        } catch (error) {
+          // Storage can be unavailable.
+        }
+        var theme = [new URLSearchParams(location.search).get("theme"), stored].filter(function (scheme) {
           return scheme === "light" || scheme === "dark";
-        })[0] || looks[look];
-        document.documentElement.dataset.look = look;
-        document.documentElement.dataset.theme = theme;
+        })[0];
+        if (theme) document.documentElement.dataset.theme = theme;
       })();
     </script>
   </head>

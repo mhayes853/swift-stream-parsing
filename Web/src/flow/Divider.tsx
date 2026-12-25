@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { onScrollSignal } from "../../fx/scroll";
-import { prefersReducedMotion } from "../../home/useInView";
+import { onScrollSignal } from "../fx/scroll";
+import { prefersReducedMotion } from "../home/useInView";
 import { carried, swell, wavePath } from "./wave";
 
 const HEIGHT = 120;

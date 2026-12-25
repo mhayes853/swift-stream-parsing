@@ -1,7 +1,8 @@
-/* Flow: the river runs through the headline's braces. The panels below it keep the
- * colours of the stream for the bytes and fields in use. */
+/* The river runs through the headline's braces. The panels below it keep the colours of the
+ * stream for the bytes and fields in use. Nested under the root so that a rule here outranks the
+ * one it adjusts in a component's own sheet, whichever order the two are loaded in. */
 
-:root[data-look="flow"] {
+:root {
   /* Bytes come in from outside the page, and a divider carries its name off it; neither may make
      it wider. Not on the body: the viewport would take it as a page that can be panned. */
   #root { overflow-x: clip; }
@@ -283,7 +284,6 @@
   /* MARK: Smaller screens */
 
   @media (max-width: 1000px) {
-    .look-picker span { display: none; }
     .hero-stats > div { flex-direction: column-reverse; align-items: start; gap: 6px; }
     .hero-stats dt { max-width: none; }
     .site-nav a { padding-inline: 8px; }

@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import type { CSSProperties, MouseEvent } from "react";
-import { useLookId } from "../fx/look";
 import { cx } from "../lib/cx";
 import { hex, utf8Glyphs } from "./lib/format";
 import type { TapeMark } from "./lib/scene";
@@ -23,9 +22,7 @@ export function Tape({
   marks: TapeMark[];
   onSeek: (offset: number) => void;
 }) {
-  const flow = useLookId() === "flow";
   const [follow, setFollow] = useState(true);
-  const zoom = flow && follow;
   const glyphs = useMemo(() => utf8Glyphs(trace.bytes), [trace]);
   const starts = useMemo(() => chunkStarts(trace), [trace]);
   const states = byteStates(trace, step);
@@ -38,15 +35,13 @@ export function Tape({
   };
 
   return (
-    <div className={cx("wt-tape", zoom && "following")}>
+    <div className={cx("wt-tape", follow && "following")}>
       <div className="wt-tape-head">
         <span>Input</span>
-        {flow && (
-          <div className="wt-switch" role="group" aria-label="Input view">
-            <button aria-pressed={follow} onClick={() => setFollow(true)}>Follow</button>
-            <button aria-pressed={!follow} onClick={() => setFollow(false)}>All bytes</button>
-          </div>
-        )}
+        <div className="wt-switch" role="group" aria-label="Input view">
+          <button aria-pressed={follow} onClick={() => setFollow(true)}>Follow</button>
+          <button aria-pressed={!follow} onClick={() => setFollow(false)}>All bytes</button>
+        </div>
         <span className="wt-tape-count">
           {arrived} of {trace.bytes.length} bytes arrived
         </span>
@@ -54,10 +49,10 @@ export function Tape({
       {/* A pointer shortcut to a step; the scrubber and the step buttons reach every step from
           the keyboard. */}
       <div className="wt-tape-strip">
-        {zoom && <span className="wt-byte-labels"><span>Offset</span><span>Byte</span><span>Hex</span></span>}
+        {follow && <span className="wt-byte-labels"><span>Offset</span><span>Byte</span><span>Hex</span></span>}
         <div className="wt-tape-viewport">
           <div className="wt-tape-bytes" onClick={click}
-            style={zoom ? ({ "--wt-focus": tapeFocus(step, marks) } as CSSProperties) : undefined}
+            style={follow ? ({ "--wt-focus": tapeFocus(step, marks) } as CSSProperties) : undefined}
           >
             {trace.bytes.map((byte, offset) => {
               const chunk = starts.get(offset);
@@ -65,7 +60,7 @@ export function Tape({
                 <i
                   key={offset}
                   data-offset={offset}
-                  data-hex={zoom ? hex(byte) : undefined}
+                  data-hex={follow ? hex(byte) : undefined}
                   className={cx("wt-byte", states[offset], tapeKindAt(offset, marks), chunk !== undefined && offset > 0 && "chunk-start")}
                   // A chunk lands left to right: each arriving byte waits its place in the chunk.
                   style={states[offset] === "arriving" ? ({ "--i": offset - firstArriving } as CSSProperties) : undefined}

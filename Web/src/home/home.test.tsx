@@ -3,16 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 import benchmarks from "../../content/benchmarks.json";
 import { type Benchmarks, formatValue, headlines } from "../lib/throughput";
 import { walkthrough as trace } from "../test/fixtures";
-import { DEMO_PACE, START, advance, demoDuration, demoEnd, demoInside, demoValue, frameAt, splitDocument } from "./demo";
+import { cutAt, demoValue, frameAt } from "./demo";
 import { Hero } from "./Hero";
 
 const data = benchmarks as Benchmarks;
-const pace = DEMO_PACE;
 const total = trace.bytes.length;
 const last = trace.steps[trace.steps.length - 1];
 const first = trace.chunks[0];
-/** How long `bytes` bytes take at the demo's pace. */
-const ms = (bytes: number) => (bytes / pace.rate) * 1000;
 
 describe("frameAt", () => {
   it("counts whole bytes and names the chunk the last one is in", () => {
@@ -24,39 +21,8 @@ describe("frameAt", () => {
   it("is waiting where a chunk ends, and done where the document does", () => {
     expect(frameAt(trace, first.length)).toEqual({ arrived: first.length, chunk: 0, waiting: true, done: false });
     expect(frameAt(trace, total)).toEqual({ arrived: total, chunk: trace.chunks.length - 1, waiting: false, done: true });
-    expect(frameAt(trace, total + 50)).toEqual(demoEnd(trace));
+    expect(frameAt(trace, total + 50)).toEqual(frameAt(trace, total));
     expect(frameAt(trace, -3).arrived).toBe(0);
-  });
-});
-
-describe("advance", () => {
-  it("moves at the pace's rate inside a chunk", () => {
-    expect(advance(trace, START, ms(4), pace).bytes).toBeCloseTo(4);
-    expect(advance(trace, START, 0, pace)).toEqual(START);
-  });
-
-  it("stops at the end of a chunk for the pause, then goes on", () => {
-    const stopped = advance(trace, START, ms(first.length) + 10, pace);
-    expect(stopped.bytes).toBe(first.length);
-    expect(stopped.wait).toBeCloseTo(pace.pauseMs - 10);
-    const waited = advance(trace, stopped, pace.pauseMs - 10 + ms(2), pace);
-    expect(waited.bytes).toBeCloseTo(first.length + 2);
-    expect(waited.wait).toBe(0);
-  });
-
-  it("ends on the finished document and stays there", () => {
-    expect(demoDuration(trace)).toBeCloseTo(ms(total) + (trace.chunks.length - 1) * pace.pauseMs);
-    expect(advance(trace, START, demoDuration(trace) - 5, pace).bytes).toBeLessThan(total);
-    expect(advance(trace, START, demoDuration(trace) + 1, pace)).toEqual({ bytes: total, wait: 0 });
-    expect(advance(trace, { bytes: total, wait: 0 }, 5000, pace)).toEqual({ bytes: total, wait: 0 });
-  });
-
-  it("gets to the same place in one step or in many", () => {
-    let stepped = START;
-    for (let at = 0; at < 3000; at += 16) stepped = advance(trace, stepped, 16, pace);
-    const whole = advance(trace, START, Math.ceil(3000 / 16) * 16, pace);
-    expect(stepped.bytes).toBeCloseTo(whole.bytes, 6);
-    expect(stepped.wait).toBeCloseTo(whole.wait, 6);
   });
 });
 
@@ -76,33 +42,12 @@ describe("demoValue", () => {
   });
 });
 
-describe("demoInside", () => {
-  it("names the step a count stops part-way through, and none between two steps", () => {
-    const string = trace.steps.find((step) => step.length > 2)!;
-    expect(demoInside(trace, string.offset + 1)).toBe(string);
-    expect(demoInside(trace, string.offset)).not.toBe(string);
-    expect(demoInside(trace, string.offset + string.length)).not.toBe(string);
-    expect(demoInside(trace, 0)).toBeNull();
-    expect(demoInside(trace, total)).toBeNull();
-  });
-});
-
-describe("splitDocument", () => {
-  it("splits the document where the bytes end", () => {
-    for (const arrived of [0, 1, trace.chunks[0].length, trace.bytes.length]) {
-      const { seen, unseen } = splitDocument(trace, arrived);
-      expect(seen + unseen).toBe(trace.document);
-    }
-    expect(splitDocument(trace, trace.bytes.length).unseen).toBe("");
-  });
-
-  it("holds back a character the count cuts through", () => {
-    const lead = trace.bytes.findIndex((byte) => byte >= 0xf0);
-    expect(lead).toBeGreaterThan(0);
-    const cut = splitDocument(trace, lead + 2);
-    expect(cut.seen).toBe(splitDocument(trace, lead).seen);
-    expect(cut.seen).not.toContain("\uFFFD");
-    expect(splitDocument(trace, lead + 4).seen.length).toBe(cut.seen.length + 2);
+describe("cutAt", () => {
+  it("names the token a chunk ended inside, and nothing anywhere else", () => {
+    const string = trace.steps.find((step) => step.cut && step.kind === "escape")!;
+    expect(cutAt(trace, string.offset + string.length)).toBe("an escape");
+    expect(cutAt(trace, first.length)).toBeNull();
+    expect(cutAt(trace, 1)).toBeNull();
   });
 });
 

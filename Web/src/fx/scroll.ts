@@ -1,6 +1,3 @@
-import { useEffect } from "react";
-import { prefersReducedMotion } from "../home/useInView";
-
 // How fast the page is being scrolled, for the things that speed up with it. One listener and
 // one frame loop for the whole page; the loop stops when the page has come to rest.
 
@@ -48,22 +45,4 @@ export function onScrollSignal(listener: Listener): () => void {
     listeners.delete(listener);
     if (listeners.size === 0) window.removeEventListener("scroll", wake);
   };
-}
-
-/** Publishes the scroll position and velocity as `--scroll-y` and `--scroll-v` on the document,
- *  for stylesheets to move things by. The velocity stays zero when nothing may move. */
-export function useScrollVariables() {
-  useEffect(() => {
-    const still = prefersReducedMotion();
-    const root = document.documentElement;
-    const stop = onScrollSignal(({ y, velocity: v }) => {
-      root.style.setProperty("--scroll-y", y.toFixed(0));
-      root.style.setProperty("--scroll-v", still ? "0" : v.toFixed(0));
-    });
-    return () => {
-      stop();
-      root.style.removeProperty("--scroll-y");
-      root.style.removeProperty("--scroll-v");
-    };
-  }, []);
 }

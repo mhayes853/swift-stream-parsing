@@ -1,10 +1,7 @@
 import { Suspense, lazy, useEffect } from "react";
-import { useAppearance, useRoute } from "./components/hooks";
-import { LookContext } from "./fx/look";
-import { useScrollVariables } from "./fx/scroll";
-import { LOOKS } from "./lib/look";
+import { useRoute, useTheme } from "./components/hooks";
+import { Backdrop } from "./flow/Backdrop";
 import { formatRoute } from "./lib/route";
-import { PARTS } from "./looks/parts";
 import { Home } from "./pages/Home";
 
 const REPOSITORY_URL = "https://github.com/mhayes853/swift-stream-parsing";
@@ -15,9 +12,7 @@ const DocsPage = lazy(() => import("./docs/DocsPage").then((module) => ({ defaul
 
 export function App() {
   const route = useRoute();
-  const { look, theme, chooseLook, toggleTheme } = useAppearance();
-  const { Ambient } = PARTS[look];
-  useScrollVariables();
+  const { theme, toggleTheme } = useTheme();
   const { page } = route;
   const section = route.page === "docs" ? route.section : null;
 
@@ -27,8 +22,8 @@ export function App() {
   }, [page, section]);
 
   return (
-    <LookContext.Provider value={look}>
-      {Ambient && <Ambient />}
+    <>
+      <Backdrop />
       <header className="topbar">
         <a className="brand" href={HOME}>
           <span className="brand-mark" aria-hidden="true">
@@ -44,16 +39,6 @@ export function App() {
           </a>
           <a href={REPOSITORY_URL}>GitHub</a>
         </nav>
-        <label className="look-picker">
-          <span>Look</span>
-          <select value={look} onChange={(event) => chooseLook(event.target.value)} aria-label="Look">
-            {LOOKS.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
         <button className="theme-toggle" onClick={toggleTheme} aria-label="Toggle colour scheme">
           {theme === "dark" ? "☾" : "☀"}
         </button>
@@ -75,6 +60,6 @@ export function App() {
           <a href={REPOSITORY_URL}>GitHub</a>
         </nav>
       </footer>
-    </LookContext.Provider>
+    </>
   );
 }

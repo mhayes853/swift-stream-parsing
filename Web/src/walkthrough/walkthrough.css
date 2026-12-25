@@ -5,7 +5,7 @@
 .walkthrough {
   position: relative;
   padding: 18px;
-  border: var(--frame-width) solid var(--frame-border);
+  border: 1px solid var(--frame-border);
   border-radius: var(--radius);
   background: var(--surface-1);
   box-shadow: var(--frame-shadow);
@@ -46,7 +46,6 @@
   background: var(--accent-fill);
   color: var(--accent-text);
   font-family: var(--cta-font);
-  font-stretch: var(--display-stretch);
   font-size: 16px;
   font-weight: 700;
   box-shadow: var(--accent-shadow);
@@ -324,12 +323,11 @@
   align-items: baseline;
   margin: 0 0 14px;
   font-family: var(--font-display);
-  font-stretch: var(--display-stretch);
   font-size: 23px;
   font-weight: var(--display-weight);
   letter-spacing: var(--display-tracking);
   line-height: 1.1;
-  text-transform: var(--display-transform);
+  text-transform: none;
 }
 .wt-output h3::before { align-self: center; width: 9px; height: 9px; }
 .wt-output h3 span { margin-left: auto; }
@@ -402,9 +400,7 @@
 .vec-stack {
   margin: 6px 0 0;
   padding: 14px 12px;
-  background:
-    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 100% 22px,
-    var(--surface-2);
+  background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow-x: auto;

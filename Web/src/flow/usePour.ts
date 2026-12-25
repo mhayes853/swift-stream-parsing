@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useFeed } from "../../home/useFeed";
-import { useInView } from "../../home/useInView";
-import type { WalkthroughTrace } from "../../walkthrough/types";
+import { prefersReducedMotion, useInView } from "../home/useInView";
+import type { WalkthroughTrace } from "../walkthrough/types";
 import { chunkOf, CLEAR_MS, ENTER_MS, FINISHED_MS, firstStop, HOLD_MS, links, nextBoundary, pour, pourRate, READ_RATE, REST_MS } from "./pour";
 
 export interface Pour<T extends Element> {
@@ -21,15 +20,17 @@ export interface Pour<T extends Element> {
 }
 
 /**
- * The shared transport, a chunk at a time: a packet comes in, is read through at a pace the eye
+ * The demo's transport, a chunk at a time: a packet comes in, is read through at a pace the eye
  * can follow, and the pass rests. Once the document is in it stays for a while, clears, and the
  * next pass starts. Where nothing may move, it opens finished and only a press changes it.
  */
 export function usePour<T extends Element>(trace: WalkthroughTrace): Pour<T> {
-  // The shared count, moved only from here: its own pass is not used.
-  const { bytes, still, seek } = useFeed<Element>(trace, { rate: READ_RATE, pauseMs: 0 }, false);
   const [ref, inView] = useInView<T>();
+  const still = prefersReducedMotion();
   const total = trace.bytes.length;
+  // Whole bytes only. The part of the next one is the run's to keep, so the page is drawn again
+  // when a byte lands and not on every frame.
+  const [bytes, seek] = useState(still ? total : 0);
   // Where the run in hand ends. None at rest.
   const [target, setTarget] = useState<number | null>(null);
   const [entering, setEntering] = useState<number | null>(null);
@@ -64,7 +65,7 @@ export function usePour<T extends Element>(trace: WalkthroughTrace): Pour<T> {
         const stop = rate === READ_RATE ? firstStop(changes, reached, next) : null;
         reached = stop ?? next;
         if (stop !== null && stop < target) held = HOLD_MS;
-        seek(reached);
+        seek(Math.floor(reached));
       }
       if (reached < target) {
         handle = requestAnimationFrame(tick);
@@ -82,7 +83,7 @@ export function usePour<T extends Element>(trace: WalkthroughTrace): Pour<T> {
       window.clearTimeout(timer);
       cancelAnimationFrame(handle);
     };
-  }, [target, seek, trace, changes, still]);
+  }, [target, trace, changes, still]);
 
   // By itself: the next chunk after a rest, or, with the document in, the next pass.
   useEffect(() => {
@@ -94,7 +95,7 @@ export function usePour<T extends Element>(trace: WalkthroughTrace): Pour<T> {
         : [bytes === 0 ? 240 : REST_MS, () => setTarget(nextBoundary(trace, bytes))];
     const timer = window.setTimeout(next, wait);
     return () => window.clearTimeout(timer);
-  }, [still, inView, target, clearing, bytes, seek, total, trace]);
+  }, [still, inView, target, clearing, bytes, total, trace]);
 
   const goTo = useCallback(
     (to: number) => {
@@ -107,8 +108,8 @@ export function usePour<T extends Element>(trace: WalkthroughTrace): Pour<T> {
         setTarget(to);
       }
     },
-    [seek, still]
+    [still]
   );
 
-  return { ref, arrived: Math.floor(bytes), entering, moving: target !== null, clearing, still, goTo };
+  return { ref, arrived: bytes, entering, moving: target !== null, clearing, still, goTo };
 }

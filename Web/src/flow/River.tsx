@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { onScrollSignal } from "../../fx/scroll";
-import { prefersReducedMotion } from "../../home/useInView";
+import { onScrollSignal } from "../fx/scroll";
+import { prefersReducedMotion } from "../home/useInView";
 import { Braces } from "./Braces";
 import { isReceiving } from "./current";
 import {
@@ -166,7 +166,7 @@ export function River() {
       ink = readInk();
       if (still) paint(context, world, motes, ink);
     });
-    recolour.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-look"] });
+    recolour.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     const quiet = onScrollSignal(({ y, velocity }) => {
       world = { ...world, bend: y * 0.00052, scroll: velocity };
     });

@@ -1,6 +1,6 @@
-import type { WalkthroughTrace } from "../../walkthrough/types";
+import type { WalkthroughTrace } from "../walkthrough/types";
 
-// The Flow demo's arithmetic: each chunk as a packet of cells, the steps that change the value
+// The demo's arithmetic: each chunk as a packet of cells, the steps that change the value
 // and what they change, how far each run takes the pass, and the line a value travels along to
 // its field. Everything is read off the recording.
 

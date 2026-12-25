@@ -1,7 +1,7 @@
-/* The hero's demo in Flow: the chunks as packets on the left, read one at a time, and the value
+/* The hero's demo: the chunks as packets on the left, read one at a time, and the value
    on glass. A change travels from the bytes that spelled it to the field it fills. */
 
-:root[data-look="flow"] {
+:root {
   .flow-demo {
     position: relative;
     display: grid;

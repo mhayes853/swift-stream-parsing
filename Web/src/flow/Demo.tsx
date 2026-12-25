@@ -1,9 +1,9 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { cutAt, demoValue, frameAt } from "../../home/demo";
-import { cx } from "../../lib/cx";
-import { valueRows } from "../../walkthrough/lib/describe";
-import type { WalkthroughTrace } from "../../walkthrough/types";
+import { cutAt, demoValue, frameAt } from "../home/demo";
+import { cx } from "../lib/cx";
+import { valueRows } from "../walkthrough/lib/describe";
+import type { WalkthroughTrace } from "../walkthrough/types";
 import { setReceiving } from "./current";
 import "./demo.css";
 import { type Cell, type Link, type PacketState, type Tone, beamPath, CLEAR_MS, connections, firedLink, HOLD_MS, links, packetState, packets, tones, valueParts } from "./pour";

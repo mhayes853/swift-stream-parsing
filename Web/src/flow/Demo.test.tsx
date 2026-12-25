@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { demoValue } from "../../home/demo";
-import { walkthrough as trace } from "../../test/fixtures";
-import { media } from "../../test/setup";
-import { valueRows, valueText } from "../../walkthrough/lib/describe";
+import { demoValue } from "../home/demo";
+import { walkthrough as trace } from "../test/fixtures";
+import { media } from "../test/setup";
+import { valueRows, valueText } from "../walkthrough/lib/describe";
 import { FlowDemo } from "./Demo";
 import { Divider } from "./Divider";
 import { River } from "./River";
