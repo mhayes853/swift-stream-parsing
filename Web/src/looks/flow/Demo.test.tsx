@@ -185,6 +185,28 @@ describe("FlowDemo", () => {
     vi.restoreAllMocks();
   });
 
+  it("draws the finished connections on mount and follows hover and keyboard focus without seeking", () => {
+    media.add("(prefers-reduced-motion: reduce)");
+    const box = new DOMRect(10, 10, 100, 20);
+    const measure = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(box);
+    render(<FlowDemo trace={trace} />);
+    measure.mockRestore();
+    const drawn = document.querySelectorAll(".flow-connections path[d]");
+    expect(drawn.length).toBeGreaterThan(0);
+    const selected = () => [...document.querySelectorAll(".flow-member.selected")].map((node) => node.getAttribute("data-path"));
+    fireEvent.focus(packet(0));
+    expect(selected()).toEqual([changes[0].changes[0].path]);
+    fireEvent.pointerOver(packet(1));
+    expect(selected()).toHaveLength(2);
+    expect(document.querySelectorAll(".flow-connections .selected")).toHaveLength(2);
+    fireEvent.pointerOut(packet(1));
+    fireEvent.blur(packet(0));
+    expect(selected()).toEqual([]);
+    expect(count(total)).toBeInTheDocument();
+    fireEvent.click(sendButton());
+    expect(document.querySelectorAll(".flow-connections path")).toHaveLength(1);
+  });
+
   it("opens finished when nothing may move, and still answers a press at once", () => {
     media.add("(prefers-reduced-motion: reduce)");
     render(<FlowDemo trace={trace} />);

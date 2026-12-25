@@ -220,3 +220,17 @@ export function beamPath(from: Point, to: Point, below = false): string {
   const n = (value: number) => value.toFixed(1);
   return `M${n(from.x)} ${n(from.y)}C${n(a.x)} ${n(a.y)} ${n(b.x)} ${n(b.y)} ${n(to.x)} ${n(to.y)}`;
 }
+
+/** One connection for each field a chunk updated, even when the sink wrote it several times. */
+export function connections(all: readonly Link[], through: Link | null) {
+  const edges = new Map<string, { chunk: number; path: string }>();
+  if (through) {
+    for (const link of all) {
+      for (const { path } of link.changes) {
+        edges.set(`${link.chunk}:${path}`, { chunk: link.chunk, path });
+      }
+      if (link === through) break;
+    }
+  }
+  return [...edges.values()];
+}

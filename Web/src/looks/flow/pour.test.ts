@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { walkthrough as trace } from "../../test/fixtures";
 import { demoValue } from "../../home/demo";
 import { valueRows, valueText } from "../../walkthrough/lib/describe";
-import { READ_RATE, beamPath, chunkOf, firedLink, firstStop, freshSplit, links, nextBoundary, packetState, packets, pour, pourRate, slots, tones, valueParts } from "./pour";
+import { READ_RATE, beamPath, chunkOf, connections, firedLink, firstStop, freshSplit, links, nextBoundary, packetState, packets, pour, pourRate, slots, tones, valueParts } from "./pour";
 import { carried, spelled, swell, wavePath } from "./wave";
 
 const total = trace.bytes.length;
@@ -94,6 +94,21 @@ describe("links", () => {
     expect(firstStop(changes, first.end - 1, first.end + 0.5)).toBe(first.end);
     expect(firstStop(changes, first.end, second.end - 1)).toBeNull();
     expect(firstStop(changes, 0, total)).toBe(first.end);
+  });
+});
+
+describe("connections", () => {
+  it("connects each chunk only to the fields it has updated so far", () => {
+    expect(connections(changes, null)).toEqual([]);
+    for (const change of changes) {
+      const expected = new Set<string>();
+      for (const step of trace.steps.slice(0, change.step + 1)) {
+        for (const member of step.value) {
+          if (step.length && member.changed) expected.add(`${step.chunk}:${member.path}`);
+        }
+      }
+      expect(connections(changes, change).map(({ chunk, path }) => `${chunk}:${path}`)).toEqual([...expected]);
+    }
   });
 });
 

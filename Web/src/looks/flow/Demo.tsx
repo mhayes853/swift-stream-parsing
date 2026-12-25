@@ -6,7 +6,7 @@ import { valueRows } from "../../walkthrough/lib/describe";
 import type { WalkthroughTrace } from "../../walkthrough/types";
 import { setReceiving } from "./current";
 import "./demo.css";
-import { type Cell, type Link, type PacketState, type Tone, beamPath, firedLink, HOLD_MS, links, nextBoundary, packetState, packets, tones, valueParts } from "./pour";
+import { type Cell, type Link, type PacketState, type Tone, beamPath, connections, firedLink, HOLD_MS, links, nextBoundary, packetState, packets, tones, valueParts } from "./pour";
 import { usePour } from "./usePour";
 
 /** How long a change's line stays after the change has landed, in milliseconds. */
@@ -37,6 +37,11 @@ export function FlowDemo({ trace }: { trace: WalkthroughTrace }) {
   const changes = useMemo(() => links(trace), [trace]);
   const fired = firedLink(changes, arrived);
   const kinds = useMemo(() => new Map(trace.model.members.map((member) => [member.path, member.kind])), [trace]);
+  const [hover, setHover] = useState<number | null>(null);
+  const [focus, setFocus] = useState<number | null>(null);
+  const selected = hover ?? focus;
+  const inspect = selected !== null && !moving && packetState(trace, selected, arrived, entering) === "in" ? selected : null;
+  const edges = useMemo(() => connections(changes, fired), [changes, fired]);
   const beams = useBeams(ref, fired, arrived, still, kinds);
 
   // The river runs faster while bytes are arriving.
@@ -57,9 +62,10 @@ export function FlowDemo({ trace }: { trace: WalkthroughTrace }) {
   const due = done ? trace.chunks[0].length : nextBoundary(trace, arrived) - arrived;
 
   return (
-    <div ref={ref} className={cx("flow-demo", moving && "moving", done && "done")} style={{ "--flow-hold": `${HOLD_MS}ms`, "--flow-fade": `${BEAM_FADE_MS}ms` } as CSSProperties}>
+    <div ref={ref} className={cx("flow-demo", moving && "moving", done && "done", inspect !== null && "inspecting")} style={{ "--flow-hold": `${HOLD_MS}ms`, "--flow-fade": `${BEAM_FADE_MS}ms` } as CSSProperties}>
       <section className="flow-stream" aria-label="Bytes on the wire">
         <header>
+          <span className="flow-type">JSON stream</span>
           <span className="flow-status" role="status">
             <i aria-hidden="true" />
             {status}
@@ -68,12 +74,18 @@ export function FlowDemo({ trace }: { trace: WalkthroughTrace }) {
             {arrived} / {total} B
           </span>
         </header>
+        <div className="flow-meter" aria-hidden="true">
+          <i style={{ transform: `scaleX(${arrived / total})` }} />
+        </div>
         <ol className="flow-packets">
           {trace.chunks.map(({ index, offset, length }) => {
             const state = packetState(trace, index, arrived, entering);
             const lit = fired && fired.chunk === index && state !== "await" ? fired : null;
             return (
-              <li key={index}>
+              <li key={index} className={inspect === index ? "selected" : undefined}
+                onPointerEnter={() => setHover(index)} onPointerLeave={() => setHover(null)}
+                onFocus={() => setFocus(index)} onBlur={() => setFocus(null)}
+              >
                 <Packet
                   index={index}
                   length={length}
@@ -103,7 +115,8 @@ export function FlowDemo({ trace }: { trace: WalkthroughTrace }) {
           )}
         </div>
       </section>
-      <Value trace={trace} arrived={arrived} fired={fired} carried={beams.carried} />
+      <Value selected={edges.filter((edge) => edge.chunk === inspect).map((edge) => edge.path)} trace={trace} arrived={arrived} fired={fired} carried={beams.carried} />
+      <Connections edges={edges} inspect={inspect} />
       <svg className="flow-beams" aria-hidden="true">
         {beams.list.map((beam) => (
           <g key={beam.step}>
@@ -119,6 +132,50 @@ export function FlowDemo({ trace }: { trace: WalkthroughTrace }) {
         </span>
       ))}
     </div>
+  );
+}
+
+/** The threads left in the gutter after a transfer. Measure at their own SVG origin,
+ *  including when a font loads or a row wraps. Stacked panels use the highlights alone. */
+function Connections({ edges, inspect }: {
+  edges: ReturnType<typeof connections>;
+  inspect: number | null;
+}) {
+  const svg = useRef<SVGSVGElement>(null);
+  useLayoutEffect(() => {
+    const layer = svg.current;
+    const demo = layer?.parentElement;
+    if (!demo || !layer || !edges.length) return;
+    const packets = demo.querySelectorAll(".flow-packet .flow-port");
+    const paths = layer.querySelectorAll("path");
+    const endpoints = edges.map(({ chunk, path }) => ({
+      from: packets[chunk],
+      to: demo.querySelector(`[data-path="${path}"] .flow-port`)!
+    }));
+    const draw = () => {
+      const origin = layer.getBoundingClientRect();
+      if (!origin.width) return;
+      const center = (port: Element) => {
+        const rect = port.getBoundingClientRect();
+        return { x: rect.left + rect.width / 2 - origin.left, y: rect.top + rect.height / 2 - origin.top };
+      };
+      endpoints.forEach(({ from, to }, index) => {
+        paths[index].setAttribute("d", beamPath(center(from), center(to)));
+      });
+    };
+    const observer = new ResizeObserver(draw);
+    demo.querySelectorAll(".flow-packet, .flow-member").forEach((row) => observer.observe(row));
+    observer.observe(layer);
+    draw();
+    return () => observer.disconnect();
+  }, [edges]);
+
+  return (
+    <svg ref={svg} className="flow-connections" aria-hidden="true">
+      {edges.map(({ chunk, path }) => (
+        <path key={`${chunk}:${path}`} className={inspect === chunk ? "selected" : undefined} />
+      ))}
+    </svg>
   );
 }
 
@@ -195,7 +252,7 @@ const Packet = memo(function Packet({ index, length, cells, tone, state, read, h
       aria-label={`To the end of chunk ${index + 1}, ${length} bytes`}
       title={`chunk ${index + 1} · ${length} B`}
     >
-      <span className="flow-n">{index + 1}</span>
+      <span className="flow-n">{String(index + 1).padStart(2, "0")}</span>
       {/* Hidden from a screen reader: it changes many times a second. The walkthrough below
           holds the same recording in a form that can be read. */}
       <span className="flow-capsule" aria-hidden="true">
@@ -217,6 +274,7 @@ const Packet = memo(function Packet({ index, length, cells, tone, state, read, h
         ))}
       </span>
       <span className="flow-len">{length} B</span>
+      <i className="flow-port" aria-hidden="true" />
     </button>
   );
 });
@@ -224,7 +282,7 @@ const Packet = memo(function Packet({ index, length, cells, tone, state, read, h
 /** The value readable once `arrived` bytes are in, each member laid over an unseen copy of what
  *  it ends as, so the panel is its final height from the first frame. What the last change added
  *  is marked, and waits for the change to reach it when one is on its way. */
-function Value({ trace, arrived, fired, carried }: { trace: WalkthroughTrace; arrived: number; fired: Link | null; carried: number }) {
+function Value({ trace, arrived, fired, carried, selected }: { selected: string[]; trace: WalkthroughTrace; arrived: number; fired: Link | null; carried: number }) {
   const { members, typeName } = trace.model;
   const rows = valueRows(members, demoValue(trace, arrived));
   const final = useMemo(() => valueRows(members, demoValue(trace, trace.bytes.length)).map((row) => valueParts(row)), [members, trace]);
@@ -243,8 +301,9 @@ function Value({ trace, arrived, fired, carried }: { trace: WalkthroughTrace; ar
             <div
               key={row.path}
               data-path={row.path}
-              className={cx("flow-member", row.container && "container", row.depth > 0 && "inner", parts !== null && "set", hit && "hit")}
+              className={cx("flow-member", selected.includes(row.path) && "selected", row.container && "container", row.depth > 0 && "inner", parts !== null && "set", hit && "hit")}
             >
+              {!row.container && <i className="flow-port" />}
               <span className="flow-key">{row.key}</span>
               {!row.container && (
                 <span className="flow-cell">
