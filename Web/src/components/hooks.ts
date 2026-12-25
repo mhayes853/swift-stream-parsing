@@ -51,7 +51,9 @@ export function useAppearance() {
     const look = parseLook(document.documentElement.dataset.look) ?? DEFAULT_LOOK;
     return { look, theme: parseScheme(document.documentElement.dataset.theme) ?? lookOf(look).scheme };
   });
-  useEffect(() => {
+  // A newly mounted canvas reads its palette in a passive effect. Reduced motion
+  // paints immediately there, before a MutationObserver can report a later change.
+  useLayoutEffect(() => {
     document.documentElement.dataset.look = appearance.look;
     document.documentElement.dataset.theme = appearance.theme;
   }, [appearance]);

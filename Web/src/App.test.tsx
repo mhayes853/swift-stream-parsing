@@ -1,7 +1,9 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useEffect } from "react";
 import { App } from "./App";
+import { useAppearance } from "./components/hooks";
 import { API_REFERENCE_URL } from "./docs/links";
 import { DEFAULT_LOOK, LOOKS, schemeKey } from "./lib/look";
 import { serveGenerated } from "./test/fixtures";
@@ -94,6 +96,33 @@ describe("App", () => {
     delete document.documentElement.dataset.look;
     delete document.documentElement.dataset.theme;
     localStorage.clear();
+  });
+
+  it("applies the new palette before a mounted illustration reads it for a still frame", async () => {
+    const user = userEvent.setup();
+    const paint = vi.fn();
+    function StillFrame() {
+      useEffect(() => {
+        const { look, theme } = document.documentElement.dataset;
+        paint(look, theme);
+      }, []);
+      return null;
+    }
+    function Picker() {
+      const { look, chooseLook } = useAppearance();
+      return look === "flow" ? <StillFrame /> : <button onClick={() => chooseLook("flow")}>Flow</button>;
+    }
+    document.documentElement.dataset.look = "tape";
+    document.documentElement.dataset.theme = "light";
+    try {
+      render(<Picker />);
+      await user.click(screen.getByRole("button", { name: "Flow" }));
+      expect(paint).toHaveBeenCalledWith("flow", "dark");
+    } finally {
+      delete document.documentElement.dataset.look;
+      delete document.documentElement.dataset.theme;
+      localStorage.clear();
+    }
   });
 
   it("toggles the colour scheme", async () => {
