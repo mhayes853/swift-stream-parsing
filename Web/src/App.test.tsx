@@ -46,29 +46,29 @@ describe("App", () => {
     expect(container.querySelector(".section-head .arrive-ch")).not.toBeNull();
   });
 
-  it("closes with the licence and the same links", () => {
+  it("closes with the licence and links to the docs", () => {
     render(<App />);
     const footer = within(screen.getByRole("contentinfo"));
     expect(footer.getByText(/MIT licence/)).toBeInTheDocument();
+    expect(footer.getByRole("link", { name: "Docs" })).toHaveAttribute("href", "#/docs");
     expect(footer.getByRole("link", { name: "API reference" })).toHaveAttribute("href", API_REFERENCE_URL);
   });
 
-  it("links out to the API reference and the repository", () => {
+  it("keeps the top bar to the walkthrough and the repository", () => {
     render(<App />);
-    expect(nav().getByRole("link", { name: "API reference" })).toHaveAttribute("href", API_REFERENCE_URL);
+    expect(nav().getAllByRole("link").map((link) => link.textContent)).toEqual(["Walkthrough", "GitHub"]);
     expect(nav().getByRole("link", { name: "GitHub" })).toHaveAttribute(
       "href",
       "https://github.com/mhayes853/swift-stream-parsing"
     );
   });
 
-  it("follows a nav link to the guide, marks it current, and goes back", async () => {
+  it("follows a link to the guide and goes back", async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(nav().getByRole("link", { name: "Docs" }));
+    await user.click(screen.getByRole("link", { name: "Read the docs" }));
     expect(await screen.findByTestId("docs")).toHaveTextContent("top");
     expect(window.location.hash).toBe("#/docs");
-    expect(nav().getByRole("link", { name: "Docs" })).toHaveAttribute("aria-current", "page");
     expect(nav().getByRole("link", { name: "Walkthrough" })).not.toHaveAttribute("aria-current");
 
     act(() => window.history.back());

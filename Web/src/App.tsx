@@ -42,10 +42,6 @@ export function App() {
           <a href={HOME} aria-current={page === "home" ? "page" : undefined}>
             Walkthrough
           </a>
-          <a href={DOCS} aria-current={page === "docs" ? "page" : undefined}>
-            Docs
-          </a>
-          <a href={API_REFERENCE_URL}>API reference</a>
           <a href={REPOSITORY_URL}>GitHub</a>
         </nav>
         <label className="look-picker">
