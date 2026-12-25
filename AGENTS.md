@@ -64,8 +64,8 @@ directory, `Web/src/looks/<id>/`, applied by the `data-look` attribute on the do
   again for light. `Web/src/styles.css` and the component stylesheets hold structure only and
   read these.
 - `look.css`: rules of its own, nested in one block behind its attribute.
-- `index.tsx`: the parts only it has (`looks/parts.ts`): the hero's `Demo`, an `Ambient` mounted
-  beside the page, a `Divider` between the home page's sections.
+- `index.tsx`: the parts only it has (`looks/parts.ts`): the hero’s `Demo` and optional
+  `Illustration`, an `Ambient` mounted beside the page, a `Divider` between sections.
 
 `src/lib/look.ts` lists the candidates (the first is the default) with the colour scheme each is
 designed in, how its headings arrive and at what rate. There are three, all on one theme, a
@@ -75,9 +75,11 @@ stream the reader has a hand on:
   the read head.
 - **Wire**: the page arrives at a baud rate the reader sets. In the demo bytes go for as long as
   a key is held.
-- **Flow**: a river of bytes runs behind the page and bends around the pointer. In the demo a
-  press sends one chunk: it comes in as one packet and is read from left to right, and where a
-  step changes the value the reading stops while what it added travels to the member it fills.
+- **Flow** (default): a river of bytes passes through glass braces beside the headline and
+  bends around the pointer. In the demo a press sends one chunk. It arrives as a packet and is
+  read from left to right. When the value changes, the reading stops while the addition travels
+  to its field. The connections show which fields each chunk updated. Hover or focus a completed
+  packet to isolate its updates. On narrow screens only the matching highlights remain.
 
 The picker in the top bar and `?look=<id>` switch between them; the choice is remembered, and each
 look remembers its own colour scheme. When one is chosen the others and the picker go.
@@ -192,6 +194,10 @@ Four things stay on screen: the document as one cell per byte (what has arrived,
 consumed, what the current frame touches), the parser's state and container bits, the sink calls
 the step made with the frame stack, and the value as it is readable at that point. A step's
 effects land on its last beat, so the value changes when the kernel that produced it finishes.
+
+In Flow, Follow moves the input strip to the bytes the frame resolves, falling back to its
+register window or the step itself. At a chunk boundary it stays on the first byte. All bytes
+shows the same cells wrapped across rows. Switching views keeps the current beat.
 
 A scene kind is one module in `scenes/`, registered in `scenes/index.ts`, supplying three things
 (`lib/scene.ts`):

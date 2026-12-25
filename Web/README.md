@@ -29,8 +29,8 @@ functions return.
 ## Looks
 
 A look is a directory in `src/looks/`: its variables (`tokens.css`), rules of its own (`look.css`)
-and the parts only it has (`index.tsx`: the hero's demo, anything mounted beside the page, the
-divider between sections). `src/lib/look.ts` lists the candidates: `tape`, `wire` and `flow`. Open
+and the parts only it has (`index.tsx`: the hero’s demo and illustration, anything mounted beside the
+page, the divider between sections). `src/lib/look.ts` lists `flow` (default), `tape` and `wire`. Open
 one with `?look=wire`, with `&theme=light` or `&theme=dark`, or use the picker in the top bar.
 
 Adding a look is a directory there, an entry in `look.ts`, the same id in the table in `index.html`,
