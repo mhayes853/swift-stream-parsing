@@ -241,15 +241,12 @@
     -webkit-mask: var(--mask) calc(var(--scroll-y, 0) * -0.45px) 0 / var(--mask-width) var(--mask-height) repeat-x;
     mask: var(--mask) calc(var(--scroll-y, 0) * -0.45px) 0 / var(--mask-width) var(--mask-height) repeat-x;
   }
-  .home-section,
-  .install { padding-top: 44px; }
+  .home-section { padding-top: 44px; }
 
   /* MARK: The rest of the page */
 
   .section-head h2 { letter-spacing: -0.04em; }
   .throughput-fill { border-radius: 3px; }
-  .terminal { box-shadow: 0 5px 0 var(--frame-border); }
-  .terminal-bar button { font-family: var(--label-font); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; }
 
   /* MARK: Phones */
 
@@ -264,7 +261,7 @@
     .tape-controls { grid-template-columns: auto minmax(0, 1fr); gap: 16px 18px; padding: 16px; }
     .tape-gauges { grid-column: 1 / -1; }
     .tape-rule { margin-top: 20px; }
-    .home-section, .install { padding-top: 32px; }
+    .home-section { padding-top: 32px; }
     .hero-stats > div:not(.hero-stats-source) { padding: 10px 14px 8px; }
   }
   @media (max-width: 640px) {

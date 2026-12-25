@@ -197,8 +197,7 @@
   .wire-ticker-item { flex: none; padding: 0 22px; border-right: 2px solid var(--border); font-family: var(--font-mono); font-size: 12.5px; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; color: var(--text-secondary); }
   .wire-ticker-item i { font-style: normal; color: var(--text-muted); }
   .wire-ticker-item b { margin-left: 6px; color: var(--series-1); font-size: 14px; }
-  .home-section,
-  .install { padding-top: 56px; }
+  .home-section { padding-top: 56px; }
 
   /* MARK: The line bar */
 
@@ -236,11 +235,6 @@
 
   /* MARK: The rest of the page */
 
-  .terminal { box-shadow: 8px 8px 0 var(--series-1); }
-  .terminal-bar { background: var(--text-primary); color: var(--plane); border-bottom: none; }
-  .terminal-name { color: var(--plane); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
-  .terminal-bar button { border: 2px solid var(--plane); color: var(--plane); font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; }
-  .terminal-bar button:hover { background: var(--plane); color: var(--text-primary); }
   .throughput-name { font-family: var(--font-display); font-stretch: var(--display-stretch); font-size: 22px; font-weight: 800; text-transform: uppercase; line-height: 1; }
 
   /* MARK: Phones */

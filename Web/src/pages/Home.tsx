@@ -2,7 +2,6 @@ import { ThroughputChart } from "../components/ThroughputChart";
 import { Arrive } from "../fx/Arrive";
 import { useLookId } from "../fx/look";
 import { Hero } from "../home/Hero";
-import { Install } from "../home/Install";
 import "../home/home.css";
 import { PARTS } from "../looks/parts";
 import { Walkthrough } from "../walkthrough/Walkthrough";
@@ -38,9 +37,6 @@ export function Home() {
       <section id="throughput" className="home-section">
         <ThroughputChart />
       </section>
-
-      {Divider && <Divider label="Install" />}
-      <Install />
     </>
   );
 }

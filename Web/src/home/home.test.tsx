@@ -5,7 +5,6 @@ import { type Benchmarks, formatValue, headlines } from "../lib/throughput";
 import { walkthrough as trace } from "../test/fixtures";
 import { DEMO_PACE, START, advance, demoDuration, demoEnd, demoInside, demoValue, frameAt, splitDocument } from "./demo";
 import { Hero } from "./Hero";
-import { DEPENDENCY, Install } from "./Install";
 
 const data = benchmarks as Benchmarks;
 const pace = DEMO_PACE;
@@ -144,17 +143,5 @@ describe("Hero", () => {
     expect(target.scrollIntoView).toHaveBeenCalled();
     expect(window.location.hash).toBe(hash);
     target.remove();
-  });
-});
-
-describe("Install", () => {
-  it("shows the dependency and copies it", async () => {
-    const writeText = vi.fn(async () => {});
-    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
-    render(<Install />);
-    expect(screen.getByRole("region", { name: "Add it to your package." })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
-    expect(writeText).toHaveBeenCalledWith(DEPENDENCY);
-    expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
   });
 });

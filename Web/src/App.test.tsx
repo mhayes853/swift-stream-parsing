@@ -22,19 +22,17 @@ beforeEach(() => {
 const nav = () => within(screen.getByRole("navigation", { name: "Site" }));
 
 describe("App", () => {
-  it("opens on the hero, then the walkthrough, the chart and the install block", async () => {
+  it("opens on the hero, then the walkthrough and the chart", async () => {
     render(<App />);
     const parts = [
       screen.getByRole("heading", { level: 1, name: /Parse JSON that hasn’t finished arriving/ }),
       screen.getByRole("heading", { name: "Watch How it Works" }),
       screen.getByTestId("walkthrough"),
-      screen.getByTestId("throughput"),
-      screen.getByRole("heading", { name: "Add it to your package." })
+      screen.getByTestId("throughput")
     ];
     for (let i = 1; i < parts.length; i++) {
       expect(parts[i - 1].compareDocumentPosition(parts[i])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     }
-    expect(screen.getByText(/mhayes853\/swift-stream-parsing"/)).toBeInTheDocument();
     expect(nav().getByRole("link", { name: "Walkthrough" })).toHaveAttribute("aria-current", "page");
     // The hero's loop appears once the recording is in.
     expect(await screen.findByRole("region", { name: "Bytes on the wire" })).toBeInTheDocument();
