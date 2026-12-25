@@ -77,9 +77,11 @@ stream the reader has a hand on:
   a key is held.
 - **Flow** (default): a river of bytes passes through glass braces beside the headline and
   bends around the pointer. The demo plays by itself, pass after pass, for as long as it is in
-  view, and has no controls. Each chunk arrives as a packet and is read from left to right. When the value changes, the reading stops while the addition travels
-  to its field. The connections show which fields each chunk updated. Hover or focus a completed
-  packet to isolate its updates; press one to go to the end of that chunk. On narrow screens only the matching highlights remain.
+  view, and has no controls. Each chunk arrives as a packet and is read from left to right. When
+  the value changes, the reading stops while the addition travels to its field. The connections
+  show which fields each chunk updated. Hover or focus a completed packet to isolate its updates;
+  press one to go to the end of that chunk. On narrow screens only the matching highlights
+  remain. The demo and the walkthrough sit straight on the page, with no card around them.
 
 The picker in the top bar and `?look=<id>` switch between them; the choice is remembered, and each
 look remembers its own colour scheme. When one is chosen the others and the picker go.
@@ -194,6 +196,9 @@ Four things stay on screen: the document as one cell per byte (what has arrived,
 consumed, what the current frame touches), the parser's state and container bits, the sink calls
 the step made with the frame stack, and the value as it is readable at that point. A step's
 effects land on its last beat, so the value changes when the kernel that produced it finishes.
+
+Every group of controls carries a visible label, and the transport's icons are drawn
+(`icons.tsx`), not typed: an arrowhead is one step, an arrowhead against a bar is one token.
 
 In Flow, Follow moves the input strip to the bytes the frame resolves, falling back to its
 register window or the step itself. At a chunk boundary it stays on the first byte. All bytes

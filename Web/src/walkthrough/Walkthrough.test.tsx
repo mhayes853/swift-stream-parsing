@@ -50,7 +50,7 @@ describe("WalkthroughPlayer", () => {
     const first = tape.firstElementChild!;
     expect(first).toHaveAttribute("data-hex", "7B");
     expect(tape.style.getPropertyValue("--wt-focus")).toBe("0");
-    fireEvent.click(screen.getByRole("button", { name: "Forward" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next step" }));
     expect(tape.style.getPropertyValue("--wt-focus")).toBe("0.5");
     const beat = position();
     fireEvent.click(screen.getByRole("button", { name: "All bytes" }));
@@ -65,11 +65,11 @@ describe("WalkthroughPlayer", () => {
     const user = userEvent.setup();
     render(<WalkthroughPlayer trace={trace} />);
     expect(position()).toMatch(/^1 \//);
-    await user.click(screen.getByRole("button", { name: "Forward" }));
+    await user.click(screen.getByRole("button", { name: "Next step" }));
     expect(position()).toMatch(/^2 \//);
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Object opens");
     expect(within(screen.getByRole("region", { name: "Sink" })).getByText("beginObject()")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Back" }));
+    await user.click(screen.getByRole("button", { name: "Previous step" }));
     expect(position()).toMatch(/^1 \//);
   });
 
@@ -104,7 +104,7 @@ describe("WalkthroughPlayer", () => {
     vi.useFakeTimers();
     const { container } = render(<WalkthroughPlayer trace={trace} />);
     const first = screen.getByRole("heading", { level: 2 }).textContent;
-    fireEvent.click(screen.getByRole("button", { name: "Forward" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next step" }));
     // The explanation that was there is still drawn, leaving; only the new one is announced.
     const leaving = [...container.querySelectorAll(".wt-stage .wt-swap-item.out")];
     expect(leaving.map((item) => item.querySelector("h2")?.textContent).filter(Boolean)).toEqual([first]);
@@ -113,7 +113,7 @@ describe("WalkthroughPlayer", () => {
     act(() => void vi.advanceTimersByTime(SWAP_MS));
     expect(container.querySelector(".wt-swap-item.out")).toBeNull();
     // Going back, it leaves the other way.
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByRole("button", { name: "Previous step" }));
     expect(container.querySelector<HTMLElement>(".wt-stage .wt-swap")!.style.getPropertyValue("--wt-way")).toBe("-1");
   });
 
@@ -129,7 +129,7 @@ describe("WalkthroughPlayer", () => {
     const user = userEvent.setup();
     const { container } = render(<WalkthroughPlayer trace={trace} start={{ step: 38, scene: 0, frame: 0 }} />);
     const drawing = container.querySelector(".wt-swap-drawing > .wt-swap-item")!;
-    await user.click(screen.getByRole("button", { name: "Forward" }));
+    await user.click(screen.getByRole("button", { name: "Next step" }));
     expect(screen.getByLabelText(/^frame 2 of/)).toBeInTheDocument();
     expect(container.querySelector(".wt-swap-drawing > .wt-swap-item.out")).toBeNull();
     expect(container.querySelector(".wt-swap-drawing > .wt-swap-item")).toBe(drawing);

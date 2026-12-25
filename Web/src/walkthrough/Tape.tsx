@@ -40,9 +40,9 @@ export function Tape({
   return (
     <div className={cx("wt-tape", zoom && "following")}>
       <div className="wt-tape-head">
-        <span>input</span>
+        <span>Input</span>
         {flow && (
-          <div className="wt-view" role="group" aria-label="Input view">
+          <div className="wt-switch" role="group" aria-label="Input view">
             <button aria-pressed={follow} onClick={() => setFollow(true)}>Follow</button>
             <button aria-pressed={!follow} onClick={() => setFollow(false)}>All bytes</button>
           </div>

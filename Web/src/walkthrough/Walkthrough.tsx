@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { cx } from "../lib/cx";
 import { ParserPanel, SinkPanel, ValuePanel } from "./Panels";
+import { BackIcon, ForwardIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon } from "./icons";
 import { Swap } from "./Swap";
 import { Tape } from "./Tape";
 import { panelState, plainNote, stepTitle } from "./lib/describe";
@@ -76,6 +77,8 @@ export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughT
     event.preventDefault();
   };
 
+  const first = player.index === 0;
+  const last = player.index === list.length - 1;
   const View = scene ? moduleFor(scene).View : undefined;
   return (
     <section
@@ -90,41 +93,57 @@ export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughT
           onClick={player.toggle}
           aria-label={player.playing ? "Pause" : "Play"}
         >
-          {player.playing ? "❙❙ Pause" : "▶ Play"}
+          {player.playing ? <PauseIcon /> : <PlayIcon />}
+          {player.playing ? "Pause" : "Play"}
         </button>
-        <button onClick={() => player.seek(previousStep(list, player.index))} aria-label="Previous token">
-          «
-        </button>
-        <button onClick={() => player.seek(player.index - 1)} aria-label="Back">
-          ‹
-        </button>
-        <button onClick={() => player.seek(player.index + 1)} aria-label="Forward">
-          ›
-        </button>
-        <button onClick={() => player.seek(nextStep(list, player.index))} aria-label="Next token">
-          »
-        </button>
-        <div className="wt-switch" role="group" aria-label="Detail">
-          <button aria-pressed={!detail} onClick={() => setMode(false)}>
-            Tokens
+        <div className="wt-group" role="group" aria-label="Step">
+          <span className="wt-label" aria-hidden="true">Step</span>
+          <button className="wt-move" onClick={() => player.seek(player.index - 1)} aria-label="Previous step" title="Previous step (←)" aria-disabled={first}>
+            <BackIcon />
           </button>
-          <button aria-pressed={detail} onClick={() => setMode(true)}>
-            Instructions
+          <button className="wt-move" onClick={() => player.seek(player.index + 1)} aria-label="Next step" title="Next step (→)" aria-disabled={last}>
+            <ForwardIcon />
           </button>
         </div>
-        <div className="wt-switch" role="group" aria-label="Speed">
-          {SPEEDS.map((each) => (
-            <button key={each} aria-pressed={each === speed} onClick={() => setSpeed(each)} aria-label={`${each} times speed`}>
-              {each}×
+        <div className="wt-group" role="group" aria-label="Token">
+          <span className="wt-label" aria-hidden="true">Token</span>
+          <button className="wt-move" onClick={() => player.seek(previousStep(list, player.index))} aria-label="Previous token" title="Previous token" aria-disabled={first}>
+            <PreviousIcon />
+          </button>
+          <button className="wt-move" onClick={() => player.seek(nextStep(list, player.index))} aria-label="Next token" title="Next token" aria-disabled={last}>
+            <NextIcon />
+          </button>
+        </div>
+        <div className="wt-group" role="group" aria-label="Detail">
+          <span className="wt-label" aria-hidden="true">Detail</span>
+          <div className="wt-switch">
+            <button aria-pressed={!detail} onClick={() => setMode(false)}>
+              Tokens
             </button>
-          ))}
+            <button aria-pressed={detail} onClick={() => setMode(true)}>
+              Instructions
+            </button>
+          </div>
         </div>
-        <span className="wt-position">
-          {player.index + 1} / {list.length}
-        </span>
+        <div className="wt-group" role="group" aria-label="Speed">
+          <span className="wt-label" aria-hidden="true">Speed</span>
+          <div className="wt-switch">
+            {SPEEDS.map((each) => (
+              <button key={each} aria-pressed={each === speed} onClick={() => setSpeed(each)} aria-label={`${each} times speed`}>
+                {each}×
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
-      <div className="wt-scrub">
+      <div className="wt-scrub" style={{ "--wt-at": `${(100 * player.index) / Math.max(list.length - 1, 1)}%` } as CSSProperties}>
+        <div className="wt-scrub-head">
+          <span>{step.chunk < trace.chunks.length ? `Chunk ${step.chunk + 1} of ${trace.chunks.length}` : `All ${trace.chunks.length} chunks in`}</span>
+          <span className="wt-position">
+            Step <b>{`${player.index + 1} / ${list.length}`}</b>
+          </span>
+        </div>
         <div className="wt-chunks" aria-hidden="true">
           {segments.map((segment) => (
             <button
