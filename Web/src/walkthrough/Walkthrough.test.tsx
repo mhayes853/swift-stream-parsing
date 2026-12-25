@@ -44,6 +44,23 @@ describe("Walkthrough", () => {
 });
 
 describe("WalkthroughPlayer", () => {
+  it("switches between following the bytes and the full input without moving the player", () => {
+    const { container } = render(<WalkthroughPlayer trace={trace} />);
+    const tape = container.querySelector<HTMLElement>(".wt-tape-bytes")!;
+    const first = tape.firstElementChild!;
+    expect(first).toHaveAttribute("data-hex", "7B");
+    expect(tape.style.getPropertyValue("--wt-focus")).toBe("0");
+    fireEvent.click(screen.getByRole("button", { name: "Forward" }));
+    expect(tape.style.getPropertyValue("--wt-focus")).toBe("0.5");
+    const beat = position();
+    fireEvent.click(screen.getByRole("button", { name: "All bytes" }));
+    expect(first).not.toHaveAttribute("data-hex");
+    fireEvent.click(screen.getByRole("button", { name: "Follow" }));
+    expect(tape.firstElementChild).toBe(first);
+    expect(tape.style.getPropertyValue("--wt-focus")).toBe("0.5");
+    expect(position()).toBe(beat);
+  });
+
   it("steps forward and back one beat at a time", async () => {
     const user = userEvent.setup();
     render(<WalkthroughPlayer trace={trace} />);

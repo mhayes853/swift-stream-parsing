@@ -6,7 +6,7 @@ import { skipHops } from "../scenes/skip";
 import { callText, panelState, stepTitle, valueRows, valueText } from "./describe";
 import { firstHit, phaseOf, utf8Glyphs, wordHex } from "./format";
 import { mark, tapeKindAt } from "./scene";
-import { arrivedEnd, byteStates } from "./tape";
+import { arrivedEnd, byteStates, tapeFocus } from "./tape";
 import { beats, chunkSegments, locate, locateStart, nextStep, previousStep, startFrom, stepAtOffset } from "./timeline";
 
 const count = (scene: Parameters<typeof framesOf>[0], step: (typeof trace.steps)[number]) =>
@@ -43,6 +43,16 @@ describe("format", () => {
 });
 
 describe("scene marks", () => {
+  it("follows a resolved range within a load, then falls back to the load or step", () => {
+    const step = trace.steps.find((s) => s.kind === "number")!;
+    const window = { from: 1, to: 13, kind: "window" } as const;
+    const cursor = { from: 3, to: 6, kind: "cursor" } as const;
+    expect(tapeFocus(step, [window, cursor])).toBe(4.5);
+    expect(tapeFocus(step, [window])).toBe(7);
+    expect(tapeFocus(step, [])).toBe(step.offset + step.length / 2);
+    expect(tapeFocus(trace.steps[0], [window])).toBe(0);
+  });
+
   const scene = trace.steps.flatMap((s) => s.scenes).find((s) => s.origin !== undefined && s.origin > 0)!;
 
   it("are placed at the scene's origin", () => {
