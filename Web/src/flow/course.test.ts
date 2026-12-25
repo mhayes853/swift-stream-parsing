@@ -14,7 +14,10 @@ import {
   bracePose,
   courseY,
   currentFor,
+  drawLines,
+  fadeAt,
   forceAt,
+  isCalm,
   lineY,
   moteCount,
   moteSpeed,
@@ -227,6 +230,62 @@ describe("lineY", () => {
     expect(lineY(water({ rock: rock(600, y + 20) }), 600, 0)).toBeLessThan(y);
     expect(lineY(water({ rock: rock(600, y - 20) }), 600, 0)).toBeGreaterThan(y);
     expect(lineY(water({ rock: rock(100, y) }), 1300, 0)).toBeCloseTo(courseY(calm, 1300, 0), 1);
+  });
+});
+
+describe("drawLines", () => {
+  const lanes = [-1.12, -0.4, 0, 0.37, 1.12];
+  const step = 10;
+
+  it("is lineY for every lane at every column, with whatever is in the water", () => {
+    const worlds = [
+      water({ time: 7, bend: 0.8 }),
+      water({ rock: rock(500, 430) }),
+      water({ eddies: [{ x: 700, y: 440, spin: 1600, age: 0.7 }], ripples: [{ x: 300, y: 500, age: 0.6 }] })
+    ];
+    for (const world of worlds) {
+      const lines = drawLines(world, lanes, step);
+      lanes.forEach((lane, at) => {
+        for (let column = 0; column < lines.columns; column++) {
+          const y = lines.y[at * lines.columns + column];
+          expect(Math.abs(y - lineY(world, (column - 1) * step, lane))).toBeLessThan(0.1);
+        }
+      });
+    }
+  });
+
+  it("reaches past both edges of the page, and uses the last frame's memory again", () => {
+    const lines = drawLines(water(), lanes, step);
+    expect((lines.columns - 2) * step).toBeGreaterThanOrEqual(1400);
+    expect(drawLines(water({ time: 1 }), lanes, step, lines).y).toBe(lines.y);
+    expect(drawLines(water({ width: 900 }), lanes, step, lines).y).not.toBe(lines.y);
+  });
+});
+
+describe("fadeAt", () => {
+  const world = water();
+
+  it("is nothing at every edge and everything in the middle", () => {
+    for (const narrow of [true, false]) {
+      expect(fadeAt(world, 700, 430, narrow)).toBe(1);
+      for (const [x, y] of [[0, 430], [1400, 430], [700, 0], [700, world.height], [-80, 430], [700, 2000]]) {
+        expect(fadeAt(world, x, y, narrow)).toBe(0);
+      }
+    }
+  });
+
+  it("has the water gone before the headline, unless the headline is above it", () => {
+    expect(fadeAt(world, 1400 * 0.18, 430, false)).toBe(0);
+    expect(fadeAt(world, 1400 * 0.18, 430, true)).toBe(1);
+  });
+});
+
+describe("isCalm", () => {
+  it("is so only with nothing in the water and the page at rest", () => {
+    expect(isCalm(water())).toBe(true);
+    expect(isCalm(water({ rock: rock(1, 1) }))).toBe(false);
+    expect(isCalm(water({ ripples: [{ x: 1, y: 1, age: 0 }] }))).toBe(false);
+    expect(isCalm(water({ scroll: 40 }))).toBe(false);
   });
 });
 

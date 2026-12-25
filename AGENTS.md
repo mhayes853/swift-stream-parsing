@@ -66,7 +66,7 @@ bends around the pointer. What only this drawing has is in `Web/src/flow/`:
   read these. A component never hard-codes a colour; text on an accent fill uses `--on-accent`.
 - `look.css`: rules of its own, nested in one block under `:root` so that they outrank the
   component rules they adjust.
-- `River.tsx` (its arithmetic in `course.ts`), `Backdrop.tsx`, `Divider.tsx` and the hero's demo,
+- `River.tsx` (its arithmetic in `course.ts`, its lines in `water.ts`), `Backdrop.tsx`, `Divider.tsx` and the hero's demo,
   `Demo.tsx` (its arithmetic in `pour.ts`, its transport in `usePour.ts`).
 
 The demo plays by itself, pass after pass, for as long as it is in view, and has no controls. Each
@@ -101,6 +101,11 @@ arriving data does not belong.
   hidden, and leaves the text over it readable.
 - Under `prefers-reduced-motion` the demo is drawn finished and can still be moved by hand, text
   does not arrive, no loop runs and every transition is instant.
+- **What moves on every frame is drawn cheaply.** The river's lines are ribbons in WebGL
+  (`water.ts`): stroked on a 2D canvas, each is a mask the size of the page, and fifty of them held a
+  laptop's integrated graphics to 15 frames a second. Do not put a `filter`, a `mask` or a
+  `backdrop-filter` on something that repaints as the page scrolls or the river runs. Measure a
+  change to an effect in a browser that is drawing on real graphics hardware.
 - A panel that fills in over time is laid out at its final size from the first frame, so nothing
   below it moves.
 

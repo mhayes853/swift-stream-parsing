@@ -9,13 +9,24 @@ html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust
 body {
   margin: 0;
   background-color: var(--plane);
-  background-image: var(--plane-image);
-  background-attachment: fixed;
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: var(--body-size);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+}
+
+/* A layer of its own rather than a fixed background, which some browsers draw again on every
+   frame of a scroll. As tall as the screen without its address bar, so that the bar coming and
+   going does not change it. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  height: 100lvh;
+  z-index: -2;
+  pointer-events: none;
+  background: var(--plane-image);
 }
 
 ::selection { background: color-mix(in srgb, var(--series-2) 45%, transparent); color: var(--text-primary); }

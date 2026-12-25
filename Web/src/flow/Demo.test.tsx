@@ -229,7 +229,7 @@ describe("the river and the divider", () => {
         <Divider />
       </>
     );
-    expect(container.querySelector("canvas")).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelector("canvas")!.closest("[aria-hidden=true]")).toBeInTheDocument();
     expect(container.querySelector(".flow-divider")).toHaveTextContent(/^$/);
     expect(container.querySelector(".flow-divider path")!.getAttribute("d")).toMatch(/^M0/);
     unmount();
