@@ -239,6 +239,7 @@
   .wt-stage .step-note { margin-block: 14px; }
   .wt-stage .vec-note, .wt-stage .vec-op-mark .lbl { color: var(--text-secondary); }
   .wt-stage-head h2 { font-size: 27px; line-height: 1.15; }
+  .wt-stage-head h2 code { font-size: 0.92em; letter-spacing: -0.03em; }
   .wt-byte { border-radius: 6px; }
   .wt-chunk { border-radius: var(--radius-pill); }
   .step-note code { border-radius: var(--radius-pill); padding: 2px 11px; }
@@ -337,6 +338,7 @@
   }
   @media (max-width: 370px) {
     .site-nav a { padding-inline: 4px; font-size: 12px; }
+    .wt-stage-head h2 { font-size: 20px; }
     .brand { font-size: 13px; }
     .hero-stats dt { font-size: 9px; }
     .hero-stats dd b { font-size: 28px; }

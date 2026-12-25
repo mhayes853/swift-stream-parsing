@@ -588,7 +588,8 @@
   .wt-stage { display: grid; grid-template-rows: 70px 98px minmax(0, 1fr); height: 710px; min-height: 0; contain: layout; }
   .wt-stage > .wt-swap { height: auto !important; min-height: 0; transition: none; }
   .wt-stage-head { flex-flow: column; align-items: flex-start; gap: 8px; }
-  .wt-stage-head h2 { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Sized so the longest title fits. Clipping one would cut off its glow and its parentheses. */
+  .wt-stage-head h2 { white-space: nowrap; }
   .wt-scene-tabs { flex-wrap: nowrap; }
   .wt-scene-tabs button { white-space: nowrap; }
   .wt-stage .step-note { display: block; min-height: 0; margin: 10px 0 0; }
@@ -617,7 +618,6 @@
   .wt-chunk { font-size: 12px; }
   .wt-chunk:last-child { min-width: 30px; }
   .wt-switch button { padding: 0 12px; }
-  .wt-stage-head h2 { font-size: 18px; }
   .wt-output { gap: 6px; }
   .wt-output .wt-panel { padding: 14px; }
   .wt-calls { min-height: 108px; }

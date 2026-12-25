@@ -6,7 +6,7 @@ import { Output, ParserPanel } from "./Panels";
 import { BackIcon, ForwardIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon } from "./icons";
 import { Swap } from "./Swap";
 import { Tape } from "./Tape";
-import { panelState, plainNote, stepTitle } from "./lib/describe";
+import { isCall, panelState, plainNote, splitCalls, stepTitle } from "./lib/describe";
 import { followTo } from "./lib/follow";
 import { glyph, hex, utf8Glyphs } from "./lib/format";
 import { usePlayer } from "./lib/player";
@@ -204,7 +204,9 @@ export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughT
               note with the beat, the drawing with the scene. */}
           <Swap id={`${step.index}`} {...swap}>
             <header className="wt-stage-head">
-              <h2>{stepTitle(step, trace.chunks.length)}</h2>
+              <h2>
+                {splitCalls(stepTitle(step, trace.chunks.length)).map((part) => (isCall(part) ? <code key={part}>{part}</code> : part))}
+              </h2>
               {step.scenes.length > 1 && (
                 <div className="wt-scene-tabs" role="group" aria-label="Kernels that ran">
                   {step.scenes.map((each, i) => (

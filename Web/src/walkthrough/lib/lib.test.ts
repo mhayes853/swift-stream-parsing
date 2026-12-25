@@ -3,7 +3,7 @@ import { walkthrough as trace } from "../../test/fixtures";
 import { carried } from "../scenes/carry";
 import { framesOf } from "../scenes/index";
 import { skipHops } from "../scenes/skip";
-import { callLog, callText, panelState, stepTitle, valueRows, valueText } from "./describe";
+import { callLog, callText, panelState, splitCalls, stepTitle, valueRows, valueText } from "./describe";
 import { firstHit, phaseOf, utf8Glyphs, wordHex } from "./format";
 import { mark, tapeKindAt } from "./scene";
 import { arrivedEnd, byteStates, tapeFocus } from "./tape";
@@ -161,6 +161,15 @@ describe("tape", () => {
 describe("describe", () => {
   it("titles every step", () => {
     for (const step of trace.steps) expect(stepTitle(step, trace.chunks.length)).not.toBe("");
+  });
+
+  it("tells the calls in a title from its words, and loses none of it", () => {
+    expect(splitCalls("parse() call 1 of 9")).toEqual(["parse()", " call 1 of 9"]);
+    expect(splitCalls("finish()")).toEqual(["finish()"]);
+    for (const step of trace.steps) {
+      const title = stepTitle(step, trace.chunks.length);
+      expect(splitCalls(title).join("")).toBe(title);
+    }
   });
 
   it("writes a call as it would be written", () => {
