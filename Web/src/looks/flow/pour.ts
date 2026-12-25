@@ -1,13 +1,17 @@
 import type { WalkthroughTrace } from "../../walkthrough/types";
 
 // The Flow demo's arithmetic: each chunk as a packet of cells, the steps that change the value
-// and what they change, how far one press takes the pass, and the line a value travels along to
+// and what they change, how far each run takes the pass, and the line a value travels along to
 // its field. Everything is read off the recording.
 
 /** How long a packet takes to come in before it is read, in milliseconds. */
 export const ENTER_MS = 460;
 /** How long the pass rests between two chunks when it runs by itself. */
 export const REST_MS = 620;
+/** How long the finished document stays before it clears for the next pass. */
+export const FINISHED_MS = 3200;
+/** How long it takes to clear. */
+export const CLEAR_MS = 420;
 /** How fast a packet is read, in bytes a second: slow enough to follow. */
 export const READ_RATE = 46;
 /** How long the reading stops where the value changes, while the change travels to its field. */

@@ -26,6 +26,7 @@ describe("App", () => {
     render(<App />);
     const parts = [
       screen.getByRole("heading", { level: 1, name: /Parse JSON that hasn’t finished arriving/ }),
+      screen.getByRole("heading", { name: "Watch How it Works" }),
       screen.getByTestId("walkthrough"),
       screen.getByTestId("throughput"),
       screen.getByRole("heading", { name: "Add it to your package." })

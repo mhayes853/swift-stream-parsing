@@ -73,6 +73,11 @@ export function formatValue(value: number): string {
   return value.toLocaleString("en-US");
 }
 
+/** What a figure on the chart measures. */
+export function explanation({ unit }: Benchmarks): string {
+  return `Each bar is how many megabytes of JSON the parser gets through in a second, so longer is faster and 1,000 ${unit} is 1 GB/s. Each payload is a whole document, parsed with the raw parser, with the typed layer on top, or both.`;
+}
+
 export function caption(data: Benchmarks): string {
   return `${data.machine}, recorded ${data.recorded}. Whole document in one call; ${data.statistic}.`;
 }

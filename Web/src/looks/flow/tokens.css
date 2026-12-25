@@ -94,7 +94,6 @@
   --flow-hush: 0 0 8px #070913;
   --flow-tide: #f0f1ff;
   --flow-tide-text: #10153f;
-  --flow-ripple: rgba(255, 255, 255, 0.34);
 }
 
 :root[data-look="flow"][data-theme="light"] {
@@ -163,5 +162,4 @@
   --flow-hush: 0 0 3px #f4f1ea, 0 0 6px #f4f1ea, 0 0 12px #f4f1ea, 0 0 22px #f4f1ea;
   --flow-tide: #2440cf;
   --flow-tide-text: #ffffff;
-  --flow-ripple: rgba(255, 255, 255, 0.4);
 }

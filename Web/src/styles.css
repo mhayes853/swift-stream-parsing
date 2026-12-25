@@ -240,23 +240,9 @@ th { color: var(--text-muted); font-weight: 500; font-size: 12px; letter-spacing
 
 /* MARK: - Sections of the home page */
 
-/* A section's heading: a small label, then the title. */
 .section-head { margin: 0 0 22px; }
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 10px;
-  font-family: var(--label-font);
-  font-size: 12.5px;
-  font-weight: var(--label-weight);
-  letter-spacing: var(--label-tracking);
-  text-transform: var(--label-transform);
-  color: var(--label-color);
-}
-.eyebrow::before { content: ""; width: 22px; height: 2px; background: var(--data-fill); }
 .section-head h2 { margin: 0 0 8px; font-size: var(--h2-size); line-height: 1.1; }
-.section-head p:not(.eyebrow) { margin: 0; max-width: 62ch; color: var(--text-secondary); font-size: 1.03em; }
+.section-head p { margin: 0; max-width: 62ch; color: var(--text-secondary); font-size: 1.03em; }
 
 /* Motion degrades to an instant state change rather than being removed. */
 @media (prefers-reduced-motion: reduce) {

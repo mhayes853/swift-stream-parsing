@@ -99,7 +99,6 @@
   .hero { padding: clamp(44px, 5vw, 76px) 0 26px; }
   .hero-copy { display: grid; grid-template-columns: 56% 44%; max-width: none; align-items: start; }
   .hero-copy > :not(.flow-art) { grid-column: 1; position: relative; z-index: 1; }
-  .hero-copy > .eyebrow { margin-bottom: 16px; }
   .hero h1 { margin-bottom: 20px; text-wrap: wrap; }
   .hero h1 .hot-text {
     padding-bottom: 0.14em;
@@ -133,10 +132,8 @@
   .hero-stats dd b { font-family: var(--font-display); font-size: 38px; line-height: 1; color: var(--text-primary); text-shadow: var(--flow-glow-text); }
   .hero-stats > .hero-stats-source { margin-left: auto; border: 0; padding: 0; }
   .hero-stats-source button { background: var(--surface-1); padding: 8px 14px; }
-  .eyebrow { color: var(--series-1); font-size: 11.5px; }
-  .eyebrow::before { width: 34px; height: 9px; background: var(--flow-warm); clip-path: path("M0 5 C4 0 7 0 11 5 S18 10 22 5 S29 0 34 5 L34 7 C29 2 27 2 22 7 S16 12 11 7 S4 2 0 7 Z"); }
   .hero-demo { margin-top: 34px; }
-  .demo.skeleton { min-height: 520px; border-radius: 28px; }
+  .demo.skeleton { min-height: 430px; border: 0; background: none; }
 
   /* MARK: Controls */
 
@@ -164,7 +161,7 @@
   .cta:hover { background: var(--surface-1); }
   .wt-controls .wt-play:hover { filter: none; color: var(--flow-tide-text); }
   .cta:hover::before, .wt-controls .wt-play:hover::before { transform: translate(-50%, -26px) rotate(150deg); }
-  .cta:active, .wt-controls .wt-play:active, .flow-send:active { scale: 0.95; }
+  .cta:active, .wt-controls .wt-play:active { scale: 0.95; }
   .cta { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
   .cta.primary { -webkit-backdrop-filter: none; backdrop-filter: none; }
 
@@ -178,8 +175,6 @@
   .flow-divider { display: block; width: 100vw; margin: 72px calc(50% - 50vw) 0; overflow: visible; }
   .flow-divider path { fill: none; stroke: var(--flow-quick); stroke-width: 1.5; filter: drop-shadow(0 0 6px var(--flow-quick)); }
   .flow-divider .under { stroke: var(--flow-warm); opacity: 0.6; stroke-width: 1; filter: drop-shadow(0 0 6px var(--flow-warm)); }
-  .flow-divider text { font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); font-size: 28px; fill: var(--text-primary); }
-  .flow-divider .flow-bytes { font-family: var(--font-mono); font-weight: 400; font-size: 13px; letter-spacing: 0.08em; fill: var(--text-secondary); }
 
   /* MARK: Glass */
 
@@ -264,16 +259,9 @@
   .throughput-caption { color: var(--text-secondary); }
   .throughput-value { background: none; }
   .throughput-label { background: none; }
-  /* A bar is a jet: thin where it leaves the axis, and its ripples move as the page does. */
-  .throughput-fill {
-    border-radius: 2px var(--radius-pill) var(--radius-pill) 2px;
-    background-image: repeating-linear-gradient(105deg, transparent 0 22px, var(--flow-ripple) 34px, transparent 46px 60px);
-    background-size: 240px 100%;
-    background-position-x: calc(var(--scroll-y) * 0.6px);
-  }
+  .throughput-fill { border-radius: 2px var(--radius-pill) var(--radius-pill) 2px; }
   .throughput-group { transition: translate 300ms ease; border-radius: var(--radius-s); }
   .throughput-group:hover { translate: 6px 0; }
-  .throughput-group:hover .throughput-fill { animation: flow-jet 900ms linear infinite; }
 
   /* MARK: Install */
 
@@ -335,7 +323,6 @@
     .flow-river { filter: none; }
     .site-nav { margin: 0 -4px; width: calc(100% + 8px); }
     .hero { padding: 40px 0 24px; }
-    .hero-copy > .eyebrow { font-size: clamp(9px, 2.6vw, 11.5px); margin-bottom: 14px; }
     .hero-actions { gap: 6px; }
     .hero-actions .cta { padding: 10px 12px; font-size: 13px; }
     .hero-actions .cta:last-child { display: none; }
@@ -353,9 +340,6 @@
     .throughput-chart { padding-top: 16px; border-radius: 26px; }
     .throughput-label { background: var(--flow-sheet); }
     .flow-divider { margin-top: 44px; }
-    .flow-divider text { font-size: 23px; }
-    /* No room for the name and its bytes both. */
-    .flow-divider .flow-bytes { display: none; }
     .docs section { padding: 22px 16px 12px; border-radius: 24px; }
     .docs h2 { font-size: 26px; }
     /* Blurring a moving backdrop under every panel is more than a phone should be asked for. */
@@ -372,9 +356,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .cta::before, .wt-controls .wt-play::before, .following .wt-tape-bytes { transition: none; }
-    .throughput-fill { background-position-x: 0; }
     .throughput-group:hover { translate: none; }
-    .throughput-group:hover .throughput-fill { animation: none; }
   }
 }
 
@@ -383,5 +365,3 @@
   from { mask-position: 100% 0; }
   to { mask-position: 0 0; }
 }
-
-@keyframes flow-jet { to { background-position-x: calc(var(--scroll-y) * 0.6px + 240px); } }

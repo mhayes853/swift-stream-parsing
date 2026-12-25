@@ -1,14 +1,13 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { onScrollSignal } from "../../fx/scroll";
 import { prefersReducedMotion } from "../../home/useInView";
-import { carried, spelled, swell, wavePath } from "./wave";
+import { carried, swell, wavePath } from "./wave";
 
 const HEIGHT = 120;
 
-/** A line of the river between two sections, carrying the next one's name, after the bytes that
- *  spell it. Scrolling carries it along, and the line swells with how fast. */
-export function Divider({ label }: { label: string }) {
-  const id = useId();
+/** A line of the river between two sections. Scrolling carries it along, and it swells with how
+ *  fast. */
+export function Divider() {
   const ref = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
@@ -16,7 +15,6 @@ export function Divider({ label }: { label: string }) {
     if (!svg) return;
     const still = prefersReducedMotion();
     const [line, under] = svg.querySelectorAll("path");
-    const text = svg.querySelector("textPath");
     let width = 0;
     const draw = ({ velocity }: { velocity: number }) => {
       const box = svg.getBoundingClientRect();
@@ -28,7 +26,6 @@ export function Divider({ label }: { label: string }) {
       const periods = Math.max(Math.round(width / 420), 2);
       line.setAttribute("d", wavePath(width, HEIGHT * 0.66, height, periods, -at * 0.7));
       under.setAttribute("d", wavePath(width, HEIGHT * 0.66 + 10, height * 0.8, periods, -at * 0.7 + 0.07));
-      text?.setAttribute("startOffset", `${(4 + at * 48).toFixed(2)}%`);
     };
     const stop = onScrollSignal(draw);
     const resize = () => {
@@ -44,14 +41,8 @@ export function Divider({ label }: { label: string }) {
 
   return (
     <svg ref={ref} className="flow-divider" aria-hidden="true" height={HEIGHT}>
-      <path id={id} />
+      <path />
       <path className="under" />
-      <text dy="-10">
-        <textPath href={`#${id}`}>
-          <tspan className="flow-bytes">{spelled(label)}</tspan>
-          <tspan dx="18">{label}</tspan>
-        </textPath>
-      </text>
     </svg>
   );
 }

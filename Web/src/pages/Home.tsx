@@ -20,11 +20,10 @@ export function Home() {
 
       <section id="walkthrough" className="home-section" aria-labelledby="walkthrough-title">
         <div className="section-head">
-          <p className="eyebrow">Recorded from the shipped parser</p>
           <h2 id="walkthrough-title">
-            <Arrive>Every byte.</Arrive>{" "}
+            <Arrive>Watch How</Arrive>{" "}
             <span className="hot-text">
-              <Arrive>Every instruction.</Arrive>
+              <Arrive>it Works</Arrive>
             </span>
           </h2>
           <p>

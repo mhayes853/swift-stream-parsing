@@ -23,7 +23,6 @@ export function Hero({ trace }: { trace: WalkthroughTrace | null }) {
   return (
     <header className="hero">
       <div className="hero-copy">
-        <p className="eyebrow">Incremental JSON parsing for Swift</p>
         <h1>
           <Headline>Parse JSON that</Headline>{" "}
           <span className="hot-text">

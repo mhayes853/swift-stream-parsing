@@ -24,8 +24,6 @@
 
   /* MARK: Type */
 
-  .eyebrow { gap: 10px; font-size: 12px; }
-  .eyebrow::before { content: ">>"; width: auto; height: auto; background: none; }
   .hero { padding-top: 44px; }
   .hero-copy { max-width: none; }
   .hero h1 { margin-bottom: 30px; text-wrap: wrap; }

@@ -76,10 +76,10 @@ stream the reader has a hand on:
 - **Wire**: the page arrives at a baud rate the reader sets. In the demo bytes go for as long as
   a key is held.
 - **Flow** (default): a river of bytes passes through glass braces beside the headline and
-  bends around the pointer. In the demo a press sends one chunk. It arrives as a packet and is
-  read from left to right. When the value changes, the reading stops while the addition travels
+  bends around the pointer. The demo plays by itself, pass after pass, for as long as it is in
+  view, and has no controls. Each chunk arrives as a packet and is read from left to right. When the value changes, the reading stops while the addition travels
   to its field. The connections show which fields each chunk updated. Hover or focus a completed
-  packet to isolate its updates. On narrow screens only the matching highlights remain.
+  packet to isolate its updates; press one to go to the end of that chunk. On narrow screens only the matching highlights remain.
 
 The picker in the top bar and `?look=<id>` switch between them; the choice is remembered, and each
 look remembers its own colour scheme. When one is chosen the others and the picker go.
@@ -100,8 +100,8 @@ is the stream: text being put down, a tape running, a river. Decoration that say
 arriving data does not belong.
 
 - **The hero's demo is the recording at a byte count.** The count is its only state
-  (`src/home/demo.ts`, `useFeed.ts`): it runs up by itself once when the demo comes into view,
-  stopping at the end of each chunk, and the reader can set it, which is what each look's `Demo`
+  (`src/home/demo.ts`, `useFeed.ts`): it runs up by itself when the demo comes into view (once
+  in Tape and Wire, over and over in Flow), stopping at the end of each chunk, and the reader can set it, which is what each look's `Demo`
   is for. Everything drawn is read off `walkthrough.json` at that count: the chunk it falls in,
   the value of the last step whose bytes are all in, the kind of token it stops inside. It is not
   a second description of the parser and must not become one.
@@ -109,7 +109,7 @@ arriving data does not belong.
   or resolves it out of noise (the text is in the page whole for a screen reader, and every
   character holds its place from the start); `scroll.ts` publishes how fast the page is being
   scrolled; `stream.ts` holds the rate text arrives at where the reader sets it.
-- A loop that runs by itself (Flow's river, Wire's ticker) stops while it is off screen or the tab
+- A loop that runs by itself (Flow's river and demo, Wire's ticker) stops while it is off screen or the tab
   is hidden, and leaves the text over it readable.
 - Under `prefers-reduced-motion` the demo is drawn finished and can still be moved by hand, text
   does not arrive, no loop runs and every transition is instant.

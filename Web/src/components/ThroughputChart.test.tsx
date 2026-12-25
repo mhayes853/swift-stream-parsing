@@ -1,9 +1,7 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { expect, it } from "vitest";
 import benchmarks from "../../content/benchmarks.json";
-import { type Benchmarks, formatValue } from "../lib/throughput";
-import { frames } from "../test/frames";
-import { media } from "../test/setup";
+import { type Benchmarks, explanation, formatValue } from "../lib/throughput";
 import { ThroughputChart } from "./ThroughputChart";
 
 const data = benchmarks as Benchmarks;
@@ -18,7 +16,7 @@ it("draws a labelled bar for every recorded value", () => {
     expect(labels).toEqual(
       data.series
         .filter((s) => payload.values[s.id] !== undefined)
-        .map((s) => `${formatValue(payload.values[s.id]!)} ${s.tag}`)
+        .map((s) => `${formatValue(payload.values[s.id]!)} MB/s ${s.tag}`)
     );
   });
   expect(container.querySelector(".throughput-axis")).toHaveTextContent(data.unit);
@@ -45,19 +43,14 @@ it("names the machine, the date and both series", () => {
   }
 });
 
-it("runs the bars out, and again when asked", () => {
-  const clock = frames();
-  const { container } = render(<ThroughputChart />);
-  const chart = container.querySelector(".throughput-chart")!;
-  expect(chart).toHaveAttribute("data-run", "true");
-  fireEvent.click(screen.getByRole("button", { name: "Run the bars again" }));
-  expect(chart).toHaveAttribute("data-run", "false");
-  clock.run(16);
-  expect(chart).toHaveAttribute("data-run", "true");
+it("says what the figures measure", () => {
+  render(<ThroughputChart />);
+  expect(screen.getByRole("heading", { name: "Parses Gigabytes per second." })).toBeInTheDocument();
+  expect(screen.getByText(explanation(data))).toBeInTheDocument();
 });
 
-it("offers no rerun when nothing may move", () => {
-  media.add("(prefers-reduced-motion: reduce)");
-  render(<ThroughputChart />);
-  expect(screen.queryByRole("button", { name: "Run the bars again" })).toBeNull();
+it("runs the bars out once, with no control for it", () => {
+  const { container } = render(<ThroughputChart />);
+  expect(container.querySelector(".throughput-chart")).toHaveAttribute("data-run", "true");
+  expect(screen.queryByRole("button")).toBeNull();
 });

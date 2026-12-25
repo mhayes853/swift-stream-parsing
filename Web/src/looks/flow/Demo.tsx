@@ -6,7 +6,7 @@ import { valueRows } from "../../walkthrough/lib/describe";
 import type { WalkthroughTrace } from "../../walkthrough/types";
 import { setReceiving } from "./current";
 import "./demo.css";
-import { type Cell, type Link, type PacketState, type Tone, beamPath, connections, firedLink, HOLD_MS, links, nextBoundary, packetState, packets, tones, valueParts } from "./pour";
+import { type Cell, type Link, type PacketState, type Tone, beamPath, CLEAR_MS, connections, firedLink, HOLD_MS, links, packetState, packets, tones, valueParts } from "./pour";
 import { usePour } from "./usePour";
 
 /** How long a change's line stays after the change has landed, in milliseconds. */
@@ -25,10 +25,10 @@ interface Beam {
  * The recording's document, a chunk at a time. A chunk comes in as one packet and is read from
  * left to right; where the value changes, the reading stops and the change travels to the field
  * it fills. The value beside it is the one the parser held once those bytes were in. It runs by
- * itself until the reader sends a chunk; from then on a press is a chunk.
+ * itself, over and over; pressing a packet goes to the end of that chunk, and it runs on.
  */
 export function FlowDemo({ trace }: { trace: WalkthroughTrace }) {
-  const { ref, arrived, entering, moving, running, still, send, goTo, play, replay } = usePour<HTMLDivElement>(trace);
+  const { ref, arrived, entering, moving, clearing, still, goTo } = usePour<HTMLDivElement>(trace);
   const total = trace.bytes.length;
   const frame = frameAt(trace, arrived);
   const done = arrived >= total;
@@ -40,7 +40,7 @@ export function FlowDemo({ trace }: { trace: WalkthroughTrace }) {
   const [hover, setHover] = useState<number | null>(null);
   const [focus, setFocus] = useState<number | null>(null);
   const selected = hover ?? focus;
-  const inspect = selected !== null && !moving && packetState(trace, selected, arrived, entering) === "in" ? selected : null;
+  const inspect = selected !== null && !clearing && packetState(trace, selected, arrived, entering) === "in" ? selected : null;
   const edges = useMemo(() => connections(changes, fired), [changes, fired]);
   const beams = useBeams(ref, fired, arrived, still, kinds);
 
@@ -59,14 +59,14 @@ export function FlowDemo({ trace }: { trace: WalkthroughTrace }) {
       : arrived === 0
         ? "waiting for bytes"
         : `chunk ${frame.chunk + 1} read${cut ? `, inside ${cut}` : ""}`;
-  const due = done ? trace.chunks[0].length : nextBoundary(trace, arrived) - arrived;
 
   return (
-    <div ref={ref} className={cx("flow-demo", moving && "moving", done && "done", inspect !== null && "inspecting")} style={{ "--flow-hold": `${HOLD_MS}ms`, "--flow-fade": `${BEAM_FADE_MS}ms` } as CSSProperties}>
+    <div ref={ref} className={cx("flow-demo", moving && "moving", done && "done", clearing && "clearing", inspect !== null && "inspecting")} style={{ "--flow-hold": `${HOLD_MS}ms`, "--flow-fade": `${BEAM_FADE_MS}ms`, "--flow-clear": `${CLEAR_MS}ms` } as CSSProperties}>
       <section className="flow-stream" aria-label="Bytes on the wire">
         <header>
           <span className="flow-type">JSON stream</span>
-          <span className="flow-status" role="status">
+          {/* Not a live region: it changes with every chunk for as long as the demo is in view. */}
+          <span className="flow-status">
             <i aria-hidden="true" />
             {status}
           </span>
@@ -103,17 +103,6 @@ export function FlowDemo({ trace }: { trace: WalkthroughTrace }) {
             );
           })}
         </ol>
-        <div className="flow-controls">
-          <button className="cta primary flow-send" onClick={send}>
-            {done ? "Start again" : "Send next chunk"}
-            <span className="flow-due">{due} B</span>
-          </button>
-          {!still && (
-            <button className="flow-run" onClick={done ? replay : play} disabled={running || (moving && !done)}>
-              {done ? "Replay" : "Let it run"}
-            </button>
-          )}
-        </div>
       </section>
       <Value selected={edges.filter((edge) => edge.chunk === inspect).map((edge) => edge.path)} trace={trace} arrived={arrived} fired={fired} carried={beams.carried} />
       <Connections edges={edges} inspect={inspect} />

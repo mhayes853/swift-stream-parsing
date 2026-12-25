@@ -24,7 +24,6 @@ export function Install() {
   return (
     <section className="install" aria-labelledby={heading}>
       <div className="section-head">
-        <p className="eyebrow">Install</p>
         <h2 id={heading}>
           <Arrive>Add it to</Arrive>{" "}
           <span className="hot-text">

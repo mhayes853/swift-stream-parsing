@@ -7,11 +7,6 @@
     display: grid;
     grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
     gap: 28px clamp(58px, 7vw, 98px);
-    padding: clamp(18px, 2.2vw, 30px);
-    border-radius: 26px;
-    border: 1px solid var(--frame-border);
-    background: linear-gradient(115deg, var(--surface-1), var(--flow-pool));
-    box-shadow: var(--flow-sheen), var(--frame-shadow);
     align-items: start;
   }
 
@@ -27,7 +22,6 @@
     transform-origin: left;
     background: linear-gradient(to right, var(--flow-quick), var(--flow-warm));
     box-shadow: var(--glow-2);
-    transition: transform 75ms linear;
   }
   .flow-status i { width: 6px; height: 6px; border-radius: 50%; background: var(--flow-quick); box-shadow: 0 0 10px 1px var(--flow-quick); transition: background 240ms ease, scale 240ms ease, box-shadow 240ms ease; }
   .moving .flow-status i { background: var(--flow-warm); box-shadow: 0 0 10px 1px var(--flow-warm); scale: 1.35; }
@@ -142,13 +136,11 @@
   .flow-member.selected .flow-key, .selected .flow-n { color: var(--flow-warm); }
   .inspecting .flow-cell-b.lit, .inspecting .flow-fresh { background: none; text-shadow: none; }
 
-  .flow-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 20px; padding-left: calc(1.4em + 10px); }
-  .flow-send { min-width: 226px; justify-content: space-between; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
-  .flow-due { min-width: 4ch; text-align: right; font-family: var(--font-mono); font-size: 12px; font-weight: 500; opacity: 0.75; font-variant-numeric: tabular-nums; }
-  .flow-run { min-width: 106px; padding: 9px 16px; border-color: var(--border); border-radius: var(--radius-pill); font-size: 14px; color: var(--text-secondary); }
-  .flow-run:hover { color: var(--text-primary); border-color: var(--text-secondary); }
-  /* Present but unseen while the pass runs: it keeps its place. */
-  .flow-run:disabled { visibility: hidden; }
+  /* The document is in and has been read: it fades out, and the next pass starts empty. */
+  .flow-connections, .flow-val { transition: opacity var(--flow-clear) ease; }
+  .flow-meter i { transition: transform 75ms linear, opacity var(--flow-clear) ease; }
+  .clearing :is(.flow-connections, .flow-val, .flow-meter i, .flow-cell-b) { opacity: 0; }
+  .clearing .flow-cell-b { transition: opacity var(--flow-clear) ease; }
 
   /* MARK: A change on its way */
 
@@ -223,8 +215,6 @@
     .flow-stream header { font-size: 10px; gap: 8px; }
     .flow-type { font-size: 20px; }
     .flow-stream .flow-type { font-size: 18px; }
-    .flow-send { min-width: 0; }
-    .flow-controls { padding-left: 0; }
   }
   @media (max-width: 860px) {
     .flow-demo { grid-template-columns: minmax(0, 1fr); }
@@ -232,7 +222,7 @@
     .flow-value { padding: 18px 20px 20px; }
   }
   @media (max-width: 640px) {
-    .flow-demo { padding: 16px 12px; border-radius: 20px; gap: 18px; }
+    .flow-demo { gap: 24px; }
     .flow-stream header { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
     .flow-type { font-size: 21px; }
     .flow-status { grid-row: 2; grid-column: 1 / -1; margin-left: 0; font-size: 11px; }
@@ -244,36 +234,6 @@
     .flow-packet { gap: 8px; }
     .flow-len { display: none; }
     .flow-status { min-width: 0; }
-    /* The paths and the two ports at their ends share a colour on inspection. */
-  .flow-connections { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .flow-connections path { fill: none; stroke: var(--series-1); stroke-width: 1.25; opacity: 0.48; transition: opacity 180ms ease; }
-  .flow-port {
-    position: absolute;
-    top: 50%;
-    right: -15px;
-    translate: 50% -50%;
-    width: 6px;
-    height: 6px;
-    background: var(--surface-3);
-    border: 1px solid var(--axis);
-    border-radius: 50%;
-  }
-  .flow-member .flow-port { left: -24px; right: auto; translate: -50% -50%; }
-  .flow-member.inner .flow-port { left: -46px; }
-  .flow-member.set .flow-port, .flow-packet.in .flow-port { background: var(--series-1); border-color: var(--series-1); }
-  .inspecting .flow-connections path { opacity: 0.15; }
-  .inspecting .flow-connections .selected { opacity: 1; stroke: var(--flow-warm); stroke-width: 2; filter: drop-shadow(0 0 4px var(--flow-warm)); }
-  .selected .flow-port, .flow-member.selected .flow-port, .selected .flow-packet.in .flow-port, .flow-packet.now .flow-port {
-    background: var(--flow-warm); border-color: var(--flow-warm); box-shadow: var(--glow-2);
-  }
-  .selected .flow-packet.in .flow-capsule { border-color: var(--flow-warm); }
-  .flow-member.selected, .selected .flow-packet.in .flow-capsule { background: var(--flow-packet-now); }
-  .flow-member.selected .flow-key, .selected .flow-n { color: var(--flow-warm); }
-  .inspecting .flow-cell-b.lit, .inspecting .flow-fresh { background: none; text-shadow: none; }
-
-  .flow-controls { padding-left: 0; }
-    .flow-send { flex: 1 1 auto; padding: 9px 12px; min-width: 0; font-size: 13px; }
-    .flow-run { padding: 8px; min-width: 82px; font-size: 13px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .flow-packet.now .flow-capsule, .flow-packet.now .flow-capsule::before, .flow-fresh { animation: none; }

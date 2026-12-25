@@ -28,13 +28,7 @@ export function wavePath(width: number, middle: number, height: number, periods:
   return path;
 }
 
-/** How far along the line its name has been carried, 0 to 1, as the divider goes from the bottom
- *  of the window to the top. */
+/** How far up the window the divider has come, 0 at the bottom to 1 at the top. */
 export function carried(top: number, windowHeight: number): number {
   return Math.min(Math.max(1 - top / windowHeight, 0), 1);
-}
-
-/** The name as the bytes that spell it. */
-export function spelled(label: string): string {
-  return [...new TextEncoder().encode(label)].map((byte) => byte.toString(16).toUpperCase().padStart(2, "0")).join(" ");
 }

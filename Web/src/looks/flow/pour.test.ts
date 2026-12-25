@@ -3,7 +3,7 @@ import { walkthrough as trace } from "../../test/fixtures";
 import { demoValue } from "../../home/demo";
 import { valueRows, valueText } from "../../walkthrough/lib/describe";
 import { READ_RATE, beamPath, chunkOf, connections, firedLink, firstStop, freshSplit, links, nextBoundary, packetState, packets, pour, pourRate, slots, tones, valueParts } from "./pour";
-import { carried, spelled, swell, wavePath } from "./wave";
+import { carried, swell, wavePath } from "./wave";
 
 const total = trace.bytes.length;
 const all = slots(trace);
@@ -208,10 +208,9 @@ describe("the divider's wave", () => {
     expect(swell(1e6)).toBe(swell(1e5));
   });
 
-  it("carries the name from the bottom of the window to the top", () => {
+  it("is carried from the bottom of the window to the top", () => {
     expect(carried(900, 900)).toBe(0);
     expect(carried(450, 900)).toBe(0.5);
     expect(carried(-50, 900)).toBe(1);
-    expect(spelled("Install")).toBe("49 6E 73 74 61 6C 6C");
   });
 });

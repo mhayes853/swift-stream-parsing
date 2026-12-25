@@ -7,7 +7,7 @@ import { valueRows, valueText } from "../../walkthrough/lib/describe";
 import { FlowDemo } from "./Demo";
 import { Divider } from "./Divider";
 import { River } from "./River";
-import { ENTER_MS, HOLD_MS, READ_RATE, links } from "./pour";
+import { CLEAR_MS, ENTER_MS, FINISHED_MS, HOLD_MS, READ_RATE, links } from "./pour";
 
 const total = trace.bytes.length;
 const [first, second] = trace.chunks;
@@ -22,20 +22,27 @@ function clock() {
   let count = 0;
   vi.stubGlobal("requestAnimationFrame", (next: FrameRequestCallback) => (due.set(++count, next), count));
   vi.stubGlobal("cancelAnimationFrame", (handle: number) => due.delete(handle));
+  const run = (time: number) => {
+    for (let left = time; left > 0; left -= 20) {
+      now += 20;
+      act(() => {
+        vi.advanceTimersByTime(20);
+        const called = due;
+        due = new Map();
+        called.forEach((callback) => callback(now));
+      });
+    }
+  };
   return {
-    run(time: number) {
-      for (let left = time; left > 0; left -= 20) {
-        now += 20;
-        act(() => {
-          vi.advanceTimersByTime(20);
-          const called = due;
-          due = new Map();
-          called.forEach((callback) => callback(now));
-        });
+    run,
+    /** Runs until `bytes` are in and the reading has come to rest there. */
+    until(bytes: number) {
+      for (let spent = 0; spent < 20000; spent += 20) {
+        run(20);
+        const at = document.querySelector(".flow-count")!.textContent;
+        if (at === `${bytes} / ${total} B` && !document.querySelector(".flow-demo.moving")) return;
       }
-    },
-    get pending() {
-      return due.size > 0;
+      throw new Error(`never came to rest at ${bytes} bytes`);
     }
   };
 }
@@ -43,14 +50,14 @@ afterEach(() => vi.useRealTimers());
 
 const wire = () => within(screen.getByRole("region", { name: "Bytes on the wire" }));
 const count = (bytes: number) => wire().getByText(`${bytes} / ${total} B`);
-const sendButton = () => wire().getByRole("button", { name: /^(Send next chunk|Start again)/ });
+const status = () => document.querySelector(".flow-status");
 const packet = (index: number) => wire().getByRole("button", { name: new RegExp(`chunk ${index + 1},`) });
 const values = () => [...document.querySelectorAll(".flow-val:not(.sizer)")].map((element) => element.textContent);
 const expected = (bytes: number) =>
   valueRows(trace.model.members, demoValue(trace, bytes)).filter((row) => !row.container).map((row) => valueText(row) ?? "nil");
 const lit = () => [...document.querySelectorAll(".flow-cell-b.lit")].map((element) => element.textContent).join("");
-/** Longer than any chunk takes to come in and be read, stops included. */
-const SETTLE = 4000;
+/** From the demo being in view to the first byte being read. */
+const OPEN_MS = 240 + ENTER_MS;
 
 describe("FlowDemo", () => {
   it("has a place for every chunk from the start, and nothing in them", () => {
@@ -73,7 +80,8 @@ describe("FlowDemo", () => {
     time.run(ENTER_MS / 2 + 100);
     expect(document.querySelectorAll(".flow-cell-b.read").length).toBeGreaterThan(0);
     expect(document.querySelectorAll(".flow-cell-b.head")).toHaveLength(1);
-    time.run(SETTLE);
+    time.until(first.length);
+    time.run(700);
     expect(packet(0)).toHaveClass("in");
     expect(packet(1)).not.toHaveClass("await");
   });
@@ -82,8 +90,7 @@ describe("FlowDemo", () => {
     const time = clock();
     render(<FlowDemo trace={trace} />);
     const [change] = changes;
-    fireEvent.click(sendButton());
-    time.run(ENTER_MS + (change.end / READ_RATE) * 1000 + 100);
+    time.run(OPEN_MS + (change.end / READ_RATE) * 1000 + 100);
     expect(count(change.end)).toBeInTheDocument();
     time.run(HOLD_MS - 160);
     expect(count(change.end)).toBeInTheDocument();
@@ -92,95 +99,88 @@ describe("FlowDemo", () => {
     const field = document.querySelector(`[data-path="${change.changes[0].path}"]`)!;
     expect(field).toHaveClass("hit");
     expect(field.querySelector(".flow-fresh")).toHaveTextContent(change.changes[0].after);
-    time.run(SETTLE);
+    time.until(first.length);
     expect(count(first.length)).toBeInTheDocument();
   });
 
-  it("releases one chunk a press, and stops running by itself", () => {
+  it("goes through every chunk with no controls, holds the finished value, clears and starts again", () => {
     const time = clock();
     render(<FlowDemo trace={trace} />);
-    let read = 0;
-    for (const { length } of trace.chunks) {
-      fireEvent.click(sendButton());
-      time.run(SETTLE);
-      read += length;
-      expect(count(read)).toBeInTheDocument();
-      expect(values()).toEqual(expected(read));
-      expect(time.pending).toBe(false);
+    expect(screen.queryByRole("button", { name: /send|again|replay|run/i })).toBeNull();
+    for (let pass = 0; pass < 2; pass++) {
+      for (const { offset, length } of trace.chunks) {
+        time.until(offset + length);
+        expect(values()).toEqual(expected(offset + length));
+      }
+      expect(status()).toHaveTextContent("complete");
+      time.run(FINISHED_MS - 100);
+      expect(count(total)).toBeInTheDocument();
+      expect(document.querySelector(".flow-demo")).not.toHaveClass("clearing");
+      time.run(200);
+      expect(document.querySelector(".flow-demo")).toHaveClass("clearing");
+      time.run(CLEAR_MS);
+      expect(document.querySelector(".flow-demo")).not.toHaveClass("clearing");
+      expect(count(0)).toBeInTheDocument();
+      expect(values()).toEqual(expected(0));
     }
-    expect(wire().getByRole("status")).toHaveTextContent("complete");
-    // Finished: the next press starts the document over with its first chunk.
-    fireEvent.click(sendButton());
-    time.run(SETTLE);
-    expect(count(first.length)).toBeInTheDocument();
   });
 
-  it("says which chunk is being read, and what a chunk ended inside", () => {
+  it("says which chunk is being read, and what a chunk ended inside, without announcing it", () => {
     const time = clock();
     render(<FlowDemo trace={trace} />);
-    expect(wire().getByRole("status")).toHaveTextContent("waiting for bytes");
-    fireEvent.click(sendButton());
-    time.run(ENTER_MS + 100);
-    expect(wire().getByRole("status")).toHaveTextContent("reading chunk 1");
-    time.run(SETTLE);
-    expect(wire().getByRole("status")).toHaveTextContent(/^chunk 1 read$/);
+    expect(status()).toHaveTextContent("waiting for bytes");
+    expect(wire().queryByRole("status")).toBeNull();
+    time.run(OPEN_MS + 100);
+    expect(status()).toHaveTextContent("reading chunk 1");
+    time.until(first.length);
+    expect(status()).toHaveTextContent(/^chunk 1 read$/);
     // The second chunk ends part-way through an escape.
-    fireEvent.click(sendButton());
-    time.run(SETTLE);
+    time.until(second.offset + second.length);
     expect(trace.steps.find((step) => step.offset + step.length === second.offset + second.length && step.length > 0)!.cut).toBe(true);
-    expect(wire().getByRole("status")).toHaveTextContent("chunk 2 read, inside an escape");
+    expect(status()).toHaveTextContent("chunk 2 read, inside an escape");
   });
 
-  it("queues a chunk pressed for while one is being read", () => {
-    const time = clock();
-    render(<FlowDemo trace={trace} />);
-    fireEvent.click(sendButton());
-    time.run(60);
-    fireEvent.click(sendButton());
-    time.run(2 * SETTLE);
-    expect(count(second.offset + second.length)).toBeInTheDocument();
-    expect(time.pending).toBe(false);
-  });
-
-  it("goes to a chunk's end from its packet, forward and back, and runs on when asked", () => {
+  it("goes to a chunk's end from its packet, forward and back, and runs on from there", () => {
     const time = clock();
     render(<FlowDemo trace={trace} />);
     fireEvent.click(packet(5));
-    time.run(SETTLE);
-    expect(count(trace.chunks[6].offset)).toBeInTheDocument();
+    time.until(trace.chunks[6].offset);
     fireEvent.click(packet(1));
     expect(count(trace.chunks[2].offset)).toBeInTheDocument();
     expect(values()).toEqual(expected(trace.chunks[2].offset));
-    fireEvent.click(wire().getByRole("button", { name: "Let it run" }));
-    time.run(30000);
-    expect(count(total)).toBeInTheDocument();
-    fireEvent.click(wire().getByRole("button", { name: "Replay" }));
-    expect(count(0)).toBeInTheDocument();
-    time.run(240 + ENTER_MS / 2);
-    expect(packet(0)).toHaveClass("now");
+    time.until(trace.chunks[3].offset);
+    // Pressed while the finished document is clearing, it is not cleared.
+    fireEvent.click(packet(trace.chunks.length - 1));
+    time.until(total);
+    time.run(FINISHED_MS + 100);
+    expect(document.querySelector(".flow-demo")).toHaveClass("clearing");
+    fireEvent.click(packet(0));
+    expect(document.querySelector(".flow-demo")).not.toHaveClass("clearing");
+    time.run(CLEAR_MS);
+    expect(count(first.length)).toBeInTheDocument();
   });
 
-  it("carries what a change added from its bytes to its field, and nothing on a jump", () => {
+  it("carries what a change added from its bytes to its field, and drops it once it has landed", () => {
     const time = clock();
     // The page has no layout here: every box is given one, so there is a line to draw.
     const box = { left: 10, top: 10, right: 110, bottom: 30, width: 100, height: 20, x: 10, y: 10, toJSON: () => ({}) };
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(box);
     render(<FlowDemo trace={trace} />);
     const [change] = changes;
-    fireEvent.click(sendButton());
-    time.run(ENTER_MS + (change.end / READ_RATE) * 1000 + 100);
+    time.run(OPEN_MS + (change.end / READ_RATE) * 1000 + 100);
     const carry = document.querySelector(".flow-carry")!;
     expect(carry).toHaveTextContent(change.changes[0].after);
     expect(document.querySelector(".flow-beam")!.getAttribute("d")).toMatch(/^M/);
     expect(document.querySelector(".flow-fresh")).toHaveClass("carried");
     // It goes when it has landed and its line has faded. The mark it left stays as it is.
-    time.run(SETTLE);
+    time.run(HOLD_MS + 500);
     expect(document.querySelector(".flow-carry")).toBeNull();
     expect(document.querySelector(".flow-beam")).toBeNull();
     expect(document.querySelector(`[data-path="${change.changes[0].path}"] .flow-fresh`)).toHaveClass("carried");
     fireEvent.click(packet(6));
-    time.run(SETTLE);
-    expect(count(trace.chunks[7].offset)).toBeInTheDocument();
+    time.until(trace.chunks[7].offset);
+    // The changes the jump passed land too, before the next chunk is read.
+    time.run(HOLD_MS + 500);
     expect(document.querySelector(".flow-carry")).toBeNull();
     vi.restoreAllMocks();
   });
@@ -203,7 +203,7 @@ describe("FlowDemo", () => {
     fireEvent.blur(packet(0));
     expect(selected()).toEqual([]);
     expect(count(total)).toBeInTheDocument();
-    fireEvent.click(sendButton());
+    fireEvent.click(packet(0));
     expect(document.querySelectorAll(".flow-connections path")).toHaveLength(1);
   });
 
@@ -214,10 +214,9 @@ describe("FlowDemo", () => {
     expect(values()).toEqual(expected(total));
     expect(document.querySelectorAll(".flow-packet.in")).toHaveLength(trace.chunks.length);
     expect(document.querySelector(".flow-carry")).toBeNull();
-    expect(wire().queryByRole("button", { name: "Replay" })).toBeNull();
-    fireEvent.click(sendButton());
+    fireEvent.click(packet(0));
     expect(count(first.length)).toBeInTheDocument();
-    fireEvent.click(sendButton());
+    fireEvent.click(packet(1));
     expect(count(second.offset + second.length)).toBeInTheDocument();
   });
 });
@@ -227,11 +226,11 @@ describe("the river and the divider", () => {
     const { container, unmount } = render(
       <>
         <River />
-        <Divider label="Install" />
+        <Divider />
       </>
     );
     expect(container.querySelector("canvas")).toHaveAttribute("aria-hidden", "true");
-    expect(container.querySelector("textPath")).toHaveTextContent("49 6E 73 74 61 6C 6C");
+    expect(container.querySelector(".flow-divider")).toHaveTextContent(/^$/);
     expect(container.querySelector(".flow-divider path")!.getAttribute("d")).toMatch(/^M0/);
     unmount();
   });
