@@ -8,8 +8,8 @@ const data = benchmarks as Benchmarks;
 const REPOSITORY_URL = "https://github.com/mhayes853/swift-stream-parsing";
 
 /** Scrolls to a section of the home page. Not a link: `#name` would be read as a route. */
-export function scrollToSection(id: string) {
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+export function scrollToSection(id: string, behavior: ScrollBehavior = "smooth") {
+  document.getElementById(id)?.scrollIntoView({ behavior, block: "start" });
 }
 
 export function Hero({ trace }: { trace: WalkthroughTrace | null }) {

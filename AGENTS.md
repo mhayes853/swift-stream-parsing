@@ -69,6 +69,11 @@ bends around the pointer. What only this drawing has is in `Web/src/flow/`:
 - `River.tsx` (its arithmetic in `course.ts`, its lines in `water.ts`), `Backdrop.tsx`, `Divider.tsx` and the hero's demo,
   `Demo.tsx` (its arithmetic in `pour.ts`, its transport in `usePour.ts`).
 
+- `TopBar.tsx` (`topbar.css`, its lens in `lens.ts`): two panes of glass, the name and the links,
+  with the page showing between them and through them. A lens sits over the section being read and
+  over none above the first. Once the page is scrolled the name folds into the mark; on a phone
+  the links to the sections take its place.
+
 The demo plays by itself, pass after pass, for as long as it is in view, and has no controls. Each
 chunk arrives as a packet and is read from left to right. When the value changes, the reading
 stops while the addition travels to its field. The connections show which fields each chunk
@@ -104,7 +109,8 @@ arriving data does not belong.
 - **What moves on every frame is drawn cheaply.** The river's lines are ribbons in WebGL
   (`water.ts`): stroked on a 2D canvas, each is a mask the size of the page, and fifty of them held a
   laptop's integrated graphics to 15 frames a second. Do not put a `filter`, a `mask` or a
-  `backdrop-filter` on something that repaints as the page scrolls or the river runs. Measure a
+  `backdrop-filter` on something large that repaints as the page scrolls or the river runs. The top
+  bar's two small panes are the exception, and were measured. Measure a
   change to an effect in a browser that is drawing on real graphics hardware.
 - A panel that fills in over time is laid out at its final size from the first frame, so nothing
   below it moves.

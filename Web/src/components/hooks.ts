@@ -70,3 +70,32 @@ export function useRoute(): Route {
   }, []);
   return route;
 }
+
+/** The one of these sections being read, which is the one crossing a line two fifths of the way
+ *  down the screen, or null. Nothing is looked for while `active` is false. */
+export function useSectionInView<Id extends string>(ids: readonly Id[], active: boolean): Id | null {
+  const [current, setCurrent] = useState<Id | null>(null);
+  useEffect(() => {
+    if (!active || typeof IntersectionObserver === "undefined") return;
+    const crossing = new Set<string>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) {
+          if (isIntersecting) crossing.add(target.id);
+          else crossing.delete(target.id);
+        }
+        setCurrent(ids.find((id) => crossing.has(id)) ?? null);
+      },
+      { rootMargin: "-40% 0px -60% 0px" }
+    );
+    for (const id of ids) {
+      const section = document.getElementById(id);
+      if (section) observer.observe(section);
+    }
+    return () => {
+      observer.disconnect();
+      setCurrent(null);
+    };
+  }, [ids, active]);
+  return current;
+}

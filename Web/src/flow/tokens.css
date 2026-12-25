@@ -53,7 +53,14 @@
   --glow-1: 0 0 16px -5px rgba(117, 156, 255, 0.6);
   --glow-2: 0 0 16px -4px rgba(255, 125, 92, 0.55);
   --glow-3: 0 0 16px -1px rgba(127, 227, 194, 0.75);
-  --topbar-bg: rgba(11, 14, 29, 0.85);
+  /* Glass: what tints it, the light in it and on its rim, and the lens that slides about in it. */
+  --glass-tint: rgba(17, 22, 46, 0.5);
+  --glass-sheen: linear-gradient(180deg, rgba(214, 224, 255, 0.17), rgba(214, 224, 255, 0.045) 45%, rgba(214, 224, 255, 0.09));
+  --glass-shine: rgba(255, 255, 255, 0.18);
+  --glass-rim: linear-gradient(155deg, rgba(255, 255, 255, 0.62), rgba(190, 206, 255, 0.14) 32%, rgba(190, 206, 255, 0.1) 64%, rgba(255, 214, 200, 0.44));
+  --glass-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.75), inset 0 -8px 16px -12px rgba(160, 180, 255, 0.35), inset 0 8px 14px -12px rgba(255, 255, 255, 0.4);
+  --glass-lens: linear-gradient(180deg, rgba(226, 233, 255, 0.26), rgba(226, 233, 255, 0.09));
+  --glass-lens-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -5px 9px -6px rgba(160, 184, 255, 0.7), 0 4px 12px -5px rgba(0, 0, 0, 0.5);
   --hl-com: #8990c2;
   --hl-kw: #d6acff;
   --hl-str: #7fe3c2;
@@ -119,7 +126,13 @@
   --glow-1: 0 4px 14px -4px rgba(40, 71, 212, 0.55);
   --glow-2: 0 4px 14px -4px rgba(224, 74, 43, 0.55);
   --glow-3: 0 4px 14px -4px rgba(15, 122, 92, 0.5);
-  --topbar-bg: rgba(244, 241, 234, 0.72);
+  --glass-tint: rgba(255, 255, 255, 0.45);
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.22) 50%, rgba(255, 255, 255, 0.5));
+  --glass-shine: rgba(255, 255, 255, 0.9);
+  --glass-rim: linear-gradient(155deg, #ffffff, rgba(40, 71, 212, 0.2) 40%, rgba(40, 71, 212, 0.14) 64%, rgba(255, 255, 255, 0.95));
+  --glass-shadow: 0 14px 30px -16px rgba(19, 26, 63, 0.4), inset 0 -8px 16px -12px rgba(40, 71, 212, 0.3);
+  --glass-lens: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.55));
+  --glass-lens-shadow: inset 0 1px 0 #ffffff, inset 0 -5px 9px -6px rgba(40, 71, 212, 0.35), 0 4px 12px -5px rgba(19, 26, 63, 0.35);
   --hl-com: #666e99;
   --hl-kw: #7a3fc4;
   --hl-str: #0f7a5c;

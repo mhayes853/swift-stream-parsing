@@ -1,6 +1,8 @@
-import { Suspense, lazy, useEffect } from "react";
+import { Suspense, lazy, useEffect, useRef } from "react";
 import { useRoute, useTheme } from "./components/hooks";
 import { Backdrop } from "./flow/Backdrop";
+import { type SectionId, TopBar } from "./flow/TopBar";
+import { scrollToSection } from "./home/Hero";
 import { formatRoute } from "./lib/route";
 import { Home } from "./pages/Home";
 
@@ -16,7 +18,20 @@ export function App() {
   const { page } = route;
   const section = route.page === "docs" ? route.section : null;
 
+  // A section of the home page asked for from the guide, to scroll to once that page is there.
+  const wanted = useRef<SectionId | null>(null);
+  const openSection = (id: SectionId) => {
+    if (page === "home") return scrollToSection(id);
+    wanted.current = id;
+    window.location.hash = HOME;
+  };
+
   useEffect(() => {
+    if (page === "home" && wanted.current !== null) {
+      scrollToSection(wanted.current, "instant");
+      wanted.current = null;
+      return;
+    }
     // A section is the guide's to scroll to.
     if (section === null) window.scrollTo({ top: 0, behavior: "instant" });
   }, [page, section]);
@@ -24,25 +39,7 @@ export function App() {
   return (
     <>
       <Backdrop />
-      <header className="topbar">
-        <a className="brand" href={HOME}>
-          <span className="brand-mark" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-          swift-stream-parsing
-        </a>
-        <nav className="site-nav" aria-label="Site">
-          <a href={HOME} aria-current={page === "home" ? "page" : undefined}>
-            Walkthrough
-          </a>
-          <a href={REPOSITORY_URL}>GitHub</a>
-        </nav>
-        <button className="theme-toggle" onClick={toggleTheme} aria-label="Toggle colour scheme">
-          {theme === "dark" ? "☾" : "☀"}
-        </button>
-      </header>
+      <TopBar page={page} repository={REPOSITORY_URL} theme={theme} onSection={openSection} onToggleTheme={toggleTheme} />
 
       <main className="page">
         {route.page === "home" ? (

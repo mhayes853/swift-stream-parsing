@@ -30,7 +30,6 @@ describe("App", () => {
     for (let i = 1; i < parts.length; i++) {
       expect(parts[i - 1].compareDocumentPosition(parts[i])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     }
-    expect(nav().getByRole("link", { name: "Walkthrough" })).toHaveAttribute("aria-current", "page");
     // The hero's loop appears once the recording is in.
     expect(await screen.findByRole("region", { name: "Bytes on the wire" })).toBeInTheDocument();
   });
@@ -50,13 +49,34 @@ describe("App", () => {
     expect(footer.getAllByRole("link").map((link) => link.textContent)).toEqual(["GitHub"]);
   });
 
-  it("keeps the top bar to the walkthrough and the repository", () => {
+  it("keeps the top bar to the page's sections and the repository", () => {
     render(<App />);
-    expect(nav().getAllByRole("link").map((link) => link.textContent)).toEqual(["Walkthrough", "GitHub"]);
+    expect(nav().getAllByRole("button").map((button) => button.textContent)).toEqual(["Walkthrough", "Throughput"]);
+    expect(nav().getAllByRole("link")).toEqual([nav().getByRole("link", { name: "GitHub" })]);
     expect(nav().getByRole("link", { name: "GitHub" })).toHaveAttribute(
       "href",
       "https://github.com/mhayes853/swift-stream-parsing"
     );
+  });
+
+  it("goes to a section from the top bar, from the guide as well", async () => {
+    const user = userEvent.setup();
+    const into = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) {
+      reached.push(this.id);
+    });
+    const reached: string[] = [];
+    try {
+      render(<App />);
+      await user.click(nav().getByRole("button", { name: "Throughput" }));
+      expect(reached).toEqual(["throughput"]);
+      act(() => void (window.location.hash = "#/docs"));
+      await screen.findByTestId("docs");
+      await user.click(nav().getByRole("button", { name: "Walkthrough" }));
+      await waitFor(() => expect(reached).toEqual(["throughput", "walkthrough"]));
+      expect(screen.getByTestId("walkthrough")).toBeInTheDocument();
+    } finally {
+      into.mockRestore();
+    }
   });
 
   it("links to neither the guide nor the API reference", () => {
@@ -69,7 +89,6 @@ describe("App", () => {
     act(() => void (window.location.hash = "#/docs"));
     expect(await screen.findByTestId("docs")).toHaveTextContent("top");
     expect(window.location.hash).toBe("#/docs");
-    expect(nav().getByRole("link", { name: "Walkthrough" })).not.toHaveAttribute("aria-current");
 
     act(() => window.history.back());
     await waitFor(() => expect(screen.getByTestId("walkthrough")).toBeInTheDocument());

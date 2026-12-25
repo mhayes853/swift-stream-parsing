@@ -58,7 +58,6 @@
 
   h1, h2 { text-shadow: var(--flow-glow-text); }
   .hot-text, .hero-stats dd b, .docs h1 { text-shadow: var(--flow-glow-hot); }
-  .brand-mark i { box-shadow: 0 0 10px 0 var(--flow-bloom); }
   .cta:not(.primary):hover { box-shadow: var(--glow-1); }
   .throughput-fill[data-series="raw"] { box-shadow: var(--glow-1); }
   .throughput-fill[data-series="typed"] { box-shadow: var(--glow-2); }
@@ -69,27 +68,6 @@
   .hot-text { background: none; color: var(--flow-hot); }
   .arrive-ch[data-s^="n"]::after { font-size: 0.5em; line-height: 2; color: var(--flow-quick); -webkit-text-fill-color: var(--flow-quick); }
   .hot-text .arrive-ch[data-s^="n"]::after { color: var(--flow-warm); -webkit-text-fill-color: var(--flow-warm); }
-
-  /* MARK: Top bar */
-
-  .topbar {
-    top: 12px;
-    width: calc(100% - 32px);
-    max-width: 1204px;
-    margin: 12px auto 0;
-    padding: 7px 10px 7px 22px;
-    border: 1px solid var(--frame-border);
-    border-radius: var(--radius-pill);
-    box-shadow: var(--flow-sheen);
-    -webkit-backdrop-filter: blur(18px) saturate(1.4);
-    backdrop-filter: blur(18px) saturate(1.4);
-  }
-  .brand { white-space: nowrap; font-family: var(--font-display); font-size: 17px; font-weight: 600; letter-spacing: -0.03em; }
-  .brand-mark { align-items: center; gap: 3px; transform: skewX(-23deg); }
-  .brand-mark i { width: 6px; height: 15px; border-radius: var(--radius-pill); transition: translate 240ms ease; }
-  .brand-mark i:nth-child(2) { height: 24px; }
-  .brand:hover .brand-mark i:first-child { translate: 0 4px; }
-  .brand:hover .brand-mark i:last-child { translate: 0 -4px; }
 
   /* MARK: Hero */
 
@@ -272,16 +250,11 @@
   .footer { border-top: none; }
   .footer span, .footer a { text-shadow: var(--flow-hush); }
 
-  /* A browser that cannot keep up with the river (`watch` in course.ts) loses the blur first. */
-  &[data-flow-given] .topbar { background: var(--flow-sheet); -webkit-backdrop-filter: none; backdrop-filter: none; }
-
   /* MARK: Smaller screens */
 
   @media (max-width: 1000px) {
     .hero-stats > div { flex-direction: column-reverse; align-items: start; gap: 6px; }
     .hero-stats dt { max-width: none; }
-    .site-nav a { padding-inline: 8px; }
-    .topbar { gap: 4px 8px; }
   }
   @media (max-width: 800px) {
     .hero-copy { grid-template-columns: minmax(0, 1fr); }
@@ -293,28 +266,12 @@
     .hero-stats > .hero-stats-source { margin-left: 0; }
     .hero-stats dt { letter-spacing: 0.04em; font-size: 10px; }
     .hero-stats dd b { font-size: 32px; }
-    .topbar { flex-wrap: wrap; }
-    .site-nav { order: 3; width: 100%; justify-content: space-between; }
-    .topbar { border-radius: 24px; }
   }
   @media (max-width: 860px) {
     .docs { padding-top: 40px; }
     .docs nav { margin-bottom: 22px; }
   }
   @media (max-width: 640px) {
-    .topbar {
-      top: 8px;
-      width: calc(100% - 16px);
-      margin-top: 8px;
-      padding: 6px 12px;
-      border-radius: 24px;
-      /* Blurring what moves under it all through a scroll is more than a phone should be asked for. */
-      background: var(--flow-sheet);
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-    }
-    .brand { font-size: 15px; }
-    .site-nav { margin: 0 -4px; width: calc(100% + 8px); }
     .hero { padding: 40px 0 24px; }
     .hero-actions { gap: 6px; }
     .hero-actions .cta { padding: 10px 12px; font-size: 13px; }
@@ -337,9 +294,7 @@
     .throughput-chart, .flow-value { background: var(--flow-sheet); }
   }
   @media (max-width: 370px) {
-    .site-nav a { padding-inline: 4px; font-size: 12px; }
     .wt-stage-head h2 { font-size: 20px; }
-    .brand { font-size: 13px; }
     .hero-stats dt { font-size: 9px; }
     .hero-stats dd b { font-size: 28px; }
     .hero-copy > .hero-stats { column-gap: 14px; }
