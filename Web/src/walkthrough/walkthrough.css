@@ -1,6 +1,6 @@
 /* The walkthrough: an instrument. Controls along the top, the document as a tape with a read
- * head, the stage a kernel is drawn on, and three read-outs beside it. Scene-specific rules live
- * with their scene group. */
+ * head, the sink's calls and the value under it, then the stage a kernel is drawn on.
+ * Scene-specific rules live with their scene group. */
 
 .walkthrough {
   position: relative;
@@ -240,8 +240,6 @@
 .wt-swap-drawing > .wt-swap-item.in { animation-delay: calc(var(--wt-swap, 0ms) * 0.4); }
 @keyframes wt-swap-out { to { opacity: 0; transform: translateX(calc(var(--wt-way, 1) * -1 * var(--wt-shift, 28px))); } }
 @keyframes wt-swap-in { from { opacity: 0; transform: translateX(calc(var(--wt-way, 1) * var(--wt-shift, 28px))); } }
-/* A read-out's panel is narrow: what leaves it stays inside its edge. */
-.wt-panel .wt-swap { --wt-shift: 10px; }
 
 .wt-frames-dots { display: flex; align-items: center; gap: 3px; margin-top: 10px; min-height: 28px; flex-wrap: wrap; }
 .wt-frames-dots i { width: 16px; height: 4px; border-radius: var(--radius-cell); background: var(--grid); transition: background 160ms ease; }
@@ -316,32 +314,77 @@
 .container-bits i.array { border-color: var(--series-7); background: color-mix(in srgb, var(--series-7) 22%, var(--surface-1)); }
 .container-bits i.chg { animation: lane-chg 620ms ease-out; }
 
-.wt-calls { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; min-height: 24px; }
-.wt-calls li { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: 13px; animation: call-in 180ms ease-out; }
-.wt-calls li.none { color: var(--text-secondary); animation: none; }
-.wt-calls li.future { opacity: 0.34; animation: none; }
-.wt-calls code { color: var(--hl-type); font-size: 13px; overflow-wrap: anywhere; }
-@keyframes call-in { from { opacity: 0; } }
-.wt-tag { padding: 0 7px; border-radius: var(--radius-pill); font-size: 12px; border: 1px solid var(--series-3); color: var(--text-primary); }
+/* MARK: Output: the sink's calls, and the value they build */
+
+.wt-output { display: grid; grid-template-columns: minmax(0, 5fr) 34px minmax(0, 8fr); gap: 10px; align-items: stretch; margin: 0 0 26px; }
+.wt-output .wt-panel { display: flex; flex-direction: column; padding: 18px 20px 20px; transition: border-color 220ms ease, box-shadow 220ms ease; }
+.wt-output .wt-panel.sink.live { border-color: var(--series-2); box-shadow: var(--glow-2); }
+.wt-output .wt-panel.value.live { border-color: var(--series-3); box-shadow: var(--glow-3); }
+.wt-output h3 {
+  align-items: baseline;
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
+  font-size: 23px;
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+  line-height: 1.1;
+  text-transform: var(--display-transform);
+}
+.wt-output h3::before { align-self: center; width: 9px; height: 9px; }
+.wt-output h3 span { margin-left: auto; }
+/* The step's write on its way from one to the other. */
+.wt-feed { display: grid; place-items: center; color: var(--axis); transition: color 220ms ease; }
+.wt-feed .wt-icon { width: 30px; height: 30px; }
+.wt-feed.on { color: var(--series-2); filter: drop-shadow(0 0 8px var(--series-2)); }
+
+/* The newest call is always the top row; it is lit on the step that made it. */
+.wt-calls { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-rows: 44px; grid-auto-rows: 28px; gap: 4px; min-height: 140px; }
+.wt-calls li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 12px; border: 1px solid transparent; border-radius: var(--radius-s); font-size: 13.5px; opacity: calc(1 - var(--age, 0) * 0.17); }
+.wt-calls li:first-child { font-size: 16px; border-color: var(--border); background: var(--surface-1); }
+.wt-calls li.now { border-color: var(--series-2); background: color-mix(in srgb, var(--series-2) 18%, var(--surface-1)); animation: call-in 260ms ease-out; }
+.wt-calls li.none { font-size: 14px; color: var(--text-secondary); }
+.wt-calls code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: inherit; color: var(--hl-type); }
+.wt-calls li.now code { color: var(--text-primary); font-weight: 700; }
+@keyframes call-in { from { opacity: 0; transform: translateY(-10px); } }
+.wt-tag { flex: none; padding: 1px 8px; border-radius: var(--radius-pill); font-size: 12.5px; border: 1px solid var(--series-3); color: var(--text-primary); }
 .wt-tag.skip { border-color: var(--series-2); }
-.wt-wrote { color: var(--text-secondary); font-family: var(--font-mono); font-size: 12px; }
-.wt-frames { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 9px; }
-.wt-frame { padding: 1px 8px; border: 1px solid var(--grid); border-radius: var(--radius-cell); font-family: var(--font-mono); font-size: 12.5px; color: var(--text-secondary); background: var(--surface-1); }
+.wt-wrote { flex: none; margin-left: auto; color: var(--text-secondary); font-family: var(--font-mono); font-size: 13px; }
+.wt-calls li.now .wt-wrote { color: var(--series-2); font-weight: 700; }
+.wt-frames { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: auto; }
+.wt-frames-label { margin-right: 4px; font-size: 13px; color: var(--text-secondary); }
+.wt-frame { padding: 2px 9px; border: 1px solid var(--grid); border-radius: var(--radius-cell); font-family: var(--font-mono); font-size: 13px; color: var(--text-secondary); background: var(--surface-1); }
 .wt-frame.top { border-color: var(--series-2); color: var(--text-primary); }
 .wt-frame.empty { border-style: dashed; color: var(--text-muted); }
 .wt-frame em { font-style: normal; color: var(--series-2); }
 
-.wt-value-tree { font-family: var(--font-mono); font-size: 13.5px; line-height: 1.5; }
-.wt-member { display: flex; flex-wrap: wrap; gap: 0 10px; padding: 2px 0; }
-.wt-member.head .wt-member-key { color: var(--hl-type); font-weight: 700; }
-.wt-member-key { flex: none; min-width: 48px; color: var(--text-secondary); }
-.wt-member-value { flex: 1; min-width: 0; color: var(--hl-num); overflow-wrap: anywhere; border-radius: var(--radius-cell); }
-.wt-member-value.k-StreamString { color: var(--hl-str); }
-.wt-member-value.k-Bool { color: var(--hl-kw); }
-.wt-member-value.unset { color: var(--text-muted); }
-.wt-member-value.chg { animation: value-chg 600ms ease-out; }
-.wt-member-value.streaming::after { content: "▍"; color: var(--series-2); }
-.wt-storage { flex-basis: 100%; display: flex; align-items: center; gap: 8px; margin: 3px 0 2px; animation: lane-chg 620ms ease-out; border-radius: var(--radius-cell); }
+.wt-fields { flex: 1; display: flex; flex-wrap: wrap; gap: 8px; }
+.wt-field {
+  flex: 1 1 max(calc(var(--len) * 1ch + 22px), 92px);
+  min-width: 0;
+  padding: 9px 10px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  background: var(--surface-1);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  line-height: 1.5;
+  transition: border-color 220ms ease, background 220ms ease;
+}
+.wt-field.chg { border-color: var(--series-3); background: color-mix(in srgb, var(--series-3) 14%, var(--surface-1)); }
+.wt-field-key { display: block; font-size: 13px; color: var(--text-secondary); }
+.wt-field.chg .wt-field-key { color: var(--series-3); font-weight: 700; }
+/* What the member ends as, unseen under what it holds now: the tile's size from the start. */
+.wt-field-slot { display: grid; }
+.wt-field-slot > *, .wt-field-slot::before { grid-area: 1 / 1; min-width: 0; overflow-wrap: anywhere; }
+.wt-field-slot::before { content: attr(data-final); content: attr(data-final) / ""; visibility: hidden; }
+.wt-field-value { justify-self: start; color: var(--hl-num); font-weight: 600; border-radius: var(--radius-cell); }
+.wt-field-value.k-StreamString { color: var(--hl-str); }
+.wt-field-value.k-Bool { color: var(--hl-kw); }
+.wt-field-value.unset { color: var(--text-muted); font-weight: 400; }
+.wt-field.chg .wt-field-value { animation: value-chg 600ms ease-out; }
+.wt-field-value.streaming::after { content: "▍"; color: var(--series-2); }
+.wt-storage { display: flex; align-items: center; gap: 8px; min-height: 18px; margin-top: 5px; }
 .wt-storage-track { flex: none; width: 72px; height: 6px; border-radius: var(--radius-cell); background: var(--grid); overflow: hidden; }
 .wt-storage-fill { display: block; height: 100%; background: var(--data-fill); transition: width 260ms ease; }
 .wt-storage-label { font-family: var(--font-sans); font-size: 12px; color: var(--text-secondary); }
@@ -538,7 +581,9 @@
 @media (max-width: 900px) {
   /* The stage runs the width of the frame here, so what leaves it stays inside the frame's padding. */
   .walkthrough { --wt-shift: 12px; }
-  .wt-body { grid-template-columns: minmax(0, 1fr); }
+  .wt-body, .wt-output { grid-template-columns: minmax(0, 1fr); }
+  .wt-feed { height: 26px; }
+  .wt-feed .wt-icon { rotate: 90deg; }
   .wt-stage { min-height: 0; }
 }
 @media (max-width: 640px) {
@@ -553,6 +598,12 @@
   .wt-chunk:last-child { min-width: 30px; }
   .wt-switch button { padding: 0 12px; }
   .wt-stage-head h2 { font-size: 18px; }
+  .wt-output { gap: 6px; }
+  .wt-output .wt-panel { padding: 14px; }
+  .wt-calls { min-height: 108px; }
+  .wt-calls li:nth-child(4) { display: none; }
+  .wt-calls li:first-child { font-size: 14px; }
+  .wt-field { font-size: 14px; padding: 7px 10px 8px; }
   .vec-row, .table-strip, .wt-entry { flex-direction: column; align-items: stretch; gap: 2px; margin-bottom: 4px; }
   .vec-gutter, .table-head { width: auto; flex-direction: row; align-items: baseline; gap: 8px; text-align: left; }
   .vec-lanes, .table-cells { width: 100%; }
@@ -562,10 +613,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vec-row.now .vec-lane, .vec-lane.chg, .wt-byte.arriving, .wt-calls li, .wt-member-value.chg,
-  .wt-member-value.streaming::after, .wt-storage, .wt-value.now, .wt-literal-cell.now, .container-bits i,
+  .vec-row.now .vec-lane, .vec-lane.chg, .wt-byte.arriving, .wt-calls li, .wt-field.chg .wt-field-value,
+  .wt-field-value.streaming::after, .wt-value.now, .wt-literal-cell.now, .container-bits i,
   .container-bits i.chg, .wt-finish { animation: none; }
   .wt-byte, .wt-state, .state-pill, .wt-chunk, .vec-op, .vec-op-mark .sym, .wt-storage-fill, .table-strip, .wt-entry,
-  .wt-skip-col, .wt-frames-dots i, .wt-controls .wt-play, .wt-swap { transition: none; }
+  .wt-skip-col, .wt-frames-dots i, .wt-controls .wt-play, .wt-swap, .wt-output .wt-panel, .wt-feed, .wt-field { transition: none; }
   .wt-swap-item.in, .wt-swap-item.out { animation: none; }
 }

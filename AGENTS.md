@@ -193,9 +193,15 @@ drawn finished, or a beat per *frame* of every scene. `types.ts` mirrors
 `Trace/WalkthroughTrace.swift` field for field; change them together.
 
 Four things stay on screen: the document as one cell per byte (what has arrived, what has been
-consumed, what the current frame touches), the parser's state and container bits, the sink calls
-the step made with the frame stack, and the value as it is readable at that point. A step's
-effects land on its last beat, so the value changes when the kernel that produced it finishes.
+consumed, what the current frame touches), the parser's state and container bits, the sink
+calls with the frame stack, and the value as it is readable at that point. A step's effects land on
+its last beat, so the value changes when the kernel that produced it finishes.
+
+The sink calls and the value are one band directly under the input, above the drawing, so they stay
+put while drawings change height. Most steps make no call, so the sink's side is a log of its last
+few, newest first, lit on the step that made it. The value is one tile per member, each at the size
+it ends at. The arrow between them lights when a call changes the value. The parser's state sits
+beside the drawing.
 
 Every group of controls carries a visible label, and the transport's icons are drawn
 (`icons.tsx`), not typed: an arrowhead is one step, an arrowhead against a bar is one token.

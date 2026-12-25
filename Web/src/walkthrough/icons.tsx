@@ -20,3 +20,5 @@ export const ForwardIcon = () => <Icon><path {...line} d="M9 5l7 7-7 7" /></Icon
 /** To the next token: an arrowhead against a bar. */
 export const PreviousIcon = () => <Icon><path {...line} d="M18 5l-7 7 7 7M6 5v14" /></Icon>;
 export const NextIcon = () => <Icon><path {...line} d="M6 5l7 7-7 7M18 5v14" /></Icon>;
+/** From the sink to the value. */
+export const FeedIcon = () => <Icon><path {...line} d="M4 12h15M13 6l6 6-6 6" /></Icon>;

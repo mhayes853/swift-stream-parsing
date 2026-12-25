@@ -229,10 +229,9 @@
   .following .wt-byte.chunk-start { margin: 0; box-shadow: -3px 0 0 -1px var(--series-2); }
   .following .wt-byte.pending { opacity: 0.52; }
   .following .wt-byte:hover { border-color: var(--text-primary); }
-  .wt-panel { padding: 14px 16px; }
-  .wt-panel h3 { margin-bottom: 12px; }
+  .wt-side .wt-panel { padding: 14px 16px; }
+  .wt-side .wt-panel h3 { margin-bottom: 12px; }
   .wt-state { border-radius: 6px; }
-  .wt-side { gap: 14px; }
   .wt-stage { padding-top: 4px; }
   .wt-stage .vec-stack {
     padding-block: 24px;

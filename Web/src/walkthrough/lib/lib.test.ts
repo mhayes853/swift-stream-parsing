@@ -3,7 +3,7 @@ import { walkthrough as trace } from "../../test/fixtures";
 import { carried } from "../scenes/carry";
 import { framesOf } from "../scenes/index";
 import { skipHops } from "../scenes/skip";
-import { callText, panelState, stepTitle, valueRows, valueText } from "./describe";
+import { callLog, callText, panelState, stepTitle, valueRows, valueText } from "./describe";
 import { firstHit, phaseOf, utf8Glyphs, wordHex } from "./format";
 import { mark, tapeKindAt } from "./scene";
 import { arrivedEnd, byteStates, tapeFocus } from "./tape";
@@ -196,6 +196,29 @@ describe("describe", () => {
   it("ends on the value the recording printed", () => {
     const rows = valueRows(trace.model.members, trace.steps[trace.steps.length - 1].value);
     for (const row of rows.filter((r) => !r.container)) expect(trace.result).toContain(row.text!);
+  });
+});
+
+describe("callLog", () => {
+  const calls = trace.steps.flatMap((step) => step.calls.map((call) => ({ step: step.index, call })));
+  const steps = calls.map((each) => each.step);
+
+  it("lists the newest first and marks the step's own", () => {
+    const step = trace.steps[steps[5]];
+    const log = callLog(trace, step, true, 4);
+    expect(log.map((each) => each.step)).toEqual(steps.slice(2, 6).reverse());
+    expect(log.map((each) => each.now)).toEqual([true, false, false, false]);
+    // Until the step has made its call, the log is the one the step before left.
+    expect(callLog(trace, step, false, 4).map((each) => each.step)).toEqual(steps.slice(1, 5).reverse());
+  });
+
+  it("stays as it was on a step that calls nothing, and is empty before the first call", () => {
+    const quiet = trace.steps.find((step) => step.calls.length === 0 && step.index > steps[4])!;
+    const log = callLog(trace, quiet, true, 4);
+    expect(log).toHaveLength(4);
+    expect(log.some((each) => each.now)).toBe(false);
+    expect(callLog(trace, trace.steps[0], true, 4)).toEqual([]);
+    expect(callLog(trace, trace.steps[trace.steps.length - 1], true, 1000)).toHaveLength(calls.length);
   });
 });
 

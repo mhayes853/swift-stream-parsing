@@ -87,6 +87,22 @@ describe("WalkthroughPlayer", () => {
     expect(screen.getByRole("status")).toHaveTextContent(trace.result);
   });
 
+  it("lights the call a step makes, the feed and the field it wrote, and keeps the log on a quiet step", async () => {
+    const user = userEvent.setup();
+    const number = trace.steps.find((each) => each.calls[0]?.wrote === "id")!;
+    const { container } = render(<WalkthroughPlayer trace={trace} start={{ step: number.index, scene: number.scenes.length - 1 }} />);
+    const sink = within(screen.getByRole("region", { name: "Sink" }));
+    expect(sink.getAllByRole("listitem")[0]).toHaveClass("now");
+    expect(sink.getAllByRole("listitem")[0]).toHaveTextContent('number("4821")→ id');
+    expect(container.querySelector(".wt-feed")).toHaveClass("on");
+    expect([...container.querySelectorAll(".wt-field.chg .wt-field-key")].map((key) => key.textContent)).toEqual(["id"]);
+    // The comma after it calls nothing.
+    await user.click(screen.getByRole("button", { name: "Next token" }));
+    expect(sink.getByText("no call in this step")).toBeInTheDocument();
+    expect(sink.getAllByRole("listitem")[0]).toHaveTextContent('number("4821")');
+    expect(container.querySelector(".wt-calls .now, .wt-feed.on, .wt-field.chg")).toBeNull();
+  });
+
   it("plays at the chosen speed", () => {
     vi.useFakeTimers();
     render(<WalkthroughPlayer trace={trace} />);

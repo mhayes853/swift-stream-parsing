@@ -57,6 +57,24 @@ export function callText(call: Call): string {
   return `${call.method}(${argument})`;
 }
 
+/** A call in the sink's log: the step that made it, and whether that is the one on screen. */
+export interface LoggedCall {
+  step: number;
+  call: Call;
+  now: boolean;
+}
+
+/** The sink's last `limit` calls, the newest first. `made` is whether the step on screen has made
+ *  its own yet. */
+export function callLog(trace: WalkthroughTrace, step: Step, made: boolean, limit: number): LoggedCall[] {
+  const log: LoggedCall[] = [];
+  for (let index = made ? step.index : step.index - 1; index >= 0 && log.length < limit; index--) {
+    const { calls } = trace.steps[index];
+    for (let i = calls.length - 1; i >= 0 && log.length < limit; i--) log.push({ step: index, call: calls[i], now: index === step.index });
+  }
+  return log;
+}
+
 export interface ValueRow {
   path: string;
   key: string;

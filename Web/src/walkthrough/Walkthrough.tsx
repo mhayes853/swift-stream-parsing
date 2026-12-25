@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { cx } from "../lib/cx";
-import { ParserPanel, SinkPanel, ValuePanel } from "./Panels";
+import { Output, ParserPanel } from "./Panels";
 import { BackIcon, ForwardIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon } from "./icons";
 import { Swap } from "./Swap";
 import { Tape } from "./Tape";
@@ -179,6 +179,8 @@ export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughT
         }}
       />
 
+      <Output trace={trace} step={step} shown={shown} />
+
       <div className="wt-body">
         <div className="wt-stage">
           {/* Three slots, each replaced only when what it holds is: the title with the step, the
@@ -226,8 +228,6 @@ export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughT
         </div>
         <aside className="wt-side">
           <ParserPanel trace={trace} shown={shown} />
-          <SinkPanel step={step} shown={shown} swap={swap} />
-          <ValuePanel trace={trace} step={step} shown={shown} />
         </aside>
       </div>
 
