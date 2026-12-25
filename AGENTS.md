@@ -48,8 +48,8 @@ already exists in the repository rather than a second place to keep it:
   of the shipped parser.
 - **The throughput chart** (home page): one table out of `PROGRESSION.md`.
 - **The docs**: a guide whose code is the README's and the macro tests', and the DocC reference
-  built from the source comments. For now the top bar has no tab for either; the hero links to the
-  guide and the footer to both.
+  built from the source comments. For now nothing on the site links to either. The guide still
+  opens at `#/docs`, in a chunk of its own that only that address downloads.
 
 It is a site for someone deciding whether to use the library and for someone using it. It is not
 a research archive: no source listings, no disassembly, no experiment log.

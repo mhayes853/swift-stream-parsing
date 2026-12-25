@@ -1,7 +1,5 @@
-import { useEffect } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { useAppearance, useRoute } from "./components/hooks";
-import { DocsPage } from "./docs/DocsPage";
-import { API_REFERENCE_URL } from "./docs/links";
 import { LookContext } from "./fx/look";
 import { useScrollVariables } from "./fx/scroll";
 import { LOOKS } from "./lib/look";
@@ -11,7 +9,9 @@ import { Home } from "./pages/Home";
 
 const REPOSITORY_URL = "https://github.com/mhayes853/swift-stream-parsing";
 const HOME = formatRoute({ page: "home" });
-const DOCS = formatRoute({ page: "docs", section: null });
+// Nothing on the site links to the guide for now. It still opens at `#/docs`, and is only
+// downloaded there.
+const DocsPage = lazy(() => import("./docs/DocsPage").then((module) => ({ default: module.DocsPage })));
 
 export function App() {
   const route = useRoute();
@@ -59,13 +59,19 @@ export function App() {
         </button>
       </header>
 
-      <main className="page">{route.page === "home" ? <Home /> : <DocsPage section={route.section} />}</main>
+      <main className="page">
+        {route.page === "home" ? (
+          <Home />
+        ) : (
+          <Suspense>
+            <DocsPage section={route.section} />
+          </Suspense>
+        )}
+      </main>
 
       <footer className="footer">
         <span>swift-stream-parsing · MIT licence</span>
         <nav aria-label="Footer">
-          <a href={DOCS}>Docs</a>
-          <a href={API_REFERENCE_URL}>API reference</a>
           <a href={REPOSITORY_URL}>GitHub</a>
         </nav>
       </footer>

@@ -1,6 +1,5 @@
 import { Fragment } from "react";
 import benchmarks from "../../content/benchmarks.json";
-import { formatRoute } from "../lib/route";
 import { type Benchmarks, formatValue, headlines } from "../lib/throughput";
 import type { WalkthroughTrace } from "../walkthrough/types";
 import { Arrive } from "../fx/Arrive";
@@ -40,9 +39,6 @@ export function Hero({ trace }: { trace: WalkthroughTrace | null }) {
           <button className="cta primary" onClick={() => scrollToSection("walkthrough")}>
             <span aria-hidden="true">▶</span> Watch it parse
           </button>
-          <a className="cta" href={formatRoute({ page: "docs", section: null })}>
-            Read the docs
-          </a>
           <a className="cta" href={REPOSITORY_URL}>
             GitHub
           </a>
