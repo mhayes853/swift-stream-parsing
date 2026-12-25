@@ -111,7 +111,7 @@ public struct JSONParser: ~Copyable {
 
   #if arch(x86_64)
     // The structural block path's switch in bit 0 and this CPU's block classifiers (AVX2,
-    // PCLMULQDQ, POPCNT) in bit 1, copied from the process-wide probe once per parser. One byte,
+    // PCLMULQDQ, BMI1, BMI2) in bit 1, copied from the process-wide probe once per parser. One byte,
     // not two `Bool`s: this is the struct's last free byte.
     @usableFromInline var blockPathBits: UInt8 = streamHasAVX2BlockKernels ? 0b11 : 0b01
   #else
@@ -1059,11 +1059,15 @@ public struct JSONParser: ~Copyable {
       return i
     }
     i = fused
+    // Spelled per architecture: on arm64, asking the constant `blockKernelsAvailable` here changes
+    // what the optimizer inlines and merges across the whole parser.
     #if arch(arm64)
       var blockwise = true
+    #elseif arch(x86_64)
+      var blockwise = self.blockKernelsAvailable
     #endif
     while true {
-      #if arch(arm64)
+      #if arch(arm64) || arch(x86_64)
         // Whole blocks first, wherever there is room for them. What follows is the loop for what
         // the block path leaves -- the end of the value, the end of the chunk, anything with a
         // diagnostic, the rest of a run too long for a block to pay -- and it turns the block path
@@ -1098,6 +1102,8 @@ public struct JSONParser: ~Copyable {
           let count = emitEnd &- i
           #if arch(arm64)
             blockwise = count >= 64
+          #elseif arch(x86_64)
+            blockwise = count >= 64 && self.blockKernelsAvailable
           #endif
           let staged = Swift.min(scan.staged, count)
           self.bufferCount &+= UInt32(staged)
@@ -1146,8 +1152,9 @@ public struct JSONParser: ~Copyable {
     }
   }
 
-  #if arch(arm64)
-    // The tail's content taken 64 bytes at a time by `stream_parsing_unescape_blocks` (Unescape.c),
+  #if arch(arm64) || arch(x86_64)
+    // The tail's content taken 64 bytes at a time by `stream_parsing_unescape_blocks` (Unescape.c;
+    // its AVX2 twin on x86, where the callers ask `blockKernelsAvailable` first),
     // which copies into the coalescing buffer, decodes escapes and validates UTF-8 in one pass.
     // Returns where the per-run loop takes over: at the closing quote, at anything with a
     // diagnostic, within 139 bytes of the chunk end, or a kilobyte into a run with no escape at
@@ -1175,10 +1182,16 @@ public struct JSONParser: ~Copyable {
           try self.flushStringBuffer(into: &sink, end: i)
           at = 0
         }
-        let result = stream_parsing_unescape_blocks(
-          base.advanced(by: i).assumingMemoryBound(to: UInt8.self), to &- i,
-          self.bufferBase + at, capacity &- at
-        )
+        let source = base.advanced(by: i).assumingMemoryBound(to: UInt8.self)
+        #if arch(x86_64)
+          let result = stream_parsing_unescape_blocks_avx2(
+            source, to &- i, self.bufferBase + at, capacity &- at
+          )
+        #else
+          let result = stream_parsing_unescape_blocks(
+            source, to &- i, self.bufferBase + at, capacity &- at
+          )
+        #endif
         self.bufferCount = UInt32(truncatingIfNeeded: at &+ (result.produced_and_reason &>> 2))
         i &+= result.consumed
         // Out of source or target slack: flush or leave, as the two tests above decide.

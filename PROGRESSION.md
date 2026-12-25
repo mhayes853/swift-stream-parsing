@@ -7752,3 +7752,221 @@ p50 in payload MB/s (ns where a row has no payload rate), wall-clock time Δ at 
 | Leaf Dictionary String - bulk | 377 | 378 | +0.0% | +0.2% |
 | String values Dictionary short - bulk | 378 | 377 | +0.3% | +0.1% |
 | Fast Dictionary - byte by byte | 101 | 101 | −0.7% | +0.2% |
+
+## Landed: the unescape kernel on x86-64, 32 bytes a register
+
+*Recorded 2026-12-23.*
+
+`stream_parsing_unescape_blocks_avx2` (`Unescape.c`) restates the arm64 kernel for AVX2, and
+`coalescedEscapedStringTail` now takes its block path on x86-64 when `blockKernelsAvailable` (whose
+probe asks for BMI1 and BMI2 as well). Same slots, walk, carry, quiet and validation rules; the scalar
+helpers and tables are shared, the arm64 object code is byte-identical. What differs:
+
+- `vpmovmskb` gives exact positions, `tzcnt` answers 64 for the absent slot by itself.
+- UTF-8: both 32-byte registers of a block in full, no window. Placing one register at the first
+  non-ASCII byte (two when the span passes 30 bytes) measured level: LLM 15.1–15.4 against
+  15.6–16.1 ns a block, Twitter escaped 35.9–36.6 against 34.7–36.3.
+- A run of three-byte `\u` escapes decodes four at a time as two per 128-bit lane, joined to 32-bit
+  code units by `vpmaddubsw` and `vpmaddwd`; one evaluation answers four, two or none.
+
+The kernel alone over every escaped tail: LLM message 15.1 ns a block, GSoC 13.0 (about 145
+instructions, 68% of slots retiring, so bound by uop count).
+
+### Rejected: the escape walk out of line
+
+*Recorded 2026-12-23.*
+
+The walk of a block's third escape, stop or `\u` as its own function, to free the block loop of about
+fourteen spills: LLM 15.1 → 16.4 ns a block, GSoC 13.2 → 14.0, Twitter escaped 35.9 → 37.4.
+
+### Measured
+
+*Recorded 2026-12-23.*
+
+x86 (i7-10710U), pinned-layout builds against `df532560`, one interleaved pass, p50 MB/s:
+
+| Row | before | after | Δ |
+| --- | ---: | ---: | ---: |
+| LLM message - bulk | 2517 | 3621 | +43.9% |
+| LLM message - bulk discarding | 1805 | 2315 | +28.3% |
+| Twitter escaped - bulk | 1136 | 1251 | +10.1% |
+| GSoC 2018 - bulk | 3171 | 3433 | +8.3% |
+| Twitter - bulk | 1478 | 1550 | +4.9% |
+| Qwen 3 workspace edit - bulk | 1417 | 1408 | −0.6% |
+
+## Landed: the x86-64 UTF-8 validator keeps every byte in registers
+
+*Recorded 2026-12-23.*
+
+What the arm64 validator already did (above), for `stream_parsing_utf8_validate_avx2`: no zero-padded
+stack scratch. A run under 32 bytes is the 32 bytes ending at `to` with the lanes before `from` cleared,
+the first block's previous-byte views are `vpalignr` against zero, the tail is the last 32 bytes again,
+and the errors are ORed and tested once at the end. Runs of 33 and 34 bytes borrow the first block's
+views; a run within the first 35 bytes of its buffer still goes through a scratch. 4M random runs agree
+with the scalar validator.
+
+Kernel alone (i7-10710U), ns a call:
+
+| Run | before | after |
+| --- | ---: | ---: |
+| 6–30 B | 13.5 | 5.9 |
+| 33 B | 23.4 | 7.2 |
+| 60 B | 24.1 | 6.3 |
+| 120 B | 26.9 | 9.5 |
+| 600 B | 51.6 | 36.6 |
+| 3000 B | 184 | 164 |
+
+End to end, one interleaved pass, p50: Twitter +2.0% raw / +0.9% typed, Twitter spaced +2.8%,
+GitHub +0.4%, CITM +0.4%, GSoC −0.3%.
+
+## Landed: a cheaper structural classifier on x86-64
+
+*Recorded 2026-12-23.*
+
+`vpmovmskb` and the compares in front of it share ports 0 and 1, and they bound the AVX2 classifier. It
+now makes five masks, whitespace and separators each from one table lookup and one compare (separators
+with bit 5 set, simdjson's folding), where it made six and classified every byte into eight sets. The sixth mask was the
+bytes outside strings that start no token. Such a byte now stays in `starts`, and the walk rejects it in
+order, at the ladder's offset and for its reason; `needs_scalar` is left with control bytes inside
+strings. `:`, form feed and 0x1A join `scalar_end`. arm64 is unchanged, and so is the skip classifier,
+whose loop looks at no byte that could reject one.
+
+Kernel alone: 14.5 → 11.3 ns a block (throughput), 13.8 → 12.9 (latency). End to end with the validator
+above, one interleaved pass, p50:
+
+| Row | before | after | Δ |
+| --- | ---: | ---: | ---: |
+| Twitter - bulk | 1556 | 1657 | +6.5% |
+| Twitter - bulk discarding | 1606 | 1676 | +4.4% |
+| CITM catalog - bulk | 1795 | 1915 | +6.7% |
+| GSoC 2018 - bulk | 3429 | 3551 | +3.6% |
+| Twitter spaced - bulk | 1322 | 1415 | +7.0% |
+| GitHub events - bulk | 1826 | 1923 | +5.3% |
+
+`BlockClassifierTests` now runs on x86-64 too, and `StructuralBlockWalkTests` writes every byte value over
+every position of a block and compares the error with the ladder's.
+
+## Landed: the block walk's masks without variable shifts on x86-64
+
+*Recorded 2026-12-23.*
+
+On baseline x86-64 a shift by a variable count is three micro-operations and takes `rcx`. Every such shift
+in `consumeStructuralBlocks` made a mask from the position of some mask's lowest set bit, so the x86
+spelling now makes it from the bit: `m ^ (m - 1)`, `~m & (m - 1)`, `-((m & -m) << k)`. A bit shifted out
+leaves an empty mask, which ends the block, so the tests for a string closing on byte 62 or 63 go too.
+`throughLowest`, `belowLowest` and `fromLowest` keep the arm64 spelling as it was.
+
+The raw walk's specialization: 1118 → 1099 instructions, 22 → 15 shifts by `cl`, 156 → 185 stack
+references. One interleaved pass, p50 MB/s:
+
+| Row | before | after | Δ |
+| --- | ---: | ---: | ---: |
+| Twitter - bulk | 1657 | 1665 | +0.5% |
+| Twitter - bulk discarding | 1663 | 1728 | +3.9% |
+| CITM catalog - bulk | 1913 | 1980 | +3.5% |
+| GSoC 2018 - bulk | 3529 | 3637 | +3.1% |
+| Twitter spaced - bulk | 1414 | 1412 | −0.1% |
+| GitHub events - bulk | 1924 | 1965 | +2.1% |
+
+## Landed: the skip loop in C on x86-64
+
+*Recorded 2026-12-23.*
+
+`consumeSkipBlocks` called the AVX2 classifier once a block, which rebuilt ten vector constants, returned
+its answer through memory and ran `vzeroupper` each time. On x86-64 the whole loop is now
+`stream_parsing_skip_blocks_avx2`, with the classifier inlined and the constants in registers. It handles
+accepted blocks, matching brackets and well formed UTF-8, and stops at anything else, which the Swift side
+settles in the order it always did. arm64, where the classifier is inlined already, keeps the Swift
+loop. One interleaved pass against the walk change above: Twitter discarding 1728 → 1825 MB/s (+5.6%); the
+five raw rows, which skip nothing, −0.2..+0.6%.
+
+## Landed: the x86-64 skip loop checks UTF-8 as it classifies
+
+*Recorded 2026-12-23.*
+
+The loop above deferred UTF-8 to a validator call per stretch of non-ASCII blocks, which read those blocks a
+second time. Now each non-ASCII block is checked where it is classified, and the ASCII block after one only
+for a sequence cut in front of it. A block that fails goes to the scalar loop from its first byte, as every
+block the classifier will not judge does, so the loop has no invalid stop, no outstanding range and
+nothing for the Swift side to settle (`consumeSkipBlocks` 176 → 136 instructions). Kept for that: the
+throughput is level. arm64 keeps the deferred check.
+
+The loop alone over whole documents (i7-10710U), ns a block:
+
+| Document | deferred | in the loop |
+| --- | ---: | ---: |
+| Twitter | 10.58 | 10.72 |
+| Twitter spaced | 10.66 | 11.02 |
+| LLM message | 11.17 | 10.38 |
+| CITM catalog | 11.82 | 11.90 |
+| GSoC 2018 | 8.02 | 8.05 |
+
+Twitter has 552 such stretches in 9867 blocks, so there were few calls to save. Two spellings were slower.
+The previous-byte views of a block's first register by `vperm2i128` and `vpalignr` from the block before,
+with the ASCII block checked in full: Twitter +4.6%. The same without marking the check unlikely, which is
+what makes its vectors the ones that spill: Twitter +6.7%, and all-ASCII CITM +6.5%.
+
+End to end, best of three interleaved passes, p50 MB/s:
+
+| Row | before | after | Δ |
+| --- | ---: | ---: | ---: |
+| Twitter - bulk discarding | 1816 | 1826 | +0.6% |
+| Twitter - 16KB chunks discarding | 1728 | 1734 | +0.3% |
+| Twitter spaced - bulk discarding | 1535 | 1549 | +0.9% |
+| GitHub events - bulk discarding | 1271 | 1265 | −0.5% |
+| GSoC 2018 - bulk discarding | 1181 | 1205 | +2.0% |
+| LLM message - bulk discarding | 2309 | 2243 | −2.9% |
+| CITM catalog - bulk discarding | 753 | 739 | −1.9% |
+
+The last two read +1.3% and +0.1% over four more passes.
+
+## Rejected: a 64-byte string run scanner on x86-64
+
+*Recorded 2026-12-23.*
+
+`stream_parsing_string_run_avx2` at 64 bytes and one branch an iteration with arm64's
+`(c ^ 2) <= 0x20 || c == '\\'` test, and the same test in the inlined 16-byte tier. The kernel gained at
+almost every length; the parse did not (three interleaved passes: GSoC +0.3%, Twitter discarding −0.4%).
+
+| Run, average | before | after |
+| --- | ---: | ---: |
+| 10 B | 4.11 | 4.23 |
+| 40 B | 6.45 | 4.75 |
+| 100 B | 9.15 | 7.58 |
+| 500 B | 27.2 | 19.5 |
+| 2000 B | 105.5 | 83.0 |
+
+(ns a run, i7-10710U.)
+
+## Rejected: the short-ASCII dictionary key path on x86-64
+
+*Recorded 2026-12-23.*
+
+`_streamMakeKeyString`'s arm64 path (word loads, then `String(unsafeUninitializedCapacity:)`) against
+`String(decoding:as:)` over twelve Twitter keys: 29.9 against 29.8 ns a key. Not built into the library.
+
+## Measured: the four x86-64 changes together
+
+*Recorded 2026-12-23.*
+
+i7-10710U, pinned-layout builds, one interleaved pass, p50 MB/s. `before` is `df532560`, `unescape` adds
+the escaped tail kernel, `after` adds the validator, the classifier, the walk's masks and the skip loop:
+
+| Row | before | unescape | after | Δ |
+| --- | ---: | ---: | ---: | ---: |
+| Twitter - bulk | 1470 | 1553 | 1657 | +12.7% |
+| Twitter - bulk discarding | 1562 | 1611 | 1818 | +16.4% |
+| Twitter - 16KB chunks discarding | 1503 | 1544 | 1734 | +15.4% |
+| Twitter escaped - bulk | 1134 | 1256 | 1250 | +10.2% |
+| CITM catalog - bulk | 1839 | 1800 | 1989 | +8.2% |
+| CITM catalog - bulk discarding | 710 | 714 | 746 | +5.1% |
+| GSoC 2018 - bulk discarding | 1161 | 1184 | 1195 | +2.9% |
+| GitHub events - bulk discarding | 1166 | 1166 | 1266 | +8.6% |
+| Canada - bulk | 708 | 715 | 715 | +1.0% |
+| Canada - bulk discarding | 464 | 467 | 468 | +0.9% |
+| Mesh - bulk | 667 | 668 | 670 | +0.4% |
+| LLM message - bulk | 2535 | 3701 | 3679 | +45.1% |
+| Qwen 3 workspace edit tool call - bulk | 1418 | 1409 | 1351 | −4.7% |
+
+Qwen's 564 bytes are placement: every function its raw row runs is instruction for instruction the same in
+the last three builds, at other addresses, and it reads 1441, 1403 and 1364 in them.

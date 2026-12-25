@@ -7,6 +7,50 @@
   // and error reasons; anything the masks cannot settle goes back to the scalar loop at the byte it
   // starts on. See PROGRESSION.md, "The structural block walk".
   extension JSONParser {
+    // The walk's mask arithmetic, spelled once per architecture. A variable shift is one instruction
+    // on arm64; on baseline x86-64 it is three micro-operations and claims `rcx`, which the walk
+    // has no spare register for. There the same words come from the mask's own lowest set bit, by
+    // `neg`, `and` and `xor`, and a constant shift.
+
+    // Bits 0...bit, where `bit` is the lowest one set in `mask`.
+    @inlinable
+    @_transparent
+    static func throughLowest(_ mask: UInt64, bit: Int) -> UInt64 {
+      #if arch(x86_64)
+        return mask ^ (mask &- 1)
+      #else
+        // `1 << bit` is in range for every bit of a 64-bit mask, and the wrapping `&<< 1` folds
+        // bit 63 to zero, whose `&- 1` is all ones -- which is the right answer there (nothing lies
+        // above byte 63).
+        return ((UInt64(1) &<< UInt64(bit)) &<< 1) &- 1
+      #endif
+    }
+
+    // Bits 0..<bit, on the same terms.
+    @inlinable
+    @_transparent
+    static func belowLowest(_ mask: UInt64, bit: Int) -> UInt64 {
+      #if arch(x86_64)
+        return ~mask & (mask &- 1)
+      #else
+        return (UInt64(1) &<< UInt64(bit)) &- 1
+      #endif
+    }
+
+    // Every bit from `bit + count` up, on the same terms. On arm64 `bit + count` must be below 64;
+    // on x86-64 the bit is shifted out and nothing is left, which is what lets the walk there drop
+    // its tests for a token that ends on the block's last byte: an empty mask ends the block, and
+    // the next begins where such a token would have moved the grid.
+    @inlinable
+    @_transparent
+    static func fromLowest(_ mask: UInt64, bit: Int, plus count: UInt64) -> UInt64 {
+      #if arch(x86_64)
+        return 0 &- ((mask & (0 &- mask)) &<< count)
+      #else
+        return UInt64.max &<< (UInt64(bit) &+ count)
+      #endif
+    }
+
     // Entered with a structural state, no token in flight and a whole block ahead. Returns where
     // the scalar loop resumes, `state`/`depth`/`containers` written back. Out of line like `consumeSkipBlocks`: the classifier's hoisted constants would put a d8
     // save/restore in the prologue of `consumeStructuralRun`, which every byte-fed token pays.
@@ -50,10 +94,7 @@
           if byte == .asciiQuote, raw <= State.firstKey.rawValue,
             raw != State.afterValue.rawValue
           {
-            // Bits 0...bit. `1 << bit` is in range for every bit of a 64-bit mask, and the
-            // wrapping `&<< 1` folds bit 63 to zero, whose `&- 1` is all ones -- which is the
-            // right answer there (nothing lies above byte 63).
-            let consumed = ((UInt64(1) &<< UInt64(bit)) &<< 1) &- 1
+            let consumed = Self.throughLowest(mask, bit: bit)
             let closers = classes.quote & ~consumed
             // No closing quote in this block: the scalar arm's scan, restated. Measured: handing
             // the token back re-classified the block per string (Qwen workspace -26%, LLM -3%).
@@ -123,7 +164,7 @@
             let closeBit = closers.trailingZeroBitCount
             let closeAt = p &+ closeBit
             let escapes =
-              classes.backslash & ~consumed & ((UInt64(1) &<< UInt64(closeBit)) &- 1)
+              classes.backslash & ~consumed & Self.belowLowest(closers, bit: closeBit)
 
             if escapes != 0 {
               // A key with an escape in it is rare enough not to be worth a second decoder here;
@@ -182,20 +223,24 @@
                 base.load(fromByteOffset: closeAt &+ 1, as: UInt8.self) == .asciiColon
               {
                 state = .value
-                if closeBit == 62 {
-                  p = closeAt &+ 2
-                  continue outer
-                }
-                mask &= UInt64.max &<< UInt64(closeBit &+ 2)
+                #if !arch(x86_64)
+                  if closeBit == 62 {
+                    p = closeAt &+ 2
+                    continue outer
+                  }
+                #endif
+                mask &= Self.fromLowest(closers, bit: closeBit, plus: 2)
                 continue
               }
               state = .afterKey
             }
-            if closeBit == 63 {
-              p = closeAt &+ 1
-              continue outer
-            }
-            mask &= UInt64.max &<< UInt64(closeBit &+ 1)
+            #if !arch(x86_64)
+              if closeBit == 63 {
+                p = closeAt &+ 1
+                continue outer
+              }
+            #endif
+            mask &= Self.fromLowest(closers, bit: closeBit, plus: 1)
             continue
           }
 
@@ -260,7 +305,7 @@
                 p = at &+ 4
                 continue outer
               }
-              mask &= UInt64.max &<< UInt64(bit &+ 4)
+              mask &= Self.fromLowest(mask, bit: bit, plus: 4)
               continue
             case .asciiLowerF:
               guard to &- at >= 5,
@@ -275,7 +320,7 @@
                 p = at &+ 5
                 continue outer
               }
-              mask &= UInt64.max &<< UInt64(bit &+ 5)
+              mask &= Self.fromLowest(mask, bit: bit, plus: 5)
               continue
             case .asciiLowerN:
               guard to &- at >= 4,
@@ -288,7 +333,7 @@
                 p = at &+ 4
                 continue outer
               }
-              mask &= UInt64.max &<< UInt64(bit &+ 4)
+              mask &= Self.fromLowest(mask, bit: bit, plus: 4)
               continue
             case .asciiDash, .asciiZero ... .asciiNine:
               // The extent is the first `scalar_end` bit above the token: one `tzcnt` in place of
@@ -297,7 +342,7 @@
               // the whole-token parse before anything is emitted, and goes back to the scalar
               // loop at its first byte with the state untouched -- so `12abc` still reports
               // `unexpectedToken` at the `a`, from the code that has always reported it.
-              let ends = classes.scalar_end & (UInt64.max &<< UInt64(bit))
+              let ends = classes.scalar_end & Self.fromLowest(mask, bit: bit, plus: 0)
               var end = p &+ ends.trailingZeroBitCount
               if ends == 0 {
                 // The number runs out of the block (`end` is `p + 64` here, which the loop bound
@@ -347,7 +392,8 @@
                 p = end
                 continue outer
               }
-              mask &= UInt64.max &<< UInt64(end &- p)
+              // Below 64, so `end` is where the lowest bit of `ends` said it was.
+              mask &= Self.fromLowest(ends, bit: end &- p, plus: 0)
               continue
             default:
               try Self.fail(.unexpectedToken, byteOffset: self.consumedByteCount &+ at)

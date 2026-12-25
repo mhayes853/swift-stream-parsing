@@ -1,4 +1,4 @@
-#if arch(arm64)
+#if arch(arm64) || arch(x86_64)
   import CustomDump
   import StreamParsingShims
   import Testing
@@ -8,8 +8,20 @@
   // classifiers only through documents; these put every byte value at every position of a block,
   // under every pair of carries, which is where a lane or bit-order mistake in the movemask shows
   // (the NEON kernels load the block deinterleaved and put the bits back in order).
+  //
+  // The structural kernels differ in what they decline, as `needs_scalar` documents, and the two
+  // references differ with them (`leavesUnacceptedToWalk`).
   @Suite
   struct `Block classifier tests` {
+    // The AVX2 structural kernel: a byte outside every string that starts no token stays in `starts`
+    // instead of declining the block, three more bytes end a number, and a block lying edge to edge
+    // inside a string is not special-cased.
+    #if arch(x86_64)
+      private static let leavesUnacceptedToWalk = true
+    #else
+      private static let leavesUnacceptedToWalk = false
+    #endif
+
     // Bytes the scalar ladder and the skip switch accept outside a string: whitespace, the quote,
     // number characters, the colon and comma, the brackets, and the lower-case letters (literals).
     // A backslash outside a string is never accepted either -- it rides on the quote's row of the
@@ -41,6 +53,7 @@
       var inString: UInt64 = 0
       var endsOdd: UInt64 = 0
       var needsScalar = false
+      var controlInString = false
       var nonASCII = false
       var ladderBlock = false
     }
@@ -71,11 +84,16 @@
         if isBracket(byte) && !isInside { result.brackets |= bit }
         if byte >= 0x80 { result.nonASCII = true }
         if isInside ? byte < 0x20 : !isAccepted(byte) { result.needsScalar = true }
+        if isInside && byte < 0x20 { result.controlInString = true }
+        if leavesUnacceptedToWalk && (byte == 0x3A || byte == 0x0C || byte == 0x1A) {
+          separator |= bit
+        }
       }
       result.endsOdd = escapePending ? 1 : 0
       result.inString = insideBits >> 63 != 0 ? .max : 0
       if result.quote == 0 && insideBits == .max {
         result.ladderBlock = true
+        if leavesUnacceptedToWalk { result.scalarEnd = whitespace | separator }
         return result
       }
       let outerWhitespace = whitespace & ~insideBits
@@ -108,7 +126,10 @@
       actual.brackets = expected.brackets
       actual.inString = structural.in_string
       actual.endsOdd = structural.ends_odd
-      actual.needsScalar = structural.needs_scalar != 0
+      actual.controlInString = expected.controlInString
+      actual.needsScalar =
+        leavesUnacceptedToWalk ? expected.needsScalar : structural.needs_scalar != 0
+      if leavesUnacceptedToWalk { actual.controlInString = structural.needs_scalar != 0 }
       actual.nonASCII = structural.non_ascii != 0
       actual.ladderBlock = structural.ladder_block != 0
       // `starts` and `scalar_end` are documented as read only when `needs_scalar` is zero, but the
@@ -133,7 +154,16 @@
       Array(repeating: UInt8(ascii: "q"), count: 64),
     ].map { Array(($0 + Array(repeating: UInt8(ascii: " "), count: 64)).prefix(64)) }
 
-    @Test
+    // The x86-64 kernels are out of line and need a CPU check the arm64 ones do not.
+    private static var isSupported: Bool {
+      #if arch(x86_64)
+        return stream_parsing_has_avx2_block_kernels() != 0
+      #else
+        return true
+      #endif
+    }
+
+    @Test(.enabled(if: Self.isSupported))
     func `Every byte value at every position classifies as documented`() {
       for (backgroundIndex, background) in Self.backgrounds.enumerated() {
         for byte in UInt8.min...UInt8.max {
@@ -151,7 +181,7 @@
       }
     }
 
-    @Test
+    @Test(.enabled(if: Self.isSupported))
     func `Random blocks over the JSON alphabet classify as documented`() {
       var state: UInt64 = 0x2026_1109_B10C_0001
       let alphabet: [UInt8] =
