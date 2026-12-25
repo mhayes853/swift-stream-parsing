@@ -52,10 +52,9 @@
   .throughput-fill[data-series="raw"] { box-shadow: var(--glow-1); }
   .throughput-fill[data-series="typed"] { box-shadow: var(--glow-2); }
 
-  /* MARK: Letters that float */
+  /* MARK: Section headings */
 
   .arrive-ch { display: inline-block; will-change: auto; }
-  /* The hero puts its gradient on each moving letter. Other accents use solid ink. */
   .hot-text { background: none; color: var(--flow-hot); }
   .arrive-ch[data-s^="n"]::after { font-size: 0.5em; line-height: 2; color: var(--flow-quick); -webkit-text-fill-color: var(--flow-quick); }
   .hot-text .arrive-ch[data-s^="n"]::after { color: var(--flow-warm); -webkit-text-fill-color: var(--flow-warm); }
@@ -88,10 +87,18 @@
   .hero-copy > :not(.flow-art) { grid-column: 1; position: relative; z-index: 1; }
   .hero-copy > .eyebrow { margin-bottom: 16px; }
   .hero h1 { margin-bottom: 20px; text-wrap: wrap; }
-  .hero h1 .hot-text { padding-bottom: 0.1em; }
-  .hero h1 .hot-text .arrive-ch { padding-block: 0.14em; margin-block: -0.14em; background: var(--hot-fill); background-clip: text; color: transparent; }
+  .hero h1 .hot-text {
+    padding-bottom: 0.14em;
+    background: var(--hot-fill);
+    background-clip: text;
+    color: transparent;
+  }
+  /* A single soft edge travels downstream. Drop the mask entirely once it has passed. */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero h1 { animation: flow-reveal 720ms cubic-bezier(0.22, 0.68, 0.32, 1); }
+  }
   @media (forced-colors: active) {
-    .hero h1 .hot-text .arrive-ch { color: CanvasText; }
+    .hero h1 .hot-text { background: none; color: CanvasText; }
   }
   .hero-sub { width: 93%; max-width: 51ch; font-size: clamp(16px, 1.35vw, 18px); line-height: 1.6; }
   .hero-actions .cta:last-child { background: transparent; border-color: transparent; color: var(--text-secondary); }
@@ -355,6 +362,12 @@
     .throughput-group:hover { translate: none; }
     .throughput-group:hover .throughput-fill { animation: none; }
   }
+}
+
+@keyframes flow-reveal {
+  from, to { mask-image: linear-gradient(105deg, black 34%, transparent 64%); mask-size: 340% 100%; }
+  from { mask-position: 100% 0; }
+  to { mask-position: 0 0; }
 }
 
 @keyframes flow-jet { to { background-position-x: calc(var(--scroll-y) * 0.6px + 240px); } }

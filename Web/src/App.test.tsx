@@ -39,6 +39,14 @@ describe("App", () => {
     expect(await screen.findByRole("region", { name: "Bytes on the wire" })).toBeInTheDocument();
   });
 
+  it("keeps Flow’s headline intact while the lower headings still decode", () => {
+    const { container } = render(<App />);
+    const title = screen.getByRole("heading", { level: 1 });
+    expect(title.textContent).toBe("Parse JSON that hasn’t finished arriving.");
+    expect(title.querySelector(".arrive-ch")).toBeNull();
+    expect(container.querySelector(".section-head .arrive-ch")).not.toBeNull();
+  });
+
   it("closes with the licence and the same links", () => {
     render(<App />);
     const footer = within(screen.getByRole("contentinfo"));

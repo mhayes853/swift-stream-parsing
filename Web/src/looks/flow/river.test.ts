@@ -18,8 +18,6 @@ import {
   moteCount,
   moteSpeed,
   seedMotes,
-  settled,
-  stepBuoy,
   stepDrift,
   stepMote,
   stepRock,
@@ -187,23 +185,7 @@ describe("a mote", () => {
   });
 });
 
-describe("a buoy", () => {
-  it("swings away from the rock, further the bigger it is, and comes back to rest", () => {
-    const world = water({ rock: rock(300, 300) });
-    let small = REST;
-    let large = REST;
-    for (let i = 0; i < 60; i++) {
-      small = stepBuoy(world, 340 + small.x, 300 + small.y, 20, small, 1 / 60);
-      large = stepBuoy(world, 340 + large.x, 300 + large.y, 140, large, 1 / 60);
-    }
-    expect(small.x).toBeGreaterThan(0);
-    expect(large.x).toBeGreaterThan(small.x);
-    expect(large.x).toBeLessThan(40);
-    const calm = water();
-    for (let i = 0; i < 180; i++) large = stepBuoy(calm, 340, 300, 140, large, 1 / 60);
-    expect(settled(large)).toBe(true);
-  });
-
+describe("stepDrift", () => {
   it("cannot run away, however long a frame takes", () => {
     let drift = REST;
     for (let i = 0; i < 400; i++) drift = stepDrift(drift, { x: 5000, y: -5000 }, 130, 9, 1 / 24);

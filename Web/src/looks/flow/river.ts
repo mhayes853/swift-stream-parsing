@@ -1,8 +1,5 @@
 // The river in the hero, as arithmetic: the course it runs, what disturbs it, and how a
 // thing floating in it answers. No canvas and no DOM here; `River.tsx` draws what this decides.
-//
-// Two kinds of thing float. A mote is carried along by the current on a lane of its own and is
-// pushed off it by whatever disturbs the water. A buoy (a letter of the headline) is anchored: it is pushed the same way and comes back to where it was set.
 
 export interface Vec {
   x: number;
@@ -289,20 +286,6 @@ export function lineY(world: World, x: number, lane: number): number {
     if (Math.abs(band) < 2.5) shift += (dy / (distance + 1)) * 26 * Math.exp(-band * band) * (1 - ripple.age / RIPPLE_LIFE);
   }
   return y + shift;
-}
-
-/** An anchored letter `dt` seconds later. `size` is its type size: a big letter swings further
- *  than a small one, in proportion. */
-export function stepBuoy(world: World, x: number, y: number, size: number, drift: Drift, dt: number): Drift {
-  const push = forceAt(world, x, y);
-  const give = Math.min(size, 150) * 0.00115 + 0.012;
-  const stiffness = 130;
-  return stepDrift(drift, { x: push.x * give * 5, y: push.y * give * 5 }, stiffness, 9, dt);
-}
-
-/** At rest where it was set, near enough that nobody could tell. */
-export function settled(drift: Drift): boolean {
-  return Math.abs(drift.x) + Math.abs(drift.y) < 0.04 && Math.abs(drift.vx) + Math.abs(drift.vy) < 0.4;
 }
 
 /** How the drawing is keeping up: the time between frames, averaged, since it last gave anything

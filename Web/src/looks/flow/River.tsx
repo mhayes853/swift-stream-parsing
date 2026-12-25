@@ -4,7 +4,6 @@ import { prefersReducedMotion } from "../../home/useInView";
 import { Braces } from "./Braces";
 import { isReceiving } from "./current";
 import {
-  type Drift,
   FULL_EFFORT,
   type Mote,
   type World,
@@ -16,8 +15,6 @@ import {
   moteSpeed,
   noise,
   seedMotes,
-  settled,
-  stepBuoy,
   stepMote,
   stepRock,
   stepWorld,
@@ -30,8 +27,6 @@ import {
 const LANES = Array.from({ length: 51 }, (_, i) => -1.12 + (i * 2.24) / 50);
 /** How far apart a line's points are, in pixels: closer on a narrow page, where it turns tighter. */
 const stepFor = (width: number) => Math.min(Math.max(width / 100, 4), 12);
-/** How often the page is looked over for letters that have come, gone or moved. */
-const SURVEY_MS = 450;
 
 interface Ink {
   glint: string;
@@ -53,24 +48,7 @@ function readInk(): Ink {
   };
 }
 
-/** A letter that floats: where it was set, on the page, and how far off that it is. */
-interface Buoy {
-  element: HTMLElement;
-  x: number;
-  y: number;
-  size: number;
-  drift: Drift;
-  moved: boolean;
-}
-
-/** The letters the water moves when a ripple reaches the heading. */
-const FLOATS = ".hero h1 .arrive-ch";
-
-/**
- * The river running through the braces. The pointer is a rock in it, the page's scroll velocity is its
- * current, and a press anywhere drops a ripple. The same water pushes the letters of the
- * heading, which are anchored and come back.
- */
+/** The river bends around the pointer, runs faster with the scroll and ripples on press. */
 export function River() {
   const ref = useRef<HTMLCanvasElement>(null);
 
@@ -85,15 +63,16 @@ export function River() {
     let left = 0;
     let top = 0;
     let motes: Mote[] = [];
-    let buoys: Buoy[] = [];
-    let surveyed = -SURVEY_MS;
     const pointer = { x: 0, y: 0, present: false };
     let handle = 0;
     let before: number | null = null;
     let effort = FULL_EFFORT;
 
     const resize = () => {
-      const { width, height } = canvas.getBoundingClientRect();
+      const box = canvas.getBoundingClientRect();
+      const { width, height } = box;
+      left = box.left;
+      top = box.top + window.scrollY;
       if (!width || !height) return;
       const ratio = Math.min(window.devicePixelRatio || 1, effort.given > 0 ? 1 : 2);
       // A phone's address bar coming and going changes the height alone; the motes stay.
@@ -102,7 +81,6 @@ export function River() {
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
-      surveyed = -SURVEY_MS;
       if (still) paint(context, world, motes, ink);
     };
 
@@ -112,58 +90,15 @@ export function River() {
       resize();
     };
 
-    const survey = () => {
-      const known = new Map(buoys.map((buoy) => [buoy.element, buoy]));
-      const box = canvas.getBoundingClientRect();
-      left = box.left;
-      top = box.top + window.scrollY;
-      buoys = [...document.querySelectorAll<HTMLElement>(FLOATS)].map((element) => {
-        const drift = known.get(element)?.drift ?? { x: 0, y: 0, vx: 0, vy: 0 };
-        const box = element.getBoundingClientRect();
-        return {
-          element,
-          x: box.left + box.width / 2 - drift.x - left,
-          y: box.top + box.height / 2 - drift.y + window.scrollY - top,
-          size: box.height,
-          drift,
-          moved: known.get(element)?.moved ?? false
-        };
-      });
-    };
-
-    const float = (dt: number) => {
-      for (const buoy of buoys) {
-        const y = buoy.y;
-        if (y < -200 || y > world.height + 200) {
-          if (buoy.moved) sink(buoy);
-          continue;
-        }
-        const next = stepBuoy(world, buoy.x + buoy.drift.x, y + buoy.drift.y, buoy.size, buoy.drift, dt);
-        if (settled(next)) {
-          if (buoy.moved) sink(buoy);
-          continue;
-        }
-        buoy.drift = next;
-        buoy.moved = true;
-        buoy.element.style.translate = `${next.x.toFixed(2)}px ${next.y.toFixed(2)}px`;
-        buoy.element.style.rotate = `${(next.x * 0.32).toFixed(2)}deg`;
-      }
-    };
-
     const tick = (now: number) => {
       const dt = before === null ? 0 : Math.min((now - before) / 1000, 1 / 24);
       const { given } = effort;
       if (before !== null) effort = watch(effort, now - before);
       if (effort.given !== given) giveUp();
       before = now;
-      if (now - surveyed > SURVEY_MS) {
-        surveyed = now;
-        survey();
-      }
       world = { ...world, rock: stepRock(world.rock, { x: pointer.x - left, y: pointer.y + window.scrollY - top }, pointer.present, dt) };
       world = stepWorld(world, dt, currentFor(world.scroll, isReceiving()));
       motes = motes.map((mote) => stepMote(world, mote, dt));
-      float(dt);
       paint(context, world, motes, ink, effort.given === 2 ? 2 : 1);
       handle = requestAnimationFrame(tick);
     };
@@ -175,7 +110,6 @@ export function River() {
     const stop = () => {
       cancelAnimationFrame(handle);
       handle = 0;
-      buoys.forEach(sink);
     };
 
     const move = (event: PointerEvent) => {
@@ -237,7 +171,6 @@ export function River() {
       window.removeEventListener("pointercancel", leave);
       document.documentElement.removeEventListener("pointerleave", leave);
       document.removeEventListener("visibilitychange", visibility);
-      buoys.forEach(sink);
       delete document.documentElement.dataset.flowGiven;
     };
   }, []);
@@ -248,14 +181,6 @@ export function River() {
       <canvas ref={ref} className="flow-river" aria-hidden="true" />
     </div>
   );
-}
-
-/** Puts a letter back exactly where it was set. */
-function sink(buoy: Buoy) {
-  buoy.drift = { x: 0, y: 0, vx: 0, vy: 0 };
-  buoy.moved = false;
-  buoy.element.style.translate = "";
-  buoy.element.style.rotate = "";
 }
 
 function trace(context: CanvasRenderingContext2D, world: World, lane: number) {

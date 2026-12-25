@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import benchmarks from "../../content/benchmarks.json";
 import { formatRoute } from "../lib/route";
 import { type Benchmarks, formatValue, headlines } from "../lib/throughput";
@@ -15,15 +16,18 @@ export function scrollToSection(id: string) {
 }
 
 export function Hero({ trace }: { trace: WalkthroughTrace | null }) {
-  const { Demo, Illustration } = PARTS[useLookId()];
+  const look = useLookId();
+  const { Demo, Illustration } = PARTS[look];
+  // Flow reveals the complete heading with a mask, leaving the letters in place.
+  const Headline = look === "flow" ? Fragment : Arrive;
   return (
     <header className="hero">
       <div className="hero-copy">
         <p className="eyebrow">Incremental JSON parsing for Swift</p>
         <h1>
-          <Arrive>Parse JSON that</Arrive>{" "}
+          <Headline>Parse JSON that</Headline>{" "}
           <span className="hot-text">
-            <Arrive>hasn’t finished arriving.</Arrive>
+            <Headline>hasn’t finished arriving.</Headline>
           </span>
         </h1>
         {Illustration && <Illustration />}
