@@ -8,6 +8,19 @@
 
   * { scrollbar-width: thin; scrollbar-color: var(--axis) transparent; }
 
+  /* Keep the light at the edges and around the river, away from the copy. */
+  .flow-backdrop {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.75;
+    mask-image: radial-gradient(ellipse 43% 68% at 28% 43%, transparent 18%, black 75%);
+  }
+  &[data-theme="light"] .flow-backdrop { opacity: 0.38; }
+
   /* The canvas extends beyond the braces. Its left bank fades before the heading. */
   .flow-art {
     position: relative;
