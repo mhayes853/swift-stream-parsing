@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { Code } from "../components/highlight";
-import { MACRO_EXPANSION, MACRO_INPUT, partialExcerpt } from "./expansion";
+import { code, MACRO_EXPANSION, MACRO_INPUT, partialExcerpt } from "./expansion";
 import { MODULES } from "./links";
 import { FINISH_PARTIAL, INSTALL, PRODUCT, QUICK_START, STREAMING } from "./snippets";
 import "./docs.css";
@@ -63,12 +63,13 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           Every member of the generated <code>Partial</code> is optional, and <code>nil</code> until the
           parser produces it:
         </p>
-        <Code language="swift">{partialExcerpt(MACRO_EXPANSION)}</Code>
+        <Code language="swift">{partialExcerpt(code(MACRO_EXPANSION))}</Code>
         <details>
-          <summary>Full expansion ({MACRO_EXPANSION.split("\n").length} lines)</summary>
+          <summary>Full expansion</summary>
           <p>
-            Shown with the <code>LifetimeView</code> trait. Without it, <code>View</code> is an{" "}
-            <code>@unsafe</code> struct with no lifetime annotations.
+            The macro's output with the lines broken to fit and comments added. Shown with the{" "}
+            <code>LifetimeView</code> trait. Without it, <code>View</code> is an <code>@unsafe</code> struct
+            with no lifetime annotations.
           </p>
           <Code language="swift">{MACRO_EXPANSION}</Code>
         </details>

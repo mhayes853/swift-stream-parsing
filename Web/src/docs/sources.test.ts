@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { MACRO_EXPANSION, MACRO_INPUT, partialExcerpt } from "./expansion";
+import { code, COMMENT_COLUMNS, EXPANSION_COLUMNS, MACRO_EXPANSION, MACRO_INPUT, partialExcerpt, tokens } from "./expansion";
 import * as snippets from "./snippets";
 
 // vitest runs from Web/.
@@ -27,16 +27,52 @@ test("the macro input is the one the Basic snapshot expands", () => {
   expect(MACRO_INPUT).toBe(literalAfter(basic, "assertStreamParsingMacro {"));
 });
 
-test("the expansion is the Basic snapshot", () => {
-  expect(MACRO_EXPANSION).toBe(literalAfter(basic, "expansion: {"));
+const snapshot = literalAfter(basic, "expansion: {");
+
+test("the expansion is the Basic snapshot, apart from line breaks and comments", () => {
+  expect(tokens(code(MACRO_EXPANSION))).toBe(tokens(snapshot));
 });
 
-test("the excerpt is a run of lines from the expansion", () => {
-  const excerpt = partialExcerpt(MACRO_EXPANSION);
+test("the comparison ignores layout and nothing else", () => {
+  expect(tokens("f(\n  a,\n  b\n)")).toBe(tokens("f(a, b)"));
+  expect(tokens("{ $0.name\n}, partial.name")).toBe(tokens("{ $0.name }, partial.name"));
+  expect(tokens("let x")).not.toBe(tokens("letx"));
+  expect(tokens("f(a, b)")).not.toBe(tokens("f(a, c)"));
+  expect(tokens("[a, b,]")).not.toBe(tokens("[a, b]"));
+});
+
+test("a comment is a line of its own", () => {
+  expect(code("a\n  // one\nb")).toBe("a\nb");
+  expect(code("a // one\nb")).toBe("a // one\nb");
+  expect(tokens(code("a // one\nb"))).not.toBe(tokens("a\nb"));
+});
+
+test("the expansion says something the snapshot does not: its comments", () => {
+  const comments = MACRO_EXPANSION.split("\n").filter((line) => /^\s*\/\//.test(line));
+  expect(comments.length).toBeGreaterThan(0);
+  expect(comments.filter((line) => line.length > COMMENT_COLUMNS)).toEqual([]);
+  expect(snapshot).not.toContain("//");
+});
+
+test("no line of the expansion is longer than the listing is wide", () => {
+  const long = MACRO_EXPANSION.split("\n").filter((line) => line.length > EXPANSION_COLUMNS);
+  expect(long).toEqual([]);
+});
+
+// The formatter the snapshot is printed with breaks these after the member.
+test.each(["name", "age"])("the closure naming %s is on one line", (member) => {
+  expect(MACRO_EXPANSION).toContain(`Self._streamValue({ $0.${member} }, partial.${member})`);
+  expect(MACRO_EXPANSION).toContain(`Self._streamValueOrInitial({ $0.${member} }, partial.${member})`);
+});
+
+test("the excerpt is a run of lines from the expansion's code", () => {
+  const excerpt = partialExcerpt(code(MACRO_EXPANSION));
   const indented = excerpt.replace(/^(?=.)/gm, "  ");
-  expect(MACRO_EXPANSION).toContain(indented);
+  expect(code(MACRO_EXPANSION)).toContain(indented);
+  expect(tokens(snapshot)).toContain(tokens(excerpt));
   expect(excerpt).toMatch(/^struct Partial:/);
   expect(excerpt).toContain("var name: String.Partial?");
+  expect(excerpt).not.toContain("//");
 });
 
 test("the excerpt fails when the lines it is cut at are gone", () => {

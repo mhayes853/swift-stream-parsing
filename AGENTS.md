@@ -260,6 +260,21 @@ it is the general-payload baseline.
 The guide (`Web/src/docs/`) shows code that is checked against its source: every snippet in
 `snippets.ts` must appear verbatim in `README.md`, and the macro expansion shown is the `Basic`
 snapshot in `Tests/StreamParsingMacrosTests`, so a changed expansion fails the site's tests until
-the guide is updated. The API reference is not hand-written: `./Web/build-docs` builds one DocC
+the guide is updated.
+
+The expansion (`Person.expansion.swift`) is the one listing that is not a verbatim copy. The
+formatter the snapshot is printed with breaks a line in the middle of a closure and leaves others
+over a hundred columns, so the site's copy sets the line breaks itself and carries comments.
+`sources.test.ts` strips the comments and the layout from both and compares what is left, so the
+code is still the snapshot's, token for token.
+
+- A comment is on a line of its own and says what the code under it does, in a sentence or two.
+  It goes on what a reader cannot work out from the line: a constant, an unsafe cast, a function
+  that exists for the type checker. It states nothing about the library that the source or its
+  comments do not.
+- No line is longer than `EXPANSION_COLUMNS`, and no comment than `COMMENT_COLUMNS`: code scrolls
+  sideways on a phone, a comment should not have to.
+
+The API reference is not hand-written: `./Web/build-docs` builds one DocC
 archive for the library targets from the source comments and places it at `Web/dist/api`. Run it
 after `npm run build`, which empties `dist/`.
