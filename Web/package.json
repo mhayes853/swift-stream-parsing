@@ -1,9 +1,9 @@
 {
-  "name": "swift-stream-parsing-explorer",
+  "name": "swift-stream-parsing-site",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Visual walkthrough of the swift-stream-parsing JSON parser, with the evidence behind every step.",
+  "description": "Site for swift-stream-parsing: a parser walkthrough, a throughput chart and a guide.",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -12,6 +12,12 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/martian-mono": "^5.3.1",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

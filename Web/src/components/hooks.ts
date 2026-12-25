@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { loadContent, loadLibrary, loadSources, loadTraces } from "../data";
-import { formatRoute, parseRoute, type Route } from "../lib/route";
-import type { ContentBundle, LibraryBundle, SourceDecl, TraceBundle } from "../types";
+import { DEFAULT_LOOK, type Scheme, chooseScheme, lookOf, parseLook, parseScheme, schemeKey } from "../lib/look";
+import { parseRoute, type Route } from "../lib/route";
 
 export function useInnerWidth<T extends HTMLElement>(initial: number) {
   const ref = useRef<T>(null);
@@ -44,89 +43,60 @@ export function useEscape(action: () => void) {
   }, [action]);
 }
 
-export function useBundles() {
-  const [content, setContent] = useState<ContentBundle | null>(null);
-  const [traces, setTraces] = useState<TraceBundle | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    loadContent().then(setContent, (e) => setError(String(e)));
-    loadTraces().then(setTraces, (e) => setError(String(e)));
-  }, []);
-  return { content, traces, error };
-}
-
-export function useTheme() {
-  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme ?? "dark");
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
-  const toggle = useCallback(() => setTheme((t) => (t === "dark" ? "light" : "dark")), []);
-  return [theme, toggle] as const;
-}
-
-export function useRoute(nodeIds: ReadonlySet<string>) {
-  const read = useCallback(() => parseRoute(window.location.hash, nodeIds), [nodeIds]);
-  const [route, setRoute] = useState(read);
-
-  useEffect(() => {
-    const sync = () => setRoute(read());
-    window.addEventListener("popstate", sync);
-    window.addEventListener("hashchange", sync);
-    return () => {
-      window.removeEventListener("popstate", sync);
-      window.removeEventListener("hashchange", sync);
-    };
-  }, [read]);
-
-  const go = useCallback((next: Route) => {
-    const hash = formatRoute(next);
-    if (hash === window.location.hash) return;
-    // Marked so closing a panel this page opened steps back rather than pushing another entry.
-    window.history.pushState({ opened: next.node !== null }, "", hash);
-    setRoute(next);
-  }, []);
-
-  const closeNode = useCallback(() => {
-    if (window.history.state?.opened) {
-      window.history.back();
-    } else {
-      window.history.replaceState(null, "", formatRoute({ view: "flow", node: null }));
-      setRoute({ view: "flow", node: null });
-    }
-  }, []);
-
-  return { route, go, closeNode };
-}
-
-export interface Sources {
-  value: Record<string, SourceDecl[]> | null;
-  error: string | null;
-}
-
-/** The declaration bodies, fetched the first time something asks for them. */
-export function useSources(): Sources {
-  const [sources, setSources] = useState<Sources>({ value: null, error: null });
-  useEffect(() => {
-    loadSources().then(
-      (bundle) => setSources({ value: bundle.sources, error: null }),
-      (e) => setSources({ value: null, error: String(e) })
-    );
-  }, []);
-  return sources;
-}
-
-/** `library.json`, for the Tests and Macros views; fetched when one of them is first opened. */
-export function useLibrary(enabled: boolean): { library: LibraryBundle | null; error: string | null } {
-  const [state, setState] = useState<{ library: LibraryBundle | null; error: string | null }>({
-    library: null,
-    error: null
+/** The look the document is drawn in and its colour scheme. The script in index.html has set
+ *  both by the time this runs. Each look remembers its own scheme, so choosing a look also puts
+ *  the page in the scheme that look was last seen in, or the one it is designed in. */
+export function useAppearance() {
+  const [appearance, setAppearance] = useState(() => {
+    const look = parseLook(document.documentElement.dataset.look) ?? DEFAULT_LOOK;
+    return { look, theme: parseScheme(document.documentElement.dataset.theme) ?? lookOf(look).scheme };
   });
+  // A newly mounted canvas reads its palette in a passive effect. Reduced motion
+  // paints immediately there, before a MutationObserver can report a later change.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.look = appearance.look;
+    document.documentElement.dataset.theme = appearance.theme;
+  }, [appearance]);
+  const chooseLook = useCallback((value: string) => {
+    const look = parseLook(value);
+    if (look === null) return;
+    remember("look", look);
+    setAppearance({ look, theme: chooseScheme("", recall(schemeKey(look)), look) });
+  }, []);
+  const toggleTheme = useCallback(
+    () =>
+      setAppearance(({ look, theme }) => {
+        const next: Scheme = theme === "dark" ? "light" : "dark";
+        remember(schemeKey(look), next);
+        return { look, theme: next };
+      }),
+    []
+  );
+  return { ...appearance, chooseLook, toggleTheme };
+}
+
+// Storage can be unavailable; the choice then holds for this visit only.
+function remember(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Nothing to do.
+  }
+}
+function recall(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function useRoute(): Route {
+  const [route, setRoute] = useState(() => parseRoute(window.location.hash));
   useEffect(() => {
-    if (!enabled) return;
-    loadLibrary().then(
-      (library) => setState({ library, error: null }),
-      (e) => setState({ library: null, error: String(e) })
-    );
-  }, [enabled]);
-  return state;
+    const sync = () => setRoute(parseRoute(window.location.hash));
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  return route;
 }

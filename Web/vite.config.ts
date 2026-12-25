@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [react()],
   // Relative, so the build works from any subpath or from dist/index.html.
   base: "./",
-  // Served as static files rather than bundled: content.json alone is 1.7 MB.
+  // Served as a static file rather than bundled, so the page paints before the recording loads.
   publicDir: "generated",
   build: { outDir: "dist", emptyOutDir: true },
   test: {

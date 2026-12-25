@@ -1,27 +1,18 @@
-export const VIEWS = [
-  { id: "flow", label: "Parse path" },
-  { id: "graveyard", label: "Experiments" },
-  { id: "tests", label: "Tests" },
-  { id: "macros", label: "Macros" },
-  { id: "payloads", label: "Payloads" }
-] as const;
-export type View = (typeof VIEWS)[number]["id"];
+export type Route = { page: "home" } | { page: "docs"; section: string | null };
 
-export interface Route {
-  view: View;
-  node: string | null;
-}
-
-// `#/flow/<node id>`, `#/graveyard`, `#/tests`, `#/macros`, `#/payloads`. Anything unrecognised is
-// the parse path.
-export function parseRoute(hash: string, nodeIds: ReadonlySet<string>): Route {
-  const [view, node] = hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
-  if (view === "graveyard" || view === "payloads" || view === "tests" || view === "macros") {
-    return { view, node: null };
+// `#/` is home; `#/docs` and `#/docs/<section>` are the guide. Anything unrecognised is home.
+export function parseRoute(hash: string): Route {
+  const match = /^#\/docs(?:\/(.*))?$/.exec(hash);
+  if (!match) return { page: "home" };
+  try {
+    return { page: "docs", section: decodeURIComponent(match[1] ?? "") || null };
+  } catch {
+    // A malformed percent escape.
+    return { page: "home" };
   }
-  return { view: "flow", node: node && nodeIds.has(node) ? node : null };
 }
 
-export function formatRoute({ view, node }: Route): string {
-  return view === "flow" && node ? `#/flow/${encodeURIComponent(node)}` : `#/${view}`;
+export function formatRoute(route: Route): string {
+  if (route.page === "home") return "#/";
+  return route.section ? `#/docs/${encodeURIComponent(route.section)}` : "#/docs";
 }

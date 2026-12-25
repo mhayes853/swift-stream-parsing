@@ -1,0 +1,91 @@
+name: Site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Enforces the rule in AGENTS.md: a change to the parser and the walkthrough's recording of it
+  # land together. Re-recording also re-runs the recorder's checks against the shipped parser.
+  freshness:
+    name: The walkthrough recording is current
+    # Xcode 26.5 is only installed on the macOS 26 image.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 26.5
+        run: sudo xcode-select -s /Applications/Xcode_26.5.app
+      - name: Re-record the walkthrough
+        run: ./Web/generate
+      - name: Fail if the committed recording is stale
+        run: |
+          if ! git diff --quiet -- Web/generated; then
+            echo "::error file=Web/generated/walkthrough.json::the recording is stale — run ./Web/generate and commit the result"
+            git diff --stat -- Web/generated
+            git diff -- Web/generated | head -60
+            exit 1
+          fi
+
+  # The unit tests and the React Testing Library tests. Both read the committed recording, so a
+  # re-recorded bundle that breaks a view fails here.
+  test:
+    name: Test the site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Web/package-lock.json
+      - run: npm ci
+        working-directory: Web
+      - run: npm test
+        working-directory: Web
+
+  build:
+    name: Build the site and the API reference
+    # macOS for the DocC build: `Web/build-docs` needs the same toolchain the library builds with.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 26.5
+        run: sudo xcode-select -s /Applications/Xcode_26.5.app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Web/package-lock.json
+      - run: npm ci
+        working-directory: Web
+      - run: npm run build
+        working-directory: Web
+      - name: Build the API reference into dist/api
+        # The Pages site is served from /swift-stream-parsing/.
+        run: ./Web/build-docs swift-stream-parsing/api
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: Web/dist
+
+  deploy:
+    name: Deploy to Pages
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [build, test, freshness]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

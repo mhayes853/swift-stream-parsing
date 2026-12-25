@@ -25,201 +25,274 @@ The convenience layer is zero-copy by default as one can produce snapshots of th
 
 We rely on SIMD heavily to scan and process multiple bytes at a time using various known algorithms. In some cases where we don't have enough data to fill a full SIMD register, SWAR can be faster. Make sure to always benchmark SIMD vs SWAR if you consider using either approach.
 
-## The algorithm explorer
+## The measurement log
 
-`Web/` holds the algorithm explorer: a flow chart of the parse path where every node links to the
-evidence behind it. It is a *view* over the material that already exists — it never becomes a
-second place to keep prose.
+`PROGRESSION.md` is where experiments and their measurements are written down, landed and
+rejected alike. A rejected experiment is the reason a decision does not get re-litigated, so it is
+recorded with the same care as one that landed.
 
-**Every change that adds or revises evidence must update the explorer in the same commit.** That
-means a new experiment (landed *or* rejected), a revised measurement table, a renamed or deleted
-kernel, or a new explanation in a source comment.
+An entry is brief: what changed, the verdict, the headline numbers and the measurement tables.
+Leave out the derivation and the investigation narrative. Record the verdict in the section title
+(`Landed: …` / `Rejected: …`), and open every section with the day it was recorded, as a
+`*Recorded YYYY-MM-DD.*` line under the heading, so the log reads chronologically.
 
-How the content is sourced, and therefore what you have to touch:
+The site does not render the log. It reads one thing from it: the throughput chart's numbers (see
+below).
 
-- **Prose and measurements stay in `PROGRESSION.md` and in source comments.** These are the
-  source of truth. An entry in `PROGRESSION.md` is brief: what changed, the verdict, the headline
-  numbers and the measurement tables. Leave out the derivation and the investigation narrative. `Sources/StreamParsingSiteTool` extracts them into `Web/generated/content.json`
-  by heading slug and by declaration name. Adding a section to the doc needs no explorer change
-  beyond pointing at it.
-- **`Web/content/pipeline.json` is the hand-authored file for the parse path.** It holds the
-  node graph (including `next`, which is what the flow chart draws), the short prose per node, and
-  the *references* — doc slugs, `File.swift:symbol` pairs, assembly symbols. A new experiment
-  attaches to the node it belongs to by adding its slug to that node's evidence list.
-- **The Tests and Macros views have one hand-authored file each, on the same terms.**
-  `Web/content/tests.json` selects the guarantees the suites carry and cites tests, suites and
-  helpers as `File.swift:name` (the name without its backticks); what each test does is read out of
-  its own leading comment and body, which `TestExtractor` lifts from `Tests/` and the smoke
-  packages into `Web/generated/library.json`. `Web/content/macros.json` holds why the macro support
-  library exists (citing `readme:` and `macro-support:` guide sections and declarations), a chart
-  in the same shape as a node's `steps` — validated by the same `validateSteps` — and the region
-  legend for expansions. The expansions themselves are the `assertStreamParsingMacro` snapshots in
-  the macro tests, so a changed expansion changes the site in the commit that changes the snapshot;
-  which lines belong to which region is decided by `Web/src/lib/macros.ts`, whose tests hold every
-  region it emits to the legend. A renamed test, retitled guide section or deleted generator
-  function fails `./Web/generate content` exactly as a dangling pipeline reference does. A new test
-  worth a reader's attention is added to a guarantee's `tests`; a new macro feature worth showing
-  is a new snapshot test plus an entry in `examples`.
-- **The landing page's explanation is in the same file, under `overview`.** The chart says what
-  the steps are and each node says why that step exists, but neither answers what a reader arrives
-  asking: what shape is this parser, and why that shape. `how` summarises the walk; `why` is one
-  card per principle, and each carries the node it is visible at and the log sections that settled
-  it, validated exactly as a node's evidence is. A principle citing neither is a claim nothing
-  checks, so the extractor warns — and a *measurement* belongs in the log being cited, not here.
-- **Every arrow says what it is.** An edge in `next` is
-  `{ to, kind, label, when }`. `label` is drawn on the arrow and is **required** — the extractor
-  fails on an empty one, because an unlabelled arrow between two functions asserts only that one
-  reaches the other, which is the least interesting thing about it. `kind` is `step` (runs
-  unconditionally), `branch` (taken only when `when` holds), `return` (hands control back), or
-  `detail` (zooms into the same work); the chart draws each differently. A node that fans out also
-  carries `invokes` — one sentence on the mechanism, the `switch` or the loop — and `ordering`:
-  `ordered` when `next` is written in the order the source runs or tests them, in which case the
-  arrows are numbered, or `unordered` when there is no order to claim. Reordering `next` therefore
-  changes what the chart asserts; keep it matching the source.
-- **Keep the prose descriptive.** This is a tool for reading the parser, not a pitch for it. State
-  what a step does and what was measured; drop the adjectives.
-- **Rejected experiments matter as much as landed ones.** They are the reason a decision does not
-  get re-litigated, and the explorer surfaces them in a dedicated graveyard view. Record the
-  verdict in the section title (`Landed: …` / `Rejected: …`) so the extractor can classify it.
+## The site
 
-After changing the doc, a kernel, or `pipeline.json`:
+`Web/` is the project's site. It has three parts, and each is a *view* over something that
+already exists in the repository rather than a second place to keep it:
+
+- **The walkthrough** (home page): one document parsed a chunk at a time, drawn from a recording
+  of the shipped parser.
+- **The throughput chart** (home page): one table out of `PROGRESSION.md`.
+- **The docs**: a guide whose code is the README's and the macro tests', and the DocC reference
+  built from the source comments. For now the top bar has no tab for either; the hero links to the
+  guide and the footer to both.
+
+It is a site for someone deciding whether to use the library and for someone using it. It is not
+a research archive: no source listings, no disassembly, no experiment log.
+
+**Keep the prose descriptive, and keep it short.** State what a step does; drop the adjectives. On
+the walkthrough the only prose is a step's title and one or two sentences under it saying what
+changed. If a drawing needs a paragraph to be understood, the drawing is wrong.
+
+**The look is still being chosen, and each candidate draws the hero its own way.** A look is a
+directory, `Web/src/looks/<id>/`, applied by the `data-look` attribute on the document:
+
+- `tokens.css`: its variables. Every font, corner radius and colour, once for dark and the colours
+  again for light. `Web/src/styles.css` and the component stylesheets hold structure only and
+  read these.
+- `look.css`: rules of its own, nested in one block behind its attribute.
+- `index.tsx`: the parts only it has (`looks/parts.ts`): the hero’s `Demo` and optional
+  `Illustration`, an `Ambient` mounted beside the page, a `Divider` between sections.
+
+`src/lib/look.ts` lists the candidates (the first is the default) with the colour scheme each is
+designed in, how its headings arrive and at what rate. There are three, all on one theme, a
+stream the reader has a hand on:
+
+- **Tape**: the recording is a punched tape on a reader. The reader drags or throws it through
+  the read head.
+- **Wire**: the page arrives at a baud rate the reader sets. In the demo bytes go for as long as
+  a key is held.
+- **Flow** (default): a river of bytes passes through glass braces beside the headline and
+  bends around the pointer. The demo plays by itself, pass after pass, for as long as it is in
+  view, and has no controls. Each chunk arrives as a packet and is read from left to right. When
+  the value changes, the reading stops while the addition travels to its field. The connections
+  show which fields each chunk updated. Hover or focus a completed packet to isolate its updates;
+  press one to go to the end of that chunk. On narrow screens only the matching highlights
+  remain. The demo and the walkthrough sit straight on the page, with no card around them.
+
+The picker in the top bar and `?look=<id>` switch between them; the choice is remembered, and each
+look remembers its own colour scheme. When one is chosen the others and the picker go.
+
+- `src/lib/look.test.ts` holds a look to its shape: it sets every variable the shared stylesheets
+  read, restates only colours for light, reads no variable nobody sets, and keeps every rule behind
+  its own attribute, with its keyframes carrying its name. A component never hard-codes a colour;
+  text on an accent fill uses `--on-accent`.
+- The script in `Web/index.html` sets the look and the colour scheme before first paint, so it
+  carries its own copy of the list. The same test compares it with `look.ts`.
+- Fonts are self-hosted through `@fontsource*`. Nothing on the page is fetched from another origin.
+- Whatever the look, a headline states what the library does and every figure about the library
+  is one the chart cites. A reading of the page itself (bytes of its text that have arrived, the
+  rate the demo is being fed at, a line speed) is labelled as that.
+
+**Motion shows bytes arriving or answers the reader.** A look may move by itself, but what moves
+is the stream: text being put down, a tape running, a river. Decoration that says nothing about
+arriving data does not belong.
+
+- **The hero's demo is the recording at a byte count.** The count is its only state
+  (`src/home/demo.ts`, `useFeed.ts`): it runs up by itself when the demo comes into view (once
+  in Tape and Wire, over and over in Flow), stopping at the end of each chunk, and the reader can set it, which is what each look's `Demo`
+  is for. Everything drawn is read off `walkthrough.json` at that count: the chunk it falls in,
+  the value of the last step whose bytes are all in, the kind of token it stops inside. It is not
+  a second description of the parser and must not become one.
+- The effects looks share are in `src/fx/`: `Arrive` puts a heading down a character at a time
+  or resolves it out of noise (the text is in the page whole for a screen reader, and every
+  character holds its place from the start); `scroll.ts` publishes how fast the page is being
+  scrolled; `stream.ts` holds the rate text arrives at where the reader sets it.
+- A loop that runs by itself (Flow's river and demo, Wire's ticker) stops while it is off screen or the tab
+  is hidden, and leaves the text over it readable.
+- Under `prefers-reduced-motion` the demo is drawn finished and can still be moved by hand, text
+  does not arrive, no loop runs and every transition is instant.
+- A panel that fills in over time is laid out at its final size from the first frame, so nothing
+  below it moves.
+
+### The walkthrough is recorded, never described
+
+`Sources/StreamParsingSiteTool` feeds one document (`WalkthroughRecorder.document`) to the shipped
+`JSONParser` in the chunks written beside it (`WalkthroughRecorder.cuts`), with a real
+`PartialSink` over a real `StreamSchema`, and writes what happened to
+`Web/generated/walkthrough.json`. The file is committed, so the site builds without a Swift
+toolchain and a change in the parser shows up as a diff.
 
 ```sh
-./Web/generate            # re-extracts content.json, traces.json, and the assembly snapshots
+./Web/generate            # re-records Web/generated/walkthrough.json
 ```
 
-Generated artifacts under `Web/generated/` are committed, so the site builds without a Swift
-toolchain and evidence changes show up in diffs. The extractor **fails on a dangling reference** —
-a doc slug that no longer resolves, or a symbol that was renamed or deleted — so renaming a kernel
-without updating `pipeline.json` breaks the build rather than silently rotting the site.
+**Run it after any change to the parser, a kernel, the sink, the storage types or the recorder,
+and commit the result with the change.** A kernel whose signature changes needs its scene in the
+recorder updated alongside it. The file carries no timestamp: regenerating it changes nothing
+unless the parser did.
 
-**Every section in `PROGRESSION.md` opens with the day it was recorded**, as a
-`*Recorded YYYY-MM-DD.*` line under the heading, so the log reads chronologically without the
-site. Write one under every new heading, with the day you write the section. The existing lines
-were recovered from git, not remembered: each is the first revision of the doc whose heading walk
-contained that section, which is also why the relocated source-comment notes carry the day they
-were relocated rather than the day they were measured. The site does not read those lines. In the
-explorer every section carries the date and time it was recorded and the date it was last
-rewritten, and `HistoryExtractor` gets them by walking every revision of `PROGRESSION.md`
-(including those from before it was renamed from `NEW_ARCHITECTURE.md`) and re-running the same
-heading walk the rest of the extractor uses, so the written day and the site's date have the same
-source and should not disagree. A retitled heading is a new path and dates from the retitle, which is why the site says "recorded"
-rather than "measured"; a revision that only moved a section down the file changes no body and does
-not count as one. The times are rendered in the offset they were written at rather than the
-reader's, because a log records when somebody was working.
+The recording is a list of *steps*. A step is a stretch of input the parser deals with in one go —
+a structural byte, a key, a run of string content, an escape, a number — and carries the sink
+calls the parse made while consuming it, the value, frame stack and string storage the sink held
+afterwards, and its *scenes*: the kernels that ran over those bytes, with their intermediates.
 
-Code blocks are highlighted by `Web/src/lib/highlight.ts` — hand-written for Swift, the
-shim's C and disassembly, for the same reason the markdown renderer is hand-written. A fence with no
-language draws plain rather than being guessed at; several unlabelled ones in the doc are compiler
-errors and throughput tables. Syntax colour carries nothing the text does not, so the bar it is held
-to is 4.5:1 text contrast in both themes rather than the pairwise separation the chart lanes need.
+Nothing in it is written from memory:
 
-**Logic lives in `Web/src/lib/`, drawing in `components/` and `viz/`.** Everything that decides
-something — the markdown grammar, the search, both charts' layouts, the tokenizers, how evidence
-is sorted and counted, the movemask arithmetic an animation re-derives — is a plain function in
-`lib/` with no React in it, and is unit tested there. Components render what those functions
-return. `cd Web && npm test` runs the unit tests and the React Testing Library tests; both run
-against the committed bundles in `Web/generated/` rather than hand-written samples where they can,
-so a bundle change that breaks a view fails the tests rather than a browser. CI runs them with the
-build.
+- The recorder `@testable import`s `StreamParsingCore` and reads stored state off the shipped
+  types: the parser's `state`, `depth`, `containers`, token buffer and pending UTF-8 bytes;
+  `PartialSink.frames`; the `StreamString`'s inline count and blocks. `@testable` needs only the
+  `-enable-testing` that SwiftPM passes in debug, which is what `./Web/generate` builds, so no
+  library source changes to allow it.
+- Where a kernel's intermediates are not observable from outside it, the scene mirrors the body
+  with the same `package` primitives and is then held to something the parse observably did: the
+  span the sink was handed, the `NumberInfo` it received, the field index the frame recorded, the
+  `Double` that was stored, the cursor `consumeSkipRun` ended on.
+- **A lookup table or a constant is recovered, never copied.** Tables that are `package` symbols
+  are read directly; the whitespace table is a literal inside a function, so it is reconstructed
+  by probing the shipped `streamIsWhitespace` over all 256 bytes; a simple escape's cell is what
+  `streamDecodeSimpleEscape` returns for its selector. The inline string capacity, the field
+  offsets and the field table's strategy threshold are read off the shipped types. Editing any of
+  them in the parser moves the walkthrough with nobody having to remember it.
 
-Traces are recorded by running the *shipped* kernels (`Sources/StreamParsingSiteTool/Trace`), not by
-reimplementing them, so the animations cannot drift from the parser. A kernel whose signature
-changes needs its recorder updated alongside it.
+Five checks go into the bundle as `verified`, and `./Web/generate` fails if any is false:
 
-Where a kernel's intermediates are not observable from outside it, the recorder mirrors the body
-using the same `package` primitives and asserts its answer against the real function's; `verified`
-carries that into the bundle, and `./Web/generate traces` fails if any mirror disagrees. **A lookup
-table is recovered, never copied.** The number-class and UTF-8 tables are already `package` symbols
-and are read directly; the whitespace table is a literal inside `streamWhitespaceMissMask`, so the
-recorder probes the shipped predicate over all 256 bytes and reconstructs it — a table edited in the
-parser then shows up in the explorer with nobody having to remember it.
+| check | what it holds |
+| --- | --- |
+| `events` | the sink calls the walk predicts for each step are the calls the parser made, in order |
+| `states` | the state, depth and container bits written on each step are the parser's own fields after it has consumed exactly that prefix of the same chunks |
+| `content` | the string content delivered in each chunk is the decoded content the steps in it account for |
+| `scenes` | every scene agrees with the shipped kernel and with what the sink observed |
+| `value` | the finished value is the one the document describes, by Foundation's parse of it |
 
-The whitespace table is recovered this way because it is a literal inside
-`streamWhitespaceMissMask`; the escape map is recovered by probing `streamDecodeSimpleEscape` at
-all 128 indices, so the eight non-zero cells the site draws are the table rather than a claim about
-it.
+One caveat on `value`: on Linux, `JSONSerialization` hands a seventeen-digit number back as an
+`NSDecimalNumber` whose `doubleValue` is two ULPs off, so the score is compared through the
+standard library's `Double.init(_:)` on Foundation's decimal text instead.
 
-Past the vector kernels the subject changes, and so does the technique. `sink-protocol` onwards is
-not a kernel with intermediates to mirror but a protocol boundary, a frame stack and storage that
-grows — all of which are *stored state on shipped types*. Those recorders therefore
-`@testable import StreamParsingCore` and read the real fields: `PartialSink.frames` after every
-call the parser makes, `StreamString.blocks` after every append, the `StreamFieldTable` a real
-`StreamSchema` built. That is stronger than a mirror, not weaker, and it costs the parser nothing:
-`@testable` needs only the `-enable-testing` that SwiftPM already passes in debug, which is what
-`./Web/generate` builds, and no library source changes to allow it.
+**What the recording does not cover.** Every chunk is under 64 bytes, so the parse stays on the
+scalar ladder (`structuralRun` → `consumeStructural`) and nothing in the recording is meant to
+depend on the architecture: no block walk, no hash. CI holds that, by re-recording on arm64 and
+comparing with the committed file. The 64-byte structural and skip block walks are therefore not
+in the walkthrough. Drawing them needs a second document with chunks of 64 bytes or more,
+recorded on arm64.
 
-The same rule about copied constants applies and is easier to keep here: the inline capacity, the
-block schedule, `StreamFieldTable.indexThreshold`, `StreamDictionary.indexThreshold` and the field
-offsets are all read off the shipped types, so editing one in the parser moves the animation with
-it. Where a walk *is* mirrored — `consumeSkipRun`, whose cursor is not observable — it calls the
-same `package` scanners the shipped loop calls and is then checked against `consumeSkipRun` itself
-run over the same bytes from the same state.
+The document is chosen to hit each thing worth showing once: a key and a short integer in place, a
+key cut by a chunk, a string that outgrows its inline storage, a `\u` escape cut by a chunk, a
+simple escape, a four-byte character cut by a chunk, a value under a key the type does not
+declare, a nested object, whitespace, a double that needs Eisel-Lemire and is cut by a chunk, and
+a literal cut by a chunk. Adding a case means editing the document or the cuts and re-recording;
+the walk fails loudly on a construct it does not model.
 
-These traces carry their own verification into the bundle on the same footing as a kernel mirror,
-and `./Web/generate traces` fails without it: every span the parser handed over covers the bytes
-its call reports; the skipping run is a subsequence of the streaming one and its container opens
-and closes still balance; the mirrored skip walk and `consumeSkipRun` end on the same cursor; every
-key match agrees with `streamMatchField` / `streamMatchFieldIndexed`; the frame recording's parse
-produced the value the document described; and each container handed back what it was given.
+### How the walkthrough is drawn
 
-Vector kernels are drawn as registers, not as coloured text: one `VectorRow` per 128-bit value,
-lanes aligned in columns so a value only moves down, and the operation between rows named for the
-instruction it is (`cmeq`, `tbl`, `orr`, `eor`). If a step in a kernel is a real instruction, it
-should be a row.
+`Web/src/walkthrough/` is one timeline over the recording at two zoom levels: a beat per scene,
+drawn finished, or a beat per *frame* of every scene. `types.ts` mirrors
+`Trace/WalkthroughTrace.swift` field for field; change them together.
 
-**A visual steps through the kernel one instruction at a time, and every step says what changed.**
-A stack drawn all at once shows the answer but not the work, so a row carries a `phase`: `future`
-keeps its box and draws nothing (the stack must not reflow as the animation runs), `now` deals its
-lanes in left to right, `past` is already computed. Where a register is *updated* rather than
-produced — `scanned |= block`, the SWAR word under the mask and the bias — pass `changed` and the
-altered lanes pulse instead; a row whose contents change between steps also needs `epoch`, or React
-reuses the nodes and the change happens invisibly. Each step names itself in a `StepNote` under the
-controls, because "what changed" has to be readable and not only visible.
+Four things stay on screen: the document as one cell per byte (what has arrived, what has been
+consumed, what the current frame touches), the parser's state and container bits, the sink
+calls with the frame stack, and the value as it is readable at that point. A step's effects land on
+its last beat, so the value changes when the kernel that produced it finishes.
 
-**Every step also marks what it is touching in the input.** `InputTape` draws the sample's bytes
-once and takes `TapeMark`s over it: `done` behind the cursor, `window` for the bytes in the
-register, `cursor` for the byte the step resolves to, `next` for where the parser resumes. A rule
-every sixteen bytes makes the vector boundary visible without counting. This is the reason the
-container trace records `offset`/`length` per token — those come from the spans the parser hands
-the sink, cross-checked against a cursor that skips whitespace with the shipped `streamWhitespaceEnd`
-and steps over one separator. `offsetsVerified` carries that agreement into the bundle and
-`./Web/generate traces` fails without it, on the same footing as a drifted kernel mirror.
+The sink calls and the value are one band directly under the input, above the drawing, so they stay
+put while drawings change height. Most steps make no call, so the sink's side is a log of its last
+few, newest first, lit on the step that made it. The value is one tile per member, each at the size
+it ends at. The arrow between them lights when a call changes the value. The parser's state sits
+beside the drawing.
 
-A call log, a frame stack and a block schedule are not registers, so they are not drawn as ones —
-but they take the same three phases, for the same reason: a list drawn all at once shows the answer
-and not the work. `phaseOf` gives a row `past`, `now` or `future`, and a `future` row keeps its box
-and shows nothing so nothing reflows mid-animation. Two places extend that rather than repeat it. A
-call the skipping sink never received stays in place, struck through at low opacity, because "it
-did not happen" is the thing being shown and removing the row would only misalign the columns. And
-blocked storage is drawn *to scale*: a doubling schedule drawn with equal boxes is a schedule you
-cannot see, so the bars are sized against the largest allocation on screen.
+Every group of controls carries a visible label, and the transport's icons are drawn
+(`icons.tsx`), not typed: an arrowhead is one step, an arrowhead against a bar is one token.
 
-Motion degrades under `prefers-reduced-motion` to an instant state change rather than being removed:
-the phases still differ, they simply stop animating between them.
+In Flow, Follow moves the input strip to the bytes the frame resolves, falling back to its
+register window or the step itself. At a chunk boundary it stays on the first byte. All bytes
+shows the same cells wrapped across rows. Switching views keeps the current beat.
 
-**Every node's detail panel draws its own flow chart.** The pipeline graph says which functions
-reach which; `steps` on a node says what the one function *does*, and it is the only place a branch
-*inside* a kernel is written down. `AlgorithmChart` draws it in the same language as the page chart
-— the same four `kind`s, the same dashing, every arrow carrying its label, ordered fan-outs
-numbered — because they are the same claim at two scales, and a second notation would make that
-harder to see rather than easier. The shared geometry lives in `Web/src/lib/graph.ts`;
-neither chart owns it.
+A scene kind is one module in `scenes/`, registered in `scenes/index.ts`, supplying three things
+(`lib/scene.ts`):
 
-The extractor holds a step graph to the pipeline graph's standard and then some. A node without one
-is a build error, so "this step has no chart" cannot happen quietly. So are a duplicate step id, an
-arrow into nothing, a step the entry cannot reach, and a graph with **no step that ends it** — that
-last one matters because most of these kernels are loops, and a loop drawn with no exit is a claim
-about the code that is not true of any of them. A step's `source` must resolve *and* be one the node
-already lists as evidence, so following a step into the Source tab lands on a declaration that is
-actually there.
+- `frames(scene, context)`: one `{ op, note, marks }` per frame. `op` is the instruction or
+  operation as it would be written (`cmeq`, `tbl`, `umulh`); `note` is the one or two sentences
+  that say what changed; `marks` are the document bytes the frame touches.
+- `View`: draws everything up to and including a frame.
+- `title`: the name on the scene's tab — the shipped function where there is one.
 
-These graphs have loops in them, which is why row assignment is not a plain longest path:
-`rankGraph` finds the back edges by DFS first and ranks over what is left, so a loop's head sits
-above its body and the returning arrow reads as a return. Two returns between the same pair of rows
-would otherwise draw the same curve, so each gets its own bow. The chart is laid out twice — the
-first pass measures how far a loop-back label bows past the leftmost node, the second gives the node
-grid that much less — and the last few percent is taken by scaling rather than by scrolling the
-panel sideways.
+Adding a kernel to the walkthrough is: a payload struct in `WalkthroughTrace.swift`, a function in
+`WalkthroughScenes.swift` that fills and verifies it, the same shape in `types.ts`, and a module
+in `scenes/`.
 
+The rules for a drawing:
 
+- **A vector kernel is drawn as registers**: one `VectorRow` per 128-bit value, lanes aligned in
+  columns so a value only moves down, and the operation between rows named for the instruction it
+  is. If a step in a kernel is a real instruction, it is a row.
+- **A scene steps through the kernel and every frame says what changed.** A row carries a phase:
+  `future` keeps its box and draws nothing (the stack must not reflow as the animation runs),
+  `now` deals its lanes in, `past` is already computed. A register that is *updated* rather than
+  produced passes `changed` lanes, and an `epoch`, or React reuses the nodes and the change
+  happens invisibly.
+- **Every frame marks what it touches in the input**: `window` for the bytes in the register,
+  `cursor` for the bytes the frame resolves to, `next` for where the parser resumes. A mark never
+  reaches past the bytes that have arrived, even where a sixteen-byte load does. A scene that ran
+  over the parser's buffer has no place in the document and marks nothing.
+- **Things that are not registers are not drawn as ones** — a field table, a skip walk, a number's
+  grammar — but they take the same three phases for the same reason.
+- **One explanation gives way to the next; it is never cut to.** The stage is three slots
+  (`Swap.tsx`): the title, replaced with the step; the note, with the beat; the drawing, with the
+  scene. What a slot held leaves the way the walkthrough is moving while the new content comes in
+  behind it, and the slot's height runs from one to the other. The change takes a share of the
+  beat (`lib/swap.ts`), so it shortens as the walkthrough is played faster. Content that changes
+  under the same key is updated in place: a scene stepping through its frames is one drawing.
+- **The finished drawing has to read on its own**, because the overview shows a scene only at its
+  last frame.
+- **A value shown as the parser's is in the recording**, or is a pure reformatting of something in
+  it (hex, bits, glyphs). The site never re-runs an algorithm to produce intermediates the
+  recording does not carry.
+- Motion degrades under `prefers-reduced-motion` to an instant state change rather than being
+  removed: the phases still differ, they stop animating between them. A slot replaces its
+  content at once.
+
+**Logic lives in plain functions, drawing in components.** Everything that decides something — the
+beat list, what the tape shows at a step, each scene's frames, the throughput chart's scale, the
+route — is a function with no React in it (`src/lib/`, `src/walkthrough/lib/`, each scene's
+`frames`) and is unit tested. `cd Web && npm test` runs those and the React Testing Library tests
+against the committed `Web/generated/walkthrough.json` rather than hand-written samples, so a
+re-recorded bundle that breaks a view fails the tests rather than a browser. Where the recording
+does not contain a case a scene still has to draw (a surrogate pair, Clinger's exact tier), the
+test builds one by hand and says so. `scenes/scenes.test.tsx` holds every recorded scene to what
+the shell assumes: every frame named, every mark inside the arrived bytes, every frame drawable.
+
+### The throughput chart
+
+`Web/content/benchmarks.json` is hand-authored: the payloads, in order, with the numbers and the
+`PROGRESSION.md` section and column they were copied from. `src/lib/throughput.test.ts` re-reads
+that table from the log and fails if a number in the JSON is not the one in the log. When a newer
+table supersedes the cited one, update the citation and the numbers together. Twitter stays first:
+it is the general-payload baseline.
+
+### The docs
+
+The guide (`Web/src/docs/`) shows code that is checked against its source: every snippet in
+`snippets.ts` must appear verbatim in `README.md`, and the macro expansion shown is the `Basic`
+snapshot in `Tests/StreamParsingMacrosTests`, so a changed expansion fails the site's tests until
+the guide is updated.
+
+The expansion (`Person.expansion.swift`) is the one listing that is not a verbatim copy. The
+formatter the snapshot is printed with breaks a line in the middle of a closure and leaves others
+over a hundred columns, so the site's copy sets the line breaks itself and carries comments.
+`sources.test.ts` strips the comments and the layout from both and compares what is left, so the
+code is still the snapshot's, token for token.
+
+- A comment is on a line of its own and says what the code under it does, in a sentence or two.
+  It goes on what a reader cannot work out from the line: a constant, an unsafe cast, a function
+  that exists for the type checker. It states nothing about the library that the source or its
+  comments do not.
+- No line is longer than `EXPANSION_COLUMNS`, and no comment than `COMMENT_COLUMNS`: code scrolls
+  sideways on a phone, a comment should not have to.
+
+The API reference is not hand-written: `./Web/build-docs` builds one DocC
+archive for the library targets from the source comments and places it at `Web/dist/api`. Run it
+after `npm run build`, which empties `dist/`.
