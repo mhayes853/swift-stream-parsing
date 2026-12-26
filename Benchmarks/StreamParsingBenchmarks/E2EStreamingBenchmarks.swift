@@ -53,30 +53,61 @@ private enum E2EArrival {
 
 // MARK: - Consumer
 
-private final class Latest<Value> {
-  var value: Value?
+private enum E2EConsumer: String {
+  case noReads = "no reads"
+  case view
+  case snapshot
+  case repair = "PartialJSONDecoder"
 }
 
-/// What the application does with each update.
-private struct E2EConsumer<Model: StreamParseable> {
-  let name: String
-  let update: (borrowing PartialsStream<Model>) -> Void
+private struct Playback<Model: StreamParseable & Decodable> {
+  let chunks: [ArraySlice<UInt8>]
+  let interval: Int
+  let view: (borrowing Model.Partial.View) -> Int?
+  let snapshot: (Model.Partial) -> Int?
+  let repair: E2ERepair<Model>?
 
-  /// Ignores updates, so the distance from this row to the others is what observing costs.
-  static var noReads: Self {
-    Self(name: "no reads") { _ in }
+  func run(_ consumer: E2EConsumer, observe: (Int?) -> Void) throws -> Model {
+    if consumer == .repair {
+      guard let repair else { preconditionFailure("Missing repair decoder") }
+      return try repair.replay(chunks, every: interval, observe: observe)
+    }
+
+    var stream = PartialsStream<Model>(from: .json())
+    var latest: Model.Partial?
+    for (index, chunk) in chunks.enumerated() {
+      try stream.next(chunk)
+      // Coalesce observations only. All bytes still arrive on the original schedule.
+      guard (index + 1).isMultiple(of: interval) || index == chunks.count - 1 else { continue }
+      switch consumer {
+      case .noReads:
+        observe(nil)
+      case .view:
+        observe(stream.withView(view))
+      case .snapshot:
+        // Keep the previous snapshot alive through the next write, as a UI would.
+        withExtendedLifetime(latest) {}
+        let current = stream.current
+        observe(snapshot(current))
+        latest = current
+      case .repair:
+        preconditionFailure()
+      }
+    }
+    return Model(orInitial: try stream.finishPartial())
   }
 
-  /// Reads the fields a screen would show, in place.
-  static func view(_ read: @escaping (borrowing Model.Partial.View) -> Void) -> Self {
-    Self(name: "view") { stream in stream.withView { read($0) } }
-  }
-
-  /// Keeps the newest whole value, as an observable model would. Holding it means the next chunk
-  /// writes to storage that is shared.
-  static var snapshot: Self {
-    let latest = Latest<Model.Partial>()
-    return Self(name: "snapshot") { stream in latest.value = stream.current }
+  // Compare every observation, including nil, outside the timer. An error on an incomplete
+  // prefix must fail the row instead of letting it win by skipping work.
+  func check(_ row: String, consumer: E2EConsumer) throws -> Model {
+    guard consumer != .noReads else { return try run(consumer) { _ in } }
+    var expected: [Int?] = []
+    _ = try run(consumer == .snapshot ? .view : .snapshot) { expected.append($0) }
+    var actual: [Int?] = []
+    let result = try run(consumer) { actual.append($0) }
+    precondition(actual.count == (chunks.count + interval - 1) / interval, "\(row): missing update")
+    precondition(actual == expected, "\(row): different observations")
+    return result
   }
 }
 
@@ -91,104 +122,114 @@ private let updateLatency = BenchmarkMetric.custom(
 private var latencyConfiguration: Benchmark.Configuration {
   var configuration = Benchmark.defaultConfiguration
   configuration.metrics = [updateLatency]
+  configuration.units[updateLatency] = .count
   return configuration
-}
-
-private func stream<Model: StreamParseable>(
-  _ chunks: [ArraySlice<UInt8>],
-  as type: Model.Type,
-  update: (borrowing PartialsStream<Model>) -> Void
-) throws -> Model {
-  var stream = PartialsStream<Model>(from: .json())
-  for chunk in chunks {
-    try stream.next(chunk)
-    update(stream)
-  }
-  return Model(orInitial: try stream.finishPartial())
 }
 
 private func addStreamRows<Model>(
   _ document: E2EDocument<Model>,
-  read: @escaping (borrowing Model.Partial.View) -> Void
+  view: @escaping (borrowing Model.Partial.View) -> Int?,
+  snapshot: @escaping (Model.Partial) -> Int?,
+  repair: E2ERepair<Model>? = nil
 ) {
-  // Pieces the size of a few model tokens, and the size of a network packet.
+  var configuration = Benchmark.defaultConfiguration
+  configuration.metrics += [.throughput, payloadKilobytesPerSecond]
+  // Otherwise BenchmarkTool prints some rows in thousands of kB/s alongside unscaled rows.
+  configuration.units[payloadKilobytesPerSecond] = .count
   for arrival in [E2EArrival.varying(max: 32, seed: 1), .fixed(1_400)] {
     let chunks = arrival.chunks(of: document.payload)
-
-    for consumer in [E2EConsumer<Model>.noReads, .view(read), .snapshot] {
-      let row = "E2E stream \(document.name), \(arrival.name) - \(consumer.name)"
-
-      Benchmark(row, configuration: payloadConfiguration) { benchmark in
-        measurePayloadThroughput(benchmark, payload: document.payload) {
-          blackHole(expectParses {
-            try stream(chunks, as: document.model, update: consumer.update)
-          })
+    let competitor: E2ERepair<Model>?
+    switch arrival {
+    case .varying: competitor = repair
+    case .fixed: competitor = nil
+    }
+    for interval in competitor == nil ? [1] : [1, 16] {
+      let playback = Playback<Model>(
+        chunks: chunks, interval: interval, view: view, snapshot: snapshot, repair: competitor
+      )
+      var consumers: [E2EConsumer] = [.view, .snapshot]
+      if interval == 1 { consumers.append(.noReads) }
+      if competitor != nil { consumers.append(.repair) }
+      for consumer in consumers {
+        let suffix = interval == 1 ? "" : " every \(interval) chunks"
+        let row = "E2E stream \(document.name), \(arrival.name) - \(consumer.rawValue)\(suffix)"
+        Benchmark(row, configuration: configuration) { benchmark in
+          measurePayloadThroughput(benchmark, payload: document.payload, inKilobytes: true) {
+            blackHole(expectParses {
+              try playback.run(consumer) { blackHole($0) }
+            })
+          }
+        } setup: {
+          document.check(row) { try playback.check(row, consumer: consumer) }
         }
-      } setup: {
-        document.check(row) {
-          try stream(chunks, as: document.model, update: consumer.update)
-        }
-      }
 
-      // The distribution over single updates. A row of its own, because reading the clock per
-      // chunk would show in the throughput; and only for the larger chunks, because an update for
-      // a smaller one lasts a few ticks of Apple silicon's 24 MHz clock.
-      guard case .fixed = arrival else { continue }
-      Benchmark("\(row) latency", configuration: latencyConfiguration) { benchmark in
-        for _ in benchmark.scaledIterations {
-          var last = DispatchTime.now().uptimeNanoseconds
-          blackHole(expectParses {
-            try stream(chunks, as: document.model) { partials in
-              consumer.update(partials)
-              let now = DispatchTime.now().uptimeNanoseconds
-              benchmark.measurement(updateLatency, Int(now - last))
-              last = DispatchTime.now().uptimeNanoseconds
-            }
-          })
+        // Keep per-chunk clocks out of throughput. Small updates last only a few clock ticks.
+        guard case .fixed = arrival else { continue }
+        Benchmark("\(row) latency", configuration: latencyConfiguration) { benchmark in
+          for _ in benchmark.scaledIterations {
+            var last = DispatchTime.now().uptimeNanoseconds
+            blackHole(expectParses {
+              try playback.run(consumer) { observation in
+                blackHole(observation)
+                let now = DispatchTime.now().uptimeNanoseconds
+                benchmark.measurement(updateLatency, Int(now - last))
+                last = DispatchTime.now().uptimeNanoseconds
+              }
+            })
+          }
+        } setup: {
+          document.check(row) { try playback.check(row, consumer: consumer) }
         }
       }
     }
   }
 }
 
-// Functions rather than part of the closures below: Swift 6.4's lifetime checker rejects a
-// subscript on a view that was unwrapped in the same scope, and accepts it through a `borrowing`
-// parameter.
+// Swift 6.4's lifetime checker accepts the subscript through a borrowing parameter.
 private func readNewestBlock(
   _ content: borrowing StreamArray<BenchmarkContentBlock.Partial>.View
-) {
-  if let block = content[content.count - 1] { blackHole(block.text?.value.utf8Count) }
+) -> Int? {
+  guard let block = content[content.count - 1] else { return nil }
+  return block.text?.value.utf8Count
 }
 
 private func readNewestEdit(
   _ edits: borrowing StreamArray<BenchmarkQwen3WorkspaceEdit.Partial>.View
-) {
-  if let edit = edits[edits.count - 1] { blackHole(edit.replacement?.value.utf8Count) }
+) -> Int? {
+  guard let edit = edits[edits.count - 1] else { return nil }
+  return edit.replacement?.value.utf8Count
 }
 
 func endToEndStreamingBenchmarks() {
-  // The text being written.
-  addStreamRows(E2EDocument(
-    name: "LLM message", payload: Payloads.llmMessage, model: BenchmarkLLMMessage.self
-  )) { view in
-    if let content = view.content { readNewestBlock(content) }
-  }
-  // The edit being written.
-  addStreamRows(E2EDocument(
-    name: "Qwen 3 workspace edit tool call",
-    payload: Payloads.qwen3WorkspaceEditToolCall,
-    model: BenchmarkQwen3ToolCall.self
-  )) { view in
-    if let arguments = view.arguments {
-      if let edits = arguments.edits { readNewestEdit(edits) }
-    }
-  }
-  // How many findings there are so far.
-  addStreamRows(E2EDocument(
-    name: "Qwen 3 structured response",
-    payload: Payloads.qwen3StructuredResponse,
-    model: BenchmarkQwen3StructuredResponse.self
-  )) { view in
-    blackHole(view.findings?.count)
-  }
+  addStreamRows(
+    E2EDocument(name: "LLM message", payload: Payloads.llmMessage, model: BenchmarkLLMMessage.self),
+    view: { view in
+      guard let content = view.content else { return nil }
+      return readNewestBlock(content)
+    },
+    snapshot: { $0.content?.last?.text?.utf8Count }
+  )
+  addStreamRows(
+    E2EDocument(
+      name: "Qwen 3 workspace edit tool call",
+      payload: Payloads.qwen3WorkspaceEditToolCall,
+      model: BenchmarkQwen3ToolCall.self
+    ),
+    view: { view in
+      guard let arguments = view.arguments, let edits = arguments.edits else { return nil }
+      return readNewestEdit(edits)
+    },
+    snapshot: { $0.arguments?.edits?.last?.replacement?.utf8Count },
+    repair: .workspaceEdit
+  )
+  addStreamRows(
+    E2EDocument(
+      name: "Qwen 3 structured response",
+      payload: Payloads.qwen3StructuredResponse,
+      model: BenchmarkQwen3StructuredResponse.self
+    ),
+    view: { $0.findings?.count },
+    snapshot: { $0.findings?.count },
+    repair: .response
+  )
 }

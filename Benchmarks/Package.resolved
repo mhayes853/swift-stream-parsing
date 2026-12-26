@@ -1,5 +1,5 @@
 {
-  "originHash" : "381aff2f39ba259734eb26380bcab8203e7c66f16ae688b28679fd654cee978f",
+  "originHash" : "f76285adc1e469ef4b774a278a7626b30a6fa131c3133f2cf84b721daf187660",
   "pins" : [
     {
       "identity" : "benchmark",
@@ -17,6 +17,15 @@
       "state" : {
         "revision" : "c2e1210df04b4fff47e53f2f9dad9cc45ae15d63",
         "version" : "0.2.0"
+      }
+    },
+    {
+      "identity" : "partialjsondecoder",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/mattt/PartialJSONDecoder.git",
+      "state" : {
+        "revision" : "2cf0b8086e9993330739cf700c28ff18d1de496c",
+        "version" : "1.0.2"
       }
     },
     {

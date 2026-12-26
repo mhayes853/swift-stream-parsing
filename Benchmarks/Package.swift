@@ -21,6 +21,7 @@ let package = Package(
         .trait(name: "MallocInterposer", condition: .when(traits: ["AllocationCounts"]))
       ]
     ),
+    .package(url: "https://github.com/mattt/PartialJSONDecoder.git", from: "1.0.2"),
     .package(url: "https://github.com/mattt/swift-yyjson.git", from: "0.6.0")
   ],
   targets: [
@@ -41,6 +42,7 @@ let package = Package(
         .product(name: "StreamParsing", package: "swift-stream-parsing"),
         .product(name: "StreamParsingCore", package: "swift-stream-parsing"),
         .product(name: "Benchmark", package: "benchmark"),
+        .product(name: "PartialJSONDecoder", package: "PartialJSONDecoder"),
         .product(name: "YYJSON", package: "swift-yyjson")
       ],
       path: "StreamParsingBenchmarks",
