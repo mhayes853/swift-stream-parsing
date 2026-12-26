@@ -5,7 +5,7 @@
 .walkthrough {
   position: relative;
   padding: 18px;
-  border: var(--frame-width) solid var(--frame-border);
+  border: 1px solid var(--frame-border);
   border-radius: var(--radius);
   background: var(--surface-1);
   box-shadow: var(--frame-shadow);
@@ -46,7 +46,6 @@
   background: var(--accent-fill);
   color: var(--accent-text);
   font-family: var(--cta-font);
-  font-stretch: var(--display-stretch);
   font-size: 16px;
   font-weight: 700;
   box-shadow: var(--accent-shadow);
@@ -324,12 +323,11 @@
   align-items: baseline;
   margin: 0 0 14px;
   font-family: var(--font-display);
-  font-stretch: var(--display-stretch);
   font-size: 23px;
   font-weight: var(--display-weight);
   letter-spacing: var(--display-tracking);
   line-height: 1.1;
-  text-transform: var(--display-transform);
+  text-transform: none;
 }
 .wt-output h3::before { align-self: center; width: 9px; height: 9px; }
 .wt-output h3 span { margin-left: auto; }
@@ -402,9 +400,7 @@
 .vec-stack {
   margin: 6px 0 0;
   padding: 14px 12px;
-  background:
-    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 100% 22px,
-    var(--surface-2);
+  background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow-x: auto;
@@ -581,13 +577,38 @@
 @media (max-width: 900px) {
   /* The stage runs the width of the frame here, so what leaves it stays inside the frame's padding. */
   .walkthrough { --wt-shift: 12px; }
+  /* About what it ends as, so the page keeps its length when the recording comes in. */
+  .walkthrough.loading { min-height: 1970px; }
   .wt-body, .wt-output { grid-template-columns: minmax(0, 1fr); }
   .wt-feed { height: 26px; }
   .wt-feed .wt-icon { rotate: 90deg; }
-  .wt-stage { min-height: 0; }
+  /* One height for every step, so the page under the stage never moves. The title and its tabs, the
+     note and the drawing each have a place of their own in it. A drawing sits in the middle of its
+     place, and the few that are taller scroll inside it (`lib/follow.ts`). */
+  .wt-stage { display: grid; grid-template-rows: 70px 98px minmax(0, 1fr); height: 710px; min-height: 0; contain: layout; }
+  .wt-stage > .wt-swap { height: auto !important; min-height: 0; transition: none; }
+  .wt-stage-head { flex-flow: column; align-items: flex-start; gap: 8px; }
+  /* Sized so the longest title fits. Clipping one would cut off its glow and its parentheses. */
+  .wt-stage-head h2 { white-space: nowrap; }
+  .wt-scene-tabs { flex-wrap: nowrap; }
+  .wt-scene-tabs button { white-space: nowrap; }
+  .wt-stage .step-note { display: block; min-height: 0; margin: 10px 0 0; }
+  .step-note code { margin-right: 8px; }
+  .wt-swap-drawing { grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .wt-swap-drawing > .wt-swap-item { display: flex; flex-direction: column; min-height: 0; }
+  .wt-stage .vec-stack { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; margin: 0; }
+  /* The frame is one size whether or not there is a row of instructions to step through under it. */
+  .wt-stage .vec-stack:only-child { margin-bottom: 48px; }
+  .wt-stage .vec-stack > * { flex: none; }
+  .wt-stage .vec-stack > :first-child { margin-top: auto; }
+  .wt-stage .vec-stack > :last-child { margin-bottom: auto; }
+  .wt-frames-dots { flex: none; flex-wrap: nowrap; min-height: 38px; }
+  .wt-frames-dots i { flex: 0 1 16px; min-width: 4px; }
+  .wt-frames-dots .wt-step-in { flex: none; }
 }
 @media (max-width: 640px) {
   .walkthrough { padding: 12px; margin-left: -8px; margin-right: -8px; }
+  .walkthrough.loading { min-height: 2190px; }
   .wt-byte { width: 12px; height: 18px; font-size: 10px; }
   /* Play has a row of its own; the groups wrap under it with their controls lined up. */
   .wt-controls { gap: 12px 18px; }
@@ -597,7 +618,6 @@
   .wt-chunk { font-size: 12px; }
   .wt-chunk:last-child { min-width: 30px; }
   .wt-switch button { padding: 0 12px; }
-  .wt-stage-head h2 { font-size: 18px; }
   .wt-output { gap: 6px; }
   .wt-output .wt-panel { padding: 14px; }
   .wt-calls { min-height: 108px; }
@@ -608,7 +628,17 @@
   .vec-gutter, .table-head { width: auto; flex-direction: row; align-items: baseline; gap: 8px; text-align: left; }
   .vec-lanes, .table-cells { width: 100%; }
   .vec-lane, .table-cell { flex: none; width: calc((100% - 30px) / 16); }
+  .wt-stage { height: 670px; }
   .vec-op-row .vec-gutter { display: none; }
+  /* The operation shares a line with the name of the row it produces. */
+  .vec-op-row:has(+ .vec-row), .vec-op-row:has(+ .wt-swar) { justify-content: flex-end; height: 16px; margin: 6px 0 -16px; }
+  .vec-op-row:has(+ .wt-swar) { margin-bottom: -11px; }
+  .wt-scene-tabs { gap: 4px; }
+  .wt-scene-tabs button { padding: 5px 8px; font-size: clamp(10px, 2.85vw, 12px); }
+  .wt-entries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; }
+  .wt-entries .vec-lane { width: calc((100% - 14px) / 8); }
+  .wt-entries .vec-row { margin: 0; }
+  .wt-entry-verdict { min-height: 17px; }
   .wt-table-label { margin-left: 0; }
 }
 

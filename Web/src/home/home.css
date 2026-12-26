@@ -1,4 +1,5 @@
-/* The home page: the hero and the space between sections. The hero's demo is each look's own. */
+/* The home page: the hero and the space between sections. The demo's own rules are in
+ * `src/flow/demo.css`. */
 
 /* MARK: Hero */
 
@@ -30,7 +31,7 @@
   text-transform: var(--label-transform);
   color: var(--text-muted);
 }
-.hero-stats dd { margin: 0; font-family: var(--font-display); font-stretch: var(--display-stretch); font-size: 15px; color: var(--text-secondary); }
+.hero-stats dd { margin: 0; font-family: var(--font-display); font-size: 15px; color: var(--text-secondary); }
 .hero-stats dd b { font-size: clamp(30px, 4vw, 46px); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); margin-right: 4px; }
 .hero-stats-source button { padding: 4px 10px; border-color: var(--border); border-radius: var(--radius-pill); font-size: 12.5px; color: var(--text-secondary); }
 .hero-stats-source button:hover { color: var(--text-primary); border-color: var(--text-secondary); }
@@ -38,8 +39,8 @@
 /* MARK: The demo */
 
 .hero-demo { margin-top: 48px; }
-/* Holds the demo's place until the recording is in. Each look draws the demo itself. */
-.demo.skeleton { min-height: 300px; border-radius: var(--radius); border: var(--frame-width) solid var(--border); background: var(--surface-1); }
+/* Holds the demo's place until the recording is in. */
+.demo.skeleton { min-height: 300px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface-1); }
 
 /* MARK: Sections */
 

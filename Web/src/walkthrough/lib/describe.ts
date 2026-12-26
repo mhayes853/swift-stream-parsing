@@ -27,6 +27,12 @@ export function stepTitle(step: Step, chunkCount: number): string {
   }
 }
 
+export const isCall = (part: string) => /^\w+\(\)$/.test(part);
+
+/** A title with the calls in it apart from the words, since they are set in the code's typeface: the
+ *  two halves of a `()` in the headline's read as a zero. */
+export const splitCalls = (title: string): string[] => title.split(/(\b\w+\(\))/).filter((part) => part !== "");
+
 /** What happened on a step that has no scene to say it. */
 export function plainNote(step: Step): { op: string; note: string } {
   switch (step.kind) {

@@ -3,10 +3,11 @@
 A React and Vite site. Its only other runtime dependencies are self-hosted fonts
 (`@fontsource*`).
 
-- **Home** (`#/`): a hero that plays the recording (`src/home/`), the parser walkthrough
-  (`src/walkthrough/`), the throughput chart (`src/components/ThroughputChart.tsx`, reading
-  `content/benchmarks.json`) and the install snippet.
-- **Docs** (`#/docs`, `#/docs/<section>`): the guide, in `src/docs/`.
+- **Home** (`#/`): a hero that plays the recording (`src/home/`, `src/flow/`), the parser walkthrough
+  (`src/walkthrough/`) and the throughput chart (`src/components/ThroughputChart.tsx`, reading
+  `content/benchmarks.json`).
+- **Docs** (`#/docs`, `#/docs/<section>`): the guide, in `src/docs/`. Nothing on the site links
+  to it for now.
 - **API reference**: a DocC archive that `./Web/build-docs` builds beside the site. The link to it is
   `API_REFERENCE_URL` in `src/docs/links.ts`.
 
@@ -23,21 +24,16 @@ The build uses relative URLs, so `dist/` can be served from any path.
 ## Layout
 
 Logic lives in plain functions with unit tests and no React in them: `src/lib/`, `src/walkthrough/lib/`,
-`src/home/demo.ts` and each scene's `frames`. `src/pages/`, `src/components/` and the scene views draw what those
+`src/home/demo.ts`, `src/flow/course.ts`, `src/flow/pour.ts` and each scene's `frames`. `src/pages/`, `src/components/` and the scene views draw what those
 functions return.
 
-## Looks
+## The look
 
-A look is a directory in `src/looks/`: its variables (`tokens.css`), rules of its own (`look.css`)
-and the parts only it has (`index.tsx`: the hero’s demo and illustration, anything mounted beside the
-page, the divider between sections). `src/lib/look.ts` lists `flow` (default), `tape` and `wire`. Open
-one with `?look=wire`, with `&theme=light` or `&theme=dark`, or use the picker in the top bar.
-
-Adding a look is a directory there, an entry in `look.ts`, the same id in the table in `index.html`,
-its `tokens.css` imported in `src/main.tsx` and its parts in `src/looks/parts.ts`; `npm test` fails
-if any is missing, if the look leaves a variable unset, or if one of its rules is not behind its
-own attribute. The effects looks share (text that arrives, the scroll speed, the rate text arrives
-at) are in `src/fx/`, and the hero demo's transport is `src/home/demo.ts` and `useFeed.ts`.
+`src/flow/` holds the site's variables (`tokens.css`), the rules that go with them (`look.css`) and
+the parts that draw the river: the hero's illustration and demo, the backdrop and the divider
+between sections. It is designed in dark and has a light scheme, chosen by the button in the top bar
+or with `?theme=light`. `npm test` fails if a variable is read and not set, or set and not read.
+Text that arrives and the scroll speed are in `src/fx/`.
 
 ## The walkthrough's recording
 

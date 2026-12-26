@@ -1,7 +1,8 @@
-/* Flow: the river runs through the headline's braces. The panels below it keep the
- * colours of the stream for the bytes and fields in use. */
+/* The river runs through the headline's braces. The panels below it keep the colours of the
+ * stream for the bytes and fields in use. Nested under the root so that a rule here outranks the
+ * one it adjusts in a component's own sheet, whichever order the two are loaded in. */
 
-:root[data-look="flow"] {
+:root {
   /* Bytes come in from outside the page, and a divider carries its name off it; neither may make
      it wider. Not on the body: the viewport would take it as a page that can be panned. */
   #root { overflow-x: clip; }
@@ -13,7 +14,7 @@
     position: fixed;
     inset: 0;
     width: 100%;
-    height: 100%;
+    height: 100lvh;
     z-index: -1;
     pointer-events: none;
     opacity: 0.75;
@@ -21,7 +22,7 @@
   }
   &[data-theme="light"] .flow-backdrop { opacity: 0.38; }
 
-  /* The canvas extends beyond the braces. Its left bank fades before the heading. */
+  /* The canvas extends beyond the braces. Its left bank fades before the heading (`River.tsx`). */
   .flow-art {
     position: relative;
     grid-column: 2;
@@ -51,17 +52,12 @@
     left: -50%;
     width: 200%;
     height: 100%;
-    --flow-bank: linear-gradient(to right, transparent 19%, black 35% 90%, transparent);
-    mask-image: var(--flow-bank), linear-gradient(transparent, black 13% 87%, transparent);
-    mask-composite: intersect;
-    filter: drop-shadow(0 0 4px var(--flow-bloom));
   }
 
   /* MARK: Light */
 
   h1, h2 { text-shadow: var(--flow-glow-text); }
   .hot-text, .hero-stats dd b, .docs h1 { text-shadow: var(--flow-glow-hot); }
-  .brand-mark i { box-shadow: 0 0 10px 0 var(--flow-bloom); }
   .cta:not(.primary):hover { box-shadow: var(--glow-1); }
   .throughput-fill[data-series="raw"] { box-shadow: var(--glow-1); }
   .throughput-fill[data-series="typed"] { box-shadow: var(--glow-2); }
@@ -72,27 +68,6 @@
   .hot-text { background: none; color: var(--flow-hot); }
   .arrive-ch[data-s^="n"]::after { font-size: 0.5em; line-height: 2; color: var(--flow-quick); -webkit-text-fill-color: var(--flow-quick); }
   .hot-text .arrive-ch[data-s^="n"]::after { color: var(--flow-warm); -webkit-text-fill-color: var(--flow-warm); }
-
-  /* MARK: Top bar */
-
-  .topbar {
-    top: 12px;
-    width: calc(100% - 32px);
-    max-width: 1204px;
-    margin: 12px auto 0;
-    padding: 7px 10px 7px 22px;
-    border: 1px solid var(--frame-border);
-    border-radius: var(--radius-pill);
-    box-shadow: var(--flow-sheen);
-    -webkit-backdrop-filter: blur(18px) saturate(1.4);
-    backdrop-filter: blur(18px) saturate(1.4);
-  }
-  .brand { white-space: nowrap; font-family: var(--font-display); font-size: 17px; font-weight: 600; letter-spacing: -0.03em; }
-  .brand-mark { align-items: center; gap: 3px; transform: skewX(-23deg); }
-  .brand-mark i { width: 6px; height: 15px; border-radius: var(--radius-pill); transition: translate 240ms ease; }
-  .brand-mark i:nth-child(2) { height: 24px; }
-  .brand:hover .brand-mark i:first-child { translate: 0 4px; }
-  .brand:hover .brand-mark i:last-child { translate: 0 -4px; }
 
   /* MARK: Hero */
 
@@ -162,8 +137,6 @@
   .wt-controls .wt-play:hover { filter: none; color: var(--flow-tide-text); }
   .cta:hover::before, .wt-controls .wt-play:hover::before { transform: translate(-50%, -26px) rotate(150deg); }
   .cta:active, .wt-controls .wt-play:active { scale: 0.95; }
-  .cta { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-  .cta.primary { -webkit-backdrop-filter: none; backdrop-filter: none; }
 
   /* MARK: Sections */
 
@@ -172,14 +145,16 @@
   .section-head h2 { line-height: 0.98; margin-bottom: 16px; }
 
   .flow-divider { display: block; width: 100vw; margin: 72px calc(50% - 50vw) 0; overflow: visible; }
-  .flow-divider path { fill: none; stroke: var(--flow-quick); stroke-width: 1.5; filter: drop-shadow(0 0 6px var(--flow-quick)); }
-  .flow-divider .under { stroke: var(--flow-warm); opacity: 0.6; stroke-width: 1; filter: drop-shadow(0 0 6px var(--flow-warm)); }
+  .flow-divider path { fill: none; stroke: var(--flow-quick); stroke-width: 1.5; }
+  .flow-divider .under { stroke: var(--flow-warm); opacity: 0.6; stroke-width: 1; }
+  /* The light around a line is the line again, wide and faint. A blur would be worked out afresh
+     on every frame of a scroll. */
+  .flow-divider .glow { opacity: 0.09; stroke-width: 12; }
+  .flow-divider .glow.near { opacity: 0.13; stroke-width: 6; }
 
   /* MARK: Glass */
 
   .throughput-chart {
-    -webkit-backdrop-filter: blur(16px) saturate(1.3);
-    backdrop-filter: blur(16px) saturate(1.3);
     border-color: var(--frame-border);
     box-shadow: var(--flow-sheen), var(--frame-shadow);
   }
@@ -242,6 +217,7 @@
   .wt-stage .step-note { margin-block: 14px; }
   .wt-stage .vec-note, .wt-stage .vec-op-mark .lbl { color: var(--text-secondary); }
   .wt-stage-head h2 { font-size: 27px; line-height: 1.15; }
+  .wt-stage-head h2 code { font-size: 0.92em; letter-spacing: -0.03em; }
   .wt-byte { border-radius: 6px; }
   .wt-chunk { border-radius: var(--radius-pill); }
   .step-note code { border-radius: var(--radius-pill); padding: 2px 11px; }
@@ -274,45 +250,28 @@
   .footer { border-top: none; }
   .footer span, .footer a { text-shadow: var(--flow-hush); }
 
-  /* A browser that cannot keep up with the river (`watch` in course.ts) loses the blur and the
-     river's halo first. */
-  &[data-flow-given] .flow-river { filter: none; }
-  &[data-flow-given] :is(.topbar, .throughput-chart, .flow-value, .cta) { -webkit-backdrop-filter: none; backdrop-filter: none; }
-  &[data-flow-given] :is(.topbar, .throughput-chart, .flow-value) { background: var(--flow-sheet); }
-
   /* MARK: Smaller screens */
 
   @media (max-width: 1000px) {
-    .look-picker span { display: none; }
     .hero-stats > div { flex-direction: column-reverse; align-items: start; gap: 6px; }
     .hero-stats dt { max-width: none; }
-    .site-nav a { padding-inline: 8px; }
-    .topbar { gap: 4px 8px; }
   }
   @media (max-width: 800px) {
     .hero-copy { grid-template-columns: minmax(0, 1fr); }
     .hero h1 { font-size: clamp(36px, 11.5vw, 68px); margin: 0; }
     .hero-sub { width: 100%; max-width: none; margin-bottom: 20px; }
     .flow-art { grid-column: 1; grid-row: 3; width: min(72%, 310px); margin: -2% auto; }
-    .flow-river { --flow-bank: linear-gradient(to right, transparent, black 10% 90%, transparent); }
     .hero-copy > .hero-stats { gap: 16px 6vw; margin-top: 26px; }
     .hero-stats > div + div { padding-left: 0; border: 0; }
     .hero-stats > .hero-stats-source { margin-left: 0; }
     .hero-stats dt { letter-spacing: 0.04em; font-size: 10px; }
     .hero-stats dd b { font-size: 32px; }
-    .topbar { flex-wrap: wrap; }
-    .site-nav { order: 3; width: 100%; justify-content: space-between; }
-    .topbar { border-radius: 24px; }
   }
   @media (max-width: 860px) {
     .docs { padding-top: 40px; }
     .docs nav { margin-bottom: 22px; }
   }
   @media (max-width: 640px) {
-    .topbar { top: 8px; width: calc(100% - 16px); margin-top: 8px; padding: 6px 12px; border-radius: 24px; }
-    .brand { font-size: 15px; }
-    .flow-river { filter: none; }
-    .site-nav { margin: 0 -4px; width: calc(100% + 8px); }
     .hero { padding: 40px 0 24px; }
     .hero-actions { gap: 6px; }
     .hero-actions .cta { padding: 10px 12px; font-size: 13px; }
@@ -332,13 +291,10 @@
     .flow-divider { margin-top: 44px; }
     .docs section { padding: 22px 16px 12px; border-radius: 24px; }
     .docs h2 { font-size: 26px; }
-    /* Blurring a moving backdrop under every panel is more than a phone should be asked for. */
-    .throughput-chart, .flow-value, .cta { -webkit-backdrop-filter: none; backdrop-filter: none; }
     .throughput-chart, .flow-value { background: var(--flow-sheet); }
   }
   @media (max-width: 370px) {
-    .site-nav a { padding-inline: 4px; font-size: 12px; }
-    .brand { font-size: 13px; }
+    .wt-stage-head h2 { font-size: 20px; }
     .hero-stats dt { font-size: 9px; }
     .hero-stats dd b { font-size: 28px; }
     .hero-copy > .hero-stats { column-gap: 14px; }

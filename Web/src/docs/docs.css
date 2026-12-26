@@ -19,7 +19,6 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  font-style: var(--hot-style);
 }
 .docs h2 {
   display: flex;

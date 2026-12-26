@@ -1,19 +1,16 @@
-/* Flow: the document as a river, lit from inside. A heavy grotesque at headline size, glass
+/* The document as a river, lit from inside. A heavy grotesque at headline size, glass
  * panels with a lit edge over a field of bytes that runs past the page and bends around the
  * pointer. What is live carries a glow: the packet being read, a change on its way, the accent. */
 
-:root[data-look="flow"] {
+:root {
   --font-sans: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
   --font-display: "Space Grotesk Variable", "Geist Variable", system-ui, sans-serif;
   --cta-font: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --label-font: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
   --body-size: 16px;
-  --display-stretch: normal;
   --display-weight: 700;
   --display-tracking: -0.055em;
-  --display-transform: none;
-  --hot-style: normal;
   --hero-size: clamp(48px, 5.95vw, 80px);
   --hero-leading: 1.015;
   --h2-size: clamp(34px, 4.6vw, 64px);
@@ -24,8 +21,6 @@
   --radius-s: 12px;
   --radius-pill: 999px;
   --radius-cell: 4px;
-  --frame-width: 1px;
-  --plane-size: auto;
 
   color-scheme: dark;
   --plane: #070913;
@@ -39,21 +34,18 @@
   --grid: rgba(140, 150, 220, 0.18);
   --axis: #606b8b;
   --border: rgba(170, 191, 255, 0.18);
-  --grid-line: transparent;
   --link: #ffa086;
   --series-1: #93b6ff;
   --series-2: #ff7d5c;
   --series-3: #7fe3c2;
   --series-7: #d6acff;
   --on-accent: #070a20;
-  --warning: #ffd27a;
   --critical: #ff8f8f;
   --accent-fill: linear-gradient(105deg, #ff8168, #ffac79);
   --accent-text: #1a0a05;
   --accent-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 0 27px -6px rgba(255, 109, 79, 0.6);
   --hot-fill: linear-gradient(0deg, #ff776b 15%, #ffb283 90%);
   --data-fill: var(--series-2);
-  --label-color: var(--text-secondary);
   --bar-raw: var(--series-1);
   --bar-typed: var(--series-2);
   --frame-border: rgba(163, 184, 255, 0.24);
@@ -61,8 +53,14 @@
   --glow-1: 0 0 16px -5px rgba(117, 156, 255, 0.6);
   --glow-2: 0 0 16px -4px rgba(255, 125, 92, 0.55);
   --glow-3: 0 0 16px -1px rgba(127, 227, 194, 0.75);
-  --panel-shadow: none;
-  --topbar-bg: rgba(11, 14, 29, 0.85);
+  /* Glass: what tints it, the light in it and on its rim, and the lens that slides about in it. */
+  --glass-tint: rgba(17, 22, 46, 0.5);
+  --glass-sheen: linear-gradient(180deg, rgba(214, 224, 255, 0.17), rgba(214, 224, 255, 0.045) 45%, rgba(214, 224, 255, 0.09));
+  --glass-shine: rgba(255, 255, 255, 0.18);
+  --glass-rim: linear-gradient(155deg, rgba(255, 255, 255, 0.62), rgba(190, 206, 255, 0.14) 32%, rgba(190, 206, 255, 0.1) 64%, rgba(255, 214, 200, 0.44));
+  --glass-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.75), inset 0 -8px 16px -12px rgba(160, 180, 255, 0.35), inset 0 8px 14px -12px rgba(255, 255, 255, 0.4);
+  --glass-lens: linear-gradient(180deg, rgba(226, 233, 255, 0.26), rgba(226, 233, 255, 0.09));
+  --glass-lens-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -5px 9px -6px rgba(160, 184, 255, 0.7), 0 4px 12px -5px rgba(0, 0, 0, 0.5);
   --hl-com: #8990c2;
   --hl-kw: #d6acff;
   --hl-str: #7fe3c2;
@@ -96,7 +94,7 @@
   --flow-tide-text: #10153f;
 }
 
-:root[data-look="flow"][data-theme="light"] {
+:root[data-theme="light"] {
   color-scheme: light;
   --plane: #faf9f6;
   --plane-image: radial-gradient(120% 80% at 80% -10%, #dfe5ff 0%, transparent 60%);
@@ -109,21 +107,18 @@
   --grid: rgba(19, 26, 63, 0.12);
   --axis: #9aa0c2;
   --border: rgba(19, 26, 63, 0.18);
-  --grid-line: transparent;
   --link: #c63a1c;
   --series-1: #2847d4;
   --series-2: #e04a2b;
   --series-3: #0f7a5c;
   --series-7: #7a3fc4;
   --on-accent: #ffffff;
-  --warning: #8a5c00;
   --critical: #b3261e;
   --accent-fill: #131a3f;
   --accent-text: #f4f1ea;
   --accent-shadow: 0 10px 30px -10px rgba(36, 64, 207, 0.55);
   --hot-fill: linear-gradient(0deg, #2038ae, #465cf2);
   --data-fill: var(--series-2);
-  --label-color: var(--text-secondary);
   --bar-raw: var(--series-1);
   --bar-typed: var(--series-2);
   --frame-border: rgba(19, 26, 63, 0.22);
@@ -131,8 +126,13 @@
   --glow-1: 0 4px 14px -4px rgba(40, 71, 212, 0.55);
   --glow-2: 0 4px 14px -4px rgba(224, 74, 43, 0.55);
   --glow-3: 0 4px 14px -4px rgba(15, 122, 92, 0.5);
-  --panel-shadow: none;
-  --topbar-bg: rgba(244, 241, 234, 0.72);
+  --glass-tint: rgba(255, 255, 255, 0.45);
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.22) 50%, rgba(255, 255, 255, 0.5));
+  --glass-shine: rgba(255, 255, 255, 0.9);
+  --glass-rim: linear-gradient(155deg, #ffffff, rgba(40, 71, 212, 0.2) 40%, rgba(40, 71, 212, 0.14) 64%, rgba(255, 255, 255, 0.95));
+  --glass-shadow: 0 14px 30px -16px rgba(19, 26, 63, 0.4), inset 0 -8px 16px -12px rgba(40, 71, 212, 0.3);
+  --glass-lens: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.55));
+  --glass-lens-shadow: inset 0 1px 0 #ffffff, inset 0 -5px 9px -6px rgba(40, 71, 212, 0.35), 0 4px 12px -5px rgba(19, 26, 63, 0.35);
   --hl-com: #666e99;
   --hl-kw: #7a3fc4;
   --hl-str: #0f7a5c;

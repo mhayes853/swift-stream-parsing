@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { onScrollSignal } from "../../fx/scroll";
-import { prefersReducedMotion } from "../../home/useInView";
+import { onScrollSignal } from "../fx/scroll";
+import { prefersReducedMotion } from "../home/useInView";
 import { carried, swell, wavePath } from "./wave";
 
 const HEIGHT = 120;
@@ -14,7 +14,8 @@ export function Divider() {
     const svg = ref.current;
     if (!svg) return;
     const still = prefersReducedMotion();
-    const [line, under] = svg.querySelectorAll("path");
+    const lines = svg.querySelectorAll("path:not(.under)");
+    const under = svg.querySelector(".under");
     let width = 0;
     const draw = ({ velocity }: { velocity: number }) => {
       const box = svg.getBoundingClientRect();
@@ -24,8 +25,9 @@ export function Divider() {
       const at = still ? 0.45 : carried(box.top, window.innerHeight);
       const height = swell(still ? 0 : velocity);
       const periods = Math.max(Math.round(width / 420), 2);
-      line.setAttribute("d", wavePath(width, HEIGHT * 0.66, height, periods, -at * 0.7));
-      under.setAttribute("d", wavePath(width, HEIGHT * 0.66 + 10, height * 0.8, periods, -at * 0.7 + 0.07));
+      const line = wavePath(width, HEIGHT * 0.66, height, periods, -at * 0.7);
+      for (const each of lines) each.setAttribute("d", line);
+      under?.setAttribute("d", wavePath(width, HEIGHT * 0.66 + 10, height * 0.8, periods, -at * 0.7 + 0.07));
     };
     const stop = onScrollSignal(draw);
     const resize = () => {
@@ -41,8 +43,10 @@ export function Divider() {
 
   return (
     <svg ref={ref} className="flow-divider" aria-hidden="true" height={HEIGHT}>
-      <path />
       <path className="under" />
+      <path className="glow" />
+      <path className="glow near" />
+      <path />
     </svg>
   );
 }

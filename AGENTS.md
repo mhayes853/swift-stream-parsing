@@ -48,8 +48,8 @@ already exists in the repository rather than a second place to keep it:
   of the shipped parser.
 - **The throughput chart** (home page): one table out of `PROGRESSION.md`.
 - **The docs**: a guide whose code is the README's and the macro tests', and the DocC reference
-  built from the source comments. For now the top bar has no tab for either; the hero links to the
-  guide and the footer to both.
+  built from the source comments. For now nothing on the site links to either. The guide still
+  opens at `#/docs`, in a chunk of its own that only that address downloads.
 
 It is a site for someone deciding whether to use the library and for someone using it. It is not
 a research archive: no source listings, no disassembly, no experiment log.
@@ -58,64 +58,60 @@ a research archive: no source listings, no disassembly, no experiment log.
 the walkthrough the only prose is a step's title and one or two sentences under it saying what
 changed. If a drawing needs a paragraph to be understood, the drawing is wrong.
 
-**The look is still being chosen, and each candidate draws the hero its own way.** A look is a
-directory, `Web/src/looks/<id>/`, applied by the `data-look` attribute on the document:
+**The site is drawn as a river of bytes** that passes through glass braces beside the headline and
+bends around the pointer. What only this drawing has is in `Web/src/flow/`:
 
 - `tokens.css`: its variables. Every font, corner radius and colour, once for dark and the colours
   again for light. `Web/src/styles.css` and the component stylesheets hold structure only and
-  read these.
-- `look.css`: rules of its own, nested in one block behind its attribute.
-- `index.tsx`: the parts only it has (`looks/parts.ts`): the hero’s `Demo` and optional
-  `Illustration`, an `Ambient` mounted beside the page, a `Divider` between sections.
+  read these. A component never hard-codes a colour; text on an accent fill uses `--on-accent`.
+- `look.css`: rules of its own, nested in one block under `:root` so that they outrank the
+  component rules they adjust.
+- `River.tsx` (its arithmetic in `course.ts`, its lines in `water.ts`), `Backdrop.tsx`, `Divider.tsx` and the hero's demo,
+  `Demo.tsx` (its arithmetic in `pour.ts`, its transport in `usePour.ts`).
 
-`src/lib/look.ts` lists the candidates (the first is the default) with the colour scheme each is
-designed in, how its headings arrive and at what rate. There are three, all on one theme, a
-stream the reader has a hand on:
+- `TopBar.tsx` (`topbar.css`, its lens in `lens.ts`): two panes of glass, the name and the links,
+  with the page showing between them and through them. A lens sits over the section being read and
+  over none above the first. Once the page is scrolled the name folds into the mark; on a phone
+  the links to the sections take its place.
 
-- **Tape**: the recording is a punched tape on a reader. The reader drags or throws it through
-  the read head.
-- **Wire**: the page arrives at a baud rate the reader sets. In the demo bytes go for as long as
-  a key is held.
-- **Flow** (default): a river of bytes passes through glass braces beside the headline and
-  bends around the pointer. The demo plays by itself, pass after pass, for as long as it is in
-  view, and has no controls. Each chunk arrives as a packet and is read from left to right. When
-  the value changes, the reading stops while the addition travels to its field. The connections
-  show which fields each chunk updated. Hover or focus a completed packet to isolate its updates;
-  press one to go to the end of that chunk. On narrow screens only the matching highlights
-  remain. The demo and the walkthrough sit straight on the page, with no card around them.
+The demo plays by itself, pass after pass, for as long as it is in view, and has no controls. Each
+chunk arrives as a packet and is read from left to right. When the value changes, the reading
+stops while the addition travels to its field. The connections show which fields each chunk
+updated. Hover or focus a completed packet to isolate its updates; press one to go to the end of
+that chunk. On narrow screens only the matching highlights remain. The demo and the walkthrough
+sit straight on the page, with no card around them.
 
-The picker in the top bar and `?look=<id>` switch between them; the choice is remembered, and each
-look remembers its own colour scheme. When one is chosen the others and the picker go.
-
-- `src/lib/look.test.ts` holds a look to its shape: it sets every variable the shared stylesheets
-  read, restates only colours for light, reads no variable nobody sets, and keeps every rule behind
-  its own attribute, with its keyframes carrying its name. A component never hard-codes a colour;
-  text on an accent fill uses `--on-accent`.
-- The script in `Web/index.html` sets the look and the colour scheme before first paint, so it
-  carries its own copy of the list. The same test compares it with `look.ts`.
+- `src/lib/theme.test.ts` holds the variables to their shape: each one read is set, each one set is
+  read, and light restates only colours.
+- The script in `Web/index.html` sets the colour scheme before first paint, so it repeats the key
+  the choice is stored under. The same test compares it with `theme.ts`.
 - Fonts are self-hosted through `@fontsource*`. Nothing on the page is fetched from another origin.
-- Whatever the look, a headline states what the library does and every figure about the library
-  is one the chart cites. A reading of the page itself (bytes of its text that have arrived, the
-  rate the demo is being fed at, a line speed) is labelled as that.
+- A headline states what the library does and every figure about the library is one the chart
+  cites. A reading of the page itself (the bytes of the demo that have arrived) is labelled as that.
 
-**Motion shows bytes arriving or answers the reader.** A look may move by itself, but what moves
-is the stream: text being put down, a tape running, a river. Decoration that says nothing about
+**Motion shows bytes arriving or answers the reader.** The page may move by itself, but what moves
+is the stream: text being put down, the river. Decoration that says nothing about
 arriving data does not belong.
 
 - **The hero's demo is the recording at a byte count.** The count is its only state
-  (`src/home/demo.ts`, `useFeed.ts`): it runs up by itself when the demo comes into view (once
-  in Tape and Wire, over and over in Flow), stopping at the end of each chunk, and the reader can set it, which is what each look's `Demo`
-  is for. Everything drawn is read off `walkthrough.json` at that count: the chunk it falls in,
-  the value of the last step whose bytes are all in, the kind of token it stops inside. It is not
-  a second description of the parser and must not become one.
-- The effects looks share are in `src/fx/`: `Arrive` puts a heading down a character at a time
-  or resolves it out of noise (the text is in the page whole for a screen reader, and every
-  character holds its place from the start); `scroll.ts` publishes how fast the page is being
-  scrolled; `stream.ts` holds the rate text arrives at where the reader sets it.
-- A loop that runs by itself (Flow's river and demo, Wire's ticker) stops while it is off screen or the tab
-  is hidden, and leaves the text over it readable.
+  (`src/flow/usePour.ts`): it runs up by itself while the demo is in view, stopping at the end of
+  each chunk, and a press on a packet sets it. Everything drawn is read off `walkthrough.json` at
+  that count (`src/home/demo.ts`): the chunk it falls in, the value of the last step whose bytes
+  are all in, the kind of token it stops inside. It is not a second description of the parser and
+  must not become one.
+- `src/fx/`: `Arrive` resolves a heading out of noise (the text is in the page whole for a screen
+  reader, and every character holds its place from the start); `scroll.ts` says how fast the page
+  is being scrolled.
+- A loop that runs by itself (the river, the demo) stops while it is off screen or the tab is
+  hidden, and leaves the text over it readable.
 - Under `prefers-reduced-motion` the demo is drawn finished and can still be moved by hand, text
   does not arrive, no loop runs and every transition is instant.
+- **What moves on every frame is drawn cheaply.** The river's lines are ribbons in WebGL
+  (`water.ts`): stroked on a 2D canvas, each is a mask the size of the page, and fifty of them held a
+  laptop's integrated graphics to 15 frames a second. Do not put a `filter`, a `mask` or a
+  `backdrop-filter` on something large that repaints as the page scrolls or the river runs. The top
+  bar's two small panes are the exception, and were measured. Measure a
+  change to an effect in a browser that is drawing on real graphics hardware.
 - A panel that fills in over time is laid out at its final size from the first frame, so nothing
   below it moves.
 
@@ -207,7 +203,7 @@ beside the drawing.
 Every group of controls carries a visible label, and the transport's icons are drawn
 (`icons.tsx`), not typed: an arrowhead is one step, an arrowhead against a bar is one token.
 
-In Flow, Follow moves the input strip to the bytes the frame resolves, falling back to its
+Follow moves the input strip to the bytes the frame resolves, falling back to its
 register window or the step itself. At a chunk boundary it stays on the first byte. All bytes
 shows the same cells wrapped across rows. Switching views keeps the current beat.
 
@@ -246,6 +242,11 @@ The rules for a drawing:
   behind it, and the slot's height runs from one to the other. The change takes a share of the
   beat (`lib/swap.ts`), so it shortens as the walkthrough is played faster. Content that changes
   under the same key is updated in place: a scene stepping through its frames is one drawing.
+- **On a phone the stage is one height for every step.** Below 900px the page is a single column, and
+  a stage that grew and shrank with its drawing moved everything under it. The title and its tabs,
+  the note and the drawing each have a fixed place there (`walkthrough.css`). A drawing sits in
+  the middle of its place; one that is taller scrolls inside it, and follows the current row when it
+  is stepped through (`lib/follow.ts`). A new drawing should fit in 420px at 390px wide if it can.
 - **The finished drawing has to read on its own**, because the overview shows a scene only at its
   last frame.
 - **A value shown as the parser's is in the recording**, or is a pure reformatting of something in

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { walkthrough as trace } from "../../test/fixtures";
-import { demoValue } from "../../home/demo";
-import { valueRows, valueText } from "../../walkthrough/lib/describe";
+import { walkthrough as trace } from "../test/fixtures";
+import { demoValue } from "../home/demo";
+import { valueRows, valueText } from "../walkthrough/lib/describe";
 import { READ_RATE, beamPath, chunkOf, connections, firedLink, firstStop, freshSplit, links, nextBoundary, packetState, packets, pour, pourRate, slots, tones, valueParts } from "./pour";
 import { carried, swell, wavePath } from "./wave";
 
