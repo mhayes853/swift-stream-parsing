@@ -133,6 +133,7 @@ let benchmarks: @Sendable () -> Void = {
   separatorShapeBenchmarks()
   realWorldBenchmarks()
   endToEndDecodingBenchmarks()
+  endToEndStreamingBenchmarks()
   streamingAPIBenchmarks()
   retentionBenchmarks()
   dictionaryAllocationBenchmarks()
