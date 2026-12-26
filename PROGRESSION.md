@@ -7970,3 +7970,96 @@ the escaped tail kernel, `after` adds the validator, the classifier, the walk's 
 
 Qwen's 564 bytes are placement: every function its raw row runs is instruction for instruction the same in
 the last three builds, at other addresses, and it reads 1441, 1403 and 1364 in them.
+
+## Landed: separate benchmark selections and compare equivalent streaming updates
+
+*Recorded 2026-12-26.*
+
+Removed 64 redundant rows and added eight streaming rows. Default timings exclude ARC
+and malloc counters. Apple M1 Pro, arm64, Swift 6.4.2, release build `88ed5a0a`. One serial run
+per selection, p50, three warmups per row. Times include the driver and exclude the build.
+Reading the latest edit after every chunk took 927 µs per document by view and 624 µs by
+snapshot. At every 16 chunks they took 209 µs and 210 µs.
+
+| Selection | Rows | Elapsed |
+| --- | ---: | ---: |
+| `routine` | 52 | 2m 06s |
+| `compare` | 48 | 2m 14s |
+| `all` | 563 | 15m 55s |
+
+Raw and Partial from `routine`. Twitter full uses the same bytes as Twitter. Raw processes
+every event. The five-field Twitter partial skips undeclared containers.
+
+| Bulk (MB/s) | Raw | Partial |
+| --- | ---: | ---: |
+| Twitter | 2403 | 2921 |
+| Twitter full | — | 1122 |
+| Twitter escaped | 1877 | 2455 |
+| Canada | 1283 | 867 |
+| CITM catalog | 2805 | 1297 |
+| GSoC 2018 | 5023 | 1908 |
+| GitHub events | 2761 | 2081 |
+| LLM message | 5319 | 3743 |
+| Mesh | 985 | 834 |
+| Qwen 3 search tool call | 1352 | 365 |
+
+Whole Swift models from `compare`. All three decoders produced equal values for each input.
+Twitter full decodes the statuses, omitting the root search metadata.
+
+| E2E decode (MB/s) | StreamParsing | JSONDecoder | swift-yyjson |
+| --- | ---: | ---: | ---: |
+| Twitter | 2287 | 311 | 1779 |
+| Twitter full | 373 | 112 | 223 |
+| Twitter escaped | 1941 | 221 | 1422 |
+| Canada | 622 | 51 | 31 |
+| CITM catalog | 717 | 110 | 144 |
+| GSoC 2018 | 814 | 227 | 238 |
+| GitHub events | 752 | 173 | 359 |
+| LLM message | 1272 | 266 | 674 |
+| Mesh | 364 | 36 | 23 |
+| Qwen 3 search tool call | 142 | 38 | 38 |
+| Qwen 3 workspace edit tool call | 376 | 96 | 215 |
+| Qwen 3 structured response | 254 | 75 | 100 |
+
+Seeded 1–32 byte chunks. Qwen rows from `compare`, LLM message from `routine`. Observations
+include the final chunk. PartialJSONDecoder 1.0.2 repairs and decodes the accumulated input.
+The every-chunk repair rows collected three samples for the edits and ten for the response
+in the three-second measurement window.
+
+| E2E stream (kB/s) | View | Snapshot | PartialJSONDecoder |
+| --- | ---: | ---: | ---: |
+| LLM message, every chunk | 27903 | 48383 | — |
+| Qwen 3 workspace edit tool call, every chunk | 25039 | 37215 | 19 |
+| Qwen 3 workspace edit tool call, every 16 chunks | 111487 | 110463 | 304 |
+| Qwen 3 structured response, every chunk | 91327 | 51263 | 36 |
+| Qwen 3 structured response, every 16 chunks | 122943 | 103743 | 587 |
+
+| E2E stream (µs/document) | View | Snapshot | PartialJSONDecoder |
+| --- | ---: | ---: | ---: |
+| Qwen 3 workspace edit tool call, every chunk | 927.2 | 624.1 | 1,210,000.0 |
+| Qwen 3 workspace edit tool call, every 16 chunks | 208.5 | 210.3 | 76,200.0 |
+| Qwen 3 structured response, every chunk | 125.6 | 223.7 | 318,000.0 |
+| Qwen 3 structured response, every 16 chunks | 93.4 | 110.6 | 19,500.0 |
+
+Separate allocation build with malloc-interposer 1.6.2 and the same Qwen schedules.
+
+| Allocations per document | View | Snapshot | PartialJSONDecoder |
+| --- | ---: | ---: | ---: |
+| Qwen 3 workspace edit tool call, every chunk | 3200 | 538 | 708581 |
+| Qwen 3 workspace edit tool call, every 16 chunks | 579 | 482 | 45578 |
+| Qwen 3 structured response, every chunk | 235 | 386 | 260919 |
+| Qwen 3 structured response, every 16 chunks | 235 | 277 | 16656 |
+
+Instrumentation sample at `6f64df80`. CITM decoding measured 718 MB/s without counters,
+523 with ARC counting and 683 with malloc-interposer 1.3.1 counting. Each column is one run.
+
+| Instrumentation sample (MB/s) | Timing | ARC counts | Malloc counts |
+| --- | ---: | ---: | ---: |
+| Raw Twitter | 2411 | 2403 | 2409 |
+| Partial Twitter | 2921 | 2879 | 2895 |
+| Partial Twitter full | 1125 | 1036 | 1060 |
+| Partial CITM catalog | 1289 | 1184 | 1244 |
+| Partial LLM message | 3709 | 3507 | 3555 |
+| E2E Twitter full | 375 | 289 | 355 |
+| E2E CITM catalog | 718 | 523 | 683 |
+| E2E LLM message | 1277 | 1161 | 1218 |
