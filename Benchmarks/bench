@@ -8,7 +8,10 @@
 #
 #   ./Benchmarks/bench build              # rebuild the benchmark binary (only after a code change)
 #   ./Benchmarks/bench run "Fast Literals.*"   # measure, no build
-#   ./Benchmarks/bench list
+#   ./Benchmarks/bench routine           # real-world regression checks
+#   ./Benchmarks/bench compare           # E2E library comparisons
+#   ./Benchmarks/bench all               # exhaustive, including diagnostics
+#   ./Benchmarks/bench list [routine|compare|all]
 #
 # NOTE: --filter is a whole-name regex match, not a substring search. Suffix `.*`.
 # NOTE: --time-units nanoseconds is deliberate: without it the tool auto-scales units
@@ -46,6 +49,34 @@ RETRIES="${BENCH_RETRIES:-2}"
 
 cmd="${1:-run}"; shift || true
 
+# Keep one set of whole-name patterns for listing, measuring and recovering missing rows.
+# Use the common subset of bash ERE and Swift Regex.
+selection=""
+case "$cmd" in
+  routine|compare|all) selection="$cmd"; cmd=run ;;
+  list) selection="${1:-all}"; shift || true ;;
+esac
+if [ -n "$selection" ]; then
+  if [ $# -ne 0 ]; then echo "use 'bench run' for custom filters" >&2; exit 2; fi
+  case "$selection" in
+    routine)
+      set -- \
+        'Real (Twitter|Twitter escaped|Canada|CITM catalog|GSoC 2018|GitHub events|LLM message|Mesh|Qwen 3 search tool call) - bulk( discarding)?' \
+        'Real Twitter full - bulk discarding' \
+        'Real Twitter - 16KB chunks( discarding)?' \
+        'Real (Twitter escaped|LLM message) - byte by byte( discarding)?' \
+        'Boundary (unicode escaped|non-ASCII|large integers) - 3B chunks' \
+        'E2E decode .* - StreamParsing' \
+        'E2E stream .* - (view|snapshot)'
+      ;;
+    compare)
+      set -- 'E2E decode .*' 'E2E stream Qwen 3 .*, 1-32B chunks - (view|snapshot|PartialJSONDecoder)( every 16 chunks)?'
+      ;;
+    all) ;;
+    *) echo "unknown selection: $selection" >&2; exit 2 ;;
+  esac
+fi
+
 # Shared BenchmarkTool arguments. `run` and `list` differ only in --command and the filters.
 tool_args() {
   printf '%s\0' --benchmark-executable-paths "$BIN" \
@@ -68,11 +99,29 @@ run_tool() {
   local mode="$1" out="$2" command="$3"; shift 3
   local args=()
   while IFS= read -r -d '' a; do args+=("$a"); done < <(tool_args "$command" "$@")
-  if [ "$mode" = tee ]; then
+  if [ "$command" = list ]; then
+    "$TOOL" "${args[@]}" > "$out"
+  elif [ "$mode" = tee ]; then
     "$TOOL" "${args[@]}" 2>&1 | tee "$out" || true
   else
     "$TOOL" "${args[@]}" > "$out" 2>&1 || true
   fi
+}
+
+# BenchmarkTool lists everything even with filters. Derive the expected names locally.
+selected_names() {
+  local input="$1" name filter
+  shift
+  while IFS= read -r name; do
+    case "$name" in ""|"Target '"*) continue ;; esac
+    if [ $# -eq 0 ]; then
+      printf '%s\n' "$name"
+    else
+      for filter in "$@"; do
+        if [[ "$name" =~ ^($filter)$ ]]; then printf '%s\n' "$name"; break; fi
+      done
+    fi
+  done < "$input"
 }
 
 case "$cmd" in
@@ -87,7 +136,14 @@ case "$cmd" in
     test -x "$TOOL" && test -x "$BIN" || { echo "build failed: missing tool or $BIN" >&2; exit 1; }
     echo "built: $BIN"
     ;;
-  list|baseline|thresholds)
+  list)
+    test -x "$TOOL" && test -x "$BIN" || { echo "run './bench build' first" >&2; exit 1; }
+    names="$(mktemp)"
+    trap 'rm -f "$names"' EXIT
+    run_tool quiet "$names" list
+    selected_names "$names" "$@"
+    ;;
+  baseline|thresholds)
     test -x "$TOOL" && test -x "$BIN" || { echo "run './bench build' first" >&2; exit 1; }
     args=()
     while IFS= read -r -d '' a; do args+=("$a"); done < <(tool_args "$cmd" "$@")
@@ -110,31 +166,20 @@ case "$cmd" in
     work="$(mktemp -d)"
     trap 'rm -rf "$work"; rmdir "$BLOCK" 2>/dev/null' EXIT
 
-    # The names these filters select. `--command list` ignores --filter (it always prints all
-    # ~375), so the whole-match is applied here, with the same semantics BenchmarkTool uses
-    # (Swift's `wholeMatch(of:)`; bash ERE anchored at both ends agrees for these patterns).
     run_tool quiet "$work/list" list
-    grep -v -e '^$' -e "^Target '" "$work/list" > "$work/names" || true
-    : > "$work/expected"
-    if [ $# -eq 0 ]; then
-      cp "$work/names" "$work/expected"
-    else
-      while IFS= read -r name; do
-        for f in "$@"; do
-          if [[ "$name" =~ ^($f)$ ]]; then printf '%s\n' "$name" >> "$work/expected"; break; fi
-        done
-      done < "$work/names"
+    selected_names "$work/list" "$@" > "$work/expected"
+    if [ ! -s "$work/expected" ] && [ -n "$selection" ]; then
+      echo "bench: no registered benchmarks in $selection" >&2
+      exit 1
     fi
 
     # Pass 1 is the sweep as it always was: streamed live, printed whole, header and all.
     run_tool tee "$work/pass" run "$@"
     cp "$work/pass" "$work/all"
 
-    # A `list` that came back empty (its child can die too) leaves nothing to diff against,
-    # so gap-filling is skipped rather than guessed at.
-    if [ ! -s "$work/expected" ]; then
-      echo "bench: could not read the benchmark list; skipping gap-fill" >&2
-      exit 0
+    if ! grep -q '^### ' "$work/all" && [ ! -s "$work/expected" ]; then
+      echo "bench: no benchmark results" >&2
+      exit 1
     fi
 
     attempt=0
@@ -149,10 +194,11 @@ case "$cmd" in
       echo "bench: $count row(s) lost to a crashed child; refilling (attempt $attempt/$RETRIES)" >&2
       sed 's/^/bench:   /' "$work/missing" >&2
 
-      # Names are regex-safe here (the only non-alphanumerics in the suite are space, hyphen,
-      # comma, apostrophe and colon), so each name doubles as its own whole-match filter.
+      # Escape literal names before using them as Swift regular expressions.
       missing=()
-      while IFS= read -r name; do missing+=("$name"); done < "$work/missing"
+      while IFS= read -r name; do missing+=("$name"); done < <(
+        sed 's/[][().*+?^$|{}\]/\\&/g' "$work/missing"
+      )
       run_tool quiet "$work/pass" run "${missing[@]}"
 
       # Print only the row sections, so the refill does not repeat the baseline/host header.
@@ -169,5 +215,5 @@ case "$cmd" in
       exit 1
     fi
     ;;
-  *) echo "usage: bench {build|run|list} [filter-regex ...]" >&2; exit 2 ;;
+  *) echo "usage: bench {build|routine|compare|all|run|list} [filter-regex ...]" >&2; exit 2 ;;
 esac
