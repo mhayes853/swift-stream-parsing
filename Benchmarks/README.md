@@ -37,6 +37,8 @@ what matters about them is whether they are correct, not how fast they are wrong
 | --- | --- |
 | `Fast` | the sink interface over synthetic payload shapes, bulk / 64 B / byte by byte |
 | `Real` | the yyjson corpus and an LLM message, through the fast, convenience, and Codable layers |
+| `E2E decode` | a whole document to the same ordinary Swift model, through this library, `JSONDecoder` and swift-yyjson |
+| `E2E stream` | a document in pieces, read after each one, to the finished model |
 | `API` | `PartialsStream` views/snapshots and public async partial sequences |
 | `Stream` | the convenience layer: snapshots, views, chunk sizes |
 | `Scaling` | the same shape at 10 and 400 users |
@@ -55,9 +57,21 @@ what matters about them is whether they are correct, not how fast they are wrong
 Payload benchmarks report both iterations per second and payload MB/s. The real-world Codable
 rows decode the *same* `Benchmark*` models the parser rows decode, with both Foundation's
 `JSONDecoder` and swift-yyjson's `YYJSONDecoder`; their input `Data` is prepared before timing.
-They are therefore comparable to the parser's typed bulk convenience rows, not to its raw
-counting-sink rows. (`Real Twitter full - JSONDecoder Codable` is Foundation only: it is the
+The nearest parser rows are the typed bulk convenience ones, which stop at a `Partial`, and not
+the raw counting-sink ones. (`Real Twitter full - JSONDecoder Codable` is Foundation only: it is the
 comparator for the 26-field `Real Twitter full - bulk discarding` row.)
+
+**To compare libraries, read the `E2E decode` rows.** Each decoder is given the same `Data` and has
+to produce an equal value of the same type; a row's `setup` checks that before timing it. A raw
+`Real` row stops at a counting sink, and a typed one at a `Partial`. A typed row can also beat the
+raw row for the same document: both run the same parser, but `PartialSink` lets it skip the values
+under keys the model does not declare, and the counting sink takes everything.
+
+`E2E stream` rows differ in what looks at the value after each chunk: nothing (`no reads`), a few
+fields in place (`view`), or a retained copy of the whole value (`snapshot`). Chunks are either
+1,400 bytes or 1 to 32 bytes from a seeded generator, which makes the same cuts on every run. The
+`latency` rows report the distribution over single updates, for the 1,400-byte chunks only: a
+smaller update lasts a few ticks of Apple silicon's 24 MHz clock.
 
 One axis is gated rather than swept across every corpus. A `- 16KB chunks*` row is registered
 only where the payload is larger than one 16 KB chunk, because below that the chunked feed is the
