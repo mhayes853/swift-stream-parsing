@@ -67,6 +67,11 @@ to produce an equal value of the same type; a row's `setup` checks that before t
 raw row for the same document: both run the same parser, but `PartialSink` lets it skip the values
 under keys the model does not declare, and the counting sink takes everything.
 
+The `E2E` rows leave out the retain and release counts that the other rows report. Counting them
+slows whatever does the most reference counting: on CITM catalog it took 25% off this library's
+throughput and 19% off `JSONDecoder`'s. For the same reason, an `E2E` row and a `Real` row are not
+measured on the same terms.
+
 `E2E stream` rows differ in what looks at the value after each chunk: nothing (`no reads`), a few
 fields in place (`view`), or a retained copy of the whole value (`snapshot`). Chunks are either
 1,400 bytes or 1 to 32 bytes from a seeded generator, which makes the same cuts on every run. The

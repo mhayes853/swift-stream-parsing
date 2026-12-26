@@ -23,6 +23,14 @@ struct E2EDocument<Model: StreamParseable & Decodable & Equatable> {
   }
 }
 
+/// `payloadConfiguration` without the retain and release counts. Counting them hooks every retain and
+/// release in the process, which costs the most in whichever library does the most of them.
+var endToEndConfiguration: Benchmark.Configuration {
+  var configuration = payloadConfiguration
+  configuration.metrics.removeAll { $0 == .retainCount || $0 == .releaseCount }
+  return configuration
+}
+
 private enum E2EDecoder: String, CaseIterable {
   case streamParsing = "StreamParsing"
   case foundation = "JSONDecoder"
@@ -57,7 +65,7 @@ private func addDecodeRows<Model>(_ document: E2EDocument<Model>) {
     let decode = decoder.decode(document.model)
     let row = "E2E decode \(document.name) - \(decoder.rawValue)"
 
-    Benchmark(row, configuration: payloadConfiguration) { benchmark in
+    Benchmark(row, configuration: endToEndConfiguration) { benchmark in
       measurePayloadThroughput(benchmark, payload: document.payload) {
         blackHole(expectParses { try decode(data) })
       }
