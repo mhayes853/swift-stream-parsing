@@ -1,0 +1,14 @@
+#!/bin/bash
+# Records Web/generated/walkthrough.json by running the shipped parser over the walkthrough's
+# document. It is the only generated file the site reads, and it is committed, so the site builds
+# without a Swift toolchain.
+#
+# The run fails if any step of the recording disagrees with the parser: a sink call the walk did
+# not predict, a parser state it got wrong, or a kernel mirror whose answer differs from the
+# shipped function's.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+
+swift build --package-path "$ROOT" --product StreamParsingSiteTool
+"$ROOT/.build/debug/StreamParsingSiteTool" "$ROOT"

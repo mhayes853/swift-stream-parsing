@@ -1,0 +1,56 @@
+/* The home page: the hero and the space between sections. The demo's own rules are in
+ * `src/flow/demo.css`. */
+
+/* MARK: Hero */
+
+.hero { padding: 72px 0 56px; }
+
+.hero-copy { max-width: 1120px; }
+.hero h1 {
+  margin: 0 0 22px;
+  font-size: var(--hero-size);
+  line-height: var(--hero-leading);
+  text-wrap: balance;
+}
+.hero h1 .hot-text {
+  /* On its own line where it fits, so the emphasis is not split across two. */
+  display: block;
+  /* Descenders are clipped by the tight line height otherwise. */
+  padding-bottom: 0.08em;
+}
+.hero-sub { margin: 0 0 28px; max-width: 54ch; color: var(--text-secondary); font-size: clamp(1.02em, 1.6vw, 1.25em); line-height: 1.55; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.hero-stats { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 40px; margin: 40px 0 0; }
+.hero-stats > div { margin: 0; }
+.hero-stats dt {
+  font-family: var(--label-font);
+  font-size: 12px;
+  font-weight: var(--label-weight);
+  letter-spacing: var(--label-tracking);
+  text-transform: var(--label-transform);
+  color: var(--text-muted);
+}
+.hero-stats dd { margin: 0; font-family: var(--font-display); font-size: 15px; color: var(--text-secondary); }
+.hero-stats dd b { font-size: clamp(30px, 4vw, 46px); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); margin-right: 4px; }
+.hero-stats-source button { padding: 4px 10px; border-color: var(--border); border-radius: var(--radius-pill); font-size: 12.5px; color: var(--text-secondary); }
+.hero-stats-source button:hover { color: var(--text-primary); border-color: var(--text-secondary); }
+
+/* MARK: The demo */
+
+.hero-demo { margin-top: 48px; }
+/* Holds the demo's place until the recording is in. */
+.demo.skeleton { min-height: 300px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface-1); }
+
+/* MARK: Sections */
+
+.home-section { padding-top: 96px; scroll-margin-top: 20px; }
+
+/* MARK: Phones */
+
+@media (max-width: 640px) {
+  .hero { padding: 36px 0 32px; }
+  .hero-demo { margin-top: 32px; }
+  .hero-stats { gap: 12px 28px; }
+  .home-section { padding-top: 60px; }
+}

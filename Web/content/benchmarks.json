@@ -1,0 +1,45 @@
+{
+  "unit": "MB/s",
+  "machine": "Apple M1 Pro",
+  "recorded": "2026-12-12",
+  "statistic": "median of three rounds, best sample per round",
+  "source": {
+    "file": "PROGRESSION.md",
+    "heading": "Landed: code-based escape mask and pre-pmull string-interior check in the block classifiers",
+    "subheading": "Measured",
+    "table": "Row (cumulative vs HEAD)",
+    "column": "after",
+    "method": "arm64, 3 interleaved rounds, median p0 MB/s, against 88863b93. MB is 1,000,000 bytes. Values are copied unconverted.",
+    "rows": "'Real <payload> - bulk' is the raw series, 'Real <payload> - bulk discarding' the typed series. Bulk is the whole document passed in one call.",
+    "omitted": "The table's byte-by-byte and 16KB-chunk rows. It has no raw row for Twitter full or Qwen 3 structured response, and no row for another parser.",
+    "notes": "The key counts in the Twitter notes come from the comment on BenchmarkTwitterFull in Benchmarks/StreamParsingBenchmarks/Models.swift."
+  },
+  "series": [
+    {
+      "id": "raw",
+      "name": "Raw parser",
+      "tag": "raw",
+      "description": "events sent to a sink that counts them"
+    },
+    {
+      "id": "typed",
+      "name": "Typed layer",
+      "tag": "typed",
+      "description": "values stored in a @StreamParseable model; keys the model does not declare are skipped"
+    }
+  ],
+  "payloads": [
+    { "name": "Twitter", "note": "Model reads 5 of a tweet's 76 nested keys", "row": "Real Twitter", "values": { "raw": 2456, "typed": 2925 } },
+    { "name": "Twitter, full model", "note": "Same document, model reads every key", "row": "Real Twitter full", "values": { "typed": 1027 } },
+    { "name": "Twitter spaced", "note": "One space after each comma and colon", "row": "Real Twitter spaced", "values": { "raw": 2057, "typed": 2462 } },
+    { "name": "Twitter escaped", "note": "Non-ASCII text as \\u escapes", "row": "Real Twitter escaped", "values": { "raw": 1946, "typed": 2508 } },
+    { "name": "LLM message", "note": "Markdown, code and tool use", "row": "Real LLM message", "values": { "raw": 5430, "typed": 3522 } },
+    { "name": "Qwen 3 edit", "note": "Generated tool call with 96 edits", "row": "Real Qwen 3 workspace edit tool call", "values": { "raw": 2200, "typed": 789 } },
+    { "name": "Qwen 3 response", "note": "Generated structured response", "row": "Real Qwen 3 structured response", "values": { "typed": 596 } },
+    { "name": "GitHub events", "note": "API event list", "row": "Real GitHub events", "values": { "raw": 2761, "typed": 1899 } },
+    { "name": "CITM catalog", "note": "Event and seating catalog", "row": "Real CITM catalog", "values": { "raw": 2859, "typed": 1182 } },
+    { "name": "GSoC 2018", "note": "Project list with long strings", "row": "Real GSoC 2018", "values": { "raw": 5119, "typed": 1678 } },
+    { "name": "Canada", "note": "GeoJSON coordinates", "row": "Real Canada", "values": { "raw": 1308, "typed": 871 } },
+    { "name": "Mesh", "note": "3D mesh, mostly numbers", "row": "Real Mesh", "values": { "raw": 993, "typed": 833 } }
+  ]
+}
