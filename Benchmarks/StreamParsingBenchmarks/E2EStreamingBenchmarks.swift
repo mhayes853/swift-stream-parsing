@@ -118,7 +118,7 @@ private func addStreamRows<Model>(
     for consumer in [E2EConsumer<Model>.noReads, .view(read), .snapshot] {
       let row = "E2E stream \(document.name), \(arrival.name) - \(consumer.name)"
 
-      Benchmark(row, configuration: endToEndConfiguration) { benchmark in
+      Benchmark(row, configuration: payloadConfiguration) { benchmark in
         measurePayloadThroughput(benchmark, payload: document.payload) {
           blackHole(expectParses {
             try stream(chunks, as: document.model, update: consumer.update)

@@ -22,11 +22,7 @@
 # sections that came back against the names the filters select, and re-run only what is
 # missing, up to BENCH_RETRIES extra passes (default 2).
 #
-# The deaths themselves are upstream: ordo-one's malloc interposer DYLD_INTERPOSEs free /
-# malloc_size and reads the 8 bytes *before* every pointer it is handed, which faults on
-# anything that is not a heap block start. Measured 2026-09-08 at ~1-5% of child processes,
-# and 0/250 with the same executable and the interpose section removed. Building with
-# BENCHMARK_DISABLE_MALLOC_INTERPOSER=1 stops it, at the cost of `Malloc (total)` reading 0.
+# The malloc interposer can crash a child on macOS. Keep allocation runs separate.
 #
 # CAVEAT: a refilled row is measured in a different batch position from the rows around it,
 # and batch position is worth a few percent on the larger payloads (`Real GSoC 2018` reads
@@ -39,7 +35,11 @@
 set -euo pipefail
 
 PKG="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-PRODUCTS="$PKG/.build/out/Products/Release"
+# SwiftPM leaves the interposer module visible to canImport after a trait switch.
+# Separate scratch directories keep both builds usable at the same time.
+scratch="$PKG/.build"
+if [ "${BENCH_ALLOCATIONS:-0}" = 1 ]; then scratch="$PKG/.build-allocations"; fi
+PRODUCTS="$scratch/out/Products/Release"
 TOOL="$PRODUCTS/BenchmarkTool"
 BIN="${BENCH_BIN:-$PRODUCTS/StreamParsingBenchmarks}"
 RETRIES="${BENCH_RETRIES:-2}"
@@ -60,8 +60,8 @@ tool_args() {
   for f in "$@"; do printf '%s\0' --filter "$f"; done
 }
 
-# Run BenchmarkTool into $1; never fails the script, so a lost row can be diagnosed by the
-# caller from the rows that came back rather than from an exit status. `tee` mode also streams
+# Recover lost rows from the output even when a run exits unsuccessfully. Listing must succeed.
+# `tee` mode streams
 # to stdout as rows land -- a 480-row sweep is ~10 minutes, and holding its output back until
 # the gap-fill diff is ready would leave the terminal blank for all of it.
 run_tool() {
@@ -77,8 +77,14 @@ run_tool() {
 
 case "$cmd" in
   build)
-    swift build --package-path "$PKG" -c release --product StreamParsingBenchmarks "$@"
-    test -x "$BIN" || { echo "build failed: no $BIN" >&2; exit 1; }
+    if [ "${BENCH_ALLOCATIONS:-0}" = 1 ]; then
+      set -- --traits AllocationCounts "$@"
+    fi
+    # A clean build of the executable alone omits the command plugin's driver.
+    for product in StreamParsingBenchmarks BenchmarkTool; do
+      swift build --package-path "$PKG" --scratch-path "$scratch" -c release --product "$product" "$@"
+    done
+    test -x "$TOOL" && test -x "$BIN" || { echo "build failed: missing tool or $BIN" >&2; exit 1; }
     echo "built: $BIN"
     ;;
   list|baseline|thresholds)

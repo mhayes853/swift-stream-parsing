@@ -23,8 +23,16 @@ let benchmarks: @Sendable () -> Void = {
     reportRealWorldDictionaryCollisions()
   }
 
+  // Both hooks charge work to the code being measured. Keep them out of timing runs.
+  var metrics: [BenchmarkMetric] = [.cpuTotal, .wallClock]
+  #if AllocationCounts
+  metrics.append(.mallocCountTotal)
+  #endif
+  if ProcessInfo.processInfo.environment["BENCH_ARC"] == "1" {
+    metrics += [.retainCount, .releaseCount]
+  }
   Benchmark.defaultConfiguration = Benchmark.Configuration(
-    metrics: [.cpuTotal, .wallClock, .mallocCountTotal, .retainCount, .releaseCount],
+    metrics: metrics,
     warmupIterations: 3,
     maxDuration: .seconds(3)
   )

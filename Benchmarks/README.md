@@ -62,10 +62,18 @@ The partial can be faster because its schema lets the parser skip undeclared sub
 **To compare libraries, read the `E2E decode` rows.** Each decoder is given the same `Data` and has
 to produce an equal value of the same type. A row's `setup` checks that before timing it.
 
-The `E2E` rows leave out the retain and release counts that the other rows report. Counting them
-slows whatever does the most reference counting: on CITM catalog it took 25% off this library's
-throughput and 19% off `JSONDecoder`'s. For the same reason, an `E2E` row and a `Real` row are not
-measured on the same terms.
+All throughput rows use the same timing metrics. Opt in to counts separately. The allocation
+build lives in `.build-allocations` because even a disabled interposer changes allocation sizes.
+Use only the counts from diagnostic runs.
+
+```sh
+BENCH_ARC=1 ./Benchmarks/bench run 'Real Twitter - bulk discarding'
+BENCH_ALLOCATIONS=1 ./Benchmarks/bench build
+BENCH_ALLOCATIONS=1 ./Benchmarks/bench run 'Real Twitter - bulk discarding'
+```
+
+When upgrading an old interposed build, if SwiftPM reports a missing `MallocInterposerC`
+module, run `swift package --package-path Benchmarks clean` once and rebuild.
 
 `E2E stream` rows differ in what looks at the value after each chunk: nothing (`no reads`), a few
 fields in place (`view`), or a retained copy of the whole value (`snapshot`). Chunks are either

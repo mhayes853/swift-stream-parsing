@@ -72,8 +72,7 @@ private func schemaWidthBenchmarks() {
 // 64 KB points were a sweep with no open question left in it. A capacity below the longest token
 // fails with `bufferExhausted`, so 64 B is the low end that still parses these payloads.
 private func bufferCapacityBenchmarks() {
-  var configuration = Benchmark.defaultConfiguration
-  configuration.metrics = [.wallClock, .cpuTotal, .mallocCountTotal]
+  let configuration = Benchmark.defaultConfiguration
 
   for capacity in [64] {
     Benchmark("Buffer \(capacity)B - array of structs", configuration: configuration) { benchmark in

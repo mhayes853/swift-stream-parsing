@@ -37,8 +37,7 @@ private struct SpanDictionaryAllocationSink: StreamParseSink {
 // in PROGRESSION.md. The span row below is kept as a malloc-count regression guard on the
 // shipped path — a repeated long key must not allocate per occurrence.
 func dictionaryAllocationBenchmarks() {
-  var configuration = Benchmark.defaultConfiguration
-  configuration.metrics = [.wallClock, .mallocCountTotal]
+  let configuration = Benchmark.defaultConfiguration
 
   Benchmark(
     "Dictionary repeated long keys - span open value",
