@@ -5,6 +5,7 @@ import { cx } from "../lib/cx";
 import { formatRoute } from "../lib/route";
 import type { Theme } from "../lib/theme";
 import { type Edges, FOLD_AT, lensMove } from "./lens";
+import upstream from "./upstream.svg?no-inline";
 import "./topbar.css";
 
 const HOME = formatRoute({ page: "home" });
@@ -39,11 +40,7 @@ export function TopBar({
     <header className={cx("topbar", folded && "folded")}>
       <Glass className="brand-glass">
         <a className="brand" href={HOME} aria-label="swift-stream-parsing">
-          <span className="brand-mark" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
+          <img src={upstream} width="28" height="28" alt="" />
           <span className="brand-name" aria-hidden="true">
             <span>swift-stream-parsing</span>
           </span>

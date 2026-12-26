@@ -51,7 +51,7 @@
     display: flex;
     align-items: center;
     height: 100%;
-    padding: 0 19px 0 17px;
+    padding: 0 16px;
     border-radius: inherit;
     color: var(--text-primary);
     font-family: var(--font-display);
@@ -61,12 +61,6 @@
     text-decoration: none;
     white-space: nowrap;
   }
-  .brand-mark { display: inline-flex; align-items: center; gap: 3px; transform: skewX(-23deg); }
-  .brand-mark i { width: 6px; height: 15px; border-radius: var(--radius-pill); background: var(--series-1); box-shadow: 0 0 10px 0 var(--flow-bloom); transition: translate 240ms ease; }
-  .brand-mark i:nth-child(2) { height: 24px; background: var(--series-7); }
-  .brand-mark i:nth-child(3) { background: var(--series-2); }
-  .brand:hover .brand-mark i:first-child { translate: 0 4px; }
-  .brand:hover .brand-mark i:last-child { translate: 0 -4px; }
   /* A column that closes, so the pane is as wide as what it shows at every moment. */
   .brand-name { display: grid; grid-template-columns: 1fr; transition: grid-template-columns 420ms cubic-bezier(0.3, 0.8, 0.2, 1), opacity 260ms ease; }
   .brand-name > span { min-width: 0; overflow: hidden; padding-left: 12px; line-height: 1.5; }
@@ -129,8 +123,10 @@
      there, and once it is scrolled the sections take its place. */
   @media (max-width: 700px) {
     .topbar { top: 8px; width: calc(100% - 16px); margin-top: 8px; }
-    .brand { padding: 0 15px 0 14px; font-size: 16px; }
+    .brand { padding: 0 12px; font-size: 16px; }
     .nav-glass { padding: 0 6px; }
+    /* Let the section links shrink as the name opens, keeping both panes on screen. */
+    .nav-glass, .site-nav { min-width: 0; }
     .site-sections button { padding: 0 9px; font-size: 13px; }
     .site-sections { overflow: hidden; border-radius: var(--radius-pill); max-width: 0; opacity: 0; visibility: hidden; transition: max-width 420ms cubic-bezier(0.3, 0.8, 0.2, 1), opacity 260ms ease, visibility 0s 420ms; }
     .folded .site-sections { max-width: 200px; opacity: 1; visibility: visible; transition-delay: 0s; }
@@ -141,8 +137,8 @@
     .theme-toggle { width: 30px; }
   }
   @media (max-width: 380px) {
-    .brand { padding: 0 11px 0 10px; font-size: 15px; }
-    .site-sections button { padding: 0 7px; font-size: 12.5px; }
+    .brand { padding: 0 9px; font-size: 15px; }
+    .site-sections button { padding: 0 6px; font-size: 12.5px; }
     .repository { padding: 0 7px; }
   }
   @media (max-width: 345px) {
@@ -151,6 +147,6 @@
     .folded .theme-toggle { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .brand-name, .brand-mark i, .lens, .site-sections, .folded .site-sections, .star path, .theme-toggle svg { transition: none; }
+    .brand-name, .lens, .site-sections, .folded .site-sections, .star path, .theme-toggle svg { transition: none; }
   }
 }
