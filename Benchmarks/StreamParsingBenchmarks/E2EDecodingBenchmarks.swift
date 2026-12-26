@@ -45,7 +45,7 @@ private enum E2EDecoder: String, CaseIterable {
         var stream = PartialsStream<Model>(from: .json())
         try stream.next(data)
         // Absent members take their defaults, as they do in the models' `init(from:)`
-        // (`CodableRealWorldBenchmarks.swift`). A strict `finish()` would throw on them.
+        // (`DecodingDefaults.swift`). A strict `finish()` would throw on them.
         return Model(orInitial: try stream.finishPartial())
       }
     case .foundation:

@@ -36,7 +36,7 @@ what matters about them is whether they are correct, not how fast they are wrong
 | prefix | what it covers |
 | --- | --- |
 | `Fast` | the sink interface over synthetic payload shapes, bulk / 64 B / byte by byte |
-| `Real` | the yyjson corpus and an LLM message, through the fast, convenience, and Codable layers |
+| `Real` | Raw events, Partial values and dynamic trees on real payloads |
 | `E2E decode` | a whole document to the same ordinary Swift model, through this library, `JSONDecoder` and swift-yyjson |
 | `E2E stream` | a document in pieces, read after each one, to the finished model |
 | `API` | `PartialsStream` views/snapshots and public async partial sequences |
@@ -54,18 +54,13 @@ what matters about them is whether they are correct, not how fast they are wrong
 | `Layer` | one payload and one chunking through the null sink, `PartialSink`, and `PartialsStream` |
 | `Leaf`, `String values`, `Fixed array`, `Parseable enum` | the container and element types, end to end |
 
-Payload benchmarks report both iterations per second and payload MB/s. The real-world Codable
-rows decode the *same* `Benchmark*` models the parser rows decode, with both Foundation's
-`JSONDecoder` and swift-yyjson's `YYJSONDecoder`; their input `Data` is prepared before timing.
-The nearest parser rows are the typed bulk convenience ones, which stop at a `Partial`, and not
-the raw counting-sink ones. (`Real Twitter full - JSONDecoder Codable` is Foundation only: it is the
-comparator for the 26-field `Real Twitter full - bulk discarding` row.)
+Payload benchmarks report both iterations per second and payload MB/s. For the same document,
+`Real … - bulk` measures **Raw** events delivered to a counting sink. `Real … - bulk discarding`
+measures **Partial** storage. It keeps the final partial and discards intermediate updates.
+The partial can be faster because its schema lets the parser skip undeclared subtrees.
 
 **To compare libraries, read the `E2E decode` rows.** Each decoder is given the same `Data` and has
-to produce an equal value of the same type; a row's `setup` checks that before timing it. A raw
-`Real` row stops at a counting sink, and a typed one at a `Partial`. A typed row can also beat the
-raw row for the same document: both run the same parser, but `PartialSink` lets it skip the values
-under keys the model does not declare, and the counting sink takes everything.
+to produce an equal value of the same type. A row's `setup` checks that before timing it.
 
 The `E2E` rows leave out the retain and release counts that the other rows report. Counting them
 slows whatever does the most reference counting: on CITM catalog it took 25% off this library's
