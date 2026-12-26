@@ -42,7 +42,7 @@ describe("TopBar", () => {
     expect(lens).toHaveClass("shown");
     cross("walkthrough", false);
     cross("throughput", true);
-    expect(marked()).toEqual(["Throughput"]);
+    expect(marked()).toEqual(["Benchmarks"]);
     cross("throughput", false);
     expect(marked()).toEqual([]);
     expect(lens).not.toHaveClass("shown");

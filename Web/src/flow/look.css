@@ -59,8 +59,6 @@
   h1, h2 { text-shadow: var(--flow-glow-text); }
   .hot-text, .hero-stats dd b, .docs h1 { text-shadow: var(--flow-glow-hot); }
   .cta:not(.primary):hover { box-shadow: var(--glow-1); }
-  .throughput-fill[data-series="raw"] { box-shadow: var(--glow-1); }
-  .throughput-fill[data-series="typed"] { box-shadow: var(--glow-2); }
 
   /* MARK: Section headings */
 
@@ -222,18 +220,6 @@
   .wt-chunk { border-radius: var(--radius-pill); }
   .step-note code { border-radius: var(--radius-pill); padding: 2px 11px; }
 
-  /* MARK: Throughput */
-
-  .throughput-chart { padding-top: 28px; border-radius: 34px; }
-  .throughput-grid { top: 28px; }
-  .throughput-name { font-family: var(--font-display); font-size: 17px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.2; }
-  .throughput-caption { color: var(--text-secondary); }
-  .throughput-value { background: none; }
-  .throughput-label { background: none; }
-  .throughput-fill { border-radius: 2px var(--radius-pill) var(--radius-pill) 2px; }
-  .throughput-group { transition: translate 300ms ease; border-radius: var(--radius-s); }
-  .throughput-group:hover { translate: 6px 0; }
-
   /* MARK: Docs */
 
   .docs { padding-top: 64px; }
@@ -286,12 +272,10 @@
     .following .wt-tape-bytes { --wt-pitch: 32px; }
     .following .wt-byte { height: 62px; font-size: 17px; }
     .wt-stage .vec-stack { padding-block: 14px; }
-    .throughput-chart { padding-top: 16px; border-radius: 26px; }
-    .throughput-label { background: var(--flow-sheet); }
     .flow-divider { margin-top: 44px; }
     .docs section { padding: 22px 16px 12px; border-radius: 24px; }
     .docs h2 { font-size: 26px; }
-    .throughput-chart, .flow-value { background: var(--flow-sheet); }
+    .flow-value { background: var(--flow-sheet); }
   }
   @media (max-width: 370px) {
     .wt-stage-head h2 { font-size: 20px; }
@@ -301,7 +285,6 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .cta::before, .wt-controls .wt-play::before, .following .wt-tape-bytes { transition: none; }
-    .throughput-group:hover { translate: none; }
   }
 }
 

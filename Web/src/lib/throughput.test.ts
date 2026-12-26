@@ -1,86 +1,64 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import benchmarks from "../../content/benchmarks.json";
-import { type Benchmarks, caption, chartGroups, formatValue, niceScale, percentOf } from "./throughput";
-
-const data = benchmarks as Benchmarks;
-
-describe("niceScale", () => {
-  it("starts at zero and ends at or above the largest value", () => {
-    expect(niceScale(5430)).toEqual({ max: 6000, ticks: [0, 2000, 4000, 6000] });
-    expect(niceScale(4000)).toEqual({ max: 4000, ticks: [0, 1000, 2000, 3000, 4000] });
-    expect(niceScale(7)).toEqual({ max: 8, ticks: [0, 2, 4, 6, 8] });
-    expect(niceScale(32)).toEqual({ max: 40, ticks: [0, 10, 20, 30, 40] });
-  });
-
-  it("falls back to a unit axis when there is nothing to plot", () => {
-    expect(niceScale(0)).toEqual({ max: 1, ticks: [0, 1] });
-  });
-});
-
-describe("chartGroups", () => {
-  it("keeps file order and leaves out a bar with no value", () => {
-    const { groups, scale } = chartGroups({
-      ...data,
-      payloads: [
-        { name: "B", note: "", row: "B", values: { typed: 50 } },
-        { name: "A", note: "", row: "A", values: { typed: 25, raw: 120 } }
-      ]
-    });
-    expect(scale.max).toBe(150);
-    expect(groups.map((g) => g.payload.name)).toEqual(["B", "A"]);
-    expect(groups.map((g) => g.bars.map((b) => [b.series.id, b.value]))).toEqual([
-      [["typed", 50]],
-      [["raw", 120], ["typed", 25]]
-    ]);
-    expect(groups[1].bars[0].percent).toBe(80);
-  });
-
-  it("scales linearly", () => {
-    expect(percentOf(1500, { max: 6000, ticks: [] })).toBe(25);
-  });
-});
-
-it("formats values and the caption", () => {
-  expect(formatValue(5430)).toBe("5,430");
-  expect(formatValue(596)).toBe("596");
-  expect(caption(data)).toContain("Apple M1 Pro, recorded 2026-12-12.");
-});
+import data from "../../content/benchmarks.json";
+import { chart, formatTime, summaries, type Metric } from "./throughput";
 
 describe("benchmarks.json", () => {
-  it("leads with Twitter", () => {
-    expect(data.payloads[0].name).toBe("Twitter");
-  });
+  const { source } = data;
+  const log = readFileSync(resolve(import.meta.dirname, "../../..", source.file), "utf8");
+  const section = log.split(`## ${source.heading}\n`)[1].split("\n## ")[0];
 
-  it("matches the table it cites", () => {
-    const { source } = benchmarks;
-    const log = readFileSync(resolve(import.meta.dirname, "../../..", source.file), "utf8");
-    const start = log.indexOf(`## ${source.heading}\n`);
-    expect(start).toBeGreaterThan(-1);
-    const end = log.indexOf("\n## ", start + 1);
-    const section = log.slice(start, end === -1 ? undefined : end);
+  it("identifies the run and leads with Twitter", () => {
     expect(section).toContain(`*Recorded ${data.recorded}.*`);
     expect(section).toContain(data.machine);
+    expect(section).toContain(`Swift ${data.swift}`);
+    expect(data.payloads[0].name).toBe("Twitter");
+    expect(data.decoders[0]).toBe("StreamParsing");
+    expect(data.consumers).toEqual(["View", "Snapshot", "PartialJSONDecoder"]);
+  });
 
-    const table = section.slice(section.indexOf(`| ${source.table} |`)).split("\n\n")[0].trim().split("\n");
-    const cells = (line: string) => line.split("|").slice(1, -1).map((c) => c.trim().replaceAll("**", ""));
-    const column = cells(table[0]).indexOf(source.column);
-    expect(column).toBeGreaterThan(0);
+  it.each(Object.keys(source.tables) as Metric[])("matches every row and column of %s", (metric) => {
+    const heading = source.tables[metric];
+    const table = section.split("\n\n").find((block) => block.startsWith(`| ${heading} |`))!;
+    const cells = (line: string) => line.split("|").slice(1, -1).map((c) => c.trim());
+    const [header, , ...rows] = table.split("\n");
+    expect(cells(header)).toEqual([heading, ...chart(metric).series]);
+    const recorded = new Map(rows.map((line) => {
+      const [name, ...values] = cells(line);
+      return [name, values.map((v) => Number(v.replaceAll(",", "")))];
+    }));
+    const published = metric === "decode"
+      ? data.payloads.map((row) => [row.name, row.decode] as const)
+      : data.streams.map((row) => [`${row.name}, ${row.schedule}`, row[metric]] as const);
+    expect(published).toHaveLength(rows.length);
+    expect(new Map(published)).toEqual(recorded);
+  });
+});
 
-    // `Real Mesh - bulk / bulk discarding` holds two rows in one line.
-    const recorded = new Map<string, number>();
-    for (const line of table.slice(2)) {
-      const row = cells(line);
-      const [name, modes] = row[0].split(" - ");
-      const values = row[column].split(" / ");
-      modes.split(" / ").forEach((mode, i) => recorded.set(`${name} - ${mode}`, Number(values[i])));
+describe("chart", () => {
+  it.each(["decode", "time", "allocations"] as const)("keeps every %s point inside the axis", (metric) => {
+    const { rows, ticks } = chart(metric);
+    expect(ticks[0].position).toBe(0);
+    expect(ticks.at(-1)!.position).toBe(100);
+    for (const point of rows.flatMap((r) => r.points)) {
+      expect(point.position).toBeGreaterThan(0);
+      expect(point.position).toBeLessThanOrEqual(100);
     }
-    for (const { row, values } of data.payloads) {
-      expect(values.raw, `${row} raw`).toBe(recorded.get(`${row} - bulk`));
-      expect(values.typed, `${row} typed`).toBe(recorded.get(`${row} - bulk discarding`));
+  });
+
+  it("uses proportional lengths for decoding and equal spacing for each decade of streaming", () => {
+    expect(chart("decode").rows[0].points[0].position).toBeCloseTo(100 * 2287 / 2500);
+    expect(chart("allocations").rows[0].points[0].position).toBeCloseTo(25 * Math.log10(3200 / 100));
+    expect(chart("time").ticks[3]).toEqual({ label: "10 ms", position: 50 });
+  });
+
+  it("labels time units and reports the highest StreamParsing median", () => {
+    expect([93.4, 19500, 1210000].map(formatTime)).toEqual(["93.4 µs", "19.5 ms", "1.21 s"]);
+    expect(summaries.time).toContain("927.2 µs");
+    expect(summaries.decode).toContain("12 of 12");
+    for (const { allocations: [view, snapshot, repair] } of data.streams) {
+      expect(Math.max(view, snapshot)).toBeLessThan(repair);
     }
-    const bulk = [...recorded.keys()].filter((k) => /- bulk( discarding)?$/.test(k));
-    expect(data.payloads.flatMap((p) => Object.values(p.values))).toHaveLength(bulk.length);
   });
 });

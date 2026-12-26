@@ -1,10 +1,9 @@
 import benchmarks from "../../content/benchmarks.json";
-import { type Benchmarks, formatValue, headlines } from "../lib/throughput";
+import { formatValue, headlines } from "../lib/throughput";
 import type { WalkthroughTrace } from "../walkthrough/types";
 import { FlowDemo } from "../flow/Demo";
 import { River } from "../flow/River";
 
-const data = benchmarks as Benchmarks;
 const REPOSITORY_URL = "https://github.com/mhayes853/swift-stream-parsing";
 
 /** Scrolls to a section of the home page. Not a link: `#name` would be read as a route. */
@@ -33,19 +32,19 @@ export function Hero({ trace }: { trace: WalkthroughTrace | null }) {
           </a>
         </div>
         <dl className="hero-stats">
-          {headlines(data).map(({ value, payload, series }) => (
-            <div key={`${payload.name}-${series.id}`}>
+          {headlines.map(({ name, value }) => (
+            <div key={name}>
               <dt>
-                {payload.name}, {series.name.toLowerCase()}
+                {name} decode
               </dt>
               <dd>
-                <b className="hot-text">{formatValue(value)}</b> {data.unit}
+                <b className="hot-text">{formatValue(value)}</b> MB/s
               </dd>
             </div>
           ))}
           <div className="hero-stats-source">
             <button onClick={() => scrollToSection("throughput")}>
-              {data.machine} · all {data.payloads.length} payloads ↓
+              {benchmarks.machine} · benchmarks ↓
             </button>
           </div>
         </dl>

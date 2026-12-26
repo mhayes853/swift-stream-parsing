@@ -1,105 +1,119 @@
-import benchmarks from "../../content/benchmarks.json";
-import { type Benchmarks, caption, chartGroups, explanation, formatValue, percentOf } from "../lib/throughput";
+import { useState } from "react";
+import data from "../../content/benchmarks.json";
+import { chart, type Metric, metrics, summaries } from "../lib/throughput";
 import { Arrive } from "../fx/Arrive";
-import { useInView } from "../home/useInView";
 import "./throughput.css";
 
-const data = benchmarks as Benchmarks;
-const { groups, scale } = chartGroups(data);
+const repository = `https://github.com/mhayes853/swift-stream-parsing/blob/${data.source.revision}`;
+const measures = {
+  decode: "Median throughput in MB/s",
+  time: "Median time per document",
+  allocations: "Allocations per document"
+};
 
-// The landing page's one measurement: throughput on the benchmark payloads.
 export function ThroughputChart() {
-  // The bars run out to their lengths when the chart comes into view. They all take the same
-  // time, so each moves at a speed in proportion to the figure it stands for.
-  const [ref, inView] = useInView<HTMLDivElement>({ once: true });
+  const [metric, setMetric] = useState<Metric>("decode");
+  const [expanded, setExpanded] = useState(false);
+  const decode = metric === "decode";
+  const { rows, ticks, series } = chart(metric);
+  const visible = decode && !expanded ? rows.slice(0, 4) : rows;
   return (
-    <section className="throughput" aria-label="Throughput">
+    <section className="throughput" aria-labelledby="benchmarks-title">
       <div className="section-head">
-        <h2>
-          <Arrive>Parses Gigabytes</Arrive>{" "}
-          <span className="hot-text">
-            <Arrive>per second.</Arrive>
-          </span>
+        <h2 id="benchmarks-title">
+          <Arrive>End-to-end</Arrive>{" "}
+          <span className="hot-text"><Arrive>benchmarks</Arrive></span>
         </h2>
-        <p>{explanation(data)}</p>
+        <p>{summaries[metric]}</p>
       </div>
-      <ul className="throughput-legend">
-        {data.series.map((series) => (
-          <li key={series.id}>
-            <span className="throughput-swatch" data-series={series.id} aria-hidden="true" />
-            <span>
-              <strong>{series.name}</strong>: {series.description}
-            </span>
-          </li>
-        ))}
-      </ul>
-
-      {/* The table below carries the same values for screen readers. */}
-      <div ref={ref} className="throughput-chart" data-run={inView} aria-hidden="true">
-        <div className="throughput-grid">
-          {scale.ticks.map((tick) => (
-            <span key={tick} style={{ left: `${percentOf(tick, scale)}%` }} />
+      <div className="benchmark-toolbar">
+        <div className="metric-switch" role="group" aria-label="Benchmark metric">
+          {(Object.keys(metrics) as Metric[]).map((key) => (
+            <button key={key} aria-pressed={metric === key} onClick={() => setMetric(key)}>{metrics[key]}</button>
           ))}
         </div>
-        {groups.map(({ payload, bars }) => (
-          <div className="throughput-group" key={payload.name}>
-            <div className="throughput-label">
-              <span className="throughput-name">{payload.name}</span>
-              <span className="throughput-note">{payload.note}</span>
-            </div>
-            <div className="throughput-bars">
-              {bars.map(({ series, value, percent }) => (
-                <div className="throughput-bar" key={series.id}>
-                  <span className="throughput-fill" data-series={series.id} style={{ width: `${percent}%` }} />
-                  <span className="throughput-value">
-                    <b>{formatValue(value)}</b> {data.unit} {series.tag}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-        <div className="throughput-axis">
-          {scale.ticks.map((tick) => (
-            <span key={tick} style={{ left: `${percentOf(tick, scale)}%` }}>
-              {formatValue(tick)}
-            </span>
-          ))}
-          <span className="throughput-unit">{data.unit}</span>
-        </div>
+        <span>{data.machine} · Swift {data.swift} · Release</span>
       </div>
-
-      {/* The same numbers as a table, for a screen reader. Hidden by its wrapper: a table
-          itself ignores `overflow` and widens the page to fit its cells. */}
-      <div className="throughput-table">
-        <table>
-          <caption>Throughput in {data.unit}</caption>
-          <thead>
-            <tr>
-              <th scope="col">Payload</th>
-              {data.series.map((series) => (
-                <th scope="col" key={series.id}>{series.name}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {data.payloads.map((payload) => (
-              <tr key={payload.name}>
-                <th scope="row">
-                  {payload.name}: {payload.note}
-                </th>
-                {data.series.map(({ id }) => {
-                  const value = payload.values[id];
-                  return <td key={id}>{value === undefined ? "Not recorded" : formatValue(value)}</td>;
-                })}
-              </tr>
+      <div className="throughput-chart" data-metric={metric}>
+        <div className="chart-summary" aria-live="polite">
+          <h3>{measures[metric]}</h3>
+          <span>{decode ? "Higher is better →" : "← Lower is better · Log scale"}</span>
+        </div>
+        <div aria-hidden="true">
+          <div className="chart-axis">
+            {ticks.map((tick) => (
+              <span key={tick.label} style={{ left: `${tick.position}%` }}>{tick.label}</span>
             ))}
-          </tbody>
-        </table>
+          </div>
+          {visible.map(({ name, note, points }) => (
+            <div className="throughput-group" key={name + note}>
+              <div className="throughput-label">
+                <strong>{name}</strong>
+                <span>{note}</span>
+              </div>
+              <div className="chart-readings">
+                <div className="chart-grid">
+                  {ticks.map((tick) => <i key={tick.label} style={{ left: `${tick.position}%` }} />)}
+                </div>
+                {points.map(({ name, label, position }, index) => (
+                  <div className="chart-reading" key={name} data-series={index}>
+                    <span className="series-name">{name}</span>
+                    <span className="chart-track">
+                      {decode ? <i className="chart-bar" style={{ width: `${position}%` }} />
+                        : <i className="chart-point" style={{ left: `${position}%` }} />}
+                    </span>
+                    <b>{label}</b>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="sr-only">
+          <table>
+            <caption>{measures[metric]}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Payload</th>
+                {series.map((name) => <th scope="col" key={name}>{name}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map(({ name, note, points }) => (
+                <tr key={name + note}>
+                  <th scope="row">{name}, {note}</th>
+                  {points.map((p) => <td key={p.name}>{p.label}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {decode && (
+          <button className="chart-expand" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+            {expanded ? "Show fewer payloads" : `Show all ${rows.length} payloads`}
+            <span aria-hidden="true">{expanded ? "−" : "+"}</span>
+          </button>
+        )}
       </div>
-
-      <p className="throughput-caption">{caption(data)}</p>
-      <p className="throughput-caption">A payload with one bar has no raw row in the source table.</p>
+      <div className="throughput-caption">
+        <div>
+          {decode ? (
+            <p>Each decoder receives the same document in one call. One megabyte is 1,000,000 bytes.</p>
+          ) : (
+            <>
+              <p>StreamParsing borrows a view or keeps the latest snapshot. PartialJSONDecoder 1.0.2 repairs and decodes
+                the accumulated input. Both receive identical 1–32 byte chunks and finish with the same model.</p>
+              {metric === "time" ? (
+                <p>Times include all reads and the final decode. Reading every chunk yielded only 3 timing samples for edits and 10 for the response with PartialJSONDecoder.</p>
+              ) : (
+                <p>A separate build counts allocations over the full stream, including the final decode.</p>
+              )}
+            </>
+          )}
+        </div>
+        <a href={`${repository}/Benchmarks/README.md#reading-the-results`}>Methodology ↗</a>
+      </div>
+      <p className="chart-source">Recorded <time>{data.recorded}</time></p>
     </section>
   );
 }

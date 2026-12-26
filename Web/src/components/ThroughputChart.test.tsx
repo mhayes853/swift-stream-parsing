@@ -1,56 +1,52 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
-import benchmarks from "../../content/benchmarks.json";
-import { type Benchmarks, explanation, formatValue } from "../lib/throughput";
+import { chart, metrics, type Metric } from "../lib/throughput";
 import { ThroughputChart } from "./ThroughputChart";
 
-const data = benchmarks as Benchmarks;
-
-it("draws a labelled bar for every recorded value", () => {
-  const { container } = render(<ThroughputChart />);
-  const groups = [...container.querySelectorAll<HTMLElement>(".throughput-group")];
-  expect(groups).toHaveLength(data.payloads.length);
-  data.payloads.forEach((payload, i) => {
-    expect(within(groups[i]).getByText(payload.name)).toBeInTheDocument();
-    const labels = [...groups[i].querySelectorAll(".throughput-value")].map((e) => e.textContent);
-    expect(labels).toEqual(
-      data.series
-        .filter((s) => payload.values[s.id] !== undefined)
-        .map((s) => `${formatValue(payload.values[s.id]!)} MB/s ${s.tag}`)
-    );
+function checkChart(container: HTMLElement, metric: Metric, limit?: number) {
+  const { series, rows } = chart(metric);
+  const table = within(screen.getByRole("table"));
+  expect(table.getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Payload", ...series]);
+  const groups = container.querySelectorAll(".throughput-group");
+  expect(groups).toHaveLength(limit ?? rows.length);
+  expect(table.getAllByRole("rowheader")).toHaveLength(groups.length);
+  groups.forEach((group, i) => {
+    const { name, note, points } = rows[i];
+    const row = table.getByRole("rowheader", { name: `${name}, ${note}` }).closest("tr")!;
+    const labels = points.map((p) => p.label);
+    expect(within(row).getAllByRole("cell").map((c) => c.textContent)).toEqual(labels);
+    expect([...group.querySelectorAll("b")].map((b) => b.textContent)).toEqual(labels);
+    expect([...group.querySelectorAll(".series-name")].map((s) => s.textContent)).toEqual(series);
+    expect(group.querySelectorAll(metric === "decode" ? ".chart-bar" : ".chart-point")).toHaveLength(series.length);
   });
-  expect(container.querySelector(".throughput-axis")).toHaveTextContent(data.unit);
-});
+}
 
-it("gives screen readers the same values as a table", () => {
-  render(<ThroughputChart />);
-  const table = screen.getByRole("table", { name: `Throughput in ${data.unit}` });
-  for (const payload of data.payloads) {
-    const row = within(table).getByRole("rowheader", { name: `${payload.name}: ${payload.note}` }).closest("tr")!;
-    expect(within(row).getAllByRole("cell").map((c) => c.textContent)).toEqual(
-      data.series.map((s) => (payload.values[s.id] === undefined ? "Not recorded" : formatValue(payload.values[s.id]!)))
-    );
-  }
-});
-
-it("names the machine, the date and both series", () => {
-  render(<ThroughputChart />);
-  expect(screen.getByRole("region", { name: "Throughput" })).toBeInTheDocument();
-  expect(screen.getByText(new RegExp(`${data.machine}, recorded ${data.recorded}`))).toBeInTheDocument();
-  for (const series of data.series) {
-    const entries = screen.getAllByRole("listitem").map((e) => e.textContent);
-    expect(entries).toContain(`${series.name}: ${series.description}`);
-  }
-});
-
-it("says what the figures measure", () => {
-  render(<ThroughputChart />);
-  expect(screen.getByRole("heading", { name: "Parses Gigabytes per second." })).toBeInTheDocument();
-  expect(screen.getByText(explanation(data))).toBeInTheDocument();
-});
-
-it("runs the bars out once, with no control for it", () => {
+it("expands all decoding rows and collapses them again", async () => {
+  const user = userEvent.setup();
   const { container } = render(<ThroughputChart />);
-  expect(container.querySelector(".throughput-chart")).toHaveAttribute("data-run", "true");
-  expect(screen.queryByRole("button")).toBeNull();
+  expect(screen.getByRole("region", { name: "End-to-end benchmarks" })).toBeInTheDocument();
+  expect(screen.getByRole("table", { name: /MB\/s/ })).toBeInTheDocument();
+  checkChart(container, "decode", 4);
+  const expand = screen.getByRole("button", { name: /Show all/ });
+  await user.click(expand);
+  expect(expand).toHaveAttribute("aria-expanded", "true");
+  checkChart(container, "decode");
+  await user.click(expand);
+  checkChart(container, "decode", 4);
+});
+
+it("switches between measured times and allocation counts with their own context", async () => {
+  const user = userEvent.setup();
+  const { container } = render(<ThroughputChart />);
+  for (const metric of ["time", "allocations"] as const) {
+    const button = screen.getByRole("button", { name: metrics[metric] });
+    await user.click(button);
+    expect(button).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText(/Lower is better · Log scale/)).toBeInTheDocument();
+    expect(screen.queryByText(/Show all/)).toBeNull();
+    checkChart(container, metric);
+    if (metric === "time") expect(screen.getByText(/3 timing samples/)).toBeInTheDocument();
+    else expect(screen.getByText(/separate build/)).toBeInTheDocument();
+  }
 });

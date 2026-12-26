@@ -51,7 +51,7 @@ describe("App", () => {
 
   it("keeps the top bar to the page's sections and the repository", () => {
     render(<App />);
-    expect(nav().getAllByRole("button").map((button) => button.textContent)).toEqual(["Walkthrough", "Throughput"]);
+    expect(nav().getAllByRole("button").map((button) => button.textContent)).toEqual(["Walkthrough", "Benchmarks"]);
     expect(nav().getAllByRole("link")).toEqual([nav().getByRole("link", { name: "GitHub" })]);
     expect(nav().getByRole("link", { name: "GitHub" })).toHaveAttribute(
       "href",
@@ -67,7 +67,7 @@ describe("App", () => {
     const reached: string[] = [];
     try {
       render(<App />);
-      await user.click(nav().getByRole("button", { name: "Throughput" }));
+      await user.click(nav().getByRole("button", { name: "Benchmarks" }));
       expect(reached).toEqual(["throughput"]);
       act(() => void (window.location.hash = "#/docs"));
       await screen.findByTestId("docs");

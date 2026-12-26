@@ -4,7 +4,7 @@ A React and Vite site. Its only other runtime dependencies are self-hosted fonts
 (`@fontsource*`).
 
 - **Home** (`#/`): a hero that plays the recording (`src/home/`, `src/flow/`), the parser walkthrough
-  (`src/walkthrough/`) and the throughput chart (`src/components/ThroughputChart.tsx`, reading
+  (`src/walkthrough/`) and the benchmark charts (`src/components/ThroughputChart.tsx`, reading
   `content/benchmarks.json`).
 - **Docs** (`#/docs`, `#/docs/<section>`): the guide, in `src/docs/`. Nothing on the site links
   to it for now.
@@ -26,6 +26,14 @@ The build uses relative URLs, so `dist/` can be served from any path.
 Logic lives in plain functions with unit tests and no React in them: `src/lib/`, `src/walkthrough/lib/`,
 `src/home/demo.ts`, `src/flow/course.ts`, `src/flow/pour.ts` and each scene's `frames`. `src/pages/`, `src/components/` and the scene views draw what those
 functions return.
+
+## Benchmark results
+
+The home page compares whole-model decoding, streaming time and allocation counts.
+Keep Twitter first in `content/benchmarks.json`. Each array follows the column order in
+`decoders` or `consumers`. When refreshing the results, update the table names, section and
+revision together. The revision links to the benchmark methodology at the time of the run.
+`src/lib/throughput.test.ts` checks all three tables against `PROGRESSION.md`.
 
 ## The look
 

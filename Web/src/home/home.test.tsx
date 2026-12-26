@@ -1,12 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import benchmarks from "../../content/benchmarks.json";
-import { type Benchmarks, formatValue, headlines } from "../lib/throughput";
+import { formatValue, headlines } from "../lib/throughput";
 import { walkthrough as trace } from "../test/fixtures";
 import { cutAt, demoValue, frameAt } from "./demo";
 import { Hero } from "./Hero";
 
-const data = benchmarks as Benchmarks;
 const total = trace.bytes.length;
 const last = trace.steps[trace.steps.length - 1];
 const first = trace.chunks[0];
@@ -51,27 +50,16 @@ describe("cutAt", () => {
   });
 });
 
-describe("headlines", () => {
-  it("quotes the first payload's typed figure and the largest figure in the file", () => {
-    const [first, best] = headlines(data);
-    expect(first.payload).toBe(data.payloads[0]);
-    expect(first.series.id).toBe("typed");
-    expect(first.value).toBe(data.payloads[0].values.typed);
-    const every = data.payloads.flatMap((p) => Object.values(p.values)).filter((v): v is number => v !== undefined);
-    expect(best.value).toBe(Math.max(...every));
-    expect(best.payload.values[best.series.id]).toBe(best.value);
-  });
-
-  it("quotes one figure when the first is also the largest", () => {
-    const one: Benchmarks = { ...data, payloads: [{ ...data.payloads[0], values: { typed: 10, raw: 5 } }] };
-    expect(headlines(one)).toHaveLength(1);
-  });
-});
-
 describe("Hero", () => {
   it("quotes the chart's figures and holds a place for the demo until the recording is in", () => {
     const { container, rerender } = render(<Hero trace={null} />);
-    for (const { value } of headlines(data)) expect(screen.getByText(formatValue(value))).toBeInTheDocument();
+    expect(headlines.map((h) => h.name)).toEqual(["Twitter", "LLM message"]);
+    for (const { name, value } of headlines) {
+      const payload = benchmarks.payloads.find((p) => p.name === name)!;
+      expect(value).toBe(payload.decode[benchmarks.decoders.indexOf("StreamParsing")]);
+      expect(screen.getByText(`${name} decode`)).toBeInTheDocument();
+      expect(screen.getByText(formatValue(value))).toBeInTheDocument();
+    }
     expect(container.querySelector(".demo.skeleton")).toHaveAttribute("aria-busy", "true");
     rerender(<Hero trace={trace} />);
     expect(screen.getByRole("region", { name: "Bytes on the wire" })).toBeInTheDocument();

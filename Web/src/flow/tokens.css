@@ -46,8 +46,6 @@
   --accent-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 0 27px -6px rgba(255, 109, 79, 0.6);
   --hot-fill: linear-gradient(0deg, #ff776b 15%, #ffb283 90%);
   --data-fill: var(--series-2);
-  --bar-raw: var(--series-1);
-  --bar-typed: var(--series-2);
   --frame-border: rgba(163, 184, 255, 0.24);
   --frame-shadow: 0 22px 65px -30px rgba(0, 0, 0, 0.72), 0 0 70px -35px rgba(97, 117, 255, 0.35);
   --glow-1: 0 0 16px -5px rgba(117, 156, 255, 0.6);
@@ -119,8 +117,6 @@
   --accent-shadow: 0 10px 30px -10px rgba(36, 64, 207, 0.55);
   --hot-fill: linear-gradient(0deg, #2038ae, #465cf2);
   --data-fill: var(--series-2);
-  --bar-raw: var(--series-1);
-  --bar-typed: var(--series-2);
   --frame-border: rgba(19, 26, 63, 0.22);
   --frame-shadow: 0 30px 60px -34px rgba(19, 26, 63, 0.45), 0 0 64px -22px rgba(40, 71, 212, 0.4);
   --glow-1: 0 4px 14px -4px rgba(40, 71, 212, 0.55);
