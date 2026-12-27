@@ -29,11 +29,12 @@ functions return.
 
 ## Benchmark results
 
-The home page compares whole-model decoding, streaming time and allocation counts.
-Keep Twitter first in `content/benchmarks.json`. Each array follows the column order in
-`decoders` or `consumers`. When refreshing the results, update the table names, section and
-revision together. The revision links to the benchmark methodology at the time of the run.
-`src/lib/throughput.test.ts` checks all three tables against `PROGRESSION.md`.
+The home page compares whole-model decoding, raw and partial parsing, streaming time and
+allocation counts. Keep Twitter first in `content/benchmarks.json`. Each array follows the column
+order in `decoders`, `stages` or `consumers`. A payload without a `raw` array is left out of that
+view, and a `null` in one is a dash in the log. When refreshing the results, update the table names,
+section and revision together. The revision links to the benchmark methodology at the time of the run.
+`src/lib/throughput.test.ts` checks all four tables against `PROGRESSION.md`.
 
 ## The look
 

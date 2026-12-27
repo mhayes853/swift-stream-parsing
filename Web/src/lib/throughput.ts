@@ -2,6 +2,7 @@ import data from "../../content/benchmarks.json";
 
 export const metrics = {
   decode: "Decoding",
+  raw: "Raw parsing",
   time: "Stream time",
   allocations: "Allocations"
 };
@@ -22,24 +23,30 @@ function compactCount(value: number) {
 }
 
 export function chart(metric: Metric) {
-  const decode = metric === "decode";
-  const rows = decode
-    ? data.payloads.map(({ name, note, decode }) => ({ name, note, values: decode }))
+  // Throughput of a whole document, against the streaming measures.
+  const bulk = metric === "decode" || metric === "raw";
+  const rows: { name: string; note: string; values: (number | null)[] }[] = bulk
+    ? data.payloads.flatMap(({ name, note, ...values }) => {
+        const measured = (values as { decode: number[]; raw?: (number | null)[] })[metric];
+        return measured ? [{ name, note, values: measured }] : [];
+      })
     : data.streams.map(({ name, schedule, ...values }) => ({ name, note: `Read ${schedule}`, values: values[metric] }));
-  const series = decode ? data.decoders : data.consumers;
+  const series = metric === "decode" ? data.decoders : metric === "raw" ? data.stages : data.consumers;
   // Streaming spans four orders of magnitude. Use points on a log axis so close
   // observations are distinguishable without suggesting a length from zero.
   const ticks = {
     decode: [0, 500, 1000, 1500, 2000, 2500],
+    raw: [0, 1000, 2000, 3000, 4000, 5000, 6000],
     time: [10, 100, 1000, 10000, 100000, 1000000, 10000000],
     allocations: [100, 1000, 10000, 100000, 1000000]
   }[metric];
-  const scale = decode ? (v: number) => v : Math.log10;
+  const scale = bulk ? (v: number) => v : Math.log10;
   const start = scale(ticks[0]);
   const range = scale(ticks[ticks.length - 1]) - start;
   const position = (v: number) => (100 * (scale(v) - start)) / range;
   const format = metric === "time" ? formatTime : formatValue;
   return {
+    bulk,
     series,
     ticks: ticks.map((value) => ({
       position: position(value),
@@ -48,7 +55,11 @@ export function chart(metric: Metric) {
     rows: rows.map(({ name, note, values }) => ({
       name: name.replace("workspace edit tool call", "workspace edits"),
       note,
-      points: values.map((value, index) => ({ name: series[index], label: format(value), position: position(value) }))
+      // Null where the log has no measurement.
+      points: values.map((value, index) => ({
+        name: series[index],
+        reading: value === null ? null : { label: format(value), position: position(value) }
+      }))
     }))
   };
 }
@@ -57,9 +68,14 @@ export const headlines = data.payloads.filter(({ name }) => name === "Twitter" |
   .map(({ name, decode }) => ({ name, value: decode[data.decoders.indexOf("StreamParsing")] }));
 
 const wins = data.payloads.filter(({ decode }) => decode[0] > Math.max(...decode.slice(1))).length;
+const parsed = data.payloads.flatMap(({ name, raw }) => (raw?.[0] ? [{ name, value: raw[0] }] : []))
+  .sort((a, b) => a.value - b.value);
+const least = parsed[0];
+const most = parsed[parsed.length - 1];
 const slowest = Math.max(...data.streams.flatMap(({ time }) => time.slice(0, 2)));
 export const summaries = {
   decode: `StreamParsing had the highest throughput on ${wins} of ${data.payloads.length} payloads. All three decoders produced the same Swift values.`,
+  raw: `The parser alone ran from ${formatValue(least.value)} MB/s on ${least.name} to ${formatValue(most.value)} MB/s on ${most.name}.`,
   time: `Across both documents and read schedules, the slowest StreamParsing median was ${formatTime(slowest)} per document.`,
   allocations: "StreamParsing allocated less often than PartialJSONDecoder on both documents at both read frequencies."
 };

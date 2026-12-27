@@ -8,24 +8,26 @@
     "revision": "2a652d827d40f091871adaa0ab38092e74e9b49c",
     "tables": {
       "decode": "E2E decode (MB/s)",
+      "raw": "Bulk (MB/s)",
       "time": "E2E stream (µs/document)",
       "allocations": "Allocations per document"
     }
   },
   "decoders": ["StreamParsing", "JSONDecoder", "swift-yyjson"],
+  "stages": ["Raw", "Partial"],
   "payloads": [
-    { "name": "Twitter", "note": "Five fields per tweet", "decode": [2287, 311, 1779] },
-    { "name": "Twitter full", "note": "Full statuses, same input", "decode": [373, 112, 223] },
-    { "name": "LLM message", "note": "Markdown, code and tool use", "decode": [1272, 266, 674] },
+    { "name": "Twitter", "note": "Five fields per tweet", "decode": [2287, 311, 1779], "raw": [2403, 2921] },
+    { "name": "Twitter full", "note": "Full statuses, same input", "decode": [373, 112, 223], "raw": [null, 1122] },
+    { "name": "LLM message", "note": "Markdown, code and tool use", "decode": [1272, 266, 674], "raw": [5319, 3743] },
     { "name": "Qwen 3 workspace edit tool call", "note": "Generated edits", "decode": [376, 96, 215] },
-    { "name": "Qwen 3 search tool call", "note": "Search arguments", "decode": [142, 38, 38] },
+    { "name": "Qwen 3 search tool call", "note": "Search arguments", "decode": [142, 38, 38], "raw": [1352, 365] },
     { "name": "Qwen 3 structured response", "note": "Review findings", "decode": [254, 75, 100] },
-    { "name": "Twitter escaped", "note": "Non-ASCII text as Unicode escapes", "decode": [1941, 221, 1422] },
-    { "name": "Canada", "note": "GeoJSON coordinates", "decode": [622, 51, 31] },
-    { "name": "CITM catalog", "note": "Event and seating catalog", "decode": [717, 110, 144] },
-    { "name": "GSoC 2018", "note": "Project list with long strings", "decode": [814, 227, 238] },
-    { "name": "GitHub events", "note": "API event list", "decode": [752, 173, 359] },
-    { "name": "Mesh", "note": "3D geometry", "decode": [364, 36, 23] }
+    { "name": "Twitter escaped", "note": "Non-ASCII text as Unicode escapes", "decode": [1941, 221, 1422], "raw": [1877, 2455] },
+    { "name": "Canada", "note": "GeoJSON coordinates", "decode": [622, 51, 31], "raw": [1283, 867] },
+    { "name": "CITM catalog", "note": "Event and seating catalog", "decode": [717, 110, 144], "raw": [2805, 1297] },
+    { "name": "GSoC 2018", "note": "Project list with long strings", "decode": [814, 227, 238], "raw": [5023, 1908] },
+    { "name": "GitHub events", "note": "API event list", "decode": [752, 173, 359], "raw": [2761, 2081] },
+    { "name": "Mesh", "note": "3D geometry", "decode": [364, 36, 23], "raw": [985, 834] }
   ],
   "consumers": ["View", "Snapshot", "PartialJSONDecoder"],
   "streams": [

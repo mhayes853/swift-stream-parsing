@@ -7,6 +7,7 @@ import "./throughput.css";
 const repository = `https://github.com/mhayes853/swift-stream-parsing/blob/${data.source.revision}`;
 const measures = {
   decode: "Median throughput in MB/s",
+  raw: "Median parsing throughput in MB/s",
   time: "Median time per document",
   allocations: "Allocations per document"
 };
@@ -14,14 +15,13 @@ const measures = {
 export function ThroughputChart() {
   const [metric, setMetric] = useState<Metric>("decode");
   const [expanded, setExpanded] = useState(false);
-  const decode = metric === "decode";
-  const { rows, ticks, series } = chart(metric);
-  const visible = decode && !expanded ? rows.slice(0, 4) : rows;
+  const { bulk, rows, ticks, series } = chart(metric);
+  const visible = bulk && !expanded ? rows.slice(0, 4) : rows;
   return (
     <section className="throughput" aria-labelledby="benchmarks-title">
       <div className="section-head">
         <h2 id="benchmarks-title">
-          <Arrive>End-to-end</Arrive>{" "}
+          <Arrive>Real-world</Arrive>{" "}
           <span className="hot-text"><Arrive>benchmarks</Arrive></span>
         </h2>
         <p>{summaries[metric]}</p>
@@ -34,10 +34,10 @@ export function ThroughputChart() {
         </div>
         <span>{data.machine} · Swift {data.swift} · Release</span>
       </div>
-      <div className="throughput-chart" data-metric={metric}>
+      <div className="throughput-chart" data-metric={metric} data-bulk={bulk}>
         <div className="chart-summary" aria-live="polite">
           <h3>{measures[metric]}</h3>
-          <span>{decode ? "Higher is better →" : "← Lower is better · Log scale"}</span>
+          <span>{bulk ? "Higher is better →" : "← Lower is better · Log scale"}</span>
         </div>
         <div aria-hidden="true">
           <div className="chart-axis">
@@ -55,14 +55,14 @@ export function ThroughputChart() {
                 <div className="chart-grid">
                   {ticks.map((tick) => <i key={tick.label} style={{ left: `${tick.position}%` }} />)}
                 </div>
-                {points.map(({ name, label, position }, index) => (
+                {points.map(({ name, reading }, index) => reading && (
                   <div className="chart-reading" key={name} data-series={index}>
                     <span className="series-name">{name}</span>
                     <span className="chart-track">
-                      {decode ? <i className="chart-bar" style={{ width: `${position}%` }} />
-                        : <i className="chart-point" style={{ left: `${position}%` }} />}
+                      {bulk ? <i className="chart-bar" style={{ width: `${reading.position}%` }} />
+                        : <i className="chart-point" style={{ left: `${reading.position}%` }} />}
                     </span>
-                    <b>{label}</b>
+                    <b>{reading.label}</b>
                   </div>
                 ))}
               </div>
@@ -82,13 +82,13 @@ export function ThroughputChart() {
               {visible.map(({ name, note, points }) => (
                 <tr key={name + note}>
                   <th scope="row">{name}, {note}</th>
-                  {points.map((p) => <td key={p.name}>{p.label}</td>)}
+                  {points.map((p) => <td key={p.name}>{p.reading?.label ?? "Not measured"}</td>)}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        {decode && (
+        {bulk && (
           <button className="chart-expand" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
             {expanded ? "Show fewer payloads" : `Show all ${rows.length} payloads`}
             <span aria-hidden="true">{expanded ? "−" : "+"}</span>
@@ -97,8 +97,14 @@ export function ThroughputChart() {
       </div>
       <div className="throughput-caption">
         <div>
-          {decode ? (
+          {metric === "decode" ? (
             <p>Each decoder receives the same document in one call. One megabyte is 1,000,000 bytes.</p>
+          ) : metric === "raw" ? (
+            <>
+              <p>Raw sends every event to a sink that counts them. Partial stores values in a @StreamParseable model,
+                before conversion to a plain Swift type. It skips objects and arrays the model does not declare, so it can finish ahead of raw.</p>
+              <p>Each document is parsed in one call. Twitter full is the same document as Twitter, so it has no raw result of its own.</p>
+            </>
           ) : (
             <>
               <p>StreamParsing borrows a view or keeps the latest snapshot. PartialJSONDecoder 1.0.2 repairs and decodes
