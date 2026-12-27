@@ -8,6 +8,7 @@
 public struct StreamPointerView<Value>: ~Copyable, ~Escapable {
   @usableFromInline let storage: UnsafeMutablePointer<Value>
 
+  @inlinable
   @_lifetime(borrow storage)
   public init(_ storage: UnsafeMutableRawPointer) {
     self.storage = storage.assumingMemoryBound(to: Value.self)
@@ -21,6 +22,7 @@ public struct StreamPointerView<Value>: ~Copyable, ~Escapable {
 public struct StreamPointerView<Value>: ~Copyable {
   @usableFromInline let storage: UnsafeMutablePointer<Value>
 
+  @inlinable
   public init(_ storage: UnsafeMutableRawPointer) {
     self.storage = storage.assumingMemoryBound(to: Value.self)
   }

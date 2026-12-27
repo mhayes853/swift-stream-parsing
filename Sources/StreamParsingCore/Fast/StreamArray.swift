@@ -573,12 +573,16 @@ where Element: StreamPartial {
   ///
   /// Closed elements are read through `sealedBlock(_:)` and `tail`; the open element is in neither,
   /// and the subscript reaches it as the last element.
+  //
+  // Every member, and `streamView`, is `@inlinable` so that a client specialises it. Swift 6.4 does
+  // not do so on its own: the subscript ran generic there, copying the whole array through its value
+  // witness just to read `count`. See PROGRESSION.md.
 #if LifetimeView
   public struct View: ~Copyable, ~Escapable {
     @usableFromInline let storage: UnsafeMutablePointer<StreamArray<Element>>
 
+    @inlinable
     @_lifetime(borrow storage)
-    @usableFromInline
     init(_ storage: UnsafeMutableRawPointer) {
       self.storage = storage.assumingMemoryBound(to: StreamArray<Element>.self)
     }
@@ -598,6 +602,7 @@ where Element: StreamPartial {
     public var sealedBlockCount: Int { self.storage.pointee.blocks.count }
 
     /// A zero-copy window onto one full, sealed block of elements.
+    @inlinable
     @_lifetime(borrow self)
     public func sealedBlock(_ blockIndex: Int) -> Span<Element> {
       let block = self.storage.pointee.blocks[blockIndex]
@@ -607,6 +612,7 @@ where Element: StreamPartial {
 
     /// A zero-copy window onto the closed elements in the filling block. The open element is not
     /// among them — it is held outside the blocks — and the subscript reaches it.
+    @inlinable
     public var tail: Span<Element> {
       @_lifetime(borrow self)
       get {
@@ -624,6 +630,7 @@ where Element: StreamPartial {
     ///
     /// Dispatches into a sealed block, the filling block or the open element — whichever holds
     /// `index` — without copying it, the same way a macro-generated field accessor does.
+    @inlinable
     public subscript(index: Int) -> Element.View? {
       @_lifetime(borrow self)
       get {
@@ -637,6 +644,7 @@ where Element: StreamPartial {
     }
   }
 
+  @inlinable
   @_lifetime(borrow storage)
   public static func streamView(_ storage: UnsafeMutableRawPointer) -> View {
     View(storage)
@@ -650,7 +658,7 @@ where Element: StreamPartial {
   public struct View: ~Copyable {
     @usableFromInline let storage: UnsafeMutablePointer<StreamArray<Element>>
 
-    @usableFromInline
+    @inlinable
     init(_ storage: UnsafeMutableRawPointer) {
       self.storage = storage.assumingMemoryBound(to: StreamArray<Element>.self)
     }
@@ -668,6 +676,7 @@ where Element: StreamPartial {
     public var sealedBlockCount: Int { self.storage.pointee.blocks.count }
 
     /// A zero-copy window onto one full, sealed block of elements.
+    @inlinable
     @_lifetime(borrow self)
     public func sealedBlock(_ blockIndex: Int) -> Span<Element> {
       let block = self.storage.pointee.blocks[blockIndex]
@@ -676,6 +685,7 @@ where Element: StreamPartial {
     }
 
     /// A zero-copy window onto the closed elements in the filling block.
+    @inlinable
     public var tail: Span<Element> {
       @_lifetime(borrow self)
       get {
@@ -690,6 +700,7 @@ where Element: StreamPartial {
     }
 
     /// A view onto the element at `index`, or `nil` when `index` is out of bounds.
+    @inlinable
     public subscript(index: Int) -> Element.View? {
       let address: UnsafeMutableRawPointer? =
         index < 0 || index >= self.count ? nil : self.storage.pointee.elementAddress(index)
@@ -698,6 +709,7 @@ where Element: StreamPartial {
     }
   }
 
+  @inlinable
   @unsafe
   public static func streamView(_ storage: UnsafeMutableRawPointer) -> View {
     View(storage)

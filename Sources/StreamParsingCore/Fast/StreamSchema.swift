@@ -699,6 +699,7 @@ extension StreamPartial where View == StreamPointerView<Self> {
   // A correct snapshot without a recursive rebuild: every container the parser writes into holds
   // its open element in an inline slot, so a copy shares only storage that is sealed and never
   // written again, and the open element's own buffers copy on write at the next append.
+  @inlinable
 #if LifetimeView
   @_lifetime(borrow storage)
 #else
