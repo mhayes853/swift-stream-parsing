@@ -9,10 +9,15 @@ import StreamParsingCore
 // MARK: - Arrival
 
 /// How a document is cut up.
-private enum E2EArrival {
+private enum E2EArrival: Equatable {
   case fixed(Int)
   /// Pieces of `1...max` bytes from a seeded generator, so every run sees the same cuts.
   case varying(max: Int, seed: UInt64)
+
+  /// A few model tokens at a time.
+  static let tokens = Self.varying(max: 32, seed: 1)
+  /// About one network packet at a time.
+  static let packets = Self.fixed(1_400)
 
   var name: String {
     switch self {
@@ -67,6 +72,8 @@ private struct Playback<Model: StreamParseable & Decodable> {
   let snapshot: (Model.Partial) -> Int?
   let repair: E2ERepair<Model>?
 
+  var updates: Int { (chunks.count + interval - 1) / interval }
+
   func run(_ consumer: E2EConsumer, observe: (Int?) -> Void) throws -> Model {
     if consumer == .repair {
       guard let repair else { preconditionFailure("Missing repair decoder") }
@@ -105,7 +112,7 @@ private struct Playback<Model: StreamParseable & Decodable> {
     _ = try run(consumer == .snapshot ? .view : .snapshot) { expected.append($0) }
     var actual: [Int?] = []
     let result = try run(consumer) { actual.append($0) }
-    precondition(actual.count == (chunks.count + interval - 1) / interval, "\(row): missing update")
+    precondition(actual.count == updates, "\(row): missing update")
     precondition(actual == expected, "\(row): different observations")
     return result
   }
@@ -119,6 +126,14 @@ private let updateLatency = BenchmarkMetric.custom(
   useScalingFactor: false
 )
 
+/// The time for a whole document, including the final model, over the updates it arrived in.
+/// Documents of 1 KB and 3 MB can be read against each other this way.
+private let averageUpdate = BenchmarkMetric.custom(
+  "Average update (ns)",
+  polarity: .prefersSmaller,
+  useScalingFactor: false
+)
+
 private var latencyConfiguration: Benchmark.Configuration {
   var configuration = Benchmark.defaultConfiguration
   configuration.metrics = [updateLatency]
@@ -126,45 +141,57 @@ private var latencyConfiguration: Benchmark.Configuration {
   return configuration
 }
 
+/// Adds the rows for a document under one arrival, read after every chunk.
+///
+/// `diagnostics` adds the other arrival, reads at every 16 chunks, the control without reads
+/// and the latency of individual updates.
 private func addStreamRows<Model>(
   _ document: E2EDocument<Model>,
+  arrival published: E2EArrival,
+  diagnostics: Bool = false,
   view: @escaping (borrowing Model.Partial.View) -> Int?,
   snapshot: @escaping (Model.Partial) -> Int?,
   repair: E2ERepair<Model>? = nil
 ) {
-  var configuration = Benchmark.defaultConfiguration
-  configuration.metrics += [.throughput, payloadKilobytesPerSecond]
-  // Otherwise BenchmarkTool prints some rows in thousands of kB/s alongside unscaled rows.
-  configuration.units[payloadKilobytesPerSecond] = .count
-  for arrival in [E2EArrival.varying(max: 32, seed: 1), .fixed(1_400)] {
+  for arrival in diagnostics ? [E2EArrival.tokens, .packets] : [published] {
     let chunks = arrival.chunks(of: document.payload)
-    let competitor: E2ERepair<Model>?
-    switch arrival {
-    case .varying: competitor = repair
-    case .fixed: competitor = nil
-    }
-    for interval in competitor == nil ? [1] : [1, 16] {
+    let competitor = arrival == published ? repair : nil
+    let coalesces = diagnostics && competitor != nil && arrival == .tokens
+    for interval in coalesces ? [1, 16] : [1] {
       let playback = Playback<Model>(
         chunks: chunks, interval: interval, view: view, snapshot: snapshot, repair: competitor
       )
       var consumers: [E2EConsumer] = [.view, .snapshot]
-      if interval == 1 { consumers.append(.noReads) }
+      if diagnostics && interval == 1 { consumers.append(.noReads) }
       if competitor != nil { consumers.append(.repair) }
       for consumer in consumers {
         let suffix = interval == 1 ? "" : " every \(interval) chunks"
         let row = "E2E stream \(document.name), \(arrival.name) - \(consumer.rawValue)\(suffix)"
+        var configuration = Benchmark.defaultConfiguration
+        configuration.metrics += [.throughput, payloadKilobytesPerSecond, averageUpdate]
+        // Otherwise BenchmarkTool prints some rows in thousands alongside unscaled rows.
+        configuration.units[payloadKilobytesPerSecond] = .count
+        configuration.units[averageUpdate] = .count
+        // One pass takes 10 seconds or more. The check in `setup` has already made one.
+        if consumer == .repair && document.payload.count > 500_000 {
+          configuration.warmupIterations = 0
+        }
         Benchmark(row, configuration: configuration) { benchmark in
-          measurePayloadThroughput(benchmark, payload: document.payload, inKilobytes: true) {
+          let elapsed = measurePayloadThroughput(
+            benchmark, payload: document.payload, inKilobytes: true
+          ) {
             blackHole(expectParses {
               try playback.run(consumer) { blackHole($0) }
             })
           }
+          let updates = playback.updates * benchmark.scaledIterations.count
+          benchmark.measurement(averageUpdate, Int(elapsed) / updates)
         } setup: {
           document.check(row) { try playback.check(row, consumer: consumer) }
         }
 
         // Keep per-chunk clocks out of throughput. Small updates last only a few clock ticks.
-        guard case .fixed = arrival else { continue }
+        guard diagnostics, arrival == .packets, consumer != .repair else { continue }
         Benchmark("\(row) latency", configuration: latencyConfiguration) { benchmark in
           for _ in benchmark.scaledIterations {
             var last = DispatchTime.now().uptimeNanoseconds
@@ -200,14 +227,113 @@ private func readNewestEdit(
   return edit.replacement?.value.utf8Count
 }
 
+private func readNewestTweet(
+  _ tweets: borrowing StreamArray<BenchmarkTweetMatched.Partial>.View
+) -> Int? {
+  guard let tweet = tweets[tweets.count - 1] else { return nil }
+  return tweet.text?.value.utf8Count
+}
+
+private func readNewestRepository(
+  _ events: borrowing StreamArray<BenchmarkGitHubEvent.Partial>.View
+) -> Int? {
+  guard let event = events[events.count - 1], let repo = event.repo else { return nil }
+  return repo.name?.value.utf8Count
+}
+
+private func readNewestOutline(
+  _ features: borrowing StreamArray<BenchmarkCanadaFeature.Partial>.View
+) -> Int? {
+  guard let feature = features[features.count - 1], let geometry = feature.geometry else {
+    return nil
+  }
+  return geometry.coordinates?.count
+}
+
+// PartialJSONDecoder decodes the accumulated prefix at every update, so its time grows with the
+// square of the document. It has no row where one pass takes longer than a minute: Canada, CITM
+// catalog, GSoC 2018 and Mesh. It has none for Twitter either. Version 1.0.2 walks the text by
+// `Character`, and one string there starts with U+FF9F, which joins the opening quote. Every
+// prefix that contains it fails to decode.
 func endToEndStreamingBenchmarks() {
+  let tweets: [(String, [UInt8], E2ERepair<BenchmarkTwitterMatched>?)] = [
+    ("Twitter", Payloads.twitter, nil),
+    ("Twitter escaped", Payloads.twitterEscaped, .tweets)
+  ]
+  for (name, payload, repair) in tweets {
+    addStreamRows(
+      E2EDocument(name: name, payload: payload, model: BenchmarkTwitterMatched.self),
+      arrival: .packets,
+      view: { view in
+        guard let statuses = view.statuses else { return nil }
+        return readNewestTweet(statuses)
+      },
+      snapshot: { $0.statuses?.last?.text?.utf8Count },
+      repair: repair
+    )
+  }
+  addStreamRows(
+    E2EDocument(name: "Canada", payload: Payloads.canada, model: BenchmarkCanada.self),
+    arrival: .packets,
+    view: { view in
+      guard let features = view.features else { return nil }
+      return readNewestOutline(features)
+    },
+    snapshot: { $0.features?.last?.geometry?.coordinates?.count }
+  )
+  addStreamRows(
+    E2EDocument(name: "CITM catalog", payload: Payloads.citmCatalog, model: BenchmarkCITM.self),
+    arrival: .packets,
+    view: { $0.performances?.count },
+    snapshot: { $0.performances?.count }
+  )
+  addStreamRows(
+    E2EDocument(
+      name: "GSoC 2018", payload: Payloads.gsoc2018, model: [String: BenchmarkGSoCProject].self
+    ),
+    arrival: .packets,
+    view: { $0.count },
+    snapshot: { $0.count }
+  )
+  addStreamRows(
+    E2EDocument(
+      name: "GitHub events", payload: Payloads.githubEvents, model: [BenchmarkGitHubEvent].self
+    ),
+    arrival: .packets,
+    view: { readNewestRepository($0) },
+    snapshot: { $0.last?.repo?.name?.utf8Count },
+    repair: .events
+  )
   addStreamRows(
     E2EDocument(name: "LLM message", payload: Payloads.llmMessage, model: BenchmarkLLMMessage.self),
+    arrival: .packets,
+    diagnostics: true,
     view: { view in
       guard let content = view.content else { return nil }
       return readNewestBlock(content)
     },
-    snapshot: { $0.content?.last?.text?.utf8Count }
+    snapshot: { $0.content?.last?.text?.utf8Count },
+    repair: .message
+  )
+  addStreamRows(
+    E2EDocument(name: "Mesh", payload: Payloads.mesh, model: BenchmarkMesh.self),
+    arrival: .packets,
+    view: { $0.positions?.count },
+    snapshot: { $0.positions?.count }
+  )
+  addStreamRows(
+    E2EDocument(
+      name: "Qwen 3 search tool call",
+      payload: Payloads.qwen3SearchToolCall,
+      model: BenchmarkQwen3ToolCall.self
+    ),
+    arrival: .tokens,
+    view: { view in
+      guard let arguments = view.arguments else { return nil }
+      return arguments.include?.count
+    },
+    snapshot: { $0.arguments?.include?.count },
+    repair: .search
   )
   addStreamRows(
     E2EDocument(
@@ -215,6 +341,8 @@ func endToEndStreamingBenchmarks() {
       payload: Payloads.qwen3WorkspaceEditToolCall,
       model: BenchmarkQwen3ToolCall.self
     ),
+    arrival: .tokens,
+    diagnostics: true,
     view: { view in
       guard let arguments = view.arguments, let edits = arguments.edits else { return nil }
       return readNewestEdit(edits)
@@ -228,6 +356,8 @@ func endToEndStreamingBenchmarks() {
       payload: Payloads.qwen3StructuredResponse,
       model: BenchmarkQwen3StructuredResponse.self
     ),
+    arrival: .tokens,
+    diagnostics: true,
     view: { $0.findings?.count },
     snapshot: { $0.findings?.count },
     repair: .response

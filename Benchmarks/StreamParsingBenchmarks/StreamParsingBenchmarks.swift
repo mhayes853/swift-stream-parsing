@@ -180,12 +180,14 @@ func expectParses<Value>(_ work: () throws -> Value) -> Value {
   }
 }
 
+/// Returns the nanoseconds the measured iterations took.
+@discardableResult
 func measurePayloadThroughput(
   _ benchmark: Benchmark,
   payload: [UInt8],
   inKilobytes: Bool = false,
   work: () -> Void
-) {
+) -> UInt64 {
   let start = DispatchTime.now().uptimeNanoseconds
   for _ in benchmark.scaledIterations {
     work()
@@ -198,6 +200,7 @@ func measurePayloadThroughput(
   } else {
     benchmark.measurement(payloadMegabytesPerSecond, Int(megabytesPerSecond))
   }
+  return elapsed
 }
 
 func streamDiscarding<Value: StreamParseable>(

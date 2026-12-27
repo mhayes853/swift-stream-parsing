@@ -67,10 +67,14 @@ if [ -n "$selection" ]; then
         'Real (Twitter escaped|LLM message) - byte by byte( discarding)?' \
         'Boundary (unicode escaped|non-ASCII|large integers) - 3B chunks' \
         'E2E decode .* - StreamParsing' \
-        'E2E stream .* - (view|snapshot)'
+        'E2E stream (LLM message|Qwen 3 workspace edit tool call|Qwen 3 structured response), .* - (view|snapshot)'
       ;;
     compare)
-      set -- 'E2E decode .*' 'E2E stream Qwen 3 .*, 1-32B chunks - (view|snapshot|PartialJSONDecoder)( every 16 chunks)?'
+      # Each document under the arrival its PartialJSONDecoder row uses.
+      set -- \
+        'E2E decode .*' \
+        'E2E stream Qwen 3 .*, 1-32B chunks - (view|snapshot|PartialJSONDecoder)( every 16 chunks)?' \
+        'E2E stream (Twitter|Twitter escaped|Canada|CITM catalog|GSoC 2018|GitHub events|LLM message|Mesh), 1400B chunks - (view|snapshot|PartialJSONDecoder)'
       ;;
     all) ;;
     *) echo "unknown selection: $selection" >&2; exit 2 ;;
