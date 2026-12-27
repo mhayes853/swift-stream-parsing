@@ -43,7 +43,32 @@
 }
 .throughput-chart[data-bulk="true"] { --series: 142px; --value: 72px; }
 .throughput .section-head p { max-width: 70ch; }
-.chart-summary { margin-bottom: 16px; }
+.chart-summary { margin-bottom: 26px; }
+.chart-summary p { flex: 1 0 100%; margin: 0; max-width: 78ch; font-size: 17px; line-height: 1.55; color: var(--text-primary); }
+.chart-legend {
+  flex: 1 0 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px 32px;
+  margin: 8px 0 0;
+}
+.chart-legend div { position: relative; padding-left: 22px; line-height: 1.45; }
+/* The mark the chart draws for this series. */
+.chart-legend div::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 5px;
+  width: 11px;
+  height: 11px;
+  box-sizing: border-box;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--fill, var(--ink));
+}
+.chart-legend dt { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.chart-legend dt code { font: 500 12px var(--font-mono); color: var(--link); margin-left: 4px; }
+.chart-legend dd { margin: 2px 0 0; }
 .chart-summary h3 { margin: 0; font-size: 25px; color: var(--text-primary); letter-spacing: -0.04em; }
 .chart-axis {
   position: relative;
@@ -76,16 +101,22 @@
   font-size: 13px;
   color: var(--text-secondary);
 }
-.chart-reading[data-series="0"] { --ink: var(--series-2); color: var(--text-primary); font-weight: 600; }
-.chart-reading[data-series="1"] { --ink: var(--series-1); }
-.chart-reading[data-series="2"] { --ink: var(--series-3); }
+[data-series="0"] { --ink: var(--series-2); }
+[data-series="1"] { --ink: var(--series-1); }
+[data-series="2"] { --ink: var(--series-3); }
+/* Both ways of reading a stream are this library's: one colour, the copy drawn as a ring. */
+[data-bulk="false"] [data-series="1"] { --ink: var(--series-2); --fill: var(--flow-pool); }
+.chart-reading[data-series="0"], [data-bulk="false"] .chart-reading[data-series="1"] { color: var(--text-primary); font-weight: 600; }
 .chart-reading b { text-align: right; font: 500 13px var(--font-mono); }
-.chart-reading[data-series="0"] b { color: var(--link); font-weight: 700; }
+.chart-reading[data-series="0"] b, [data-bulk="false"] .chart-reading[data-series="1"] b { color: var(--link); font-weight: 700; }
 .chart-track { position: relative; height: 1px; background: var(--grid); }
 .chart-bar, .chart-point { position: absolute; top: 50%; background: var(--ink); }
 .chart-bar { height: 10px; translate: 0 -50%; border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
-.chart-point { height: 11px; width: 11px; translate: -50% -50%; border-radius: var(--radius-pill); }
+.chart-point { box-sizing: border-box; height: 11px; width: 11px; border: 2px solid var(--ink); background: var(--fill, var(--ink)); translate: -50% -50%; border-radius: var(--radius-pill); }
 .chart-reading[data-series="0"] i { box-shadow: var(--glow-2); }
+/* One bar a payload, so there is no series to name. */
+.throughput-chart[data-metric="raw"] { --series: 0px; }
+[data-metric="raw"] .chart-reading { grid-template-columns: 1fr var(--value); }
 .chart-expand {
   display: flex;
   justify-content: center;
@@ -117,7 +148,8 @@
   .metric-switch button { flex: 1; padding-inline: 2px; white-space: nowrap; font-size: 13px; }
   .benchmark-toolbar { margin-bottom: 14px; }
   .throughput-chart { padding: 16px; }
-  .chart-summary { gap: 0 10px; margin-bottom: 12px; }
+  .chart-summary { gap: 6px 10px; margin-bottom: 20px; }
+  .chart-summary p { font-size: 16px; margin-top: 4px; }
   .chart-summary h3 { font-size: 22px; }
   .chart-axis { margin: 0 6px; height: 20px; font-size: 10px; }
   .chart-axis span:first-child { translate: -6px 0; }
@@ -125,6 +157,8 @@
   .chart-grid { inset: 0 6px; }
   .chart-reading { grid-template-columns: 1fr auto; row-gap: 7px; padding-bottom: 10px; }
   .chart-reading b { grid-column: 2; grid-row: 1; }
+  [data-metric="raw"] .chart-reading { grid-template-columns: 1fr; padding: 9px 0; }
+  [data-metric="raw"] .chart-reading b { position: absolute; right: 0; bottom: 100%; margin-bottom: 17px; background: none; }
   .chart-track { grid-column: 1 / -1; margin-inline: 6px; }
   .series-name, .chart-reading b { background: var(--flow-sheet); }
   .chart-bar { height: 7px; }
