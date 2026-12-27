@@ -8063,3 +8063,63 @@ Instrumentation sample at `6f64df80`. CITM decoding measured 718 MB/s without co
 | E2E Twitter full | 375 | 289 | 355 |
 | E2E CITM catalog | 718 | 523 | 683 |
 | E2E LLM message | 1277 | 1161 | 1218 |
+
+## Landed: collection views and `StreamArray`'s sizes specialise in the client
+
+*Recorded 2026-12-27.*
+
+On Swift 6.4 reading the latest element through a view cost more than taking a snapshot. The view's
+subscript was not `@inlinable`; 6.3 specialised it anyway and 6.4 does not, so each read ran the
+generic body and copied the whole array to read `count`. Three changes, measured cumulatively:
+
+1. `@inlinable` on the `StreamArray` and `StreamDictionary` views, `StreamPointerView.init` and their
+   `streamView` functions.
+2. `@inlinable` on `StreamArray`'s block-shift constants. `sealedCount` reads `defaultBlockShift`, a
+   generic call at 1,452 sites in the benchmark binary and 10 after.
+3. `count`, `isEmpty` and `last` declared on `StreamArray`. With 2 alone the optimiser outlined
+   `Collection`'s defaults with a copy of the open element, and the edits snapshot lost 12%.
+
+i7-10710U, x86-64, Swift 6.4.0, default flags, pinned to one core. p50, median of two rounds.
+arm64 is not measured yet.
+
+| 1–32 B chunks | 1 | 1 + 2 | 1 + 2 + 3 |
+| --- | ---: | ---: | ---: |
+| Qwen 3 workspace edit, view (kB/s) | 44991 | 50399 | 58207 |
+| Qwen 3 workspace edit, snapshot (kB/s) | 26639 | 23047 | 28631 |
+| LLM message, view (kB/s) | 61807 | 75071 | 86687 |
+| LLM message, snapshot (kB/s) | 31631 | 30623 | 34207 |
+| E2E decode Mesh (MB/s) | 250 | 365 | 363 |
+
+Before and after all three, median of three interleaved rounds of `routine`.
+
+| E2E stream (kB/s) | Before | After | Change |
+| --- | ---: | ---: | ---: |
+| LLM message, 1–32 B, view | 18207 | 86911 | +377% |
+| LLM message, 1–32 B, snapshot | 31295 | 34239 | +9.4% |
+| LLM message, 1400 B, view | 449279 | 582655 | +30% |
+| LLM message, 1400 B, snapshot | 424191 | 435199 | +2.6% |
+| Qwen 3 workspace edit, 1–32 B, view | 18031 | 57279 | +218% |
+| Qwen 3 workspace edit, 1–32 B, snapshot | 26607 | 28495 | +7.1% |
+| Qwen 3 workspace edit, 1400 B, view | 186751 | 213375 | +14% |
+| Qwen 3 workspace edit, 1400 B, snapshot | 181119 | 183807 | +1.5% |
+| Qwen 3 structured response, 1–32 B, view | 54815 | 60607 | +11% |
+| Qwen 3 structured response, 1–32 B, snapshot | 32159 | 36351 | +13% |
+| Qwen 3 structured response, 1400 B, view | 141567 | 152831 | +8.0% |
+| Qwen 3 structured response, 1400 B, snapshot | 130687 | 138111 | +5.7% |
+
+| E2E decode (MB/s) | Before | After | Change |
+| --- | ---: | ---: | ---: |
+| Twitter | 1371 | 1410 | +2.8% |
+| Twitter full | 177 | 178 | +0.6% |
+| Canada | 352 | 408 | +16% |
+| CITM catalog | 420 | 479 | +14% |
+| Mesh | 243 | 362 | +49% |
+| Qwen 3 search tool call | 66 | 73 | +11% |
+| Qwen 3 structured response | 148 | 159 | +7.4% |
+
+The Raw and Partial rows moved between -1.6% and +2.6%. `Boundary non-ASCII - 3B chunks` lost 5.6%
+in every round. It parses into a counting sink, and the string functions it runs are
+instruction-identical in both binaries with different alignment, so this is placement.
+
+Allocations per document are unchanged. The Qwen edits view still makes 3,201 against 403 for the
+parse alone, one for each `guard let` that binds a view.
