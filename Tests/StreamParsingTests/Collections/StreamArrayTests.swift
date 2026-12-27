@@ -238,6 +238,33 @@ struct `Stream array tests` {
     expectNoDifference(Array(array), [8, 9])
   }
 
+  // `StreamArray` declares these instead of taking `Collection`'s defaults, so they have to agree
+  // with the subscript wherever the last element is: open, in the tail, or ending a sealed block.
+  @Test
+  func `Count, Is Empty And Last Agree With The Elements While Parsing`() throws {
+    let total = StreamArray<String>.defaultBlockCapacity * 2 + 1
+    var stream = PartialsStream<StreamArray<String>>(from: .json())
+    try stream.next(Array("[".utf8))
+    expectNoDifference(stream.current.isEmpty, true)
+    expectNoDifference(stream.current.count, 0)
+    expectNoDifference(stream.current.last, nil)
+
+    for index in 0..<total {
+      // Open and half written, then closed.
+      for bytes in [index == 0 ? "\"\(index)" : ",\"\(index)", "\""] {
+        try stream.next(Array(bytes.utf8))
+        let array = stream.current
+        expectNoDifference(array.isEmpty, false)
+        expectNoDifference(array.count, index + 1)
+        expectNoDifference(array.last, "\(index)")
+      }
+    }
+    try stream.next(Array("]".utf8))
+    let array = stream.current
+    expectNoDifference(Array(array), (0..<total).map(String.init))
+    expectNoDifference(array.last, "\(total - 1)")
+  }
+
   // `append` adds after the open element rather than replacing it, and closes it on the way.
   @Test
   func `Appending Adds After The Open Element`() {

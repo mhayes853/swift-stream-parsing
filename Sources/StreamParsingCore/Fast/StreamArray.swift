@@ -389,6 +389,19 @@ extension StreamArray: RandomAccessCollection, MutableCollection {
     self.closedCount &+ (self.pending == nil ? 0 : 1)
   }
 
+  // Declared rather than left to `Collection`: its `count` goes through `distance(from:to:)`, which
+  // the optimiser outlined with a copy of the open element just to test it for `nil`.
+  @inlinable public var count: Int { self.endIndex }
+  @inlinable public var isEmpty: Bool { self.endIndex == 0 }
+
+  // `BidirectionalCollection`'s goes through `isEmpty`, `index(before:)` and the subscript, with the
+  // same copy at each.
+  @inlinable
+  public var last: Element? {
+    let count = self.count
+    return count == 0 ? nil : self[count &- 1]
+  }
+
   // `@inlinable` so a client-module specialisation (a repeated dictionary key resuming its value)
   // reads the element directly instead of through the generic getter.
   @inlinable
