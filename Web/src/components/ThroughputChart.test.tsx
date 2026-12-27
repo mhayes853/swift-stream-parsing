@@ -18,10 +18,14 @@ function checkChart(container: HTMLElement, metric: Metric, limit?: number) {
     const { name, note, points } = rows[i];
     const row = table.getByRole("rowheader", { name: `${name}, ${note}` }).closest("tr")!;
     const labels = points.map((p) => p.label);
-    expect(within(row).getAllByRole("cell").map((c) => c.textContent)).toEqual(labels);
+    expect(within(row).getAllByRole("cell").map((c) => c.textContent))
+      .toEqual(points.map((p) => (p.omitted ? `${p.label}: ${p.omitted}` : p.label)));
     expect([...group.querySelectorAll("b")].map((b) => b.textContent)).toEqual(labels);
     expect([...group.querySelectorAll(".series-name")].map((s) => s.textContent)).toEqual(series.length > 1 ? points.map((p) => p.name) : []);
-    expect(group.querySelectorAll(bulk ? ".chart-bar" : ".chart-point")).toHaveLength(points.length);
+    const measured = points.filter((p) => p.position !== null);
+    expect(group.querySelectorAll(bulk ? ".chart-bar" : ".chart-point")).toHaveLength(measured.length);
+    expect([...group.querySelectorAll(".chart-track em")].map((e) => e.textContent))
+      .toEqual(points.filter((p) => p.position === null).map((p) => p.omitted));
   });
 }
 
@@ -58,9 +62,11 @@ it("switches between measured times and allocation counts with their own context
     await user.click(button);
     expect(button).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText(/Lower is better · Log scale/)).toBeInTheDocument();
-    expect(screen.queryByText(/Show all/)).toBeNull();
+    checkChart(container, metric, 4);
+    await user.click(screen.getByRole("button", { name: /Show all 11/ }));
     checkChart(container, metric);
-    if (metric === "time") expect(screen.getByText(/3 timing samples/)).toBeInTheDocument();
+    if (metric === "time") expect(screen.getByText(/single pass/)).toBeInTheDocument();
     else expect(screen.getByText(/separate build/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /fewer/ }));
   }
 });

@@ -281,7 +281,8 @@ the shell assumes: every frame named, every mark inside the arrived bytes, every
 The charts show whole-model decoding, raw parsing, streaming time and allocations.
 Decoding opens first. Each chart says what is measured and what each reader does above its numbers.
 The two ways of reading a stream are named for what the app does, in place or by copy, and both
-are drawn as StreamParsing.
+are drawn as StreamParsing. The stream charts give figures per chunk, so documents of different
+sizes compare. A reader left out of a payload says why in the row.
 
 `Web/content/benchmarks.json` is hand-authored: the payloads, in order, with the numbers and the
 `PROGRESSION.md` section and tables they were copied from. `src/lib/throughput.test.ts` re-reads

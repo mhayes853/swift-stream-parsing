@@ -42,7 +42,7 @@
   background: var(--surface-1);
 }
 .throughput-chart[data-bulk="true"] { --series: 142px; --value: 72px; }
-.throughput .section-head p { max-width: 70ch; }
+.throughput .section-head p { max-width: 70ch; text-wrap: pretty; }
 .chart-summary { margin-bottom: 26px; }
 .chart-summary p { flex: 1 0 100%; margin: 0; max-width: 78ch; font-size: 17px; line-height: 1.55; color: var(--text-primary); }
 .chart-legend {
@@ -114,6 +114,9 @@
 .chart-bar { height: 10px; translate: 0 -50%; border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
 .chart-point { box-sizing: border-box; height: 11px; width: 11px; border: 2px solid var(--ink); background: var(--fill, var(--ink)); translate: -50% -50%; border-radius: var(--radius-pill); }
 .chart-reading[data-series="0"] i { box-shadow: var(--glow-2); }
+/* A reader that was not run on this payload says why where its mark would be. */
+.chart-track:has(em) { background: none; }
+.chart-track em { position: absolute; left: 0; top: 50%; translate: 0 -50%; padding-right: 10px; background: var(--surface-1); font-style: normal; color: var(--text-secondary); white-space: nowrap; }
 /* One bar a payload, so there is no series to name. */
 .throughput-chart[data-metric="raw"] { --series: 0px; }
 [data-metric="raw"] .chart-reading { grid-template-columns: 1fr var(--value); }
@@ -160,7 +163,7 @@
   [data-metric="raw"] .chart-reading { grid-template-columns: 1fr; padding: 9px 0; }
   [data-metric="raw"] .chart-reading b { position: absolute; right: 0; bottom: 100%; margin-bottom: 17px; background: none; }
   .chart-track { grid-column: 1 / -1; margin-inline: 6px; }
-  .series-name, .chart-reading b { background: var(--flow-sheet); }
+  .series-name, .chart-reading b, .chart-track em { background: var(--flow-sheet); }
   .chart-bar { height: 7px; }
   .chart-point { height: 9px; width: 9px; }
   .throughput-caption { display: block; }

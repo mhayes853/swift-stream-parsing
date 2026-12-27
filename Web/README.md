@@ -33,8 +33,9 @@ The home page compares whole-model decoding, raw parsing, streaming time and
 allocation counts. Keep Twitter first in `content/benchmarks.json`. Each array follows the column
 order in `decoders`, `parsers` or `consumers`, which name the log's columns. `src/lib/throughput.ts`
 gives each column the name and description the page shows. A payload without a `raw` array is left out
-of that view. When refreshing the results, update the table names,
-section and revision together. The revision links to the benchmark methodology at the time of the run.
+of that view. A stream's `time` and `allocations` are per chunk. Where a reader was not run, the log
+has a dash, the array has `null` and `omitted` gives the reason. When refreshing the results, update
+the table names, section and revision together. The revision links to the benchmark methodology at the time of the run.
 `src/lib/throughput.test.ts` checks all four tables against `PROGRESSION.md`.
 
 ## The look
