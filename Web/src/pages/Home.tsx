@@ -1,6 +1,5 @@
 import { ThroughputChart } from "../components/ThroughputChart";
 import { Arrive } from "../fx/Arrive";
-import { Divider } from "../flow/Divider";
 import { Hero } from "../home/Hero";
 import "../home/home.css";
 import { Walkthrough } from "../walkthrough/Walkthrough";
@@ -13,7 +12,7 @@ export function Home() {
     <>
       <Hero trace={trace} />
 
-      <Divider />
+      <hr className="flow-divider" />
 
       <section id="walkthrough" className="home-section" aria-labelledby="walkthrough-title">
         <div className="section-head">
@@ -31,7 +30,8 @@ export function Home() {
         <Walkthrough trace={trace} failure={failure} />
       </section>
 
-      <Divider />
+      <hr className="flow-divider" />
+
       <section id="throughput" className="home-section">
         <ThroughputChart />
       </section>

@@ -3,8 +3,8 @@
  * one it adjusts in a component's own sheet, whichever order the two are loaded in. */
 
 :root {
-  /* Bytes come in from outside the page, and a divider carries its name off it; neither may make
-     it wider. Not on the body: the viewport would take it as a page that can be panned. */
+  /* Bytes come in from outside the page, and may not make it wider. Not on the body: the viewport
+     would take it as a page that can be panned. */
   #root { overflow-x: clip; }
 
   * { scrollbar-width: thin; scrollbar-color: var(--axis) transparent; }
@@ -142,13 +142,14 @@
   .section-head { margin-bottom: 34px; }
   .section-head h2 { line-height: 0.98; margin-bottom: 16px; }
 
-  .flow-divider { display: block; width: 100vw; margin: 72px calc(50% - 50vw) 0; overflow: visible; }
-  .flow-divider path { fill: none; stroke: var(--flow-quick); stroke-width: 1.5; }
-  .flow-divider .under { stroke: var(--flow-warm); opacity: 0.6; stroke-width: 1; }
-  /* The light around a line is the line again, wide and faint. A blur would be worked out afresh
-     on every frame of a scroll. */
-  .flow-divider .glow { opacity: 0.09; stroke-width: 12; }
-  .flow-divider .glow.near { opacity: 0.13; stroke-width: 6; }
+  /* A short rule, faded at both ends. */
+  .flow-divider {
+    width: min(180px, 40%);
+    height: 1px;
+    margin: 80px auto 46px;
+    border: 0;
+    background: linear-gradient(90deg, transparent, var(--axis), transparent);
+  }
 
   /* MARK: Glass */
 
@@ -272,7 +273,7 @@
     .following .wt-tape-bytes { --wt-pitch: 32px; }
     .following .wt-byte { height: 62px; font-size: 17px; }
     .wt-stage .vec-stack { padding-block: 14px; }
-    .flow-divider { margin-top: 44px; }
+    .flow-divider { margin: 56px auto 22px; }
     .docs section { padding: 22px 16px 12px; border-radius: 24px; }
     .docs h2 { font-size: 26px; }
     .flow-value { background: var(--flow-sheet); }

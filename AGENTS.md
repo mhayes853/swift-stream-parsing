@@ -76,7 +76,7 @@ bends around the pointer. What only this drawing has is in `Web/src/flow/`:
   read these. A component never hard-codes a colour; text on an accent fill uses `--on-accent`.
 - `look.css`: rules of its own, nested in one block under `:root` so that they outrank the
   component rules they adjust.
-- `River.tsx` (its arithmetic in `course.ts`, its lines in `water.ts`), `Backdrop.tsx`, `Divider.tsx` and the hero's demo,
+- `River.tsx` (its arithmetic in `course.ts`, its lines in `water.ts`), `Backdrop.tsx` and the hero's demo,
   `Demo.tsx` (its arithmetic in `pour.ts`, its transport in `usePour.ts`).
 
 - `TopBar.tsx` (`topbar.css`, its lens in `lens.ts`): two panes of glass, the name and the links,

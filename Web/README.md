@@ -41,8 +41,7 @@ the table names, section and revision together. The revision links to the benchm
 ## The look
 
 `src/flow/` holds the site's variables (`tokens.css`), the rules that go with them (`look.css`) and
-the parts that draw the river: the hero's illustration and demo, the backdrop and the divider
-between sections. It is designed in dark and has a light scheme, chosen by the button in the top bar
+the parts that draw the river: the hero's illustration and demo, and the backdrop. It is designed in dark and has a light scheme, chosen by the button in the top bar
 or with `?theme=light`. `npm test` fails if a variable is read and not set, or set and not read.
 Text that arrives and the scroll speed are in `src/fx/`.
 
