@@ -46,7 +46,7 @@ Leave out the derivation and the investigation narrative. Record the verdict in 
 (`Landed: …` / `Rejected: …`), and open every section with the day it was recorded, as a
 `*Recorded YYYY-MM-DD.*` line under the heading, so the log reads chronologically.
 
-The site does not render the log. It reads one thing from it: the throughput chart's numbers (see
+The site does not render the log. It reads one thing from it: the benchmark charts' numbers (see
 below).
 
 ## The site
@@ -56,7 +56,7 @@ already exists in the repository rather than a second place to keep it:
 
 - **The walkthrough** (home page): one document parsed a chunk at a time, drawn from a recording
   of the shipped parser.
-- **The throughput chart** (home page): one table out of `PROGRESSION.md`.
+- **The benchmark charts** (home page): four tables out of one section of `PROGRESSION.md`.
 - **The docs**: a guide whose code is the README's and the macro tests', and the DocC reference
   built from the source comments. For now nothing on the site links to either. The guide still
   opens at `#/docs`, in a chunk of its own that only that address downloads.
@@ -276,11 +276,16 @@ does not contain a case a scene still has to draw (a surrogate pair, Clinger's e
 test builds one by hand and says so. `scenes/scenes.test.tsx` holds every recorded scene to what
 the shell assumes: every frame named, every mark inside the arrived bytes, every frame drawable.
 
-### The throughput chart
+### The benchmark charts
+
+The charts show whole-model decoding, raw parsing, streaming time and allocations.
+Decoding opens first. Each chart says what is measured and what each reader does above its numbers.
+The two ways of reading a stream are named for what the app does, in place or by copy, and both
+are drawn as StreamParsing.
 
 `Web/content/benchmarks.json` is hand-authored: the payloads, in order, with the numbers and the
-`PROGRESSION.md` section and column they were copied from. `src/lib/throughput.test.ts` re-reads
-that table from the log and fails if a number in the JSON is not the one in the log. When a newer
+`PROGRESSION.md` section and tables they were copied from. `src/lib/throughput.test.ts` re-reads
+those tables from the log and fails if a number in the JSON is not the one in the log. When a newer
 table supersedes the cited one, update the citation and the numbers together. Twitter stays first:
 it is the general-payload baseline.
 

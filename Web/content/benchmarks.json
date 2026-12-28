@@ -1,45 +1,39 @@
 {
-  "unit": "MB/s",
   "machine": "Apple M1 Pro",
-  "recorded": "2026-12-12",
-  "statistic": "median of three rounds, best sample per round",
+  "swift": "6.4.2",
+  "recorded": "2026-12-26",
   "source": {
     "file": "PROGRESSION.md",
-    "heading": "Landed: code-based escape mask and pre-pmull string-interior check in the block classifiers",
-    "subheading": "Measured",
-    "table": "Row (cumulative vs HEAD)",
-    "column": "after",
-    "method": "arm64, 3 interleaved rounds, median p0 MB/s, against 88863b93. MB is 1,000,000 bytes. Values are copied unconverted.",
-    "rows": "'Real <payload> - bulk' is the raw series, 'Real <payload> - bulk discarding' the typed series. Bulk is the whole document passed in one call.",
-    "omitted": "The table's byte-by-byte and 16KB-chunk rows. It has no raw row for Twitter full or Qwen 3 structured response, and no row for another parser.",
-    "notes": "The key counts in the Twitter notes come from the comment on BenchmarkTwitterFull in Benchmarks/StreamParsingBenchmarks/Models.swift."
-  },
-  "series": [
-    {
-      "id": "raw",
-      "name": "Raw parser",
-      "tag": "raw",
-      "description": "events sent to a sink that counts them"
-    },
-    {
-      "id": "typed",
-      "name": "Typed layer",
-      "tag": "typed",
-      "description": "values stored in a @StreamParseable model; keys the model does not declare are skipped"
+    "heading": "Landed: separate benchmark selections and compare equivalent streaming updates",
+    "revision": "2a652d827d40f091871adaa0ab38092e74e9b49c",
+    "tables": {
+      "decode": "E2E decode (MB/s)",
+      "raw": "Bulk (MB/s)",
+      "time": "E2E stream (µs/document)",
+      "allocations": "Allocations per document"
     }
-  ],
+  },
+  "decoders": ["StreamParsing", "JSONDecoder", "swift-yyjson"],
+  "parsers": ["Raw"],
   "payloads": [
-    { "name": "Twitter", "note": "Model reads 5 of a tweet's 76 nested keys", "row": "Real Twitter", "values": { "raw": 2456, "typed": 2925 } },
-    { "name": "Twitter, full model", "note": "Same document, model reads every key", "row": "Real Twitter full", "values": { "typed": 1027 } },
-    { "name": "Twitter spaced", "note": "One space after each comma and colon", "row": "Real Twitter spaced", "values": { "raw": 2057, "typed": 2462 } },
-    { "name": "Twitter escaped", "note": "Non-ASCII text as \\u escapes", "row": "Real Twitter escaped", "values": { "raw": 1946, "typed": 2508 } },
-    { "name": "LLM message", "note": "Markdown, code and tool use", "row": "Real LLM message", "values": { "raw": 5430, "typed": 3522 } },
-    { "name": "Qwen 3 edit", "note": "Generated tool call with 96 edits", "row": "Real Qwen 3 workspace edit tool call", "values": { "raw": 2200, "typed": 789 } },
-    { "name": "Qwen 3 response", "note": "Generated structured response", "row": "Real Qwen 3 structured response", "values": { "typed": 596 } },
-    { "name": "GitHub events", "note": "API event list", "row": "Real GitHub events", "values": { "raw": 2761, "typed": 1899 } },
-    { "name": "CITM catalog", "note": "Event and seating catalog", "row": "Real CITM catalog", "values": { "raw": 2859, "typed": 1182 } },
-    { "name": "GSoC 2018", "note": "Project list with long strings", "row": "Real GSoC 2018", "values": { "raw": 5119, "typed": 1678 } },
-    { "name": "Canada", "note": "GeoJSON coordinates", "row": "Real Canada", "values": { "raw": 1308, "typed": 871 } },
-    { "name": "Mesh", "note": "3D mesh, mostly numbers", "row": "Real Mesh", "values": { "raw": 993, "typed": 833 } }
+    { "name": "Twitter", "note": "Five fields per tweet", "rawNote": "Search results, every field", "decode": [2287, 311, 1779], "raw": [2403] },
+    { "name": "Twitter full", "note": "Full statuses, same input", "decode": [373, 112, 223] },
+    { "name": "LLM message", "note": "Markdown, code and tool use", "decode": [1272, 266, 674], "raw": [5319] },
+    { "name": "Qwen 3 workspace edit tool call", "note": "Generated edits", "decode": [376, 96, 215] },
+    { "name": "Qwen 3 search tool call", "note": "Search arguments", "decode": [142, 38, 38], "raw": [1352] },
+    { "name": "Qwen 3 structured response", "note": "Review findings", "decode": [254, 75, 100] },
+    { "name": "Twitter escaped", "note": "Non-ASCII text as Unicode escapes", "decode": [1941, 221, 1422], "raw": [1877] },
+    { "name": "Canada", "note": "GeoJSON coordinates", "decode": [622, 51, 31], "raw": [1283] },
+    { "name": "CITM catalog", "note": "Event and seating catalog", "decode": [717, 110, 144], "raw": [2805] },
+    { "name": "GSoC 2018", "note": "Project list with long strings", "decode": [814, 227, 238], "raw": [5023] },
+    { "name": "GitHub events", "note": "API event list", "decode": [752, 173, 359], "raw": [2761] },
+    { "name": "Mesh", "note": "3D geometry", "decode": [364, 36, 23], "raw": [985] }
+  ],
+  "consumers": ["View", "Snapshot", "PartialJSONDecoder"],
+  "streams": [
+    { "name": "Qwen 3 workspace edit tool call", "schedule": "every chunk", "time": [927.2, 624.1, 1210000], "allocations": [3200, 538, 708581] },
+    { "name": "Qwen 3 workspace edit tool call", "schedule": "every 16 chunks", "time": [208.5, 210.3, 76200], "allocations": [579, 482, 45578] },
+    { "name": "Qwen 3 structured response", "schedule": "every chunk", "time": [125.6, 223.7, 318000], "allocations": [235, 386, 260919] },
+    { "name": "Qwen 3 structured response", "schedule": "every 16 chunks", "time": [93.4, 110.6, 19500], "allocations": [235, 277, 16656] }
   ]
 }

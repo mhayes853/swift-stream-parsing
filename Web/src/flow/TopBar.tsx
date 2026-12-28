@@ -12,7 +12,7 @@ const HOME = formatRoute({ page: "home" });
 
 export const SECTIONS = [
   { id: "walkthrough", name: "Walkthrough" },
-  { id: "throughput", name: "Throughput" }
+  { id: "throughput", name: "Benchmarks" }
 ] as const;
 export type SectionId = (typeof SECTIONS)[number]["id"];
 const IDS = SECTIONS.map(({ id }) => id);
