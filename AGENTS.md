@@ -9,6 +9,16 @@ Traditional SAX parsers also fail here, because they generally only emit complet
 
 We MUST run performance benchmarks (especially throughput) on the real world data sets after every change. Even subtle changes to a tiny number of lines of code can have a negative impact depending on how the Swift compiler handles optimizing, inlining, layout, etc. Furthermore, microbenchmarks on a single function do not guarantee E2E performance gains (and may even be losses!).
 
+Build with `./Benchmarks/bench build` and run `./Benchmarks/bench routine` after each performance
+change. This selection covers real-world Raw, Partial, E2E decode and E2E stream throughput.
+Use `./Benchmarks/bench compare` for cross-library results and `./Benchmarks/bench all` for
+exhaustive coverage. Run the selections serially. `./Benchmarks/bench list routine` shows the
+exact rows. Keep focused `run` filters for diagnosing changes.
+
+Report median (p50) throughput from the normal release build. Keep best samples for optimization
+diagnostics. E2E stream reports decimal kB/s, the other payload rows MB/s. Run ARC and allocation
+diagnostics separately as described in `Benchmarks/README.md`. Their counters change timings.
+
 Right now, we're primarily focused on ARM for optimizations, but the parser also works on x86 and other architectures that support Swift (just a bit slower).
 
 Some operations are better expressed in C than in Swift due to either incompatabilities (eg. Unrepresentable SIMD instructions) or data layout issues (eg. Pow 10 table for Eisel-Lemire fast float). `StreamParsingShims` is the target for that.

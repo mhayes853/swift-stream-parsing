@@ -4,10 +4,31 @@ A separate SwiftPM package because `ordo-one/benchmark` requires a higher minimu
 target than `swift-stream-parsing` supports, and SwiftPM applies platform requirements
 package-wide rather than per-target.
 
+## Running the suite
+
+From the repository root on macOS, build once after source changes. Run one selection at a time.
+
 ```sh
-swift package --package-path Benchmarks benchmark
-swift package --package-path Benchmarks benchmark list
-swift package --package-path Benchmarks benchmark run --filter "Real .*" --format markdown
+./Benchmarks/bench build
+./Benchmarks/bench routine
+./Benchmarks/bench compare
+./Benchmarks/bench all
+```
+
+| Selection | Use | Coverage |
+| --- | --- | --- |
+| `routine` | Regression checks after changes | Raw and Partial controls, boundary cases, StreamParsing decode and observed streams |
+| `compare` | Cross-library results | All E2E decodes and matching Qwen streaming workloads |
+| `all` | Exhaustive checks | Every registered row, including synthetic shapes and latency diagnostics |
+
+Inspect a selection with `./Benchmarks/bench list compare`. Run a focused measurement with
+`./Benchmarks/bench run 'Real Twitter - bulk.*'`. Each regex matches the whole row name.
+The driver checks that each expected row returned and retries missing rows. Repeat a sweep if
+a recovered row affects a decision, because its position in the batch can affect throughput.
+
+SwiftPM's benchmark plugin also supports stored baselines.
+
+```sh
 swift package --package-path Benchmarks --allow-writing-to-package-directory benchmark baseline update <name>
 swift package --package-path Benchmarks benchmark baseline compare <name>
 ```
@@ -36,7 +57,9 @@ what matters about them is whether they are correct, not how fast they are wrong
 | prefix | what it covers |
 | --- | --- |
 | `Fast` | the sink interface over synthetic payload shapes, bulk / 64 B / byte by byte |
-| `Real` | the yyjson corpus and an LLM message, through the fast, convenience, and Codable layers |
+| `Real` | Raw events, Partial values and dynamic trees on real payloads |
+| `E2E decode` | a whole document to the same ordinary Swift model, through this library, `JSONDecoder` and swift-yyjson |
+| `E2E stream` | a document in pieces, with scheduled observations and a final Swift model |
 | `API` | `PartialsStream` views/snapshots and public async partial sequences |
 | `Stream` | the convenience layer: snapshots, views, chunk sizes |
 | `Scaling` | the same shape at 10 and 400 users |
@@ -52,16 +75,57 @@ what matters about them is whether they are correct, not how fast they are wrong
 | `Layer` | one payload and one chunking through the null sink, `PartialSink`, and `PartialsStream` |
 | `Leaf`, `String values`, `Fixed array`, `Parseable enum` | the container and element types, end to end |
 
-Payload benchmarks report both iterations per second and payload MB/s. The real-world Codable
-rows decode the *same* `Benchmark*` models the parser rows decode, with both Foundation's
-`JSONDecoder` and swift-yyjson's `YYJSONDecoder`; their input `Data` is prepared before timing.
-They are therefore comparable to the parser's typed bulk convenience rows, not to its raw
-counting-sink rows. (`Real Twitter full - JSONDecoder Codable` is Foundation only: it is the
-comparator for the 26-field `Real Twitter full - bulk discarding` row.)
+## Reading the results
 
-One axis is gated rather than swept across every corpus. A `- 16KB chunks*` row is registered
-only where the payload is larger than one 16 KB chunk, because below that the chunked feed is the
-bulk row under another name.
+Use the **p50** column for published results. The p0 throughput sample is useful for optimization
+diagnostics. Payload rates count each original input byte once, including skipped subtrees.
+Units are decimal MB/s, or kB/s for E2E streaming to preserve rates below 1 MB/s in integer
+histograms. Wall time covers a complete iteration. Use the same build and machine for comparisons.
+
+`Real … - bulk` measures **Raw** events delivered to a counting sink.
+`Real … - bulk discarding` measures **Partial** storage. It keeps the final partial
+and discards intermediate updates.
+The partial can be faster because its schema lets the parser skip undeclared subtrees.
+
+**To compare libraries, read the `E2E decode` rows.** Each decoder is given the same `Data` and has
+to produce an equal value of the same type. A row's `setup` checks that before timing it.
+StreamParsing converts with `init(orInitial:)` to match the Codable defaults for absent members.
+Input preparation and validation run outside the timer. Each parse starts with a fresh stream.
+The one-shot Foundation and swift-yyjson decoders are reused.
+
+All throughput rows use the same timing metrics. Opt in to counts separately. The allocation
+build lives in `.build-allocations` because even a disabled interposer changes allocation sizes.
+Use only the counts from diagnostic runs.
+
+```sh
+BENCH_ARC=1 ./Benchmarks/bench run 'Real Twitter - bulk discarding'
+BENCH_ALLOCATIONS=1 ./Benchmarks/bench build
+BENCH_ALLOCATIONS=1 ./Benchmarks/bench run 'Real Twitter - bulk discarding'
+```
+
+When upgrading an old interposed build, if SwiftPM reports a missing `MallocInterposerC`
+module, run `swift package --package-path Benchmarks clean` once and rebuild.
+
+### Streaming comparison
+
+The stream receives slices of 1–32 bytes (SplitMix64, seed 1) or 1,400 bytes. The `no reads`
+control just feeds the stream. The `view` consumer borrows the current value. The `snapshot`
+consumer reads a copy and keeps it through the next write. The separate `latency` rows time
+individual 1,400-byte updates. Smaller updates last only a few clock ticks.
+
+On the two Qwen documents with small chunks, `compare` measures both consumers and
+[PartialJSONDecoder](https://github.com/mattt/PartialJSONDecoder) at every chunk and every
+16 chunks. Both schedules include the final chunk exactly once. StreamParsing feeds every
+chunk. PartialJSONDecoder appends every chunk to `Data` and decodes the accumulated prefix at
+each observation. Buffer growth, repair and decoding are timed. Intermediate Decodable models
+have optional fields throughout. The last decode produces the ordinary model directly.
+
+Setup compares the findings count or the UTF-8 length of the newest edit's replacement at
+each observation, including missing values. A failed prefix decode fails the row. The final
+model must equal Foundation's decode. These checks cover the observed fields on these specific
+cuts. They don't imply identical handling of arbitrary incomplete JSON.
+
+The separate `Real … - 16KB chunks` rows only run on documents larger than one chunk.
 
 ## Payloads
 

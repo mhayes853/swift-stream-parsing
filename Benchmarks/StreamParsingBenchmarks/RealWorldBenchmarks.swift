@@ -46,6 +46,18 @@ private let realWorldPayloads: [(String, [UInt8])] = [
 
 // Mirrors each fast-layer real-world row through the convenience layer. The models deliberately
 // retain the corpus's characteristic values rather than merely reproducing its container spine.
+// Capacity and storage alternatives only need a bulk control. Their dedicated retention
+// and snapshot rows still cover writes to shared storage.
+private func addPartialBulkRow<Value: StreamParseable>(
+  _ name: String, payload: [UInt8], as type: Value.Type
+) {
+  Benchmark("Real \(name) - bulk discarding", configuration: payloadConfiguration) { benchmark in
+    measurePayloadThroughput(benchmark, payload: payload) {
+      blackHole(expectParses { try streamBulkDiscarding(payload, as: Value.self) })
+    }
+  }
+}
+
 private func addRealWorldConvenienceRows<Value: StreamParseable>(
   _ name: String,
   payload: [UInt8],
@@ -53,20 +65,7 @@ private func addRealWorldConvenienceRows<Value: StreamParseable>(
   includeByteByByte: Bool = false,
   includeReusedStream: Bool = false
 ) {
-  Benchmark("Real \(name) - bulk discarding", configuration: payloadConfiguration) { benchmark in
-    measurePayloadThroughput(benchmark, payload: payload) {
-      blackHole(expectParses { try streamBulkDiscarding(payload, as: Value.self) })
-    }
-  }
-
-  // The one-shot driver over the same work as `bulk discarding`: `parse` is a stream fed the whole
-  // payload and finished with the consuming `finish()`, and every model here is a `Partial`, whose
-  // strict conversion is the identity. The two rows should read level; a gap is driver overhead.
-  Benchmark("Real \(name) - parse", configuration: payloadConfiguration) { benchmark in
-    measurePayloadThroughput(benchmark, payload: payload) {
-      blackHole(expectParses { try payload.parse(Value.self, from: .json()) })
-    }
-  }
+  addPartialBulkRow(name, payload: payload, as: type)
 
   // The amortized variant: one stream, re-armed by `finishAndReset(to:)` between
   // documents. Deliberately NOT a row the library's headline numbers come from — the canonical
@@ -336,12 +335,12 @@ private func addRealWorldBaselineConvenienceRows() {
     payload: Payloads.canada,
     as: BenchmarkCanada.Partial.self
   )
-  addRealWorldConvenienceRows(
+  addPartialBulkRow(
     "Canada dynamic coordinates",
     payload: Payloads.canada,
     as: BenchmarkCanadaDynamic.Partial.self
   )
-  addRealWorldConvenienceRows(
+  addPartialBulkRow(
     "Canada streamInitialValue",
     payload: Payloads.canada,
     as: BenchmarkCanadaStreamInitialValue.Partial.self
@@ -393,7 +392,7 @@ private func addRealWorldBaselineConvenienceRows() {
     payload: Payloads.mesh,
     as: BenchmarkMesh.Partial.self
   )
-  addRealWorldConvenienceRows(
+  addPartialBulkRow(
     "Mesh dynamic influences",
     payload: Payloads.mesh,
     as: BenchmarkMeshDynamic.Partial.self
@@ -401,23 +400,22 @@ private func addRealWorldBaselineConvenienceRows() {
 }
 
 private func addRealWorldCapacityConvenienceRows() {
-  addRealWorldConvenienceRows(
+  addPartialBulkRow(
     "Canada capacity hint",
     payload: Payloads.canada,
     as: BenchmarkCanadaCapacityHint.Partial.self
   )
-  addRealWorldConvenienceRows(
+  addPartialBulkRow(
     "GSoC 2018 string capacity hint",
     payload: Payloads.gsoc2018,
     as: StreamDictionary<BenchmarkGSoCProjectStringCapacity.Partial>.self
   )
-  addRealWorldConvenienceRows(
+  addPartialBulkRow(
     "LLM message string capacity hint",
     payload: Payloads.llmMessage,
-    as: BenchmarkLLMMessageStringCapacity.Partial.self,
-    includeByteByByte: true
+    as: BenchmarkLLMMessageStringCapacity.Partial.self
   )
-  addRealWorldConvenienceRows(
+  addPartialBulkRow(
     "Mesh capacity hint",
     payload: Payloads.mesh,
     as: BenchmarkMeshCapacityHint.Partial.self
@@ -428,16 +426,15 @@ private func addRealWorldCapacityConvenienceRows() {
 // storing each string as a Swift `String` costs. The snapshot rows are the case `.string` documents
 // as quadratic, a `current` per chunk forcing the next append to copy the whole string.
 private func addRealWorldStringStorageRows() {
-  addRealWorldConvenienceRows(
+  addPartialBulkRow(
     "Twitter full String storage",
     payload: Payloads.twitter,
     as: BenchmarkStringStorageTwitterFull.Partial.self
   )
-  addRealWorldConvenienceRows(
+  addPartialBulkRow(
     "LLM message String storage",
     payload: Payloads.llmMessage,
-    as: BenchmarkStringStorageLLMMessage.Partial.self,
-    includeByteByByte: true
+    as: BenchmarkStringStorageLLMMessage.Partial.self
   )
   for chunk in [1_400, 16_384] {
     Benchmark(
@@ -508,6 +505,5 @@ func realWorldBenchmarks() {
   validateRealWorldModels()
   addRealWorldFastRows()
   addAllRealWorldConvenienceRows()
-  addRealWorldCodableRows()
   addRealWorldViewRows()
 }

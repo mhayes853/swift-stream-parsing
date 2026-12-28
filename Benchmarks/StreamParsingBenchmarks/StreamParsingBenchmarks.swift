@@ -11,6 +11,14 @@ let payloadMegabytesPerSecond = BenchmarkMetric.custom(
   useScalingFactor: false
 )
 
+// Re-decoding every prefix can take more than a second per MB. The histogram records
+// integers, so the streaming comparison needs a finer unit.
+let payloadKilobytesPerSecond = BenchmarkMetric.custom(
+  "Payload kB/s",
+  polarity: .prefersLarger,
+  useScalingFactor: false
+)
+
 let benchmarks: @Sendable () -> Void = {
   // Every payload is a `static let`, so an unloaded one initializes the first time a benchmark
   // reads it — inside a measured region, and for the corpus payloads that means `Bundle.module`
@@ -23,8 +31,17 @@ let benchmarks: @Sendable () -> Void = {
     reportRealWorldDictionaryCollisions()
   }
 
+  // Both hooks charge work to the code being measured. Keep them out of timing runs.
+  var metrics: [BenchmarkMetric] = [.cpuTotal, .wallClock]
+  #if AllocationCounts
+  metrics.append(.mallocCountTotal)
+  #endif
+  if ProcessInfo.processInfo.environment["BENCH_ARC"] == "1" {
+    metrics += [.retainCount, .releaseCount]
+  }
   Benchmark.defaultConfiguration = Benchmark.Configuration(
-    metrics: [.cpuTotal, .wallClock, .mallocCountTotal, .retainCount, .releaseCount],
+    metrics: metrics,
+    units: [payloadMegabytesPerSecond: .count, .mallocCountTotal: .count],
     warmupIterations: 3,
     maxDuration: .seconds(3)
   )
@@ -132,6 +149,8 @@ let benchmarks: @Sendable () -> Void = {
   parserShapeBenchmarks()
   separatorShapeBenchmarks()
   realWorldBenchmarks()
+  endToEndDecodingBenchmarks()
+  endToEndStreamingBenchmarks()
   streamingAPIBenchmarks()
   retentionBenchmarks()
   dictionaryAllocationBenchmarks()
@@ -164,6 +183,7 @@ func expectParses<Value>(_ work: () throws -> Value) -> Value {
 func measurePayloadThroughput(
   _ benchmark: Benchmark,
   payload: [UInt8],
+  inKilobytes: Bool = false,
   work: () -> Void
 ) {
   let start = DispatchTime.now().uptimeNanoseconds
@@ -173,7 +193,11 @@ func measurePayloadThroughput(
   let elapsed = DispatchTime.now().uptimeNanoseconds - start
   let bytes = Double(payload.count * benchmark.scaledIterations.count)
   let megabytesPerSecond = bytes / Double(elapsed) * 1_000_000_000 / 1_000_000
-  benchmark.measurement(payloadMegabytesPerSecond, Int(megabytesPerSecond))
+  if inKilobytes {
+    benchmark.measurement(payloadKilobytesPerSecond, Int(megabytesPerSecond * 1_000))
+  } else {
+    benchmark.measurement(payloadMegabytesPerSecond, Int(megabytesPerSecond))
+  }
 }
 
 func streamDiscarding<Value: StreamParseable>(

@@ -1,5 +1,5 @@
 {
-  "originHash" : "043c8d9fe9edb008912caef91a2ff51bcbadc5d568e75633fcc0c26fec020dd5",
+  "originHash" : "f76285adc1e469ef4b774a278a7626b30a6fa131c3133f2cf84b721daf187660",
   "pins" : [
     {
       "identity" : "benchmark",
@@ -24,8 +24,17 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ordo-one/malloc-interposer.git",
       "state" : {
-        "revision" : "8ce418ba70e494577fdc046be8c8ddb5216f16e5",
-        "version" : "1.3.1"
+        "revision" : "e68877b6863d5f43a8e231b8d4c7a2ea43ef466d",
+        "version" : "1.6.2"
+      }
+    },
+    {
+      "identity" : "partialjsondecoder",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/mattt/PartialJSONDecoder.git",
+      "state" : {
+        "revision" : "2cf0b8086e9993330739cf700c28ff18d1de496c",
+        "version" : "1.0.2"
       }
     },
     {
@@ -53,15 +62,6 @@
       "state" : {
         "revision" : "0c0290ff6b24942dadb83a929ffaaa1481df04a2",
         "version" : "1.1.1"
-      }
-    },
-    {
-      "identity" : "swift-runtime-interposer",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/ordo-one/swift-runtime-interposer.git",
-      "state" : {
-        "revision" : "7631b4611a446868f1ecc94fde10b4b14c41f711",
-        "version" : "2.0.0"
       }
     },
     {
