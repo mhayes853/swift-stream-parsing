@@ -76,7 +76,7 @@ bends around the pointer. What only this drawing has is in `Web/src/flow/`:
   read these. A component never hard-codes a colour; text on an accent fill uses `--on-accent`.
 - `look.css`: rules of its own, nested in one block under `:root` so that they outrank the
   component rules they adjust.
-- `River.tsx` (its arithmetic in `course.ts`, its lines in `water.ts`), `Backdrop.tsx`, `Divider.tsx` and the hero's demo,
+- `River.tsx` (its arithmetic in `course.ts`, its lines in `water.ts`), `Backdrop.tsx` and the hero's demo,
   `Demo.tsx` (its arithmetic in `pour.ts`, its transport in `usePour.ts`).
 
 - `TopBar.tsx` (`topbar.css`, its lens in `lens.ts`): two panes of glass, the name and the links,
@@ -281,7 +281,8 @@ the shell assumes: every frame named, every mark inside the arrived bytes, every
 The charts show whole-model decoding, raw parsing, streaming time and allocations.
 Decoding opens first. Each chart says what is measured and what each reader does above its numbers.
 The two ways of reading a stream are named for what the app does, in place or by copy, and both
-are drawn as StreamParsing.
+are drawn as StreamParsing. The stream charts give figures per chunk, so documents of different
+sizes compare. A reader left out of a payload says why in the row.
 
 `Web/content/benchmarks.json` is hand-authored: the payloads, in order, with the numbers and the
 `PROGRESSION.md` section and tables they were copied from. `src/lib/throughput.test.ts` re-reads

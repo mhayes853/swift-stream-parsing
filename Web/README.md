@@ -33,15 +33,15 @@ The home page compares whole-model decoding, raw parsing, streaming time and
 allocation counts. Keep Twitter first in `content/benchmarks.json`. Each array follows the column
 order in `decoders`, `parsers` or `consumers`, which name the log's columns. `src/lib/throughput.ts`
 gives each column the name and description the page shows. A payload without a `raw` array is left out
-of that view. When refreshing the results, update the table names,
-section and revision together. The revision links to the benchmark methodology at the time of the run.
+of that view. A stream's `time` and `allocations` are per chunk. Where a reader was not run, the log
+has a dash, the array has `null` and `omitted` gives the reason. When refreshing the results, update
+the table names, section and revision together. The revision links to the benchmark methodology at the time of the run.
 `src/lib/throughput.test.ts` checks all four tables against `PROGRESSION.md`.
 
 ## The look
 
 `src/flow/` holds the site's variables (`tokens.css`), the rules that go with them (`look.css`) and
-the parts that draw the river: the hero's illustration and demo, the backdrop and the divider
-between sections. It is designed in dark and has a light scheme, chosen by the button in the top bar
+the parts that draw the river: the hero's illustration and demo, and the backdrop. It is designed in dark and has a light scheme, chosen by the button in the top bar
 or with `?theme=light`. `npm test` fails if a variable is read and not set, or set and not read.
 Text that arrives and the scroll speed are in `src/fx/`.
 

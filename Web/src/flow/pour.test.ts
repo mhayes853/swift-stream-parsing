@@ -3,7 +3,6 @@ import { walkthrough as trace } from "../test/fixtures";
 import { demoValue } from "../home/demo";
 import { valueRows, valueText } from "../walkthrough/lib/describe";
 import { READ_RATE, beamPath, chunkOf, connections, firedLink, firstStop, freshSplit, links, nextBoundary, packetState, packets, pour, pourRate, slots, tones, valueParts } from "./pour";
-import { carried, swell, wavePath } from "./wave";
 
 const total = trace.bytes.length;
 const all = slots(trace);
@@ -194,23 +193,5 @@ describe("beamPath", () => {
   it("leaves and arrives level beside the stream, and upright below it", () => {
     expect(beamPath({ x: 0, y: 10 }, { x: 100, y: 50 })).toBe("M0.0 10.0C50.0 10.0 50.0 50.0 100.0 50.0");
     expect(beamPath({ x: 20, y: 10 }, { x: 40, y: 210 }, true)).toBe("M20.0 10.0C20.0 110.0 40.0 110.0 40.0 210.0");
-  });
-});
-
-describe("the divider's wave", () => {
-  it("spans the width and swells with the scroll, up to a limit", () => {
-    const path = wavePath(1200, 60, 10, 3, 0);
-    expect(path.startsWith("M0.0 60.0")).toBe(true);
-    expect(path.endsWith("1200.0 60.0")).toBe(true);
-    expect(path).not.toContain("NaN");
-    expect(swell(-900)).toBe(swell(900));
-    expect(swell(900)).toBeGreaterThan(swell(0));
-    expect(swell(1e6)).toBe(swell(1e5));
-  });
-
-  it("is carried from the bottom of the window to the top", () => {
-    expect(carried(900, 900)).toBe(0);
-    expect(carried(450, 900)).toBe(0.5);
-    expect(carried(-50, 900)).toBe(1);
   });
 });

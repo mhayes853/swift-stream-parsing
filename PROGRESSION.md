@@ -8123,3 +8123,116 @@ instruction-identical in both binaries with different alignment, so this is plac
 
 Allocations per document are unchanged. The Qwen edits view still makes 3,201 against 403 for the
 parse alone, one for each `guard let` that binds a view.
+
+## Landed: stream every benchmark payload
+
+*Recorded 2026-12-27.*
+
+Every real payload now has a stream row, and the rows report the time per update, final model
+included, so documents of different sizes compare. Library source as in the previous section.
+Apple M1 Pro, arm64, Swift 6.4.2, release build `ed124361`. One serial run per selection, p50.
+
+| Selection | Rows | Elapsed |
+| --- | ---: | ---: |
+| `routine` | 52 | 2m 05s |
+| `compare` | 70 | 4m 15s |
+
+The collection views of the previous section on arm64, before and after, median of three
+interleaved rounds of `routine`. `Boundary unicode escaped` lost 10% in every round. All 421 parser
+and string functions compared have the same instructions apart from immediates, so I read it as
+placement. No Raw or Partial row moved more than 2.3%.
+
+| arm64 | Before | After | Change |
+| --- | ---: | ---: | ---: |
+| LLM message, 1–32 B, view (kB/s) | 27711 | 112191 | +305% |
+| LLM message, 1–32 B, snapshot (kB/s) | 47583 | 51711 | +8.7% |
+| LLM message, 1400 B, view (kB/s) | 719871 | 961535 | +34% |
+| Qwen 3 workspace edit, 1–32 B, view (kB/s) | 24959 | 76991 | +208% |
+| Qwen 3 workspace edit, 1–32 B, snapshot (kB/s) | 37503 | 39711 | +5.9% |
+| Qwen 3 structured response, 1–32 B, view (kB/s) | 92031 | 115455 | +25% |
+| Qwen 3 structured response, 1–32 B, snapshot (kB/s) | 51583 | 57503 | +11% |
+| E2E decode Mesh (MB/s) | 366 | 579 | +58% |
+| E2E decode Canada (MB/s) | 619 | 773 | +25% |
+| E2E decode CITM catalog (MB/s) | 714 | 792 | +11% |
+| E2E decode Qwen 3 search tool call (MB/s) | 143 | 157 | +9.8% |
+| E2E decode Twitter (MB/s) | 2309 | 2323 | +0.6% |
+| E2E decode GSoC 2018 (MB/s) | 791 | 754 | -4.7% |
+| Real CITM catalog - bulk (MB/s) | 2829 | 2765 | -2.3% |
+| Boundary unicode escaped - 3B chunks (MB/s) | 304 | 273 | -10% |
+
+Raw and Partial from `routine`, the rest from `compare`.
+
+| Bulk (MB/s) | Raw | Partial |
+| --- | ---: | ---: |
+| Twitter | 2401 | 2931 |
+| Twitter full | — | 1134 |
+| LLM message | 5323 | 3747 |
+| Qwen 3 search tool call | 1352 | 376 |
+| Twitter escaped | 1884 | 2453 |
+| Canada | 1283 | 874 |
+| CITM catalog | 2765 | 1306 |
+| GSoC 2018 | 5015 | 1940 |
+| GitHub events | 2787 | 2071 |
+| Mesh | 989 | 833 |
+
+| E2E decode (MB/s) | StreamParsing | JSONDecoder | swift-yyjson |
+| --- | ---: | ---: | ---: |
+| Twitter | 2307 | 309 | 1784 |
+| Twitter full | 373 | 111 | 223 |
+| LLM message | 1279 | 268 | 677 |
+| Qwen 3 workspace edit tool call | 385 | 96 | 213 |
+| Qwen 3 search tool call | 157 | 39 | 39 |
+| Qwen 3 structured response | 270 | 75 | 100 |
+| Twitter escaped | 1954 | 220 | 1429 |
+| Canada | 779 | 49 | 31 |
+| CITM catalog | 799 | 108 | 145 |
+| GSoC 2018 | 822 | 228 | 237 |
+| GitHub events | 766 | 173 | 359 |
+| Mesh | 579 | 37 | 23 |
+
+Read after every chunk. PartialJSONDecoder 1.0.2 has no row where one pass takes over a minute. A
+pass took 155 s on CITM catalog and 282 s on GSoC 2018, with the three probes running together.
+Canada was stopped unfinished after more than 9 minutes. Mesh would take the better part of an hour, extrapolated from
+prefixes of up to 200 kB: for each value that starts with `-` the decoder scans the document from
+its start. It fails on 419 of Twitter's 451 prefixes. It walks the text by `Character`, and one
+string starts with U+FF9F, which joins the opening quote. LLM message and Twitter escaped are one
+sample each, the workspace edits three.
+
+| Average update (ns) | View | Snapshot | PartialJSONDecoder | Updates |
+| --- | ---: | ---: | ---: | ---: |
+| Twitter, 1400B chunks | 805 | 962 | — | 452 |
+| LLM message, 1400B chunks | 1421 | 1834 | 29900000 | 765 |
+| Qwen 3 workspace edit tool call, 1-32B chunks | 212 | 410 | 849919 | 1410 |
+| Qwen 3 search tool call, 1-32B chunks | 204 | 314 | 22655 | 37 |
+| Qwen 3 structured response, 1-32B chunks | 139 | 283 | 449023 | 704 |
+| Twitter escaped, 1400B chunks | 978 | 1140 | 25500000 | 402 |
+| Canada, 1400B chunks | 1983 | 2393 | — | 1608 |
+| CITM catalog, 1400B chunks | 1860 | 2407 | — | 1234 |
+| GSoC 2018, 1400B chunks | 1873 | 3993 | — | 2378 |
+| GitHub events, 1400B chunks | 2044 | 2433 | 3084287 | 47 |
+| Mesh, 1400B chunks | 2505 | 2873 | — | 517 |
+
+Separate allocation build with malloc-interposer 1.6.2, whole document over its updates.
+
+| Allocations per update | View | Snapshot | PartialJSONDecoder | Updates |
+| --- | ---: | ---: | ---: | ---: |
+| Twitter, 1400B chunks | 1.67 | 0.878 | — | 452 |
+| LLM message, 1400B chunks | 4.46 | 5.16 | 5850 | 765 |
+| Qwen 3 workspace edit tool call, 1-32B chunks | 2.27 | 0.382 | 503 | 1410 |
+| Qwen 3 search tool call, 1-32B chunks | 1.54 | 0.811 | 59.4 | 37 |
+| Qwen 3 structured response, 1-32B chunks | 0.334 | 0.548 | 371 | 704 |
+| Twitter escaped, 1400B chunks | 1.71 | 1.01 | 4170 | 402 |
+| Canada, 1400B chunks | 3.16 | 2.48 | — | 1608 |
+| CITM catalog, 1400B chunks | 3.45 | 4.77 | — | 1234 |
+| GSoC 2018, 1400B chunks | 8.02 | 10.2 | — | 2378 |
+| GitHub events, 1400B chunks | 9.57 | 8.06 | 549 | 47 |
+| Mesh, 1400B chunks | 0.663 | 2.13 | — | 517 |
+
+Read every 16 chunks of 1–32 bytes.
+
+| Every 16 chunks | View | Snapshot | PartialJSONDecoder | Updates |
+| --- | ---: | ---: | ---: | ---: |
+| Qwen 3 workspace edit tool call, average update (ns) | 1858 | 2325 | 859135 | 89 |
+| Qwen 3 workspace edit tool call, allocations per update | 6.51 | 5.42 | 512 | 89 |
+| Qwen 3 structured response, average update (ns) | 2035 | 2439 | 439295 | 44 |
+| Qwen 3 structured response, allocations per update | 5.34 | 6.3 | 379 | 44 |

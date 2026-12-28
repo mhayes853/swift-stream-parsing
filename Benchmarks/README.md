@@ -18,7 +18,7 @@ From the repository root on macOS, build once after source changes. Run one sele
 | Selection | Use | Coverage |
 | --- | --- | --- |
 | `routine` | Regression checks after changes | Raw and Partial controls, boundary cases, StreamParsing decode and observed streams |
-| `compare` | Cross-library results | All E2E decodes and matching Qwen streaming workloads |
+| `compare` | Cross-library results | All E2E decodes and one E2E stream schedule per payload, plus reads every 16 chunks on two |
 | `all` | Exhaustive checks | Every registered row, including synthetic shapes and latency diagnostics |
 
 Inspect a selection with `./Benchmarks/bench list compare`. Run a focused measurement with
@@ -108,22 +108,36 @@ module, run `swift package --package-path Benchmarks clean` once and rebuild.
 
 ### Streaming comparison
 
-The stream receives slices of 1–32 bytes (SplitMix64, seed 1) or 1,400 bytes. The `no reads`
-control just feeds the stream. The `view` consumer borrows the current value. The `snapshot`
-consumer reads a copy and keeps it through the next write. The separate `latency` rows time
+The stream receives slices of 1–32 bytes (SplitMix64, seed 1), like model tokens, or 1,400
+bytes, about one network packet. The `view` consumer borrows the current value after a chunk.
+The `snapshot` consumer reads a copy and keeps it through the next write.
+
+`compare` runs each payload under one arrival, reading after every chunk. The Qwen documents
+arrive in 1–32 byte slices and the rest in 1,400-byte slices. `Average update (ns)` divides the
+time for a whole document, including its final model, by the number of observations. Use it to
+compare documents of different sizes. The workspace edit and structured response rows also run
+with a read every 16 chunks. Both schedules include the final chunk exactly once.
+
+[PartialJSONDecoder](https://github.com/mattt/PartialJSONDecoder) appends every chunk to `Data`
+and decodes the accumulated prefix at each observation. Buffer growth, repair and decoding are
+timed. Intermediate Decodable models have optional fields throughout. The last decode produces
+the ordinary model directly. It rejects a prefix that ends inside a UTF-8 character, so the
+harness holds back the unfinished character. Its time grows with the square of the document.
+Rows where one pass takes longer than a minute are left out: Canada, CITM catalog, GSoC 2018
+and Mesh. Twitter is left out because version 1.0.2 fails on it. It walks the text by
+`Character`, and one string starts with U+FF9F, which joins the opening quote into one
+`Character`. On documents over 500 kB it runs without warmup, and one pass fills the
+measurement window.
+
+LLM message, workspace edit and structured response have further rows outside `compare`: the
+other arrival, a `no reads` control that just feeds the stream, and `latency` rows that time
 individual 1,400-byte updates. Smaller updates last only a few clock ticks.
 
-On the two Qwen documents with small chunks, `compare` measures both consumers and
-[PartialJSONDecoder](https://github.com/mattt/PartialJSONDecoder) at every chunk and every
-16 chunks. Both schedules include the final chunk exactly once. StreamParsing feeds every
-chunk. PartialJSONDecoder appends every chunk to `Data` and decodes the accumulated prefix at
-each observation. Buffer growth, repair and decoding are timed. Intermediate Decodable models
-have optional fields throughout. The last decode produces the ordinary model directly.
-
-Setup compares the findings count or the UTF-8 length of the newest edit's replacement at
-each observation, including missing values. A failed prefix decode fails the row. The final
-model must equal Foundation's decode. These checks cover the observed fields on these specific
-cuts. They don't imply identical handling of arbitrary incomplete JSON.
+Setup compares one field at each observation, including missing values: the length of the newest
+tweet, content block, edit or repository name, or the number of elements so far. A failed
+prefix decode fails the row. The final model must equal Foundation's decode. These checks cover
+the observed fields on these specific cuts. They don't imply identical handling of arbitrary
+incomplete JSON.
 
 The separate `Real … - 16KB chunks` rows only run on documents larger than one chunk.
 

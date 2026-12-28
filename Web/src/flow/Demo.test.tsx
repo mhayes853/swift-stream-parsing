@@ -5,7 +5,6 @@ import { walkthrough as trace } from "../test/fixtures";
 import { media } from "../test/setup";
 import { valueRows, valueText } from "../walkthrough/lib/describe";
 import { FlowDemo } from "./Demo";
-import { Divider } from "./Divider";
 import { River } from "./River";
 import { CLEAR_MS, ENTER_MS, FINISHED_MS, HOLD_MS, READ_RATE, links } from "./pour";
 
@@ -221,17 +220,10 @@ describe("FlowDemo", () => {
   });
 });
 
-describe("the river and the divider", () => {
-  it("mount and unmount where there is no canvas to draw on", () => {
-    const { container, unmount } = render(
-      <>
-        <River />
-        <Divider />
-      </>
-    );
+describe("the river", () => {
+  it("mounts and unmounts where there is no canvas to draw on", () => {
+    const { container, unmount } = render(<River />);
     expect(container.querySelector("canvas")!.closest("[aria-hidden=true]")).toBeInTheDocument();
-    expect(container.querySelector(".flow-divider")).toHaveTextContent(/^$/);
-    expect(container.querySelector(".flow-divider path")!.getAttribute("d")).toMatch(/^M0/);
     unmount();
   });
 });

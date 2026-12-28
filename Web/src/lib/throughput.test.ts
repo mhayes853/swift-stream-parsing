@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import data from "../../content/benchmarks.json";
-import { chart, columns, formatTime, summaries, type Metric } from "./throughput";
+import { chart, columns, formatTime, NOT_RUN, summaries, type Metric } from "./throughput";
 
 describe("benchmarks.json", () => {
   const { source } = data;
@@ -30,13 +30,22 @@ describe("benchmarks.json", () => {
     expect(chart(metric).series).toHaveLength(shown.length);
     const recorded = new Map(rows.map((line) => {
       const [name, ...values] = cells(line);
-      return [name, values.slice(0, shown.length).map((v) => Number(v.replaceAll(",", "")))] as const;
-    }).filter(([, values]) => !values.includes(NaN)));
+      return [name, values.slice(0, shown.length).map((v) => (v === "—" ? null : Number(v.replaceAll(",", ""))))] as const;
+    }).filter(([, values]) => values[0] !== null));
     const published = metric === "decode" || metric === "raw"
       ? data.payloads.flatMap((row) => (row[metric] ? [[row.name, row[metric]] as const] : []))
-      : data.streams.map((row) => [`${row.name}, ${row.schedule}`, row[metric]] as const);
+      : data.streams.map((row) => [`${row.name}, ${row.chunk} chunks`, row[metric]] as const);
     expect(published).toHaveLength(recorded.size);
     expect(new Map(published)).toEqual(recorded);
+  });
+
+  it("streams every document it decodes and gives the recorded number of chunks", () => {
+    // "Twitter full" is the same bytes as "Twitter".
+    expect(data.streams.map(({ name }) => name))
+      .toEqual(data.payloads.map(({ name }) => name).filter((name) => name !== "Twitter full"));
+    for (const { name, chunk, updates } of data.streams) {
+      expect(section).toMatch(new RegExp(`\\| ${name}, ${chunk} chunks \\|.*\\| ${updates} \\|`));
+    }
   });
 });
 
@@ -46,22 +55,27 @@ describe("chart", () => {
     expect(ticks[0].position).toBe(0);
     expect(ticks.at(-1)!.position).toBe(100);
     for (const point of rows.flatMap((r) => r.points)) {
+      if (point.position === null) {
+        expect(point.label).toBe(NOT_RUN);
+        expect(point.omitted).toBeTruthy();
+        continue;
+      }
       expect(point.position).toBeGreaterThan(0);
       expect(point.position).toBeLessThanOrEqual(100);
     }
   });
 
   it("uses proportional lengths for decoding and equal spacing for each decade of streaming", () => {
-    expect(chart("decode").rows[0].points[0].position).toBeCloseTo(100 * 2287 / 2500);
-    expect(chart("allocations").rows[0].points[0].position).toBeCloseTo(25 * Math.log10(3200 / 100));
-    expect(chart("time").ticks[3]).toEqual({ label: "10 ms", position: 50 });
+    expect(chart("decode").rows[0].points[0].position).toBeCloseTo(100 * 2307 / 2500);
+    expect(chart("allocations").rows[0].points[0].position).toBeCloseTo(20 * Math.log10(1.67 / 0.1));
+    expect(chart("time").ticks[3]).toEqual({ label: "100 µs", position: 50 });
   });
 
   it("leaves out payloads with no raw figure and names the slowest and fastest", () => {
     expect(chart("raw").rows).toHaveLength(9);
     expect(chart("raw").rows[0].note).not.toBe(chart("decode").rows[0].note);
     expect(chart("raw").rows.map((row) => row.name)).not.toContain("Twitter full");
-    expect(summaries.raw).toContain("985 MB/s on Mesh to 5,319 MB/s on LLM message");
+    expect(summaries.raw).toContain("989 MB/s on Mesh to 5,323 MB/s on LLM message");
   });
 
   it("names both ways of reading a stream as this library's and explains every reader", () => {
@@ -73,11 +87,9 @@ describe("chart", () => {
   });
 
   it("labels time units and reports the highest StreamParsing median", () => {
-    expect([93.4, 19500, 1210000].map(formatTime)).toEqual(["93.4 µs", "19.5 ms", "1.21 s"]);
-    expect(summaries.time).toBe("StreamParsing took at most 927.2 µs per document. PartialJSONDecoder took at least 19.5 ms.");
+    expect([212, 3993, 849919, 29900000].map(formatTime)).toEqual(["212 ns", "3.99 µs", "850 µs", "29.9 ms"]);
+    expect(summaries.time).toBe("StreamParsing took at most 3.99 µs per chunk. PartialJSONDecoder took between 22.7 µs and 29.9 ms.");
+    expect(summaries.allocations).toContain("on all 6 documents");
     expect(summaries.decode).toContain("12 of 12");
-    for (const { allocations: [view, snapshot, repair] } of data.streams) {
-      expect(Math.max(view, snapshot)).toBeLessThan(repair);
-    }
   });
 });
