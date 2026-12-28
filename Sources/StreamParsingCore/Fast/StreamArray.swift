@@ -27,23 +27,26 @@ public struct StreamArray<Element> {
   // Cached apart from the shift: the open path needs the capacity per element.
   @usableFromInline var blockCapacityBits: UInt16
 
+  // The shifts below are constants once `Element` is known. `@inlinable` lets a client fold them:
+  // `sealedCount` compares against `defaultBlockShift`, so every element read computed it in a
+  // generic call.
   // Block capacities are powers of two, so the sealed count is `blocks.count << blockShift`.
-  @usableFromInline static var initialTailCapacity: Int { 8 }
-  @usableFromInline static var blockShift: Int { 5 }
+  @inlinable static var initialTailCapacity: Int { 8 }
+  @inlinable static var blockShift: Int { 5 }
 
   // The ceiling every shift is clamped to: past 512 elements a block is a large allocation to copy.
-  @usableFromInline static var maximumBlockShift: Int { 9 }
+  @inlinable static var maximumBlockShift: Int { 9 }
 
   // ceil(log2(stride)), so a byte budget divided by it is a bound. `stride == 1` is spelled out
   // rather than relying on `(0).leadingZeroBitCount` cancelling the subtraction.
-  @usableFromInline static var strideShift: Int {
+  @inlinable static var strideShift: Int {
     let stride = MemoryLayout<Element>.stride
     return stride == 1 ? 0 : Int.bitWidth &- (stride &- 1).leadingZeroBitCount
   }
 
   // Bounds what a write into a shared block copies: uncapped up to 512-byte elements, then near
   // 16 KB per block, never below two elements.
-  @usableFromInline static var strideBlockShiftCap: Int {
+  @inlinable static var strideBlockShiftCap: Int {
     guard MemoryLayout<Element>.stride > 512 else { return Self.maximumBlockShift }
     return Swift.max(14 &- Self.strideShift, 1)
   }
@@ -51,14 +54,14 @@ public struct StreamArray<Element> {
   // The byte target (2 KB) a small trivial element's block aims at instead of 32 elements: `Double`
   // gets 256-element blocks, `SIMD2<Double>` 128. Measured: at 32, `prepareSlot` was 4.0% of typed
   // Mesh; a 64-byte element ceiling instead of 16 cost CITM 1.2%. See PROGRESSION.md.
-  @usableFromInline static var blockByteShift: Int { 11 }
+  @inlinable static var blockByteShift: Int { 11 }
 
-  @usableFromInline static var defaultBlockCapacity: Int { 1 &<< Self.defaultBlockShift }
+  @inlinable static var defaultBlockCapacity: Int { 1 &<< Self.defaultBlockShift }
 
   // The shift an array of a non-trivial element type widens to once its first default block has
   // filled with trivial values only (`prepareTrivialSlot`): the same 2 KB byte target, so a
   // `StreamValue` array of numbers gets 128-element blocks where an array of objects keeps 32.
-  @usableFromInline static var trivialBlockShift: Int {
+  @inlinable static var trivialBlockShift: Int {
     Swift.max(
       Self.defaultBlockShift,
       Swift.min(
@@ -67,7 +70,7 @@ public struct StreamArray<Element> {
     )
   }
 
-  @usableFromInline static var defaultBlockShift: Int {
+  @inlinable static var defaultBlockShift: Int {
     let base = Swift.min(Self.blockShift, Self.strideBlockShiftCap)
     let stride = MemoryLayout<Element>.stride
     // Non-trivial elements keep the default: their destroy loop dwarfs the malloc saved.
@@ -386,6 +389,19 @@ extension StreamArray: RandomAccessCollection, MutableCollection {
     self.closedCount &+ (self.pending == nil ? 0 : 1)
   }
 
+  // Declared rather than left to `Collection`: its `count` goes through `distance(from:to:)`, which
+  // the optimiser outlined with a copy of the open element just to test it for `nil`.
+  @inlinable public var count: Int { self.endIndex }
+  @inlinable public var isEmpty: Bool { self.endIndex == 0 }
+
+  // `BidirectionalCollection`'s goes through `isEmpty`, `index(before:)` and the subscript, with the
+  // same copy at each.
+  @inlinable
+  public var last: Element? {
+    let count = self.count
+    return count == 0 ? nil : self[count &- 1]
+  }
+
   // `@inlinable` so a client-module specialisation (a repeated dictionary key resuming its value)
   // reads the element directly instead of through the generic getter.
   @inlinable
@@ -573,12 +589,16 @@ where Element: StreamPartial {
   ///
   /// Closed elements are read through `sealedBlock(_:)` and `tail`; the open element is in neither,
   /// and the subscript reaches it as the last element.
+  //
+  // Every member, and `streamView`, is `@inlinable` so that a client specialises it. Swift 6.4 does
+  // not do so on its own: the subscript ran generic there, copying the whole array through its value
+  // witness just to read `count`. See PROGRESSION.md.
 #if LifetimeView
   public struct View: ~Copyable, ~Escapable {
     @usableFromInline let storage: UnsafeMutablePointer<StreamArray<Element>>
 
+    @inlinable
     @_lifetime(borrow storage)
-    @usableFromInline
     init(_ storage: UnsafeMutableRawPointer) {
       self.storage = storage.assumingMemoryBound(to: StreamArray<Element>.self)
     }
@@ -598,6 +618,7 @@ where Element: StreamPartial {
     public var sealedBlockCount: Int { self.storage.pointee.blocks.count }
 
     /// A zero-copy window onto one full, sealed block of elements.
+    @inlinable
     @_lifetime(borrow self)
     public func sealedBlock(_ blockIndex: Int) -> Span<Element> {
       let block = self.storage.pointee.blocks[blockIndex]
@@ -607,6 +628,7 @@ where Element: StreamPartial {
 
     /// A zero-copy window onto the closed elements in the filling block. The open element is not
     /// among them — it is held outside the blocks — and the subscript reaches it.
+    @inlinable
     public var tail: Span<Element> {
       @_lifetime(borrow self)
       get {
@@ -624,6 +646,7 @@ where Element: StreamPartial {
     ///
     /// Dispatches into a sealed block, the filling block or the open element — whichever holds
     /// `index` — without copying it, the same way a macro-generated field accessor does.
+    @inlinable
     public subscript(index: Int) -> Element.View? {
       @_lifetime(borrow self)
       get {
@@ -637,6 +660,7 @@ where Element: StreamPartial {
     }
   }
 
+  @inlinable
   @_lifetime(borrow storage)
   public static func streamView(_ storage: UnsafeMutableRawPointer) -> View {
     View(storage)
@@ -650,7 +674,7 @@ where Element: StreamPartial {
   public struct View: ~Copyable {
     @usableFromInline let storage: UnsafeMutablePointer<StreamArray<Element>>
 
-    @usableFromInline
+    @inlinable
     init(_ storage: UnsafeMutableRawPointer) {
       self.storage = storage.assumingMemoryBound(to: StreamArray<Element>.self)
     }
@@ -668,6 +692,7 @@ where Element: StreamPartial {
     public var sealedBlockCount: Int { self.storage.pointee.blocks.count }
 
     /// A zero-copy window onto one full, sealed block of elements.
+    @inlinable
     @_lifetime(borrow self)
     public func sealedBlock(_ blockIndex: Int) -> Span<Element> {
       let block = self.storage.pointee.blocks[blockIndex]
@@ -676,6 +701,7 @@ where Element: StreamPartial {
     }
 
     /// A zero-copy window onto the closed elements in the filling block.
+    @inlinable
     public var tail: Span<Element> {
       @_lifetime(borrow self)
       get {
@@ -690,6 +716,7 @@ where Element: StreamPartial {
     }
 
     /// A view onto the element at `index`, or `nil` when `index` is out of bounds.
+    @inlinable
     public subscript(index: Int) -> Element.View? {
       let address: UnsafeMutableRawPointer? =
         index < 0 || index >= self.count ? nil : self.storage.pointee.elementAddress(index)
@@ -698,6 +725,7 @@ where Element: StreamPartial {
     }
   }
 
+  @inlinable
   @unsafe
   public static func streamView(_ storage: UnsafeMutableRawPointer) -> View {
     View(storage)

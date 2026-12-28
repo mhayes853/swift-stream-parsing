@@ -450,7 +450,7 @@ extension StreamDictionary {
     return self.slot(forKey: key, hash: hash, vacantBucket: &vacantBucket)
   }
 
-  @usableFromInline
+  @inlinable
   func slot(forKey key: String) -> Int32? {
     var key = key
     return key.withUTF8 { buffer in self.slot(forKey: buffer, hash: Self.hash(buffer)) }
@@ -467,12 +467,14 @@ extension StreamDictionary where Value: StreamPartial {
   /// Unlike ``StreamArray``, the values are not exposed as a bulk `Span`: a repeated key resumes
   /// the slot it already has, so that position can briefly hold a stale value while the live one is
   /// still being written. `subscript(key:)` reads around that, which a raw span could not.
+  //
+  // `@inlinable` throughout for the reason given on `StreamArray.View`.
 #if LifetimeView
   public struct View: ~Copyable, ~Escapable {
     @usableFromInline let storage: UnsafeMutablePointer<StreamDictionary<Value>>
 
+    @inlinable
     @_lifetime(borrow storage)
-    @usableFromInline
     init(_ storage: UnsafeMutableRawPointer) {
       self.storage = storage.assumingMemoryBound(to: StreamDictionary<Value>.self)
     }
@@ -488,6 +490,7 @@ extension StreamDictionary where Value: StreamPartial {
     public var value: StreamDictionary<Value> { self.storage.pointee }
 
     /// A view onto the value stored under `key`, or `nil` when there is no such entry.
+    @inlinable
     public subscript(key: String) -> Value.View? {
       @_lifetime(borrow self)
       get {
@@ -517,6 +520,7 @@ extension StreamDictionary where Value: StreamPartial {
     }
   }
 
+  @inlinable
   @_lifetime(borrow storage)
   public static func streamView(_ storage: UnsafeMutableRawPointer) -> View {
     View(storage)
@@ -530,7 +534,7 @@ extension StreamDictionary where Value: StreamPartial {
   public struct View: ~Copyable {
     @usableFromInline let storage: UnsafeMutablePointer<StreamDictionary<Value>>
 
-    @usableFromInline
+    @inlinable
     init(_ storage: UnsafeMutableRawPointer) {
       self.storage = storage.assumingMemoryBound(to: StreamDictionary<Value>.self)
     }
@@ -544,6 +548,7 @@ extension StreamDictionary where Value: StreamPartial {
     public var value: StreamDictionary<Value> { self.storage.pointee }
 
     /// A view onto the value stored under `key`, or `nil` when there is no such entry.
+    @inlinable
     public subscript(key: String) -> Value.View? {
       // The pending entry is found by slot, byte-wise, like every other (see `subscript(key:)`).
       let address: UnsafeMutableRawPointer?
@@ -566,6 +571,7 @@ extension StreamDictionary where Value: StreamPartial {
     }
   }
 
+  @inlinable
   @unsafe
   public static func streamView(_ storage: UnsafeMutableRawPointer) -> View {
     View(storage)
