@@ -12,8 +12,6 @@ export function Home() {
     <>
       <Hero trace={trace} />
 
-      <hr className="flow-divider" />
-
       <section id="walkthrough" className="home-section" aria-labelledby="walkthrough-title">
         <div className="section-head">
           <h2 id="walkthrough-title">
@@ -29,8 +27,6 @@ export function Home() {
         </div>
         <Walkthrough trace={trace} failure={failure} />
       </section>
-
-      <hr className="flow-divider" />
 
       <section id="throughput" className="home-section">
         <ThroughputChart />
