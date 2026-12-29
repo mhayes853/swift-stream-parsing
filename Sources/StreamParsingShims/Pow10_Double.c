@@ -1,8 +1,6 @@
-// Generated: the exact `Double` values 10^0 ... 10^22 -- the powers of ten whose odd factor 5^q
-// fits Double's 53-bit significand. 10^23 and above are rounded and cannot be an exact scale.
-// In C for the same reason `Pow10_128.c` is: `.rodata` rather than a lazy heap allocation. The
-// table is positive because the call site asks for `abs(exponent)`, which makes the bounds check
-// the exactness check and needs no bias to index.
+// Generated: the exact `Double` values 10^0 ... 10^22, the powers of ten whose odd factor 5^q fits
+// Double's 53-bit significand. 10^23 and above are rounded and cannot be an exact scale. In C for
+// the reason `Pow10_128.c` is.
 #include "StreamParsingShims.h"
 
 const double stream_parsing_pow10_double_storage[] = {

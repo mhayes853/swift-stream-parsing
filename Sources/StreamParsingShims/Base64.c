@@ -1,10 +1,8 @@
-// Generated: four 256-entry tables, one per character position in a group of four, mapping a byte
-// of the standard base64 alphabet (RFC 4648 table 1) to its sextet already shifted into place. ORing
-// one entry from each makes the group's three bytes as a little-endian word: byte 0 in bits 0-7,
-// byte 1 in 8-15, byte 2 in 16-23. Every byte outside the alphabet, `=` included, maps to
-// 0x01FFFFFF, so an OR holding any of them is at least 1 << 24 and one compare rejects the group.
-// The layout of Chromium's modp_b64 decoder. In C for the reason `Pow10_Double.c` is: `.rodata`
-// rather than a lazily allocated Swift array global.
+// Generated: one 256-entry table per character position in a group of four, mapping a byte of the
+// standard alphabet (RFC 4648 table 1) to its sextet already shifted into place. ORing one entry
+// from each makes the group's three bytes as a little-endian word. Every byte outside the alphabet,
+// `=` included, maps to 0x01FFFFFF, so one compare against 1 << 24 rejects the group. The layout of
+// Chromium's modp_b64 decoder. In C for the reason `Pow10_128.c` is.
 #include "StreamParsingShims.h"
 
 const uint32_t stream_parsing_base64_decode_storage[] = {
