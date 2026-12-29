@@ -1,13 +1,7 @@
 import Foundation
 
-// The shape of `Web/generated/walkthrough.json`, mirrored by hand in
-// `Web/src/walkthrough/types.ts`. A step is a stretch of input the parser deals with in one go, and
-// its *scenes* are the kernels that ran over those bytes, stepped out.
-//
-// The calls, frames, values and parser fields are read off the shipped types during a real parse. A
-// scene's intermediates are mirrored with the same `package` primitives the kernel uses and then
-// held to something the parse observably did. `verified` carries each of those checks, and
-// `./Web/generate` fails if any is false.
+// Wire schema for `Web/generated/walkthrough.json`; mirrored field-for-field in
+// `Web/src/walkthrough/types.ts`.
 
 struct WalkthroughTrace: Encodable {
   var document: String
@@ -19,16 +13,10 @@ struct WalkthroughTrace: Encodable {
   var verified: Checks
 
   struct Checks: Encodable {
-    // Every step's predicted sink calls are the calls the parser made, in order.
     var events: Bool
-    // The state, depth and container bits written on each step are the parser's own fields after
-    // consuming exactly that prefix of the same chunks.
     var states: Bool
-    // String content delivered in each chunk is the decoded content the steps in it account for.
     var content: Bool
-    // Every scene agrees with what the parse observably did.
     var scenes: Bool
-    // The parse produced the value the document describes.
     var value: Bool
 
     var all: Bool { self.events && self.states && self.content && self.scenes && self.value }
@@ -39,18 +27,15 @@ struct WalkthroughTrace: Encodable {
     var offset: Int
     var length: Int
     var firstStep: Int
-    // The parser's fields once `parse(_:into:)` returned for this chunk.
     var after: ParserFields
   }
 
   struct ParserFields: Encodable, Equatable {
     var state: String
     var depth: Int
-    // One entry per open container, outermost first: 1 for an object, 0 for an array.
+    // 1 = object, 0 = array, outermost first.
     var containers: [Int]
-    // The token bytes the parser is carrying for a key or number the chunk cut.
     var buffer: [UInt8]
-    // A UTF-8 sequence the chunk cut, held until its continuation bytes arrive.
     var pendingUTF8: [UInt8]
     var unicodeRemaining: Int
     var unicodeValue: Int
@@ -70,7 +55,6 @@ struct WalkthroughTrace: Encodable {
   }
 
   struct Member: Encodable {
-    // `usage.in` for a nested member.
     var path: String
     var key: String
     var kind: String
@@ -100,12 +84,8 @@ struct WalkthroughTrace: Encodable {
   struct Step: Encodable {
     var index: Int
     var chunk: Int
-    // `chunk`, `whitespace`, `open`, `close`, `separator`, `key`, `string`, `stringOpen`, `run`,
-    // `escape`, `held`, `stringClose`, `number`, `literal`, `skip`, `finish`. A token the chunk cut
-    // adds `cut: true` and is finished by a later step of the same kind.
     var kind: String
     var cut: Bool
-    // The bytes of the document this step consumes.
     var offset: Int
     var length: Int
     var label: String
@@ -115,7 +95,6 @@ struct WalkthroughTrace: Encodable {
     var containersAfter: [Int]
     var calls: [Call]
     var scenes: [Scene]
-    // The value and frame stack once this step's calls have been made.
     var value: [ValueMember]
     var frames: [Frame]
     var storage: Storage?
@@ -124,12 +103,10 @@ struct WalkthroughTrace: Encodable {
   struct Call: Encodable {
     var method: String
     var text: String?
-    // Where the span sits in the document, when it points into the caller's buffer. A span into
-    // the parser's own buffer -- an unescaped string, a token a chunk cut -- has none.
+    // Document offset when borrowed from caller buffer; nil when from parser buffer.
     var offset: Int?
     var length: Int?
     var disposition: String?
-    // The member the call stored into.
     var wrote: String?
     var info: Number?
   }
@@ -151,13 +128,11 @@ struct WalkthroughTrace: Encodable {
 
   struct ValueMember: Encodable {
     var path: String
-    // nil until the parser has written the member.
     var text: String?
     var changed: Bool
     var streaming: Bool
   }
 
-  // The physical storage of the one long string member, read off the `StreamString`.
   struct Storage: Encodable, Equatable {
     var member: String
     var inlineCount: Int
@@ -172,8 +147,7 @@ struct WalkthroughTrace: Encodable {
 
   struct Scene: Encodable {
     var kind: String
-    // The document offset that offset 0 of this scene's bytes sits at; nil when the kernel ran
-    // over the parser's buffer rather than the caller's.
+    // Document offset of scene byte 0, or nil when over the parser's buffer.
     var origin: Int?
     var verified: Bool
     var transition: Transition? = nil
@@ -200,7 +174,6 @@ struct WalkthroughTrace: Encodable {
     var containers: [Int]
   }
 
-  // A chunk boundary: what `parse` left in the parser, and what the next call picks up.
   struct Carry: Encodable {
     var fields: ParserFields
     var arriving: Int
@@ -212,7 +185,6 @@ struct WalkthroughTrace: Encodable {
     var from: Int
     var to: Int
     var end: Int
-    // `scalar` under sixteen bytes to the chunk end, `vector` otherwise.
     var path: String
     var lanes: [WhitespaceLane]
     var table: [UInt8]
@@ -230,12 +202,10 @@ struct WalkthroughTrace: Encodable {
     var from: Int
     var to: Int
     var end: Int
-    // The byte at `from` already ends the run, so no vector is loaded.
     var peeled: Bool
     var blocks: [StringRunBlock]
     var tail: [StringRunTail]
     var containsNonASCII: Bool
-    // `quote`, `backslash`, `control` or `chunkEnd`.
     var stoppedOn: String
   }
 
@@ -289,17 +259,14 @@ struct WalkthroughTrace: Encodable {
   }
 
   struct Escape: Encodable {
-    // `simple`, `unicode` or `surrogatePair`.
     var form: String
     var source: [UInt8]
     var selector: UInt8
-    // The simple-escape table's cell for the selector, when the form is `simple`.
     var tableEntry: UInt8?
     var quads: [HexQuad]
     var scalar: String?
     var decoded: [UInt8]
     var decodedText: String
-    // Whether the whole escape was in the chunk, so it decoded in one call.
     var fused: Bool
   }
 
@@ -316,11 +283,9 @@ struct WalkthroughTrace: Encodable {
     var bytes: [UInt8]
     var wordBytes: [UInt8]
     var length: Int
-    // The key's bytes came from the caller's buffer, not the parser's.
     var inPlace: Bool
     var steps: [KeyMatchStep]
     var matched: Int
-    // The frame's pending field after the real `key` call.
     var shipped: Int
   }
 
@@ -339,7 +304,6 @@ struct WalkthroughTrace: Encodable {
     var end: Int
     var tables: [LookupTable]
     var lanes: [NumberLane]
-    // The run reached the end of the chunk, so the token may continue in the next one.
     var cut: Bool
   }
 
@@ -367,7 +331,6 @@ struct WalkthroughTrace: Encodable {
     var hex: String
   }
 
-  // `emitGeneralNumber`: the grammar walked as segments, accumulating one magnitude.
   struct NumberWalk: Encodable {
     var text: String
     var segments: [NumberSegment]
@@ -376,7 +339,6 @@ struct WalkthroughTrace: Encodable {
   }
 
   struct NumberSegment: Encodable {
-    // `sign`, `integer`, `point`, `fraction`, `exponentMark`, `exponentSign`, `exponent`.
     var role: String
     var from: Int
     var length: Int
@@ -386,7 +348,6 @@ struct WalkthroughTrace: Encodable {
 
   struct Conversion: Encodable {
     var member: String
-    // `int`, `exact` (Clinger: one multiply or divide by an exact power of ten) or `eiselLemire`.
     var tier: String
     var info: Number
     var stored: String
@@ -433,11 +394,9 @@ struct WalkthroughTrace: Encodable {
   struct Literal: Encodable {
     var text: String
     var bytes: [UInt8]
-    // The whole literal was in the chunk: one unaligned 32-bit load compared against a constant.
     var whole: Bool
     var word: String?
     var expected: String?
-    // The literal's bytes matched so far, when the chunk cut it.
     var indexBefore: Int
     var indexAfter: Int
     var literalLength: Int

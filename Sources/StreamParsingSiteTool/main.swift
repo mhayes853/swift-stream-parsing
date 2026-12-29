@@ -1,8 +1,5 @@
 import Foundation
 
-// Records `Web/generated/walkthrough.json`, the one generated file the site reads, by running the
-// shipped parser. Run through `./Web/generate`.
-
 func fail(_ message: String) -> Never {
   FileHandle.standardError.write(Data("error: \(message)\n".utf8))
   exit(1)
@@ -57,8 +54,7 @@ if !failed.isEmpty {
 }
 print("walkthrough: every step agrees with the shipped parser")
 
-// An array of scalars stays on one line: the trace is mostly sixteen-byte registers, and printed
-// one number per line it is ten times the size and its diff says nothing.
+// Keep scalar arrays on one line so 16-byte register dumps stay compact and diffable.
 enum CompactJSON {
   static func render(_ value: Any, indent: Int = 0) -> String {
     let pad = String(repeating: " ", count: indent)
@@ -80,8 +76,7 @@ enum CompactJSON {
     case let string as String:
       return Self.string(string)
     case let number as NSNumber:
-      // A `Bool` arrives boxed as an `NSNumber` too; its ObjC type tells them apart. (Parsed JSON
-      // numbers come back as `Int` or `Double`, never as the `Int8` that shares the code.)
+      // Boxed `Bool` arrives as `NSNumber` with ObjC type `"c"` (JSON numbers are `Int`/`Double`).
       if String(cString: number.objCType) == "c" { return number.boolValue ? "true" : "false" }
       return number.stringValue
     case is NSNull:

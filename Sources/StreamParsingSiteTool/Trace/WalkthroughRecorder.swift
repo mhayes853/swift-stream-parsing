@@ -2,24 +2,12 @@ import Foundation
 
 @testable import StreamParsingCore
 
-// Two things run over the same bytes: the real parse, with every sink call and the parser's fields
-// after every `parse` kept, and the walk in `Walker`, which divides each chunk into steps by
-// following the parser's ladder at token granularity. The walk is held to the parse at every point
-// they can be compared; see `WalkthroughTrace.Checks`.
-//
-// Every chunk is under 64 bytes, which keeps the whole parse on the scalar ladder: the 64-byte
-// structural and skip block walks need a full block ahead of the cursor and are not part of this
-// recording.
+// Chunks stay under 64 bytes so the parse stays on the architecture-independent scalar ladder.
 
 enum WalkthroughRecorder {
-  // A streamed reply. Between them the members reach an in-place key, a key the chunk cuts, the
-  // eight-digit integer kernel, a string with a `\u` escape, simple escapes and raw multi-byte
-  // UTF-8 that outgrows its inline storage, a subtree the model has no member for, a nested
-  // object with whitespace, a seventeen-digit fraction, and a literal.
   static let document =
     #"{"id":4821,"model":"fable-5","text":"Caf\u00e9 \"au lait\" 😀 costs €4 — streamed a chunk at a time, read between chunks","logprobs":{"tokens":[-0.12,-1.5e-3],"top":null},"usage":{"in": 12, "out": 7},"score":0.98765432109876543,"done":true}"#
 
-  // Where the feed is cut: `plus` bytes into the first occurrence of `marker`.
   static let cuts: [(marker: String, plus: Int)] = [
     (#""model""#, 4),  // inside a key
     (#"\u00e9"#, 4),  // inside a unicode escape
@@ -81,7 +69,7 @@ enum WalkthroughRecorder {
       var sink = WalkSink(root: root)
       var parser = JSONParser()
       for piece in pieces {
-        // A buffer of exactly the chunk's size, so nothing past it is readable by accident.
+        // Exact-sized allocation so nothing past the chunk is accidentally readable.
         let storage = UnsafeMutableBufferPointer<UInt8>.allocate(capacity: max(piece.count, 1))
         defer { storage.deallocate() }
         _ = storage.initialize(from: piece)
@@ -124,13 +112,10 @@ enum WalkthroughRecorder {
     }
     walker.finish(calls: real.calls[ranges.count], after: real.after[ranges.count])
 
-    // The independent oracle for the value: Foundation's parse of the same document.
     let expected = try JSONSerialization.jsonObject(with: Data(bytes)) as? [String: Any]
     let usage = expected?["usage"] as? [String: Any]
-    // On Linux `JSONSerialization` hands a seventeen-digit literal back as an `NSDecimalNumber`
-    // whose `doubleValue` is two ULPs from the correctly rounded double, so comparing against that
-    // would fail a parser that is right. Its decimal text is exact, and `Double.init(_:)` on it is
-    // `strtod`.
+    // On Linux `JSONSerialization` returns an `NSDecimalNumber` whose `doubleValue` is 2 ULPs off;
+    // parse its exact decimal text via `Double.init(_:)` (`strtod`) instead.
     let score = (expected?["score"] as? NSNumber).flatMap { Double($0.stringValue) }
     let reply = real.reply
     let valueOK =
@@ -163,8 +148,6 @@ enum WalkthroughRecorder {
 
 // MARK: - The walk
 
-// Its control flow is the ladder's at token granularity. What it claims is checked against the real
-// parse as it goes, and `problems` names anything that disagrees.
 struct Walker {
   let bytes: [UInt8]
   let ranges: [Range<Int>]
@@ -183,7 +166,6 @@ struct Walker {
   private var storage = WalkModel.storage(WalkReply())
   private var openString: String?
 
-  // The string or key the cursor is inside, when a chunk ends in one.
   private var stringIsKey = false
   private var keyBytes: [UInt8] = []
   private var escapeStart: Int?
@@ -233,7 +215,6 @@ struct Walker {
 
   // MARK: Steps
 
-  // The parser's own fields after exactly `end` bytes of the same chunks.
   private func prefix(_ end: Int) -> W.ParserFields? {
     var pieces: [[UInt8]] = []
     for range in self.ranges where range.lowerBound < end {
@@ -483,7 +464,6 @@ struct Walker {
     let seen = Array(self.bytes[at..<(at + available)])
 
     if available == expected.count {
-      // One unaligned 32-bit load against a constant, as `consumeStructural` spells it.
       let word = self.view.withBase {
         UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: at - self.a + literal.wordAt, as: UInt32.self))
       }
@@ -599,7 +579,6 @@ struct Walker {
     let scanScene = W.Scene(kind: "numberScan", origin: self.a, verified: scan.agrees, numberScan: scan.scene)
 
     guard end < self.b else {
-      // The run reached the chunk's end, so the token may continue: it is buffered whole.
       self.state = "number"
       self.i = self.b
       self.add(
@@ -617,7 +596,7 @@ struct Walker {
     scenes += self.numberScenes(self.view, from: at - self.a, end: scan.end, call: call)
     self.state = "afterValue"
     self.i = end
-    // No state check: cut exactly here, the parser could not know the number had ended.
+    // Skip prefix state check: cut right here, the parser cannot yet tell the number ended.
     self.add(
       kind: "number", range: at..<end, label: self.text(at..<end), before: before,
       calls: call.map { [$0] } ?? [], scenes: scenes, check: false)
@@ -638,7 +617,6 @@ struct Walker {
       return
     }
 
-    // The token is whole only in the parser's buffer, which is where the kernels read it from.
     let call = self.pop("number")
     let token = buffered + Array(self.bytes[at..<end])
     var scenes = [scanScene]
@@ -665,12 +643,10 @@ struct Walker {
     var before: String
     var after: String
     var scenes: [W.Scene] = []
-    // The decoded content this part hands over in this chunk.
     var decoded: [UInt8] = []
     var calls: [WalkCall] = []
   }
 
-  // How many bytes the escape whose backslash is at `at` occupies in the document.
   private func escapeExtent(at: Int) -> Int {
     guard at + 1 < self.bytes.count, self.bytes[at + 1] == UInt8(ascii: "u") else { return 2 }
     func hex(_ from: Int) -> Int? {
@@ -686,7 +662,6 @@ struct Walker {
     return 6
   }
 
-  // `trimmingIncompleteUTF8`: where emitted content must stop so a sequence the chunk cut is held.
   private func trimmedEnd(from: Int, to: Int) -> Int {
     var index = to - 1
     let lowest = max(from, to - 4)
@@ -701,7 +676,6 @@ struct Walker {
     return to
   }
 
-  // The state a cut escape leaves, from how many of its bytes the chunk held.
   private func escapeState(consumed: Int, isKey: Bool) -> String {
     switch consumed {
     case 1, 7: "escape"
@@ -710,8 +684,6 @@ struct Walker {
     }
   }
 
-  // A string value or key that is not one in-place token, opened here or resumed from an earlier
-  // chunk.
   private mutating func stringBody(resuming: W.ParserFields?, opening: Int?) {
     var parts: [Part] = []
     var closed = false
@@ -741,7 +713,6 @@ struct Walker {
       self.i = content
     }
 
-    // A UTF-8 sequence the previous chunk cut: only its continuation bytes are taken here.
     if let fields = resuming, !fields.pendingUTF8.isEmpty, self.escapeStart == nil {
       let needed = JSONParser.sequenceLength(fields.pendingUTF8[0])
       let take = min(needed - fields.pendingUTF8.count, self.b - self.i)
@@ -764,7 +735,6 @@ struct Walker {
         let source = Array(self.bytes[start..<end])
         let fused = start == at
         guard end <= self.b else {
-          // Cut: the per-byte escape states carry it into the next chunk.
           self.escapeStart = start
           let after = self.escapeState(consumed: self.b - start, isKey: isKey)
           parts.append(
@@ -846,7 +816,6 @@ struct Walker {
         self.lastKey = String(decoding: self.keyBytes, as: UTF8.self)
       }
     } else {
-      // Every string call up to and including this token's `stringEnd`, or all that are left.
       var calls: [WalkCall] = []
       while let next = self.queue.first, next.isStringFamily, next.method != "string" {
         calls.append(next)
@@ -865,8 +834,6 @@ struct Walker {
         self.problem("string close and stringEnd disagree")
       }
 
-      // A chunk goes to the part whose content completes it: by position when its span is in the
-      // caller's buffer, by how much decoded content precedes it when it is in the parser's.
       var ends: [Int] = []
       var total = 0
       for part in parts {
@@ -916,8 +883,6 @@ struct Walker {
     return [W.Scene(kind: "keyMatch", origin: nil, verified: match.agrees, keyMatch: match.scene)]
   }
 
-  // A key or string whose closing quote the first scan found: one token, handed over as a
-  // borrow of the caller's own bytes.
   private mutating func inPlaceToken(
     isKey: Bool, quoteAt: Int, run: (scene: W.StringRun, shipped: StreamStringRun, agrees: Bool)
   ) {
