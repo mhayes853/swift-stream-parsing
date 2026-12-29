@@ -3,9 +3,8 @@ import Foundation
 import StreamParsing
 import Testing
 
-// `@StreamParseable` on an enum, in the three lowerings it picks from how the enum is spelled.
-// Each one is checked against what `JSONDecoder` does with the same declaration,
-// because matching `Codable`'s wire format is the whole reason the raw-less form is an object.
+// Checked against what `JSONDecoder` does with the same declaration, because matching `Codable`'s
+// wire format is why the raw-less form is an object.
 
 // MARK: - Declarations
 
@@ -49,8 +48,8 @@ private enum Aliased: String, Equatable {
   case idle
 }
 
-// An empty raw value is a real sentinel, and it is the one case where zero accumulated bytes are
-// a value rather than an absence.
+// An empty raw value is the one case where zero accumulated bytes are a value rather than an
+// absence.
 @StreamParseable
 private enum Sentinel: String, Equatable {
   @StreamParseableDefault
@@ -95,8 +94,8 @@ private struct TextBlock: Codable, Equatable {
   var body: String
 }
 
-// A mix of no-payload, single-unlabeled-payload, and multi-labeled-payload cases, exactly the
-// three shapes `Codable`'s own synthesis distinguishes.
+// No payload, a single unlabeled payload and labeled payloads: the three shapes `Codable`'s own
+// synthesis distinguishes.
 @StreamParseable
 private enum Block: Codable, Equatable {
   @StreamParseableDefault
@@ -105,8 +104,8 @@ private enum Block: Codable, Equatable {
   case image(url: String, width: Int)
 }
 
-// The default case itself carries a payload, so the total conversion has to fill it from its
-// own field's initial value rather than naming a bare case.
+// The total conversion has to fill the default case's payload from the field's initial value rather
+// than name a bare case.
 @StreamParseable
 private enum Note: Codable, Equatable {
   case text(String)
@@ -114,8 +113,8 @@ private enum Note: Codable, Equatable {
   case empty(reason: String)
 }
 
-// A payload label named like the strict initializer's parameter, ahead of another label: the
-// payload `Value`'s conversion must not shadow the parameter `text` is read from.
+// A label named like the strict initializer's parameter, ahead of another label: converting the
+// first payload must not shadow the parameter `text` is read from.
 @StreamParseable
 private enum Edit: Codable, Equatable {
   @StreamParseableDefault
@@ -136,9 +135,8 @@ private func parsePartial<T: StreamParseable>(
   return stream.current
 }
 
-// Feeds a bare string value one byte at a time, handing back the enum resolved after each
-// content byte. This is the only way to see the prefix rule act, since it is exactly the
-// mid-value read that a completed parse never exposes.
+// The enum resolved after each content byte, because a completed parse never exposes the mid-value
+// read where the prefix rule acts.
 private func resolutions<T: StreamParseable>(
   streamingRawValue rawValue: String,
   as type: T.Type
@@ -177,8 +175,6 @@ struct `Enum Parseable Tests` {
     expectNoDifference(EscapedRaw(streamPartial: partial), value)
   }
 
-  // The long-unknown-value case: with bounded storage this would have been a parse failure, and
-  // with `StreamString` it is what it should be — a value the type cannot represent.
   @Test
   func `Declines a raw value longer than every case`() throws {
     let partial = try parsePartial(#"{"stage":"live_streaming_right_now_and_for_a_long_while"}"#, as: Job.self)
@@ -194,8 +190,8 @@ struct `Enum Parseable Tests` {
     expectNoDifference(Renamed(streamPartial: StreamString("awaiting_review")), nil)
   }
 
-  // Aliases are additive for a `String`-raw enum: the raw value is what the type emits, so it
-  // has to stay something the type accepts even when the attribute never mentions it.
+  // The raw value is what the type emits, so it has to stay accepted even when the attribute never
+  // mentions it.
   @Test
   func `Accepts every alias alongside the raw value it emits`() throws {
     expectNoDifference(Aliased(streamPartial: StreamString("live")), .live)
@@ -213,9 +209,8 @@ struct `Enum Parseable Tests` {
     expectNoDifference(Broadcast(streamPartial: StreamString()), nil)
   }
 
-  // The documented rule, and the reason it is a rule: at four bytes the value is `live` and is
-  // also still on its way to `livestream`, and nothing in the partial can say which. The shortest
-  // case consistent with the bytes wins, so a case can be superseded rather than merely filled in.
+  // At four bytes the value is `live` and also on its way to `livestream`, and nothing in the
+  // partial can say which. The shortest consistent case wins, so a case can be superseded.
   @Test
   func `Resolves to the shortest case still consistent with the bytes`() throws {
     expectNoDifference(
@@ -284,8 +279,6 @@ struct `Enum Parseable Tests` {
     )
   }
 
-  // The whole point of matching `Codable`: a document `JSONDecoder` accepts parses the same way
-  // here, and one it rejects declines here.
   @Test(arguments: [#"{"square":{}}"#, #"{"circle":{}}"#])
   func `Agrees with JSONDecoder on the object form`(json: String) throws {
     let decoded = try JSONDecoder().decode(Figure.self, from: Data(json.utf8))
@@ -315,8 +308,7 @@ struct `Enum Parseable Tests` {
     }
   }
 
-  // Every lowering has to read the same however the bytes are split, which for the `String`-raw
-  // one is the whole risk surface: it is the only partial assembled across chunks.
+  // The `String`-raw lowering is the one at risk: it is the only partial assembled across chunks.
   @Test(arguments: [
     #"{"stage":"live","priority":10,"figure":{"square":{}}}"#,
     #"{"stage":"unknown","priority":0,"figure":{"circle":{}}}"#
@@ -339,8 +331,8 @@ struct `Enum Parseable Tests` {
 
   // MARK: - Defaults
 
-  // The strict conversion declines and the total one substitutes: the two exist to say different
-  // things, and naming a default must not collapse them.
+  // The strict conversion declines and the total one substitutes; naming a default must not
+  // collapse the two.
   @Test
   func `The default case fills only the total conversion`() throws {
     expectNoDifference(Stage(streamPartial: StreamString("retired")), nil)
@@ -429,9 +421,8 @@ struct `Enum Parseable Tests` {
     )
   }
 
-  // Every lowering has to read the same however the bytes are split — associated values add a
-  // second frame (the payload's own object) that the sink has to route into correctly no matter
-  // where the split lands.
+  // Associated values add a second frame, the payload's own object, that the sink has to route into
+  // wherever the split lands.
   @Test(arguments: [
     #"{"text":{"_0":{"body":"hi"}}}"#,
     #"{"image":{"url":"u","width":3}}"#

@@ -3,14 +3,10 @@ import Testing
 
 import StreamParsing
 
-// A parser that emits one state per byte spends most of them emitting the state it emitted last:
-// across these tests, 82% of the entries repeated their predecessor. Written out in full, a
-// thirty nine byte document produced a single 3,370 character line, which said almost nothing.
-//
-// A run is a state and the number of consecutive positions that hold it, so what the expectation
-// shows is where the value changes. The counts must cover every byte plus one for `finish()`,
-// which `expectStates` checks: a run list that does not add up is an expectation that drifted,
-// not a shorter document.
+// A parser that emits one state per byte mostly repeats the state it emitted last, so an
+// expectation is written as runs, which show where the value changes. The counts must cover every
+// byte plus one for `finish()`, which `expectStates` checks: a run list that does not add up is an
+// expectation that drifted, not a shorter document.
 struct StreamedRun<Value> {
   var value: Value
   var count: Int

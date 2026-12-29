@@ -3,15 +3,13 @@ import Testing
 
 import StreamParsingCore
 
-// The structural run reads a key in place and then walks to the value through the colon. Any
-// shortcut across that stretch has to hold for every spelling of it, not just the one every
-// pretty printer emits — `"key": value` is universal in the corpus but not in the grammar, and a
-// peel that assumes one space is a correctness bug the corpus cannot show.
+// A shortcut from a key through its colon has to hold for every spelling of that stretch.
+// `"key": value` is universal in the corpus but not in the grammar, and a peel that assumes one
+// space is a correctness bug the corpus cannot show.
 //
-// Every case is asserted as a whole tree rather than as "did not throw", because the failure a
-// fusion produces is a value attached to the wrong key, not an exception. Every case runs at every
-// chunk boundary and again one byte at a time, since the peel is exactly what a chunk cut
-// disables.
+// Every case is asserted as a whole tree, because the failure a fusion produces is a value attached
+// to the wrong key, not an exception. Every case also runs at every chunk boundary and one byte at
+// a time, since a chunk cut is exactly what disables the peel.
 @Suite
 struct `Key colon fusion tests` {
   private static func tree(_ bytes: [UInt8], splitAt: Int) throws -> TreeSink.Node? {
@@ -79,8 +77,8 @@ struct `Key colon fusion tests` {
     try Self.expect(#"{"a": "b"}"#, Self.member("a", .string("b")))
   }
 
-  // Not in any corpus document, and legal. The peel reaches the colon through the whitespace
-  // scanner rather than a bare compare precisely so this case stays correct *and* fast.
+  // Legal, but in no corpus document. The peel reaches the colon through the whitespace scanner
+  // rather than a bare compare precisely so this case stays correct *and* fast.
   @Test
   func `Whitespace before the colon`() throws {
     try Self.expect(#"{"a" : "b"}"#, Self.member("a", .string("b")))

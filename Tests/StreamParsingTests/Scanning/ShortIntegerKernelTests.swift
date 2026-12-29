@@ -3,11 +3,9 @@ import Testing
 import StreamParsing
 import StreamParsingCore
 
-// The kernel is held to the oracle the structured walk provides: scalar accumulation, one digit
-// at a time. The tokens are placed after deliberately hostile leading bytes, because the kernel
-// reads the eight bytes *ending* at the token and a byte below `'0'` there borrows into the
-// leading digit unless the mask precedes the bias. A suite that padded with spaces or digits
-// would not see that, and did not: the defect was found by randomising the prefix.
+// The kernel reads the eight bytes *ending* at the token, and a byte below `'0'` there borrows into
+// the leading digit unless the mask precedes the bias. So the tokens are placed after hostile
+// leading bytes: a benign prefix hid that defect.
 @Suite
 struct `Short integer kernel tests` {
   private static let junk: [UInt8] = Array(0x20...0x7E) + [0x0A, 0x09, 0x0D]
@@ -58,7 +56,6 @@ struct `Short integer kernel tests` {
     }
   }
 
-  // The exact shape of the borrow defect: a byte below `'0'` immediately before the token.
   @Test
   func `A byte below ASCII zero before the token does not borrow into it`() {
     for lead: UInt8 in [0x0A, 0x2C, 0x22, 0x20, 0x2D, 0x2E, 0x00, 0x09] {
@@ -76,9 +73,8 @@ struct `Short integer kernel tests` {
     }
   }
 
-  // Randomised over bytes rather than over digits, so most cases are malformed. What is pinned
-  // here is that the kernel refuses the same inputs the walk refuses, not merely that it agrees
-  // on the ones it accepts.
+  // Random bytes rather than digits, so most cases are malformed: the kernel has to refuse the same
+  // inputs the walk refuses, not merely agree on the ones it accepts.
   @Test
   func `Random byte runs are accepted only when the walk would accept them`() {
     var random = Random()
@@ -91,9 +87,8 @@ struct `Short integer kernel tests` {
     }
   }
 
-  // End to end through the parser, which is where the leading zero rule and the kernel's own
-  // guards meet. The recording sink checks the emitted value, not just that parsing succeeded:
-  // a kernel that silently returned the wrong magnitude would pass a throws-or-not assertion.
+  // Through the parser, which is where the leading zero rule and the kernel's own guards meet. The
+  // emitted value is checked, because a wrong magnitude would pass a throws-or-not assertion.
   @Test
   func `The parser rejects a leading zero and still accepts a bare zero`() throws {
     for text in ["0123", "01", "00"] {
@@ -102,8 +97,7 @@ struct `Short integer kernel tests` {
     #expect(try Self.parse("[0,10,100000000,99999999]") == [0, 10, 100_000_000, 99_999_999])
   }
 
-  // Every token width the kernel serves, and the two either side of it, driven through the real
-  // parser so the guards are exercised as the parser composes them.
+  // Driven through the real parser so the guards are exercised as the parser composes them.
   @Test
   func `Every width the parser routes through the kernel emits the right value`() throws {
     var values: [UInt64] = []

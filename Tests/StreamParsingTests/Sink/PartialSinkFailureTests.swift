@@ -21,10 +21,8 @@ struct StrictNested: Equatable {
 
 extension StrictNested.Partial: Equatable {}
 
-// A key the destination does not have has always been ignored, but a key that matches a field
-// which cannot hold the token is a different thing, and the registration based parser threw for
-// it. The apply closures report whether they applied the token so the sink can tell those two
-// apart, and the parser already knew how to surface a sink failure.
+// An unknown key is ignored, but a known field that cannot hold the token has to be reported, so
+// the apply closures say whether they applied it.
 @Suite
 struct `Partial sink failure tests` {
   private func failure(
@@ -59,8 +57,6 @@ struct `Partial sink failure tests` {
 
   // MARK: - Values that do not fit
 
-  // A magnitude the destination cannot represent is a rejection rather than a silent no-op,
-  // which is what reports the overflow the registration based parser threw for.
   @Test(
     arguments: [
       #"{"small":128}"#,
@@ -81,8 +77,6 @@ struct `Partial sink failure tests` {
 
   // MARK: - Not failures
 
-  // Unknown keys have always been ignored, and nothing about reporting mismatches should change
-  // that. This is the distinction the whole change turns on.
   @Test(
     arguments: [
       #"{"unknown":"x"}"#,
@@ -111,9 +105,8 @@ struct `Partial sink failure tests` {
 
   // MARK: - Failure propagation
 
-  // The first rejection is the one reported, so an error does not get overwritten by whatever
-  // the rest of the document happens to do. Both members are mismatches with the same reason, so
-  // only the offset can tell them apart: `"nope"` opens at byte 9, the `42` sits at byte 23.
+  // Both members are mismatches with the same reason, so only the offset can tell them apart:
+  // `"nope"` opens at byte 9, the `42` sits at byte 23.
   @Test(arguments: [Int.max, 7, 1])
   func `The first rejection is the one reported`(chunk: Int) {
     var value = StrictValues.Partial()
@@ -126,13 +119,8 @@ struct `Partial sink failure tests` {
 
   // MARK: - Elements and values, not just fields
 
-  // The complement of the shape check in `enterContainer`. That one rejects a container reaching
-  // a destination that cannot hold it. This is the opposite pairing — the container shape is right
-  // and the contents are not — and it also rejects, because the destination matched and then
-  // refused the token.
-  //
-  // The tests above only ever reach an object field. An element and a dictionary value resolve
-  // through different branches of `resolveScalarTarget`, so they are covered separately.
+  // An element and a dictionary value resolve through different branches of `resolveScalarTarget`
+  // than an object field does, so they are covered separately.
 
   private func failure<Root: StreamPartial>(
     _ json: String, as type: Root.Type, chunk: Int = .max
@@ -157,8 +145,7 @@ struct `Partial sink failure tests` {
     expectNoDifference(self.failure(#"{"a":1}"#, as: StreamDictionary<String>.self, chunk: chunk), .typeMismatch)
   }
 
-  // The array field case the tests above stop short of: `{"scores":"not an array"}` rejects the
-  // array itself, and this rejects an element of an array that was accepted.
+  // The array itself was accepted, unlike `{"scores":"not an array"}` above.
   @Test(arguments: [Int.max, 7, 1])
   func `An element of an array field is rejected on its own`(chunk: Int) {
     expectNoDifference(self.failure(#"{"scores":["a"]}"#, chunk: chunk), .typeMismatch)
@@ -173,11 +160,8 @@ struct `Partial sink failure tests` {
 
   // MARK: - Null, which is accepted exactly where the destination is optional
 
-  // `null` is not special cased anywhere; it goes through `applyNull` like every other token. So
-  // it lands on whether the destination has a way to represent absence, which splits the
-  // containers from the macro's fields rather than arbitrarily: every member of a `Partial` is
-  // optional, so null always clears one, while a `StreamArray<Int>` element is an `Int` and has
-  // nowhere to put it.
+  // Every member of a `Partial` is optional, so null clears it, while a `StreamArray<Int>` element
+  // is an `Int` and has nowhere to put it.
   @Test(arguments: [Int.max, 7, 1])
   func `Null is rejected by a non optional element or value`(chunk: Int) {
     expectNoDifference(self.failure("[1,null]", as: StreamArray<Int>.self, chunk: chunk), .typeMismatch)
@@ -196,12 +180,9 @@ struct `Partial sink failure tests` {
 
   // MARK: - The value itself versus its first field
 
-  // An element's destination is the element, not its first member. Both reach a schema through
-  // `applyString(storage, field, bytes)`, so while the sink named the element field 0 an object
-  // arriving as an element absorbed the scalar into whichever member the type declared first:
-  // this wrote "abc" into `StrictNested.id`'s neighbour and reported nothing. `[5]` was a mismatch
-  // only because that member could not hold a number, which is a property of the declaration
-  // order rather than of the document.
+  // An element's destination is the element, not its first member. The sink once named the element
+  // field 0, so an object arriving as an element absorbed a scalar into whichever member the type
+  // declared first, and reported nothing.
   @Test(arguments: [Int.max, 7, 1])
   func `A scalar arriving where an object is expected is rejected`(chunk: Int) {
     func elementFailure(_ json: String) -> StreamSinkFailure.Reason? {
@@ -227,9 +208,8 @@ struct `Partial sink failure tests` {
     }
   }
 
-  // The same distinction on the null path, where getting it wrong lost data rather than accepting
-  // it: `Optional`'s schema cleared the whole optional whatever field the null named, so a null on
-  // one member of an optional element wiped the members already parsed into it.
+  // Pins a data loss: `Optional`'s schema cleared the whole optional whatever field the null named,
+  // wiping the members already parsed into it.
   @Test(arguments: [Int.max, 7, 1])
   func `A null names the field it arrived under, not the whole element`(chunk: Int) throws {
     var elements = StreamArray<StrictNested.Partial?>()
@@ -248,12 +228,9 @@ struct `Partial sink failure tests` {
 
   // MARK: - What the partial holds when it stops
 
-  // Resolving a target is what materialises the slot, and it happens before the token is applied,
-  // so a rejected element is present holding its initial value. A rejected container leaves its
-  // slot behind for the same reason.
-  //
-  // Parsing stops at the rejected token rather than running on to the end of the chunk, so the
-  // elements after it never arrive.
+  // Resolving a target materialises the slot before the token is applied, so a rejected element is
+  // present with its initial value. Parsing stops at the rejected token, so the elements after it
+  // never arrive.
   @Test(arguments: [Int.max, 7, 1])
   func `A rejected element leaves its slot at the initial value`(chunk: Int) {
     var elements = StreamArray<Int>()

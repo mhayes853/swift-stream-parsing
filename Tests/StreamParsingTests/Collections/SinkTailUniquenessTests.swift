@@ -11,15 +11,14 @@ struct TailUniquenessPoint: Equatable {
   var n: Int = 0
 }
 
-// The sink remembers, for the length of one parse call, a tail block it has already proven unique,
-// and appends into it without asking the runtime again (`PartialSink.knownUniqueTail`). These hold
-// that to what ordinary copy-on-write promises: whatever a caller copies between parse calls --
-// a snapshot, a seed, a state it later resets the stream to -- is never written into.
+// For the length of one parse call the sink remembers a tail block it has proven unique and appends
+// into it without asking the runtime again (`PartialSink.knownUniqueTail`). Whatever a caller
+// copies between parse calls must still never be written into.
 @Suite
 struct `Sink tail uniqueness tests` {
-  // Cuts `json` at every offset, snapshots between the halves, finishes, then appends to the
-  // snapshot. The snapshot must read as it did when taken, the parse must produce what an uncut
-  // parse produces, and the snapshot's append must not reach the parsed value.
+  // Cuts at every offset and snapshots between the halves. The snapshot must read as it did when
+  // taken, the parse must match an uncut one, and appending to the snapshot must not reach the
+  // parsed value.
   private func expectSnapshotsIsolated<Value: StreamParseable>(
     _ json: String,
     as type: Value.Type,
@@ -46,8 +45,8 @@ struct `Sink tail uniqueness tests` {
     }
   }
 
-  // Feeds `json` in `chunk`-byte pieces, keeping a snapshot after every piece, so every parse call
-  // after the first starts on tails the previous snapshot shares.
+  // A snapshot is kept after every piece, so every parse call after the first starts on tails the
+  // previous snapshot shares.
   private func expectEveryChunkSnapshotStable<Value: StreamParseable>(
     _ json: String, as type: Value.Type, chunk: Int
   ) throws {
@@ -88,7 +87,6 @@ struct `Sink tail uniqueness tests` {
     try self.expectSnapshotsIsolated(
       "[[1.5,2.5,3.5],[4.5,5.5],[6.5]]", as: StreamArray<StreamArray<Double>>.self
     ) { snapshot in
-      // Into the inner array the parse was filling, and into the outer one.
       if !snapshot.isEmpty { snapshot[snapshot.count - 1].append(-1) }
       snapshot.append([-2])
     }
@@ -119,9 +117,9 @@ struct `Sink tail uniqueness tests` {
     )
   }
 
-  // The case a remembered tail could get wrong: the stream is reset to an *earlier* state, so the
-  // live array is back on a shared tail with a smaller count than a later state still holding it.
-  // Appending without the check would write over the later state's elements.
+  // The case a remembered tail could get wrong: the live array is back on a shared tail with a
+  // smaller count than a later state still holding it, so appending without the check would write
+  // over that state's elements.
   @Test
   func `Resetting to an earlier state never writes into a later one`() throws {
     var stream = PartialsStream<StreamArray<Double>>(from: .json())
@@ -148,7 +146,6 @@ struct `Sink tail uniqueness tests` {
     expectNoDifference(Array(latePairs), [SIMD2(1, 2), SIMD2(3, 4)])
   }
 
-  // A seed the caller still holds, with room left in its tail, is copied rather than appended into.
   @Test
   func `A seed with room in its tail is never written into`() throws {
     var seed = StreamArray<Int>(initialCapacity: 64)
@@ -161,7 +158,7 @@ struct `Sink tail uniqueness tests` {
     expectNoDifference(Array(seed), [1, 2, 3, 7])
   }
 
-  // `finishAndReset` reuses the sink: the next document must not inherit the last one's tail.
+  // `finishAndReset` reuses the sink, which must not carry the last document's tail over.
   @Test
   func `A reused stream does not append into the previous document`() throws {
     var stream = PartialsStream<StreamArray<Double>>(from: .json())
@@ -173,8 +170,7 @@ struct `Sink tail uniqueness tests` {
     expectNoDifference(Array(second), [1.5, 2.5, 3.5])
   }
 
-  // Driving the sink by hand, a copy taken between parse calls is all a caller can do; the parser
-  // commits at the end of each call, which is where the remembered tail is forgotten.
+  // The parser commits at the end of each call, which is where the remembered tail is forgotten.
   @Test
   func `A sink driven directly forgets its tail between parse calls`() throws {
     let json = Array("[1.5,2.5,3.5,4.5]".utf8)

@@ -3,14 +3,13 @@ import Testing
 
 import StreamParsingCore
 
-// `StreamParseSink.commit()` is the lifetime signal: every parse call that delivered something ends
-// with it, before the memory its spans borrowed can change. `parse(byte:)` has a one-byte fast path
-// for a string value's content that delivers through the parser's escape scratch, which the next
-// byte overwrites -- so its commit is what keeps a deferring sink's borrowed bytes meaningful.
+// `parse(byte:)` has a one-byte fast path for a string value's content that delivers through the
+// parser's escape scratch, which the next byte overwrites, so its `commit()` is what keeps a
+// deferring sink's borrowed bytes meaningful.
 @Suite
 struct `Parse call commit tests` {
-  // Logs every call, and defers each chunk's bytes the way the contract allows: the borrowed
-  // region is remembered and only read at the next `commit()`.
+  // Defers as far as the contract allows: a chunk's borrowed region is only read at the next
+  // `commit()`.
   private struct DeferringLog: StreamParseSink {
     var log: [String] = []
     var committedText: [UInt8] = []
@@ -60,7 +59,6 @@ struct `Parse call commit tests` {
       }
     }
     try parser.finish(into: &sink)
-    // Read at commit time, every deferred byte is still the byte it was delivered as.
     expectNoDifference(String(decoding: sink.committedText, as: UTF8.self), "hello, byte-fed world")
   }
 }

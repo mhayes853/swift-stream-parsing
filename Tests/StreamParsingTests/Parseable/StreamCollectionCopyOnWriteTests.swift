@@ -1,9 +1,7 @@
 import StreamParsingCore
 import Testing
 
-// Copies of the stream collections share storage until one of them is written, so every write has
-// to notice the share: copies diverge, the seed a stream starts from is never written into, and
-// elements dropped by one copy are released while the other still holds its own.
+// Copies share storage until one of them is written, so every write has to notice the share.
 @Suite("Stream collection copy-on-write tests")
 struct StreamCollectionCopyOnWriteTests {
   @Test

@@ -2,28 +2,19 @@ import Testing
 
 @testable import StreamParsingCore
 
-// The `Float` twin of `DoubleConversionDifferentialTests`, running the same generic
-// `DifferentialSink`, and the reason it is worth having twice: `Float` used to get only the exact
-// significand-times-power-of-ten path (a 2^24 significand and 10^±10, a window narrow enough that
-// most real decimals miss it) and then a `String` round trip. It now gets its own instantiation of
-// Eisel-Lemire, with `Float`'s mantissa width, bias, infinite power, round-to-even window and
-// subnormal cutoff.
+// `Float`'s instantiation of Eisel-Lemire is what has to be tested, not the algorithm: a kernel
+// that computed a `Double` and narrowed would pass a loose tolerance check and still be wrong,
+// because decimal -> `Double` -> `Float` rounds twice. So the oracle is `Float(String)` and the
+// comparison is bit-for-bit.
 //
-// The instantiation is what has to be tested, not the algorithm: a kernel that computed a
-// `Double` and narrowed would pass a loose tolerance check and still be wrong, because
-// decimal -> `Double` -> `Float` rounds twice. So the oracle is `Float(String)`, the comparison is
-// bit-for-bit, and the corpus rows push every number in `canada.json` and `mesh.json` through it.
-//
-// A token that scales out of `Float`'s range is `nil` here and `infinity` from the standard
-// library -- JSON has no infinity -- so the oracle is normalised to `nil` for anything non-finite.
-// That bites far more often for `Float` than for `Double`: `1e39` is an ordinary `Double`.
+// Non-finite answers are normalised to `nil` as in `DoubleConversionDifferentialTests`, which bites
+// far more often here: `1e39` is an ordinary `Double`.
 
 @Suite
 struct `Float conversion differential tests` {
-  // `canada.json` is parsed once for the two rows that read it whole: the differential below and
-  // the kernel-coverage property, which is a question about the same sink rather than a second
-  // pass over 2.2 MB. A `Result` rather than an optional so a parse failure is still raised by
-  // whichever row runs first instead of being reported as a missing corpus.
+  // Shared by the two rows that read `canada.json` whole, so its 2.2 MB are parsed once. A `Result`
+  // rather than an optional so a parse failure is still raised by whichever row runs first instead
+  // of being reported as a missing corpus.
   private static let canada: Result<DifferentialSink<Float>?, any Error> = Result {
     guard let bytes = streamBenchmarkCorpus("canada.json") else { return nil }
     return try differentialCheck(bytes, chunk: .max, as: Float.self, tracksKernel: true)
@@ -55,13 +46,11 @@ struct `Float conversion differential tests` {
     #expect(sink.nilCount == 0)
   }
 
-  // The point of the change, stated as a property rather than as a benchmark: essentially every
-  // token in `canada.json` is outside `Float`'s exact window (a 2^24 significand and 10^±10) and
-  // the kernel -- not the `String` fallback -- is what answers it.
+  // Essentially every token in `canada.json` is outside `Float`'s exact window (a 2^24 significand
+  // and 10^±10), so the kernel, not the `String` fallback, has to be what answers it.
   @Test
   func `Float reaches the Eisel-Lemire kernel rather than the string fallback`() throws {
     let sink = try #require(try Self.canada.get())
-    // canada.json is 17-significant-digit coordinates, so the exact path can take almost none.
     #expect(sink.beyondExactCount > sink.count / 2)
     // And the kernel declines only the handful of halfway cases it refuses to guess at.
     let declined = sink.beyondExactCount - sink.kernelCount
@@ -71,10 +60,9 @@ struct `Float conversion differential tests` {
     )
   }
 
-  // Single tokens, with no corpus dependency, that prove the kernel answers and is bit-exact on
-  // decimals the exact path cannot reach. An exact halfway value such as `16777217` is *not* in
-  // this list on purpose: it is precisely what the round-to-even window makes the kernel decline,
-  // and the edge case table below is where its answer is checked.
+  // An exact halfway value such as `16777217` is *not* in this list on purpose: the round-to-even
+  // window makes the kernel decline it, and the edge case table below is where its answer is
+  // checked.
   @Test(
     arguments: [
       "3.14159265358979", "1.7014118e38", "2.5e-30", "1.23456789e-20",
@@ -130,9 +118,8 @@ struct `Float conversion differential tests` {
     }
   }
 
-  // The constants the kernel is parameterised on, checked against the type rather than against
-  // the literals they are written as: a wrong one here is a silently wrong conversion in a corner
-  // the differential above may not reach.
+  // Checked against the type rather than against the literals they are written as: a wrong one is a
+  // silently wrong conversion in a corner the differential above may not reach.
   @Test
   func `The Float binary format constants describe Float`() {
     #expect(Float.streamMinExponent == -((1 << (Float.exponentBitCount - 1)) - 1))

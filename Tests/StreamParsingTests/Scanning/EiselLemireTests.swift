@@ -4,14 +4,9 @@ import StreamParsing
 
 @testable import StreamParsingCore
 
-// The kernel answers or declines; it never guesses. So the oracle is the standard library's own
-// correctly rounded parser, and the property is exact bit equality on every case the kernel
-// accepts. A declined case proves nothing about the kernel and everything about the fallback,
-// so declines are counted rather than ignored -- a change that silently started declining
-// everything would still pass a "no mismatches" assertion.
-//
-// The sweeps read the table's bounds rather than literals; `Full Double exponent range stays on
-// the kernel` pins that the built extent is -342...308.
+// The kernel answers or declines; it never guesses, so every case it accepts must be bit-equal to
+// the standard library's correctly rounded parser. Declines are counted, because a change that
+// silently started declining everything would still pass a "no mismatches" assertion.
 @Suite
 struct `Eisel-Lemire tests` {
   private struct Outcome {
@@ -72,9 +67,8 @@ struct `Eisel-Lemire tests` {
     #expect(outcome.accepted > 150_000)
   }
 
-  // The shape `canada.json` is made of, which is the payload this kernel was written for: 16-19
-  // significand digits against a small negative exponent, where the old exact path could not
-  // reach and every token built a String instead.
+  // The shape `canada.json` is made of, the payload this kernel was written for: long significands
+  // against a small negative exponent, which the exact path cannot reach.
   @Test
   func `Canada shaped significands are bit exact`() {
     var outcome = Outcome()
@@ -113,9 +107,8 @@ struct `Eisel-Lemire tests` {
     #expect(outcome.mismatches.isEmpty, "\(outcome.mismatches)")
   }
 
-  // Pin both the intended table extent and representative rows that used to decline. These
-  // values must be answered by the kernel itself; equality-only differential tests otherwise
-  // permit a regression that silently sends the full range back through String.
+  // The kernel itself must answer these values: equality-only differential tests permit a
+  // regression that silently sends the full range back through String.
   @Test
   func `Full Double exponent range stays on the kernel`() {
     #expect(streamPow10MinExponent == -342)

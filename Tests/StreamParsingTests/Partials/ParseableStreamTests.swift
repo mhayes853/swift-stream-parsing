@@ -18,8 +18,7 @@ private func finalPartial<Model: StreamParseable>(
   return try stream.finishPartial()
 }
 
-// A stream is generic over what is parsed, and stores that type's `Partial`. These are the
-// spellings that name the model rather than its partial.
+// A stream stores its type's `Partial`; these spellings name the model instead.
 @Suite
 struct `Parseable stream tests` {
   private static let json = #"{"title":"hi","count":2,"tags":["a","b"]}"#
@@ -121,13 +120,11 @@ struct `Parseable stream tests` {
     let finished = try number.finish()
     expectNoDifference(finished, 12)
 
-    // `[Int]` is parsed into its own partial, a `StreamArray<Int>`.
     var array = PartialsStream<[Int]>(from: .json())
     try array.next(Array("[1,2,3]".utf8))
     let partial: StreamArray<Int> = try array.finishPartial()
     expectNoDifference(Array(partial), [1, 2, 3])
 
-    // `finish()` converts it back to the model.
     var model = PartialsStream<[Int]>(from: .json())
     try model.next(Array("[4,5]".utf8))
     let array2: [Int] = try model.finish()

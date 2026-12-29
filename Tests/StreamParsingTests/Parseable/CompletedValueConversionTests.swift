@@ -421,8 +421,8 @@ extension CompletedValueConversionTests {
 
 extension CompletedValueConversionTests {
   @Test func completedSourcesConvertAsParsingCompletesThem() throws {
-    // Each source is the one parsing leaves; built from it, the partial and the value must match
-    // what parsing cached, including failures and a completed object source missing a member.
+    // Building from the source that parsing leaves must match what parsing cached, including
+    // failures and a completed object source missing a member.
     expectCompletedSourceMatchesParsing(NumberConversion.self, "4")
     expectCompletedSourceMatchesParsing(NumberConversion.self, "-1")
     expectCompletedSourceMatchesParsing(BooleanConversion.self, "true")
@@ -523,8 +523,7 @@ private struct ConvertedGeometry {
   var optional: ConvertedPoint?
 }
 
-// A converted member's destination type needs no stream conformance of its own: the conversion's
-// source is what parses, and the destination is only ever produced from it.
+// The conversion's source is what parses, and the destination is only ever produced from it.
 extension CompletedValueConversionTests {
   @Test func destinationNeedsNeitherParseableNorInitializableConformance() throws {
     var stream = PartialsStream<ConvertedGeometry.Partial>(from: .json())

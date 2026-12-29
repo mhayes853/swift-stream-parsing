@@ -4,14 +4,9 @@ import Testing
 import StreamParsing
 import StreamParsingCore
 
-// The parser's buffer holds one token at a time — a key, a number, or the decoded body of an
-// escaped string — so `bufferCapacity` is the longest single token a document may contain, not
-// the longest document. That distinction is the whole of the setting, and it was pinned only for
-// one caller-supplied case. The `Buffer …B` rows in `ParserShapeBenchmarks.swift` measure the same
-// axis.
-//
-// A token that fits entirely inside one chunk is emitted from the input directly and never
-// reaches the buffer, so every case here also has to be fed in pieces to mean anything.
+// The parser's buffer holds one token at a time, so `bufferCapacity` limits the length of a token,
+// not of the document. A token that fits inside one chunk is emitted from the input directly and
+// never reaches the buffer, so every case here has to be fed in pieces to mean anything.
 @Suite
 struct `Buffer capacity tests` {
   private static func parse(_ json: String, capacity: Int, chunk: Int) throws {
@@ -30,8 +25,6 @@ struct `Buffer capacity tests` {
     }
   }
 
-  // The initializer floors capacity at 64, so a request below that is not a way to make the
-  // buffer smaller than the parser needs to function.
   @Test(arguments: [0, 1, 16, 63])
   func `Capacity is floored at sixty four bytes`(capacity: Int) throws {
     let key = String(repeating: "k", count: 48)
@@ -44,18 +37,15 @@ struct `Buffer capacity tests` {
     try Self.parse("{\"\(key)\":1}", capacity: capacity, chunk: 1)
   }
 
-  // The two token kinds that buffer whole, past a capacity that cannot hold them. A key is pinned
-  // by `Exhaustion does not depend on chunking` below, at every chunking including byte by byte.
+  // A key longer than capacity is pinned by `Exhaustion does not depend on chunking` below.
   @Test
   func `A number longer than capacity is rejected`() {
     let number = String(repeating: "9", count: 4_096)
     expectNoDifference(Self.failure("[\(number)]", capacity: 64, chunk: 1)?.reason, .bufferExhausted)
   }
 
-  // Strings are the exception, and both halves of it are worth pinning because the useful
-  // statement is narrower than "capacity is the longest token": only keys and numbers have to
-  // arrive whole. A string is emitted as chunks, so it drains the buffer as it fills it and its
-  // length is bounded by nothing — with escapes or without.
+  // Only keys and numbers have to arrive whole. A string is emitted as chunks, so it drains the
+  // buffer as it fills it.
   @Test(arguments: [1, 7, 64])
   func `A string is not bounded by capacity`(chunk: Int) throws {
     let plain = String(repeating: "a", count: 16_384)
@@ -65,8 +55,7 @@ struct `Buffer capacity tests` {
     try Self.parse("[\"\(escaped)\"]", capacity: 64, chunk: chunk)
   }
 
-  // Draining as it fills is only safe if the content still comes out whole and in order, so the
-  // same string is read back through the convenience layer at a capacity far below its length.
+  // Draining the buffer as it fills is only safe if the content still comes out whole and in order.
   @Test(arguments: [1, 7, 64])
   func `A string longer than capacity decodes intact`(chunk: Int) throws {
     let body = String(repeating: #"escaped\n\"body\" "#, count: 512)
@@ -84,15 +73,12 @@ struct `Buffer capacity tests` {
     expectNoDifference(document.body.map { String($0) }, expected as String?)
   }
 
-  // The failure is a property of the token and the capacity, not of where the chunks fell.
   @Test(arguments: [1, 3, 7, 64])
   func `Exhaustion does not depend on chunking`(chunk: Int) {
     let key = String(repeating: "k", count: 512)
     expectNoDifference(Self.failure("{\"\(key)\":1}", capacity: 64, chunk: chunk)?.reason, .bufferExhausted)
   }
 
-  // The convenience layer carries the same setting through `JSONStreamFormat`, and it has to
-  // reach the parser rather than being dropped on the way.
   @Test
   func `The stream format carries capacity to the parser`() throws {
     let key = String(repeating: "k", count: 512)

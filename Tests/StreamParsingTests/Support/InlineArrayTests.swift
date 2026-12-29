@@ -133,7 +133,6 @@ struct `InlineArray parsing tests` {
     expectNoDifference(self.failure(json, as: InlineArray<2, Int>.self), .typeMismatch)
   }
 
-  // String elements open in place through the frame's element slot and take every chunk.
   @available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
   @Test(arguments: [Int.max, 7, 1])
   func `String elements accumulate in place`(chunk: Int) throws {
@@ -160,8 +159,7 @@ struct `InlineArray parsing tests` {
     expectNoDifference(reversed[1].map(String.init), "cd")
   }
 
-  // More elements than the arity is bounded storage overflowing, distinct from an array that
-  // simply closes short.
+  // Distinct from an array that closes short.
   @available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
   @Test(arguments: ["[1,2,3]", "[1,2,3,4]"])
   func `More elements than the arity is a capacity failure`(json: String) {
@@ -169,9 +167,8 @@ struct `InlineArray parsing tests` {
   }
 
   // An `InlineArray` slot exists before the document reaches it, so an optional element starts
-  // `nil` and has to be materialised by its first write. A `StreamArray` opens its element `.some`
-  // and writes straight through; these slots were written through the same way, into a payload
-  // that was not there.
+  // `nil`. A `StreamArray` opens its element `.some` and writes straight through; doing the same
+  // here wrote into a payload that was not there.
   @available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
   @Test(arguments: [Int.max, 7, 1])
   func `Optional elements are materialised before they are written`(chunk: Int) throws {

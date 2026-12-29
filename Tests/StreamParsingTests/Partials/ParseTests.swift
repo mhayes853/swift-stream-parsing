@@ -35,8 +35,8 @@ struct `Parse Tests` {
     expectNoDifference(profile, Profile(id: 4, name: "Blob", tags: ["a", "é"]))
   }
 
-  // Every split, including the ones inside "é"'s two bytes, so a chunk boundary inside a token
-  // or a scalar is exercised by the chunked overload rather than only by `PartialsStream`.
+  // Includes the splits inside "é"'s two bytes, so a boundary inside a token or a scalar goes
+  // through the chunked overload.
   @Test
   func `Parses Chunks Split At Every Offset`() throws {
     let bytes = Array(Self.document.utf8)
@@ -136,8 +136,7 @@ struct `Parse Tests` {
     }
   }
 
-  // A sequence that is not `Sendable`, iterated from the main actor: what the `#isolation`
-  // parameter is for.
+  // What the `#isolation` parameter is for.
   @MainActor
   @Test
   func `Async Parse Accepts A Non Sendable Sequence`() async throws {

@@ -4,7 +4,7 @@ import Testing
 
 private enum CollectionConversionError: Error, Equatable { case negative }
 
-// Doubles a non-negative integer, so a converted element is told apart from its source.
+// Doubles, so a converted element is told apart from its source.
 private enum Doubled: StreamCompletedValueConversion {
   typealias Source = Int
   static func convertToValue(_ source: borrowing Source.View) throws(CollectionConversionError)
@@ -74,8 +74,7 @@ struct `Collection Conversion Tests` {
     }
   }
 
-  // The array's own value waits for `]`; each element's is cached at its own closing token. A
-  // number is not delivered until a byte ends it, so `3` is not yet an element; an open string is
+  // A number is not delivered until a byte ends it, so `3` is not yet an element. An open string is
   // one, with its source so far and no value.
   @Test
   func `Elements Convert As They Complete`() throws {
@@ -101,7 +100,6 @@ struct `Collection Conversion Tests` {
       Issue.record("a negative element converted")
     } catch let error as JSONParsingError {
       expectNoDifference(error.reason, .sinkRejectedToken(.init(reason: .conversionFailed)))
-      // Reported on the element's token, not at the array's `]`.
       #expect(error.byteOffset < Array(json.utf8).firstIndex(of: UInt8(ascii: "]"))!)
       let element = try #require(stream.current.values?.source.last)
       expectNoDifference(element.conversionError, .negative)
@@ -115,7 +113,7 @@ struct `Collection Conversion Tests` {
     }
   }
 
-  // Passing null through `ConvertedPartial` leaves a source with no null of its own rejecting it.
+  // `ConvertedPartial` passes null through, so a source with no null of its own rejects it.
   @Test
   func `A Null Element Without Optional Is A Type Mismatch`() throws {
     var stream = PartialsStream<Timeline.Partial>(from: .json())
@@ -154,7 +152,6 @@ struct `Collection Conversion Tests` {
     expectNoDifference(Timeline(streamPartial: partial), Self.expected)
   }
 
-  // A source assembled by hand has elements nothing converted: collecting converts them.
   @Test
   func `A Hand Built Source Converts Its Elements`() throws {
     let source = StreamArray([ConvertedPartial<Doubled>(completedSource: 4), .init()])

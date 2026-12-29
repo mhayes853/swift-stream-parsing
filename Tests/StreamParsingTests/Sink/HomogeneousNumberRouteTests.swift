@@ -6,10 +6,8 @@ import StreamParsingCore
 
 // `PartialSink.number` finishes a `[Double]` or `[Int]` element, or a `SIMD2/3/4<Double>` lane,
 // itself when the token converts exactly and the slot is ready, and hands everything else to the
-// outlined full path. These pin that the two halves agree: every value is the one the standard
-// library parses, at every chunk cut (which moves tokens into the parser's buffer and block seals
-// across parse calls), and the refusals -- out of range, not an integer, too many or too few lanes
-// -- are the same failures as before the split.
+// outlined full path. The two halves must agree on values and refusals at every chunk cut, which
+// moves tokens into the parser's buffer and block seals across parse calls.
 
 @StreamParseable
 private struct HomogeneousNumbers: Equatable {
@@ -36,7 +34,7 @@ struct `Homogeneous number route tests` {
 
   @Test(arguments: [Int.max, 1, 3, 7, 64])
   func `Elements and lanes hold what the standard library parses`(chunk: Int) throws {
-    // Enough elements to seal several 256-slot `Double` blocks and grow the first tail.
+    // Enough to seal several 256-slot `Double` blocks and grow the first tail.
     var doubles = [String]()
     for index in 0..<700 { doubles.append(Self.doubleTokens[index % Self.doubleTokens.count]) }
     var ints = [String]()

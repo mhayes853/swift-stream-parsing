@@ -25,21 +25,14 @@ struct StaleDepthNested: Equatable {
   var e: String = ""
 }
 
-// The container stack across a chunk boundary.
+// The structural run holds `depth` and `containers` in registers and writes them back only when it
+// returns, so a callee that reads the *fields* sees them as they were when the run was entered.
+// `consumeEscapedStringInRun` once fused the comma after an escaped string by asking those fields
+// for the enclosing container, so a chunk that began inside an array the run then closed read the
+// next key as a string value and failed on the colon.
 //
-// The structural run holds `depth` and `containers` in registers and writes them back only when
-// it returns, so any callee it makes that reads the *fields* sees them as they were when the run
-// was entered. `consumeEscapedStringInRun` was such a callee: it finished a string value with an
-// escape in it and then fused the comma after it (`fuseAfterValue`), which asked the fields
-// whether the enclosing container was an object or an array. A bulk parse enters the run at depth
-// zero, where the fusion declines, so it never showed; a chunk that began inside an array the run
-// then closed fused `,"t"` after `"x\ny"` as an array element, read the key as a string value and
-// failed on the colon -- `twitter` at 4096-byte chunks, 13,921 bytes in. It no longer fuses from
-// inside the run (see its comment).
-//
-// The sweep below is the property that would have caught it: the document's meaning -- the tree
-// it builds, or the error it fails with and the byte it names -- must not depend on how the
-// document is cut. Every chunk size, and every two-way split, against the whole-document parse.
+// The sweep holds the property that would have caught it: the tree a document builds, or the error
+// and the byte it names, must not depend on how the document is cut.
 @Suite
 struct `Chunked container state tests` {
   // MARK: - Driving
@@ -50,12 +43,7 @@ struct `Chunked container state tests` {
   }
 
   // `ends` are the exclusive end offsets of the pieces, the last one being the document's length.
-  // `nil` feeds the byte-fed entry point, which is a different dispatcher from a one-byte chunk.
-  //
-  // One sink is enough: every sink takes an escaped string value through
-  // `coalescedEscapedStringTail`, the route that ends in `fuseAfterValue`. (This file used to run
-  // a second, coalescing `TreeSink` alongside the zero-copy one, when coalescing was a per-sink
-  // opt-in and the two routes were different code.)
+  // `nil` feeds the byte-fed entry point, a different dispatcher from a one-byte chunk.
   static func run(_ bytes: [UInt8], ends: [Int]?) -> Outcome {
     var sink = TreeSink()
     var parser = JSONParser()
@@ -82,7 +70,6 @@ struct `Chunked container state tests` {
     Array(stride(from: chunk, to: count, by: chunk)) + [count]
   }
 
-  // `parsePartial`, cut at `ends` rather than at a fixed chunk size.
   static func parseTyped<Root: StreamPartial>(
     _ json: String, into value: inout Root, ends: [Int]
   ) throws {
@@ -100,7 +87,6 @@ struct `Chunked container state tests` {
     }
   }
 
-  // Every chunk size and every two-way split against the whole parse.
   static func expectChunkIndependence(
     _ bytes: [UInt8], _ label: String, sourceLocation: SourceLocation = #_sourceLocation
   ) {
@@ -144,8 +130,8 @@ struct `Chunked container state tests` {
     )
   }
 
-  // The same shape with the array's first element a string, so it has a typed home: `"qq"` is as
-  // long as `true`, so the cut still lands on the closing quote of `"b"`.
+  // The same shape with a typed home: `"qq"` is as long as `true`, so the cut still lands on the
+  // closing quote of `"b"`.
   @Test(arguments: [[33], [14, 33], [7, 14, 21, 28, 33]])
   func `The reported case through the typed layer`(ends: [Int]) throws {
     var model = StaleDepthModel.Partial()
@@ -155,8 +141,8 @@ struct `Chunked container state tests` {
     expectNoDifference(model.t, 1)
   }
 
-  // The mirror image: the run was entered inside an *object* and the escaped value is an array
-  // element, so the stale answer read the next element as a key. The cut is inside `"c"`.
+  // The mirror image: the run was entered inside an *object*, so the stale answer read the next
+  // element as a key. The cut is inside `"c"`.
   @Test(arguments: [[42], [12, 42]])
   func `An escaped element after a closed object keeps the next element a value`(
     ends: [Int]
@@ -168,8 +154,8 @@ struct `Chunked container state tests` {
     expectNoDifference(model.e, "end")
   }
 
-  // The stale answer also *accepted* a document the whole parse rejects: an array's number
-  // fusion applied after a comma inside an object.
+  // The stale answer also *accepted* a document the whole parse rejects: an array's number fusion
+  // applied after a comma inside an object.
   @Test
   func `A number where a key belongs is rejected at every cut`() {
     let bytes = Array(#"{"a":["q","b"],"s":"x\ny",1}"#.utf8)
@@ -183,9 +169,9 @@ struct `Chunked container state tests` {
 
   // MARK: - The sweep
 
-  // Nested containers of both kinds on both sides of every escaped string, escaped keys, and
-  // enough whitespace outside the strings that a chunk of 64 or more reaches the block walk
-  // (JSONParserBlocks.swift), which has two call sites of its own into the escaped-string path.
+  // Containers of both kinds on both sides of every escaped string, escaped keys, and enough
+  // whitespace that a chunk of 64 or more reaches the block walk (JSONParserBlocks.swift), which
+  // has two call sites of its own into the escaped-string path.
   static let documents: [(String, String)] = [
     ("reported", #"{"a":[true,"b"],"s":"x\ny","t":1}"#),
     ("object then array", #"{"o":{"b":"c"},"l":["x\ny","z",1],"e":"end"}"#),
@@ -222,7 +208,6 @@ struct `Chunked container state tests` {
     Self.expectChunkIndependence(Array(text.utf8), name)
   }
 
-  // The typed layer over the valid rows of the same shapes, through `PartialSink`.
   @Test(
     arguments: [
       #"{"o":{"b":"c\nd"},"l":["x\ny","z"],"n":[["a\tb"],["c\"",""]],"m":{"k":"v\"w","j":"u"},"e":"end\\"}"#,
@@ -262,8 +247,8 @@ struct `Chunked container state tests` {
 
   // MARK: - Real documents
 
-  // A handful of chunk sizes per corpus against its bulk parse: 7 cuts every token, 64 is the
-  // block walk's own size, 4096 is the chunking the reported failure was found at.
+  // 7 cuts every token, 64 is the block walk's own size, 4096 is the chunking the failure was found
+  // at.
   @Test(
     arguments: ["twitter", "twitterescaped", "citm_catalog", "github_events", "gsoc-2018", "llm_message"]
   )

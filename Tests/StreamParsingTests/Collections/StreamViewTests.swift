@@ -20,9 +20,6 @@ struct ViewProfile: Equatable {
   var counts: [String: Int] = [:]
 }
 
-// A view reads part of the value in place. It exists because `current` copies the containers in a
-// whole value, which is the right default for keeping a state and the wrong one for rendering a
-// field as it arrives.
 @Suite
 struct `Stream view tests` {
   private func stream(_ json: String) throws -> PartialsStream<ViewProfile.Partial> {
@@ -33,9 +30,8 @@ struct `Stream view tests` {
 
   // MARK: - Reading through a view
 
-  // The last entry stays pending until the next key opens, and it was the one entry found by
-  // `String ==` -- canonical equivalence -- rather than by the byte-keyed table, so `"é"` read
-  // the pending `"e\u{301}"`'s value.
+  // The last entry stays pending until the next key opens. It was once found by `String ==`, which
+  // is canonical equivalence, so `"é"` read the pending `"e\u{301}"`'s value.
   @Test
   func `A dictionary view finds the pending entry by its bytes`() throws {
     var stream = PartialsStream<StreamDictionary<Int>>(from: .json())
@@ -77,8 +73,6 @@ struct `Stream view tests` {
     }
   }
 
-  // A nested object yields another view rather than a copy of the subtree, so reading one leaf
-  // deep in a value never materializes the levels above it.
   @Test
   func `A nested object yields another view`() throws {
     let stream = try self.stream(#"{"address":{"city":"Brooklyn","postalCode":"11215"}}"#)
@@ -106,9 +100,6 @@ struct `Stream view tests` {
 
   // MARK: - Views track the parse
 
-  // The view holds the parser's storage rather than a copy of it, so it reports the value as it
-  // stands each time it is taken. This is the difference from `current`, and the reason it cannot
-  // be allowed to outlive the call.
   @Test
   func `A view taken later sees later bytes`() throws {
     var stream = PartialsStream(initialValue: ViewProfile.Partial(), from: .json())
@@ -123,14 +114,11 @@ struct `Stream view tests` {
 
   // MARK: - What a view hands back is safe to keep
 
-  // Reading a container off a view snapshots that container, so what comes out does not change
-  // afterwards even though the view itself is a window onto live storage.
   @Test
   func `A container read from a view does not change afterwards`() throws {
     var stream = PartialsStream(initialValue: ViewProfile.Partial(), from: .json())
     try stream.next(Array(#"{"scores":[1,2"#.utf8))
-    // The trailing 2 is an open token — the next chunk continues it into 23 — so the state
-    // read here holds only the committed element.
+    // The trailing 2 is an open token, which the next chunk continues into 23.
     let scores = stream.withView { $0.scores?.value }
     expectNoDifference(scores, [1])
     try stream.next(Array("3,4]}".utf8))
@@ -150,15 +138,10 @@ struct `Stream view tests` {
 
   // MARK: - Zero-copy container access
 
-  // 259 elements crosses one full sealed block into the tail. `scores` is `[Int]`, whose
-  // default block holds 256 (a trivial eight-byte element is blocked by bytes, not by the
-  // 32-element count a non-trivial one keeps).
-  //
-  // All 259 are visible here. A homogeneous number array appends through `_appendClosed`: a
-  // number token is delivered whole and exactly once, so there is no half-written element for
-  // `pending` to hold and nothing is left outside the blocks. An array whose elements *are*
-  // built incrementally (an array of objects) still keeps its last element in `pending`, which
-  // these spans deliberately do not expose (see the comment on `StreamDictionary.View`).
+  // `scores` is `[Int]`, whose default block holds 256, so 259 elements cross one sealed block into
+  // the tail. All of them are visible because a number arrives whole and appends through
+  // `_appendClosed`. An array whose elements are built incrementally keeps its last one in
+  // `pending`, which these spans do not expose.
   @Test
   func `A view exposes sealed elements as spans`() throws {
     let elements = (0..<259).map(String.init).joined(separator: ",")
@@ -185,10 +168,10 @@ struct `Stream view tests` {
     }
   }
 
-  // The container subscripts are read through a `borrowing` view parameter (the helpers below).
-  // On Swift 6.4 (swiftlang-6.4.0.25.4) two shapes still fail the lifetime checker ("lifetime-
-  // dependent value escapes its scope"): subscripting a view bound by `case .some(let v)` off a
-  // parent view, and `?.` chained through a subscript into a member view.
+  // Read through `borrowing` view parameters (the helpers below), because on Swift 6.4
+  // (swiftlang-6.4.0.25.4) two shapes fail the lifetime checker ("lifetime-dependent value escapes
+  // its scope"): subscripting a view bound by `case .some(let v)` off a parent view, and `?.`
+  // chained through a subscript into a member view.
   @Test
   func `An array view subscript reads sealed, tail and out of range elements`() throws {
     let elements = (0..<259).map(String.init).joined(separator: ",")
@@ -201,7 +184,7 @@ struct `Stream view tests` {
     }
   }
 
-  // The open element lives in `pending`, outside the blocks; the subscript reaches it as the last.
+  // The open element lives in `pending`, outside the blocks.
   @Test
   func `An array view subscript reaches the open element`() throws {
     var stream = PartialsStream(initialValue: StreamArray<ViewAddress.Partial>(), from: .json())
@@ -225,8 +208,7 @@ struct `Stream view tests` {
     }
   }
 
-  // A repeated key resumes in `pendingValue` while its stored slot still holds the old value;
-  // the subscript must read the live one.
+  // A repeated key resumes in `pendingValue` while its stored slot still holds the old value.
   @Test
   func `A dictionary view subscript reads a resumed key's live value`() throws {
     var stream = PartialsStream(
@@ -273,10 +255,8 @@ extension Array {
   }
 }
 
-// File scope rather than nested in a test: each switches on the view exactly once and returns a
-// plain, Escapable value, which is the one shape that reliably compiled while writing the
-// zero-copy container view tests above — see the comment on `A view exposes sealed elements as
-// spans`.
+// At file scope, each switching on the view exactly once and returning a plain, Escapable value:
+// the one shape that reliably compiled.
 private func scoresSealedBlockCount(_ profile: borrowing ViewProfile.Partial.View) -> Int? {
   switch profile.scores {
   case .some(let scores): return scores.sealedBlockCount
@@ -316,8 +296,8 @@ private func countsCount(_ profile: borrowing ViewProfile.Partial.View) -> Int? 
   }
 }
 
-// The container subscripts, each on a `borrowing` parameter; see `An array view subscript reads
-// sealed, tail and out of range elements` for the shapes that do not compile.
+// See `An array view subscript reads sealed, tail and out of range elements` for the shapes that do
+// not compile.
 private func arrayElement(_ view: borrowing StreamArray<Int>.View, at index: Int) -> Int? {
   view[index]?.value
 }

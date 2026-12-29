@@ -24,9 +24,6 @@
       expectNoDifference(value.blob, Data("hello world".utf8))
     }
 
-    // The registration based path rebuilt a String from the whole accumulated value on every
-    // write, so a payload this size was quadratic. Correctness is what is asserted here; the
-    // cost is what changed.
     @Test
     func `Data accumulates a long payload byte by byte`() throws {
       let payload = String(repeating: "QUJDREVGR0hJSg", count: 512)
@@ -57,9 +54,8 @@
       expectNoDifference(value.amount, Decimal(string: literal))
     }
 
-    // Decimal is built from the magnitude and decimal exponent the parser already accumulated,
-    // so these are exact. Going through Double, as the registration based path did, loses every
-    // one of them.
+    // Exact, because `Decimal` is built from the magnitude and decimal exponent the parser
+    // accumulated. Going through `Double` loses every one of these.
     @Test(
       arguments: [
         "0.1", "1.005", "3.14", "2.675", "0.07", "-0.1",
@@ -118,9 +114,8 @@
     }
 
     // PersonNameComponents is a single bridged handle with no stored properties, so there is no
-    // address for a frame to point at. The frame points at the parent instead, carrying a schema
-    // that reaches the field through the bridge, which is what lets this be entered rather than
-    // skipped.
+    // address for a frame to point at. The frame points at the parent and carries a schema that
+    // reaches the field through the bridge.
     @Test(arguments: [Int.max, 7, 1])
     func `PersonNameComponents enters a nested phonetic representation`(chunk: Int) throws {
       var value = FoundationValues.Partial()
@@ -140,8 +135,6 @@
       expectNoDifference(phonetic.familyName, "jon-sun")
     }
 
-    // Entry materialises the slot the way every other container does, so the key arriving at all
-    // is what makes it present.
     @Test
     func `PersonNameComponents materialises an empty phonetic representation`() throws {
       var value = FoundationValues.Partial()
@@ -165,8 +158,8 @@
       expectNoDifference(phonetic.familyName, nil)
     }
 
-    // Foundation ignores a phonetic representation's own phonetic representation, so the key is
-    // not matched at that level and falls through as an unknown one rather than recursing.
+    // Foundation ignores a phonetic representation's own phonetic representation, so the key falls
+    // through as an unknown one at that level.
     @Test
     func `A phonetic representation does not nest again`() throws {
       var value = FoundationValues.Partial()
@@ -183,8 +176,8 @@
       expectNoDifference(phonetic.phoneticRepresentation, nil)
     }
 
-    // A repeated key resumes the value already there, which is the rule everywhere else. Worth
-    // pinning here because the field is reached through a bridge rather than through storage.
+    // The rule everywhere else, worth pinning because this field is reached through a bridge rather
+    // than through storage.
     @Test
     func `A repeated phonetic representation key merges`() throws {
       var value = FoundationValues.Partial()
@@ -226,9 +219,8 @@
       expectNoDifference(name.familyName, nil)
     }
 
-    // The key words in the schema are written by hand, which is exactly what produced four wrong
-    // literals out of nine before the macro took the job over. Each one is checked against the
-    // key it claims to encode, and against a near miss that must not match.
+    // The key words in the schema are written by hand, so each is checked against the key it claims
+    // to encode and against a near miss that must not match.
     @Test(
       arguments: [
         ("familyName", Int32(0)), ("givenName", Int32(1)), ("middleName", Int32(2)),
@@ -243,8 +235,8 @@
       expectNoDifference(Self.matchField(key.uppercased()), -1)
     }
 
-    // A near miss that keeps both the length and the leading word, which is everything the
-    // matcher looked at before it grew the trailing word conditions the macro emits.
+    // A near miss that keeps both the length and the leading word, so only the trailing word
+    // conditions reject it.
     @Test(
       arguments: [
         "familyNaZZ", "givenNamZ", "middleNaXY", "namePrefZZ", "nameSuffZZ",

@@ -185,10 +185,8 @@ struct `JSON parser tests` {
     }
   }
 
-  // A number is reported exactly once, whole, at its token's end. A numeric prefix is not a
-  // value prefix — 1234 passes through 1, 12 and 123 on the way — so nothing provisional is
-  // reported, and a consumer never sees a value the document does not contain. A token split
-  // across chunks reports the same single value.
+  // A numeric prefix is not a value prefix (1234 passes through 1, 12 and 123 on the way), so
+  // nothing provisional is reported: a number arrives once, whole, at its token's end.
   @Test
   func `Reports the same single value across a chunk boundary`() throws {
     for chunk in [1, 2, 3, 5] {
@@ -198,9 +196,8 @@ struct `JSON parser tests` {
     }
   }
 
-  // The per-byte rules accepted a doubled exponent sign, because each sign only checked that no
-  // exponent digit had arrived yet. The structured walk has one place for a sign, so these are
-  // rejected by shape rather than by a tracked flag.
+  // The per-byte rules once accepted a doubled exponent sign, because each sign only checked that
+  // no exponent digit had arrived yet.
   @Test(arguments: ["[1e--2]", "[1e++2]", "[1e+-2]", "[1e-+2]"])
   func `Rejects doubled exponent signs`(json: String) {
     #expect(throws: JSONParsingError.self) { try parse(json) }
@@ -238,8 +235,7 @@ struct `JSON parser tests` {
     expectNoDifference(info.flags.contains(.overflowed), true)
   }
 
-  // A `UInt16` count, filled by truncation, told a 65,537-digit token it had one digit. The
-  // exponent beside it clamps, and the count now does too.
+  // A `UInt16` count filled by truncation told a 65,537-digit token it had one digit.
   @Test
   func `A digit count past UInt16 clamps rather than wraps`() throws {
     let sink = try parse("[1" + String(repeating: "0", count: 65_536) + "]")

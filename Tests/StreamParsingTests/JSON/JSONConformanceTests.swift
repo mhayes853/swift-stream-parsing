@@ -65,10 +65,9 @@ struct `JSON conformance tests` {
     Self.expectAccepted(json)
   }
 
-  // Whitespace is skipped by a scan ahead of each structural byte in the bulk run and by each
-  // state on the per-byte path, so each of the four bytes has to be recognised in every position,
-  // on both. Trailing whitespace is the easiest to lose: it is the only thing `.done` ever legally
-  // sees.
+  // The bulk run skips whitespace in a scan ahead of each structural byte and the per-byte path in
+  // each state, so each of the four bytes has to be recognised in every position on both. Trailing
+  // whitespace is the easiest to lose: it is the only thing `.done` ever legally sees.
   @Test(arguments: [" ", "\t", "\n", "\r", " \t\r\n ", String(repeating: " ", count: 40)])
   func `Accepts whitespace in every position it may appear`(ws: String) {
     Self.expectAccepted("\(ws){\(ws)\"a\"\(ws):\(ws)1\(ws),\(ws)\"b\"\(ws):\(ws)[\(ws)2\(ws)]\(ws)}\(ws)")
@@ -76,8 +75,6 @@ struct `JSON conformance tests` {
     Self.expectAccepted("\(ws)true\(ws)")
   }
 
-  // A byte below 0x20 that is not one of the four is not whitespace: neither the scan nor the
-  // per-byte states may skip it.
   @Test(arguments: ["\u{01}", "\u{0B}", "\u{0C}", "\u{1F}"])
   func `Rejects control bytes that are not whitespace`(control: String) {
     Self.expectRejected("\(control){\"a\":1}")
@@ -162,8 +159,7 @@ struct `JSON conformance tests` {
       [0x22, 0xF5, 0x80, 0x80, 0x80, 0x22],  // beyond U+10FFFF
       [0x22, 0xFF, 0x22],              // never valid
     ]
-    // Byte by byte as well as whole, like every other case: these were the only rejection cases
-    // not split, and the split was exactly where the pending sequence path accepted them.
+    // Split as well as whole, because the pending sequence path once accepted these.
     for bytes in invalid {
       for chunk in [Int.max, 1] {
         #expect(

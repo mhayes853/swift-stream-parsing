@@ -3,11 +3,9 @@ import Testing
 
 import StreamParsingCore
 
-// The vector validator is held to the standard library's decoder: a byte string is valid
-// exactly when decoding it with repair changes nothing. Both the lookup path the parser uses
-// and the compare-based portable path are checked, on the same inputs, at several offsets into
-// a larger buffer so the first block, the overlapping middle blocks and the scratch tail are all
-// exercised, with a quote before the run the way the parser always has one.
+// The oracle is the standard library's decoder: a byte string is valid exactly when decoding it
+// with repair changes nothing. Several offsets into a larger buffer exercise the first block, the
+// overlapping middle blocks and the scratch tail.
 @Suite
 struct `UTF-8 validation tests` {
   private static func oracle(_ bytes: [UInt8]) -> Bool {
@@ -45,10 +43,10 @@ struct `UTF-8 validation tests` {
     }
   }
 
-  // The run in an allocation exactly `offset + bytes.count` long, so it ends on the allocation's
-  // last byte and a read past `to` is out of bounds (`swift test --sanitize=address` reports it).
-  // The validator may read `[0, to)` and no further. The bytes before the run are `prefix`, which
-  // a validator that took them for the run's context would trip over when they are leads.
+  // The validator may read `[0, to)` and no further, so the run ends on the allocation's last byte
+  // and a read past `to` is out of bounds (`swift test --sanitize=address` reports it). The bytes
+  // before the run are `prefix`, which a validator that took them for the run's context would trip
+  // over when they are leads.
   private static func guarded(_ bytes: [UInt8], offset: Int, prefix: UInt8, portable: Bool) -> Bool {
     let size = offset + bytes.count
     let raw = UnsafeMutableRawPointer.allocate(byteCount: Swift.max(size, 1), alignment: 1)
@@ -83,11 +81,9 @@ struct `UTF-8 validation tests` {
     }
   }
 
-  // Every length from 0 to 80 at every offset from 0 to 33, run ending at the allocation's end:
-  // the short run whose sixteen bytes before `to` do and do not exist, the first block, the
+  // Covers the short run whose sixteen bytes before `to` do and do not exist, the first block, the
   // overlapping tail at every remainder (17 and 18 bytes reach back into the first block), and
-  // several whole blocks. Each length is valid text cut there, the same with a lead at the end,
-  // with a stray continuation at the start, and with one byte corrupted in the middle.
+  // several whole blocks.
   @Test
   func `Every length at every offset in an exactly sized allocation`() {
     let text = Array("日本語のテキスト, émojis 😀🎉, Ωμέγα, עברית, plain ASCII and more 中文字符串.".utf8)

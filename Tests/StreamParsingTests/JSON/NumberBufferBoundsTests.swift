@@ -4,27 +4,16 @@ import StreamParsing
 import StreamParsingCore
 
 // Numbers whose token begins near the start of the buffer, where a kernel that reads *backwards*
-// from the token's end can run off the front of it.
+// from the token's end can run off the front of it. That defect shipped past a green suite: the
+// kernels' unit tests padded the token with a prefix long enough to make the read legal, and the
+// parser level tests read out of bounds into memory that happened to be mapped.
 //
-// This suite exists because that defect shipped past 454 passing tests. The short integer kernel
-// reads the eight bytes ending at its token and the decimal kernel that was prototyped alongside
-// it read sixteen; every unit test for those padded its token with a prefix long enough to make
-// the read legal, which is exactly the construction that cannot produce the failing case. The
-// parser level tests did place numbers near the buffer start, read out of bounds, and landed in
-// memory that happened to be mapped -- no fault, no wrong answer, no signal. Only a release build
-// with a different allocation layout segfaulted.
+// So the property is not "the kernel computes the right value" but "a number at *every* offset a
+// document can put one at still parses", driven through the real parser, in bulk and byte fed.
 //
-// So the property here is deliberately not "the kernel computes the right value". It is "a number
-// at *every* offset a document can put one at still parses", driven through the real parser, in
-// bulk and byte fed. Any future kernel that reads behind its token is covered by construction.
-//
-// **This suite only fails under the address sanitizer, and that is not a defect in it.** Mutation
-// verified: delete the `to >= 8` bound from the short integer kernel's call site and a plain
-// `swift test` stays green -- all 453 of them -- because the out of bounds bytes are masked away
-// before they can reach the result, so the read is wrong without the answer being wrong. Under
-// `swift test --sanitize=address` the same mutation reports `heap-buffer-overflow` immediately.
-// A backward read that lands in mapped memory is invisible to any assertion about values; only a
-// sanitizer can see it. Run this suite with ASan, or it proves nothing.
+// **Run this suite with `swift test --sanitize=address`, or it proves nothing.** The out of bounds
+// bytes are masked away before they can reach the result, so with the `to >= 8` bound deleted from
+// the short integer kernel's call site a plain `swift test` stays green.
 
 @Suite
 struct `Number buffer bounds tests` {

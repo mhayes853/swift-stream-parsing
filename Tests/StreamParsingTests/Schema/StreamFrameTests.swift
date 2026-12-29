@@ -4,9 +4,9 @@ import Testing
 @testable import StreamParsingCore
 
 // The sink borrows the schema a frame carries rather than retaining it, which is sound only while
-// every schema outlives the frames that reach it. A hand-written `enterField` used to hand the
-// schema over, so one built on the spot died under the sink; it now names one of the entering
-// schema's `children`, which that schema owns. These pin the three ways a frame can name a schema.
+// every schema outlives the frames that reach it. So a frame names one of the entering schema's
+// `children`, which that schema owns: a schema built on the spot by `enterField` died under the
+// sink.
 //
 // Hand written rather than generated: the macro routes containers through field tables and never
 // emits `enterField`.
@@ -19,8 +19,7 @@ private func frameValueMatcher(_ key: Span<UInt8>) -> Int32 {
   key.count == 5 ? 0 : -1
 }
 
-// The child schema is built inline, where the parent's `children` is its only owner: the shape
-// that used to be a use-after-free when the frame carried the schema itself.
+// The child schema is built inline, where the parent's `children` is its only owner.
 private struct FrameParent: StreamInitializable, StreamParseableObject {
   var nested = FrameChild()
 
@@ -50,7 +49,6 @@ private struct FrameParent: StreamInitializable, StreamParseableObject {
   )
 }
 
-// Names a child the schema does not have.
 private struct FrameMissingChild: StreamInitializable, StreamParseableObject {
   var nested = FrameChild()
 

@@ -16,9 +16,8 @@
 
   @Suite
   struct `SwiftCollections conversion tests` {
-    // StreamDictionary exists because a Dictionary can relocate its values on insertion, and it
-    // keeps insertion order as a side effect. That is what makes this conversion lossless, and
-    // it is the reason OrderedDictionary is the natural destination.
+    // StreamDictionary keeps insertion order as a side effect of never relocating its values, which
+    // is what makes this conversion lossless.
     @Test
     func `OrderedDictionary bridging preserves the order keys arrived in`() throws {
       var value = CollectionsValues.Partial()
@@ -40,7 +39,6 @@
       expectNoDifference(OrderedDictionary(stream), ordered)
     }
 
-    // TreeDictionary has no order to preserve, so only the contents survive.
     @Test
     func `TreeDictionary bridging carries the contents`() throws {
       var value = CollectionsValues.Partial()

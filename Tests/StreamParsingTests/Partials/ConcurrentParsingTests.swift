@@ -4,14 +4,8 @@ import Testing
 import StreamParsing
 import StreamParsingCore
 
-// A schema is a shared reference rather than a value, which is what took the array-of-structs
-// parse from 251 µs to 79 µs. The cost of that choice is that every concurrent parse of the same
-// type touches one refcount on one cache line — named in PROGRESSION.md's known gaps. This
-// suite pins correctness; nothing measures the contention.
-//
-// This is the test half. It cannot prove the absence of a race, but it does put many parses of
-// the same type on many threads at once with results that must all come back correct, which is
-// what a schema mutated or torn by a concurrent parse would break. Run it under TSan to make the
+// Every concurrent parse of a type shares one schema reference. This cannot prove the absence of a
+// race, but a schema mutated or torn by a concurrent parse would break the results. TSan makes the
 // claim stronger: `swift test --sanitize=thread --filter "Concurrent parsing tests"`.
 @Suite
 struct `Concurrent parsing tests` {
@@ -22,12 +16,8 @@ struct `Concurrent parsing tests` {
     return Array("{\"users\":[\(users)],\"total\":\(index)}".utf8)
   }
 
-  // The comparison is against the same payload parsed alone, on this task, before any of the
-  // concurrent ones start. A schema torn by a concurrent parse shows up as a partial that differs
-  // from the one the serial parse produced, without this test having to spell out the shape.
-  //
-  // Partials are compared as rendered literals rather than by `==`: the generated `Partial` is
-  // not `Equatable`, and a `String` is what can cross a task boundary anyway.
+  // Parsed alone, before any of the concurrent parses start. Compared as rendered literals because
+  // the generated `Partial` is not `Equatable`, and a `String` can cross a task boundary.
   private static func expected(_ index: Int) throws -> String {
     swiftLiteral(try Self.parse(Self.payload(index), chunk: .max))
   }
@@ -68,8 +58,7 @@ struct `Concurrent parsing tests` {
     }
   }
 
-  // Every task starts from the same payload and races on the one schema, in bulk rather than in
-  // chunks, so nothing but the shared reference is between them.
+  // In bulk rather than in chunks, so nothing but the shared schema is between the tasks.
   @Test
   func `Concurrent bulk parses agree with a serial one`() async throws {
     let expected = try Self.expected(1)
@@ -84,8 +73,7 @@ struct `Concurrent parsing tests` {
     }
   }
 
-  // Reading a partial through a view while other tasks parse the same type, since the view path
-  // reaches through the same schema the parse is driving.
+  // The view path reaches through the same schema the parse is driving.
   @Test
   func `Views read safely while other tasks parse the same type`() async throws {
     await withTaskGroup(of: Bool.self) { group in

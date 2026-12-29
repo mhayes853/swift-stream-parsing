@@ -697,12 +697,9 @@ struct `JSONStreamParser tests` {
       )
     }
 
-    // Three runs, not two, and the middle one is the point: an entry exists from the moment its
-    // key does, holding the value type's initial value until the document supplies one. A
-    // dictionary is the only container with a window there — a key arrives, and the value follows
-    // — and this is what a non-optional value has always shown in it. An optional shows the same
-    // thing now that its slot is opened materialised, where it used to show `nil` because
-    // `Optional.streamInitialValue()` happens to be `nil`.
+    // Three runs, not two: an entry exists from the moment its key does, holding the value type's
+    // initial value until the document supplies one. An optional's slot is opened materialised, so
+    // it shows `0` there rather than `nil`.
     @Test
     func `Streams JSON Object With Nullable Value Into Dictionary`() throws {
       let json = "{\"maybe\":null}"
@@ -1039,10 +1036,8 @@ struct `JSONStreamParser tests` {
       )
     }
 
-    // Every one of these parses as a number and is then refused by the destination, which is the
-    // same rejection with a different destination type each time. The scalar roots are the point:
-    // an `Int32`, a `UInt32`, an `Int8`, a `Float` and a `Double` as a *root* resolve through
-    // paths no container test reaches.
+    // Every one of these parses as a number and is then refused by the destination. The scalar
+    // roots resolve through paths no container test reaches.
     @Test(arguments: [
       TypeMismatchCase("[18446744073709551616]", as: StreamArray<UInt64>.self),
       TypeMismatchCase("2147483648", as: Int32.self),
@@ -1098,8 +1093,7 @@ struct `JSONStreamParser tests` {
       )
     }
 
-    // A token whose kind the destination cannot hold, at a root and at an object field. The
-    // array-element pairings live in `PartialSinkFailureTests`, which runs them at three chunk
+    // The array-element pairings live in `PartialSinkFailureTests`, which runs them at three chunk
     // sizes rather than in bulk only.
     @Test(arguments: [
       TypeMismatchCase("\"123\"", as: Int.self),
@@ -1321,9 +1315,8 @@ private func expectJSONStreamedValuesBeforeError<T: StreamParseable & Equatable>
   expectNoDifference(partials, expected)
 }
 
-// A type-mismatch rejection is the same assertion with a different destination type each time, so
-// the destination travels with the case rather than forcing one eight-line test per type. The
-// closure keeps the value out of the argument list, where a non-`Sendable` root could not go.
+// The destination travels with the case rather than forcing one test per type. The closure keeps
+// the value out of the argument list, where a non-`Sendable` root could not go.
 struct TypeMismatchCase: @unchecked Sendable, CustomStringConvertible {
   let description: String
   private let body: () throws -> Void
@@ -1452,10 +1445,8 @@ struct RawNumbers: RawRepresentable, Hashable, Sendable {
   }
 }
 
-// A `RawRepresentable` whose initializer can decline has no total conversion of its own, so it
-// names the value it would rather fall back to. This is the migration for the `init(orInitial:)`
-// requirement: `Partial == Self` and `StreamInitializable` conformers get it for free, and a
-// failable `RawRepresentable` is the case that has to say what it wants.
+// A failable `RawRepresentable` has no total conversion of its own, so it has to name the value it
+// would rather fall back to.
 extension RawNumbers: StreamInitializable {
   static func streamInitialValue() -> RawNumbers { RawNumbers(rawValue: [])! }
 }

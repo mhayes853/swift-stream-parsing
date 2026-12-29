@@ -7,10 +7,9 @@ import Testing
   import Dispatch
 #endif
 
-// A container root's schema is a *computed* property (a generic type cannot hold a stored
-// static), and `PartialsStream.init` reads it. Two things followed from that and are pinned here:
-// the element template the schema captures used to be leaked outright, once per stream init; and
-// the whole schema -- field table, closure contexts, template -- used to be rebuilt per init.
+// A container root's schema is a *computed* property (a generic type cannot hold a stored static),
+// and `PartialsStream.init` reads it. Two bugs that followed are pinned here: the element template
+// the schema captures was leaked once per stream init, and the whole schema was rebuilt per init.
 @Suite
 struct `Stream Schema Lifetime Tests` {
   @Test
@@ -38,8 +37,7 @@ struct `Stream Schema Lifetime Tests` {
       // Other suites run concurrently and each new element type they touch allocates one template,
       // so this is a growth-rate assertion rather than an equality. A rebuild per init would
       // allocate `iterations` templates; concurrent noise is bounded by the number of distinct
-      // element types the other suites touch (tens), so half the iterations separates the two
-      // by a wide margin on either side.
+      // element types the other suites touch (tens).
       let allocated = _streamTemplateStorageCounts.total - before
       #expect(
         allocated * 2 < iterations,

@@ -1,9 +1,8 @@
 import StreamParsing
 import Testing
 
-// Built-in strategies are applied as the macro expands, anything else when the schema is built.
-// Both have to produce the keys `StreamKeyDecodingStrategy.key(for:)` does, and the parser must
-// not be able to tell a converted key from one written out.
+// Built-in strategies are applied as the macro expands, anything else when the schema is built, so
+// both are held to the keys `StreamKeyDecodingStrategy.key(for:)` produces.
 
 @StreamParseable(keyDecodingStrategy: .convertFromSnakeCase)
 private struct SnakeUser: Equatable {
@@ -65,8 +64,7 @@ private struct NamedStrategyModel: Equatable {
   var name: String
 }
 
-// Past `StreamFieldTable.indexThreshold`, so the converted keys are matched through the hash
-// index rather than the scan.
+// Past `StreamFieldTable.indexThreshold`, so keys are matched through the hash index, not the scan.
 @StreamParseable(keyDecodingStrategy: .custom { $0.uppercased() })
 private struct WideModel: Equatable {
   var a0: Int = 0
@@ -131,8 +129,7 @@ private func parse<T: StreamParseable>(
 struct `Key Decoding Strategy Tests` {
   @Test
   func `Built-in strategies convert declared names`() {
-    // Each case reaches its own conversion; `StreamParsingMacroSupportTests.KeyDecodingTests`
-    // covers the rules name by name, through the same implementation.
+    // `StreamParsingMacroSupportTests.KeyDecodingTests` covers the rules name by name.
     let expected: [(StreamKeyDecodingStrategy, String)] = [
       (.useDefaultKeys, "myURLValue"),
       (.convertFromSnakeCase, "my_url_value"),

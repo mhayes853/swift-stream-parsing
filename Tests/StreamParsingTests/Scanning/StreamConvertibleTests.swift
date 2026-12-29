@@ -115,9 +115,8 @@ struct `Stream convertible tests` {
 
   // MARK: - 128 bit integers
 
-  // The accumulator's magnitude is a UInt64, so these two types are the only ones that can hold
-  // a token it cannot. They re-scan the span instead of rejecting it, which is what the
-  // registration based parser did.
+  // The accumulator's magnitude is a UInt64, so these two types are the only ones that can hold a
+  // token it cannot. They re-scan the span instead of rejecting it.
 
   @Test
   @available(StreamParsing128BitIntegers, *)
@@ -201,9 +200,8 @@ struct `Stream convertible tests` {
     }
   }
 
-  // 10^23 is not exactly representable as a Double. An earlier exact path multiplied by the
-  // rounded table entry and produced 0x47ded80843672e32 here, one ULP below the correctly rounded
-  // result. Exponent 23 is past `streamMaxExactPow10` (22), so Eisel-Lemire now answers it.
+  // 10^23 is not exactly representable as a Double: multiplying by the rounded table entry produced
+  // 0x47ded80843672e32 here, one ULP below the correctly rounded result.
   @Test
   func `An exponent past the exact table is not scaled by a rounded power of ten`() {
     Self.span("1639941743779501e23") { bytes in

@@ -7,8 +7,6 @@ struct `JSON chunk boundary tests` {
     #"{"id":4,"name":"Blob Johnson","email":"blob@example.com","age":42,"score":98.25,"isActive":true}"#,
     #"{"id":0,"name":"","email":"","age":0,"score":0,"isActive":false}"#,
     #"  {  "id" : 4 , "name" : "Blob"  }  "#,
-    // A negative integer and an exponent, an unknown key whose value straddles the cut, and the
-    // empty object -- carried over from the corpus sweep this replaced.
     #"{"id":-17,"score":-1.5e3}"#,
     #"{"unknown":1,"id":9}"#,
     #"{}"#,
@@ -122,9 +120,8 @@ struct `JSON chunk boundary tests` {
     expectChunkBoundaryFailureEquivalence(json, as: ChunkProfile.Partial.self)
   }
 
-  // The registration based parser accepted an unknown escape and took the escaped character
-  // literally, where RFC 8259 requires rejecting it. That gap is closed: the escape is rejected,
-  // and rejected at the same point no matter where the chunk boundary falls.
+  // RFC 8259 requires rejecting an unknown escape. A previous parser took the escaped character
+  // literally.
   @Test
   func `Unknown escape sequences are rejected`() {
     expectChunkBoundaryFailureEquivalence(

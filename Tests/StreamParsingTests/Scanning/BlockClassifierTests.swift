@@ -4,13 +4,9 @@
   import Testing
 
   // The two 64-byte block classifiers, held field by field to a byte-at-a-time restatement of what
-  // their comments in `StreamParsingShims.h` promise. The walks' agreement tests reach the
-  // classifiers only through documents; these put every byte value at every position of a block,
-  // under every pair of carries, which is where a lane or bit-order mistake in the movemask shows
-  // (the NEON kernels load the block deinterleaved and put the bits back in order).
-  //
-  // The structural kernels differ in what they decline, as `needs_scalar` documents, and the two
-  // references differ with them (`leavesUnacceptedToWalk`).
+  // their comments in `StreamParsingShims.h` promise. The walks' agreement tests reach them only
+  // through documents; these put every byte value at every position of a block, under every pair of
+  // carries, which is where a lane or bit-order mistake in the movemask shows.
   @Suite
   struct `Block classifier tests` {
     // The AVX2 structural kernel: a byte outside every string that starts no token stays in `starts`
@@ -22,9 +18,7 @@
       private static let leavesUnacceptedToWalk = false
     #endif
 
-    // Bytes the scalar ladder and the skip switch accept outside a string: whitespace, the quote,
-    // number characters, the colon and comma, the brackets, and the lower-case letters (literals).
-    // A backslash outside a string is never accepted either -- it rides on the quote's row of the
+    // A backslash outside a string is never accepted either: it rides on the quote's row of the
     // tables but is tested separately below.
     private static func isAccepted(_ byte: UInt8) -> Bool {
       switch byte {

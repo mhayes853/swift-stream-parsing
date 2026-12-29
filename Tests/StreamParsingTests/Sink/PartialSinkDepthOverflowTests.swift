@@ -4,12 +4,10 @@ import Testing
 import StreamParsing
 import StreamParsingCore
 
-// A self-recursive object: `child` re-enters the same storage through the same schema, so a
-// document of nested `child` keys pushes an unbounded number of *real* frames onto the sink.
-// That is the only way to reach the sink's own depth overflow -- `JSONParser` rejects the depth
-// one container earlier -- and it is exactly the shape the overflow has to get right.
-// The frame names the schema it is part of with `StreamFrame.reentering`: a schema cannot list
-// itself among its own `children`.
+// `child` re-enters the same storage through the same schema, so nested `child` keys push an
+// unbounded number of *real* frames. That is the only way to reach the sink's own depth overflow,
+// because `JSONParser` rejects the depth one container earlier. The frame uses
+// `StreamFrame.reentering` because a schema cannot list itself among its own `children`.
 private let depthNodeSchema = StreamSchema(
   shape: .object,
   matchField: { key in
@@ -40,15 +38,14 @@ private struct DepthNode: StreamInitializable, StreamParseableObject {
 @Suite
 struct `PartialSink depth overflow tests` {
   // Past the sink's frame capacity there is no slot for a real frame, and the entry points that
-  // route a key or a scalar have no depth test -- that test would sit on the hot path. The
-  // overflow therefore has to push the ignored frame, or the over-deep subtree's keys are matched
-  // against whatever frame is still on top and written into it.
+  // route a key or a scalar have no depth test, because it would sit on the hot path. The overflow
+  // therefore has to push the ignored frame, or the over-deep subtree is written into whatever
+  // frame is still on top.
   //
-  // The driver keeps feeding after the failure is recorded, which the sink's contract permits, so
-  // the routing has to carry the over-deep interior on its own.
+  // The driver keeps feeding after the failure is recorded, which the sink's contract permits.
   @Test
   func `A subtree past the depth cap does not write into the frame below it`() {
-    // 200 nested `child` objects: well past the frames the sink has room for.
+    // Well past the frames the sink has room for.
     let depth = 200
     let json = Array(
       (String(repeating: #"{"child":"#, count: depth)
@@ -69,10 +66,9 @@ struct `PartialSink depth overflow tests` {
     expectNoDifference(String(storage.pointee.name), "")
   }
 
-  // The sink is fed directly rather than through `JSONParser`: the parser rejects the depth one
-  // container before the sink can overflow, so its cap would hide the case under test. Only the
-  // token shapes this one document contains are recognised, and `streamFailure` is deliberately
-  // not polled -- that is the driver shape this is about.
+  // Fed directly because `JSONParser` rejects the depth before the sink can overflow. Only the
+  // token shapes this document contains are recognised, and `streamFailure` is deliberately not
+  // polled.
   private static func feed(_ json: UnsafeBufferPointer<UInt8>, into sink: inout PartialSink) {
     let quote = UInt8(ascii: "\"")
     var index = 0

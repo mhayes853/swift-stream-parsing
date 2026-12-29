@@ -3,12 +3,11 @@ import Testing
 
 import StreamParsingCore
 
-// The guarantee `StringInfo.Flags.validatedUTF8` rests on: every span `JSONParser` hands a sink as
-// a string value is well-formed UTF-8 on its own, before the parser has decided whether the
-// document is. `PartialsStream` vouches for it, and `String` copies such a span in unchecked, so a
-// span that broke it would be a `String` with broken invariants, not a wrong value. Swept over
-// documents that are mostly invalid -- bad bytes, cut sequences, lone surrogates -- at every chunk
-// shape, with a buffer small enough to flush the coalesced escape path mid-string.
+// `StringInfo.Flags.validatedUTF8` rests on this: every span `JSONParser` hands a sink as a string
+// value is well-formed UTF-8 on its own, before the parser has decided whether the document is.
+// `String` copies such a span in unchecked, so one that broke it would be a `String` with broken
+// invariants, not a wrong value. The sweep's buffer is small enough to flush the coalesced escape
+// path mid-string.
 
 // A xorshift, so the sweep is the same on every machine and every run.
 private struct SweepGenerator: RandomNumberGenerator {
@@ -22,7 +21,7 @@ private struct SweepGenerator: RandomNumberGenerator {
   }
 }
 
-// Checks each string span on its own, and counts what it checked so the sweep cannot pass empty.
+// Counts what it checked so the sweep cannot pass empty.
 private struct UTF8CheckingSink: StreamParseSink {
   var streamFailure: StreamSinkFailure?
   var spans = 0
@@ -49,8 +48,6 @@ private struct UTF8CheckingSink: StreamParseSink {
   mutating func null() {}
 }
 
-// What a string's content is built from: well-formed text of every width, escapes that decode to
-// it, and each way a byte sequence or an escape can be malformed.
 private let pieces: [[UInt8]] = [
   Array("plain ascii text ".utf8), Array("é".utf8), Array("€".utf8), Array("😀".utf8),
   Array(#"\n"#.utf8), Array(#"\""#.utf8), Array(#"é"#.utf8), Array(#"😀"#.utf8),

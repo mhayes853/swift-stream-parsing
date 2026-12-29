@@ -4,11 +4,10 @@ import Testing
 import StreamParsing
 import StreamParsingCore
 
-// The structural run's number arm loops over `number , number` and `number , <space> number`
-// inside an array without going back through the ladder. The per-byte path can never take that
-// shortcut (a number is cut by every one-byte chunk), so it is the oracle: the same call sequence,
-// the same error reason at the same byte, at every chunking. The documents carry no string values,
-// whose `stringChunk` cuts follow the chunking; keys are delivered whole and are fine.
+// The structural run's number arm loops over `number , number` inside an array without going back
+// through the ladder. The per-byte path can never take that shortcut (a number is cut by every
+// one-byte chunk), so it is the oracle. The documents carry no string values, because `stringChunk`
+// cuts follow the chunking.
 @Suite
 struct `Number separator fusion tests` {
   private struct ProbeSink: StreamParseSink {
@@ -189,9 +188,9 @@ struct `Number separator fusion tests` {
   }
 
   // A predicted indent of eight takes the hit path to `start + 9`, which is the chunk's end itself
-  // when the line feed sits nine bytes before it. The chunk lives in its own allocation here, with
-  // a digit behind it as a reused network buffer might have: a split of one contiguous array would
-  // hand the fusion the real next byte, which is why no split-based test saw the read.
+  // when the line feed sits nine bytes before it. The chunk has its own allocation with a digit
+  // behind it, as a reused network buffer might: a split of one contiguous array hands the fusion
+  // the real next byte, which hides the read.
   @Test
   func `An eight-space prediction at the chunk's end reads nothing past it`() throws {
     let head = Array("[1,\n          2,\n        ".utf8)

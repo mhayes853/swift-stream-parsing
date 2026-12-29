@@ -1,9 +1,8 @@
 import StreamParsing
 import Testing
 
-// `StreamSchemaCache` and `@StreamParseable(schemaCache:)`. Suites run concurrently, so every test
-// that counts entries owns its cache, and each generated type below is bound to a cache no other
-// test counts.
+// Suites run concurrently, so every test that counts entries owns its cache, and each generated
+// type below is bound to a cache no other test counts.
 
 // MARK: - Declarations
 
@@ -132,7 +131,6 @@ struct `Schema Cache Tests` {
     let first = entry.schema
     #expect(entry.schema === first)
     #expect(builds.count == 1)
-    // Read by type or through the entry, it is the same schema.
     #expect(cache.schema(for: Int.self) { fatalError("already cached") } === first)
     #expect(cache.contains(Int.self))
     #expect(cache.count == 1)
@@ -232,7 +230,6 @@ struct `Schema Cache Tests` {
     #expect(
       CachedDocument(streamPartial: partial) == CachedDocument(title: "Stream", tags: ["a", "b"])
     )
-    // Rebuilt on the next read, into the same cache.
     #expect(CachedDocument.Partial.streamSchema !== schema)
     #expect(TestSchemaCaches.midStream.count == 1)
   }

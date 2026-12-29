@@ -4,13 +4,12 @@ import Testing
 
 @testable import StreamParsingCore
 
-// `StringInfo`'s contract, on every route a string takes to a `StreamStringConvertible` that is not
-// `StreamString`: each string brings exactly one call carrying `.begin` and one carrying `.end`,
-// in that order, whether the parser holds it whole or delivers it in chunks.
+// Each string brings exactly one call carrying `.begin` and one carrying `.end`, in that order,
+// whether the parser holds it whole or delivers it in chunks.
 
 // MARK: - Declarations
 
-// Folds its calls into the strings they spell, and counts any call the contract does not allow.
+// Counts any call the contract does not allow.
 private struct Recorded: StreamStringConvertible, StreamParseable, StreamPartial, Equatable {
   typealias Partial = Self
   var strings = [String]()
@@ -34,7 +33,6 @@ private struct Recorded: StreamStringConvertible, StreamParseable, StreamPartial
   }
 }
 
-// Counts the calls that did and did not carry `.validatedUTF8`.
 private struct FlagCounting: StreamStringConvertible, StreamParseable, StreamPartial, Equatable {
   typealias Partial = Self
   var validated = 0
@@ -59,7 +57,7 @@ private struct GenericHolder<Value: StreamParseable & Equatable>: Equatable {
   var value: Value
 }
 
-// A matcher and no table: the sink's `.match` route.
+// The sink's `.match` route.
 private struct MatchedHolder: StreamPartial, StreamParseable {
   var recorded = Recorded()
   static func streamInitialValue() -> Self { Self() }
@@ -126,7 +124,6 @@ struct `StringInfo tests` {
     expectNoDifference(dictionary["b"], Recorded(strings: ["z"]))
   }
 
-  // A repeated key writes a second string into the same value: a second `.begin` after `.end`.
   @Test(arguments: [Int.max, 7, 1])
   func `A repeated key opens the value again`(chunk: Int) throws {
     var holder = Holder.Partial()
@@ -134,8 +131,8 @@ struct `StringInfo tests` {
     expectNoDifference(holder.recorded, Recorded(strings: ["ab", "c\nd"]))
   }
 
-  // `PartialsStream` drives a `JSONParser`, which validates every string byte, so it vouches for
-  // them on every call. A sink built by hand cannot know its producer, and says nothing.
+  // `JSONParser` validates every string byte, so `PartialsStream` vouches for them. A sink built by
+  // hand cannot know its producer.
   @Test(arguments: [Int.max, 7, 1])
   func `Only a sink whose producer validates marks the bytes validated`(chunk: Int) throws {
     let json = Array(#"["abc","a\nb","é€😀 and more text past seven bytes"]"#.utf8)

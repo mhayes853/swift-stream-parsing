@@ -3,13 +3,9 @@ import Testing
 
 import StreamParsingCore
 
-// Depth is tracked in a 64-bit container bitmask — 1 for an object, 0 for an array — so the cap
-// is not a policy number but the width of a register. That makes the boundary worth pinning from
-// both sides and in both container kinds, and makes a mixed nest worth pinning at all: an object
-// closed by `]` is only caught if the bit for that level survived everything under it.
-//
-// The `Depth` rows in `ParserShapeBenchmarks.swift` measure the same spine; `ErrorOffsetTests` pins where the failure is
-// reported. This pins what is accepted.
+// The cap is not a policy number but the width of a register: depth is tracked in a 64-bit
+// container bitmask, 1 for an object and 0 for an array. An object closed by `]` is only caught if
+// the bit for that level survived everything under it, which is why a mixed nest is pinned too.
 @Suite
 struct `Depth limit tests` {
   private static func parse(_ json: String, chunk: Int = .max) throws {
@@ -48,8 +44,6 @@ struct `Depth limit tests` {
     expectNoDifference(Self.failure(Self.arrays(depth))?.reason, .depthExceeded)
   }
 
-  // The cap is a property of the document, not of how it arrived, so a byte fed nest has to fail
-  // at the same depth a bulk one does.
   @Test(arguments: [1, 3, .max])
   func `The cap does not depend on chunking`(chunk: Int) throws {
     try Self.parse(Self.objects(64), chunk: chunk)
@@ -76,8 +70,6 @@ struct `Depth limit tests` {
     try Self.parse(json + "1" + close)
   }
 
-  // The closing byte is checked against the bit for the level being closed, so a nest that is
-  // shallow enough to be legal still has to be closed by the right kind.
   @Test
   func `A container closed by the wrong kind is rejected at the shallowest and deepest level`() {
     expectNoDifference(Self.failure(#"{"a":[1}"#)?.reason, .unexpectedToken)

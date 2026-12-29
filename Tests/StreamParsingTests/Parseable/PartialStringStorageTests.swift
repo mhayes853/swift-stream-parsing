@@ -2,9 +2,8 @@ import CustomDump
 import StreamParsing
 import Testing
 
-// `partialStrings: .string` stores a model's `String` leaves as Swift `String`s. Each model is
-// checked for its storage by assigning a member to an explicitly typed local, so a lowering that
-// fell back to `StreamString` fails to compile rather than passing on equal contents.
+// Storage is checked by assigning a member to an explicitly typed local, so a lowering that fell
+// back to `StreamString` fails to compile rather than passing on equal contents.
 
 @StreamParseable(partialStrings: .string)
 private struct StringMessage: Equatable {
@@ -187,8 +186,8 @@ struct `Partial String Storage Tests` {
 
   @Test
   func `Multibyte text fed byte by byte reassembles whole scalars`() throws {
-    // The parser holds an incomplete sequence back until it completes, so every append is whole
-    // UTF-8: no replacement characters at the cuts.
+    // The parser holds an incomplete sequence back until it completes, so no cut produces a
+    // replacement character.
     var stream = PartialsStream(initialValue: StringMessage.Partial(), from: .json())
     let json = #"{"role":"é🙂 ñ \u00e9 中文","body_text":"x"}"#
     var seen: [String] = []

@@ -79,12 +79,9 @@ struct SinkInitializedCapacityString: Equatable {
   var text: String = ""
 }
 
-// Optional in the source declaration, which is a different axis from the partial members mode:
-// the mode decides whether a *non*-optional property becomes optional in the `Partial`, and a
-// property that is already optional is already there. Storing both — the member as `Int??` while
-// every schema emitted for it described `Int` — meant no `_streamApply` overload matched, so a
-// scalar was rejected as a type mismatch and a container silently dropped its contents. Only
-// `null` worked, because a double optional is still `StreamNullable`.
+// A property already optional in the source must not be wrapped again by the partial members mode:
+// as `Int??`, no `_streamApply` overload matched, so scalars were rejected and containers silently
+// dropped their contents.
 @StreamParseable
 struct SinkOptionalMembers: Equatable {
   var count: Int?
@@ -98,16 +95,14 @@ struct SinkOptionalMembers: Equatable {
 extension SinkAddress.Partial: Equatable {}
 extension SinkOptionalMembers.Partial: Equatable {}
 
-// Optional in the *element* or *value* position, which is a different axis again from an optional
-// member. The storage is `StreamArray<StreamString?>`, whose `streamInitialValue()` is `nil`, and
-// the element schema used to be built from the wrapped type — so the first token written to an
-// element wrote through the `.none` representation and took the process with it. All three of
-// these segfaulted.
 @StreamParseable(partialMembers: .initialValue)
 struct SinkInitializedContainers: Equatable {
   var scores: [Int] = []
 }
 
+// Optional in the *element* or *value* position. The storage is `StreamArray<StreamString?>`, whose
+// `streamInitialValue()` is `nil`, so an element schema built from the wrapped type wrote the first
+// token through the `.none` representation and segfaulted.
 @StreamParseable
 struct SinkOptionalElements: Equatable {
   var tags: [String?]
@@ -121,11 +116,9 @@ extension SinkOptionalElements.Partial: Equatable {}
 
 typealias SinkAliasedOptionals = [String?]
 
-// The same type, spelled four ways. `fieldShape` reads syntax, so only the sugared forms reach the
-// macro's optional builders; the rest resolve through `_streamObjectMemberSchema` and the type. They
-// have to agree, and before `streamArrayElementSchema` they did not: the sugared ones ran at
-// 32 ns/element and the others at 77, through `Optional`'s materialising wrapper. A typealias
-// cannot be fixed in the macro at all — it has no type information to resolve one with.
+// `fieldShape` reads syntax, so only the sugared forms reach the macro's optional builders; the
+// rest resolve through `_streamObjectMemberSchema` and the type. A typealias cannot be fixed in the
+// macro, which has no type information to resolve one with.
 @StreamParseable
 struct SinkOptionalSpellings: Equatable {
   var sugared: [Int?]
@@ -250,7 +243,7 @@ struct `Partial sink tests` {
     expectNoDifference(value.genericDictionary?["k"] ?? nil, nil)
   }
 
-  // The root position resolves through the same requirement, which the macro never sees at all.
+  // The macro never sees the root position.
   @Test(arguments: [Int.max, 7, 1])
   func `Optional elements parse as a root`(chunk: Int) throws {
     var array = StreamArray<Int?>()
@@ -332,9 +325,8 @@ struct `Partial sink tests` {
     expectNoDifference(value.lookup?["home"]??.city, "Brooklyn")
   }
 
-  // A null naming the element clears it, which is the whole point of an optional element and the
-  // one thing opening the slot materialised could have cost. It does not, because the element
-  // schema keeps an `applyNull` that answers `StreamSchema.wholeValueField`.
+  // The slot is opened materialised, so clearing it relies on the element schema keeping an
+  // `applyNull` that answers `StreamSchema.wholeValueField`.
   @Test(arguments: [Int.max, 7, 1])
   func `Nulls clear individual elements and values`(chunk: Int) throws {
     var value = SinkOptionalElements.Partial()
@@ -355,9 +347,8 @@ struct `Partial sink tests` {
     expectNoDifference(value.lookup?["home"] ?? nil, nil)
   }
 
-  // A null inside an optional object element names that field, not the element — the distinction
-  // `StreamSchema.wholeValueField` exists for, exercised here through the macro's own emission
-  // rather than through a hand built schema.
+  // `StreamSchema.wholeValueField` exists for this distinction, exercised here through the macro's
+  // own emission rather than a hand built schema.
   @Test(arguments: [Int.max, 7, 1])
   func `A null inside an optional element names its field`(chunk: Int) throws {
     var value = SinkOptionalElements.Partial()
@@ -388,9 +379,8 @@ struct `Partial sink tests` {
     expectNoDifference(value.counts?["a"], 1)
   }
 
-  // Null still clears them, containers included. A container field used to reach no `applyNull`
-  // case at all — the macro emitted one only for scalars and nested objects — so `{"scores":null}`
-  // was a type mismatch however the member was declared.
+  // Containers included: the macro once emitted `applyNull` cases only for scalars and nested
+  // objects, so `{"scores":null}` was a type mismatch.
   @Test(arguments: [Int.max, 7, 1])
   func `Nulls clear members the source declared optional`(chunk: Int) throws {
     var value = SinkOptionalMembers.Partial(
@@ -409,10 +399,8 @@ struct `Partial sink tests` {
     expectNoDifference(value, SinkOptionalMembers.Partial())
   }
 
-  // In the default mode every member is optional, so a null clears a container declared
-  // non-optional in the source too. Under `.initialValue` the member really is
-  // non-optional, and there the same helper resolves to the disfavoured overload and the null is
-  // the mismatch it should be.
+  // In the default mode every member is optional, whatever the source declares. Under
+  // `.initialValue` the member is not, and the same helper resolves to the disfavoured overload.
   @Test(arguments: [Int.max, 7, 1])
   func `A null clears an optional container member and is rejected by a non-optional one`(
     chunk: Int
@@ -429,8 +417,8 @@ struct `Partial sink tests` {
     }
   }
 
-  // The bridge back, which did not compile for an optional dictionary member: the generated
-  // `streamPartialValue` reached for `mapValues` on the optional itself.
+  // Did not compile for an optional dictionary member: the generated `streamPartialValue` reached
+  // for `mapValues` on the optional itself.
   @Test
   func `A value round trips through its partial`() {
     let value = SinkOptionalMembers(
@@ -473,8 +461,6 @@ struct `Partial sink tests` {
     expectNoDifference(user.settings?["work"]?.postalCode, "11201")
   }
 
-  // The point of the append-only storage: a nested value inside a dictionary updates as it
-  // streams rather than appearing only once it closes.
   @Test
   func `Dictionary values update as they stream`() throws {
     let json = #"{"settings":{"home":{"city":"Brooklyn"}}}"#
@@ -516,8 +502,8 @@ struct `Partial sink tests` {
   }
 }
 
-// Key words are precomputed by the macro, and a wrong one fails silently as a key that never
-// matches. These exercise the boundaries where that is most likely.
+// The macro precomputes key words, and a wrong one fails silently as a key that never matches.
+// These are the boundaries where that is most likely.
 @StreamParseable
 struct MacroKeyWidths: Equatable {
   var a: Int = 0
@@ -557,8 +543,7 @@ struct `Macro key matching tests` {
     expectNoDifference(value.descriptionShort, 7)
   }
 
-  // Both share "descript" as their first eight bytes, so only the length distinguishes them and
-  // a missing guard would route one into the other.
+  // Both share "descript" as their first eight bytes, so only the length distinguishes them.
   @Test
   func `Distinguishes keys sharing their first eight bytes`() throws {
     var value = MacroKeyWidths.Partial()

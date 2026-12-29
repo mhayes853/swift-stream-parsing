@@ -4,8 +4,7 @@ import Testing
 
 // `_streamCopyInitializeSome` writes `.some` over a `nil` slot by copying only the payload through
 // its own witness and then the tag bytes behind it, so a payload with spare bits and one without
-// both have to come out `.some`, equal to the template, and owning their own references. The field
-// table holds each prepare closure in a box retained once; releasing the table must release it.
+// are separate cases.
 @Suite
 struct `Stream Template Copy Tests` {
   final class Token: @unchecked Sendable {}

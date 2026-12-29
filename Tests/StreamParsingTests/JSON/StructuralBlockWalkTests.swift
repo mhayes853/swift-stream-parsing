@@ -6,14 +6,9 @@ import StreamParsing
 import StreamParsingCore
 
 // The structural run's 64-byte block path (JSONParserBlocks.swift) against the per-byte ladder it
-// restates. The scalar loop is the reference, and it is reachable two ways: a chunk of fewer than
-// 64 bytes can never enter the block path at all, and `blockWalkEnabled = false` turns it off at
-// any chunking. Both are used below — the switch is what makes "the same bytes, the same
-// chunking, the two paths" a fair comparison, which is the only comparison that pins the event
-// stream exactly (how a string is cut into `stringChunk` calls is a property of the chunking).
-//
-// Every assertion is on the raw call sequence with the bytes each call carried, plus the error's
-// reason and byte offset. Nothing is normalised.
+// restates. How a string is cut into `stringChunk` calls is a property of the chunking, so only the
+// same chunking on both paths pins the event stream exactly. That is what
+// `blockWalkEnabled = false` is for.
 @Suite
 struct StructuralBlockWalkTests {
   // MARK: - The probe
@@ -103,9 +98,9 @@ struct StructuralBlockWalkTests {
     return outcome
   }
 
-  // The block path off is the oracle, at the same chunking. Only chunkings of at least 64 bytes
-  // can reach the walk (`consumeStructuralRun` gates on `to - from >= 64`), so a smaller one would
-  // run identical code on both sides and could never disagree.
+  // Only chunkings of at least 64 bytes can reach the walk (`consumeStructuralRun` gates on
+  // `to - from >= 64`), so a smaller one would run identical code on both sides and could never
+  // disagree.
   private static func expectAgreement(
     _ bytes: [UInt8],
     _ label: @autoclosure () -> String,
@@ -197,9 +192,6 @@ struct StructuralBlockWalkTests {
     return cases
   }()
 
-  // Each document is swept across the 64-byte grid by padding in front of it, so every feature
-  // lands at every alignment — including strings, numbers, literals and escapes cut by a block
-  // edge, and block edges falling inside strings.
   @Test(arguments: Self.documents.indices)
   func `The block walk and the scalar ladder agree at every alignment`(index: Int) {
     let document = Self.documents[index]
@@ -209,8 +201,8 @@ struct StructuralBlockWalkTests {
     }
   }
 
-  // The same sweep inside a container, so the padded prefix is real structure rather than
-  // leading whitespace: every feature meets the grid after a key, a colon and a comma too.
+  // The prefix is real structure rather than leading whitespace, so every feature meets the grid
+  // after a key and a colon too.
   @Test(arguments: Self.documents.indices)
   func `The block walk agrees with a structural prefix in front of it`(index: Int) {
     let document = Self.documents[index]
@@ -220,8 +212,7 @@ struct StructuralBlockWalkTests {
     }
   }
 
-  // Truncation at every byte: a chunk boundary and the end of the document put the same cuts in
-  // front of the walk, and every prefix has to fail (or not) identically.
+  // A chunk boundary and the end of the document put the same cuts in front of the walk.
   @Test
   func `Every truncation of a swept document agrees`() {
     let full = Array(
@@ -235,8 +226,8 @@ struct StructuralBlockWalkTests {
     }
   }
 
-  // A string of every length around the block size, at every alignment: the shape that decides
-  // whether the extent is settled by the quote bits or handed back to the scalar loop.
+  // The length decides whether the extent is settled by the quote bits or handed back to the scalar
+  // loop.
   @Test
   func `Strings of every length around the grid agree`() {
     for length in [0, 1, 60, 61, 62, 63, 64, 65, 66, 127, 128, 129, 200] {
@@ -256,11 +247,8 @@ struct StructuralBlockWalkTests {
   }
 
   // A string that does not close in the block it opens in is scanned from the block's edge, not
-  // from its opening quote, when the classifier saw no backslash in the rest of the block. So
-  // every byte that could matter is put at every position on both sides of that edge: a
-  // non-ASCII scalar (valid, and invalid), an escape, an escaped quote, a control byte, and
-  // nothing at all -- as a key and as a value, behind a non-ASCII string that sets the block's
-  // flag for an ASCII one, and with the opening quote at every offset of the grid.
+  // from its opening quote, when the classifier saw no backslash in the rest of the block. So every
+  // byte that could matter is put at every position on both sides of that edge.
   private static let edgeFeatures: [(name: String, bytes: [UInt8])] = [
     ("plain", []),
     ("non-ASCII", Array("é".utf8)),
@@ -288,7 +276,6 @@ struct StructuralBlockWalkTests {
       // A value, then a second one so the walk has to carry on correctly past the first.
       return spaces + Array("[".utf8) + quote + body + quote + Array(", \"t\", 1]".utf8)
     case 1:
-      // A key and its value.
       return spaces + Array("{".utf8) + quote + body + quote + Array(": ".utf8) + quote + body
         + quote + Array("}".utf8)
     default:
@@ -316,8 +303,6 @@ struct StructuralBlockWalkTests {
     }
   }
 
-  // The opening quote at every offset of the block and the closing quote at every distance past
-  // the edge, including on it and directly after it.
   @Test
   func `A string closing at every distance past the block edge agrees`() {
     for pad in 0..<66 {
@@ -333,9 +318,9 @@ struct StructuralBlockWalkTests {
     }
   }
 
-  // The same strings with the chunk ending at every byte from the first block's edge on: the
-  // edge scan starts at `p + 64`, which is the chunk end when the chunk is exactly one block, and
-  // a string the chunk cuts has to reach `consumeStringRun` exactly as the ladder hands it over.
+  // The edge scan starts at `p + 64`, which is the chunk end when the chunk is exactly one block,
+  // and a string the chunk cuts has to reach `consumeStringRun` exactly as the ladder hands it
+  // over.
   @Test(arguments: Self.edgeFeatures.indices)
   func `A string crossing a block edge agrees when the chunk cuts it anywhere`(index: Int) {
     let feature = Self.edgeFeatures[index]
@@ -353,7 +338,6 @@ struct StructuralBlockWalkTests {
     }
   }
 
-  // Numbers and literals cut by the grid at every offset.
   @Test
   func `Tokens cut by a block edge agree`() {
     for pad in 0..<70 {
@@ -370,11 +354,10 @@ struct StructuralBlockWalkTests {
   }
 
   // The walk reads a number's end off the block's `scalar_end` mask (whitespace, `,`, brackets)
-  // rather than scanning the number class. Every shape where those two disagree -- a number run
-  // into a letter, a quote, a colon, a stray sign -- has to come out of the scalar ladder's mouth
-  // unchanged, and every valid terminator has to end the token where the ladder ends it. The
-  // trailing pad keeps a whole block ahead of the token at every alignment, so the mask path (not
-  // the block-edge fallback) is what runs.
+  // rather than scanning the number class. Every shape where those two disagree (a number run into
+  // a letter, a quote, a colon, a stray sign) has to come back to the ladder unchanged. The
+  // trailing pad keeps a whole block ahead of the token, so the mask path rather than the
+  // block-edge fallback is what runs.
   @Test
   func `Number extents read from the block masks agree with the ladder`() {
     let bodies = [
@@ -408,10 +391,9 @@ struct StructuralBlockWalkTests {
     }
   }
 
-  // The ladder signals for the walk on indentation (two whitespace bytes, a block ahead) and the
-  // walk hands back any block it will not judge. Bytes that look like whitespace to a `<= space`
-  // test but are not -- and blocks the walk refuses right where it was entered -- must end in the
-  // ladder's error arm (or carry on), never in the two handing the same byte back and forth.
+  // The ladder signals for the walk on indentation and the walk hands back any block it will not
+  // judge. Bytes that look like whitespace to a `<= space` test but are not must end in the
+  // ladder's error arm, never in the two handing the same byte back and forth.
   @Test
   func `A block the walk refuses where it was signalled cannot loop`() {
     let tail = String(repeating: " ", count: 80)
@@ -433,9 +415,8 @@ struct StructuralBlockWalkTests {
   }
 
   // The signal's second bitmap test is a masking shift, so the bytes whose low six bits are a
-  // whitespace or quote value (`I J M \` b`, and the same values with the high bit set) alias
-  // into the signal after a whitespace byte. None is valid outside a string: the walk hands the
-  // block back, and the ladder reports the byte the `blocks: false` copy reports.
+  // whitespace or quote value (`I J M \` b`, and the same values with the high bit set) alias into
+  // the signal after a whitespace byte. None is valid outside a string.
   @Test
   func `Bytes that alias into the signal after whitespace report the same error`() {
     let tail = String(repeating: " ", count: 80)
@@ -463,9 +444,8 @@ struct StructuralBlockWalkTests {
     }
   }
 
-  // Every byte value written over every position of one block, in a document with each token kind
-  // in reach of it. The x86-64 classifier leaves a byte that starts no token in `starts` rather
-  // than declining its block, so the walk itself has to reject it where the ladder does.
+  // The x86-64 classifier leaves a byte that starts no token in `starts` rather than declining its
+  // block, so the walk itself has to reject it where the ladder does.
   @Test(arguments: 0..<8)
   func `A wrong byte anywhere in a block reports the same error`(slice: Int) {
     let text =
@@ -483,7 +463,6 @@ struct StructuralBlockWalkTests {
     }
   }
 
-  // The depth cap, with the breaching bracket at every offset modulo the grid.
   @Test
   func `The depth cap reports the same byte at every chunking`() {
     for opens in [63, 64, 65, 70, 130] {
@@ -497,8 +476,6 @@ struct StructuralBlockWalkTests {
     }
   }
 
-  // A skipping sink: the block path has to leave the walk at the open whose disposition was
-  // `.skip`, with the same skip end depth the ladder would have recorded.
   private struct SkippingProbe: StreamParseSink {
     let skipFromDepth: Int
     var calls = [String]()
@@ -574,8 +551,8 @@ struct StructuralBlockWalkTests {
     let bytes = try #require(streamBenchmarkCorpus(name))
     for chunk in [64, 100, 320, 4096, Int.max] {
       let expected = Self.run(bytes, chunk: chunk, blocks: false)
-      // Agreement alone is not enough: a scalar oracle that fails agrees with a walk that fails
-      // the same way, which is how both paths failing `twitter` at 4096 once passed here.
+      // Agreement alone is not enough: both paths failing `twitter` the same way at 4096 once
+      // passed here.
       #expect(expected.errorReason == nil, "\(name) chunk \(chunk) oracle failed at \(String(describing: expected.errorOffset))")
       let actual = Self.run(bytes, chunk: chunk, blocks: true)
       #expect(actual.errorReason == expected.errorReason, "\(name) chunk \(chunk)")
@@ -588,11 +565,8 @@ struct StructuralBlockWalkTests {
     }
   }
 
-  // A skipping sink: the walk leaves the block at the open whose disposition was `.skip` and hands
-  // the subtree to `consumeSkipRun` with the skip end depth the ladder would have recorded. Every
-  // hand-written shape above, at every offset of the 64-byte grid, skipping from each depth in
-  // turn; the ladder (blocks off) is the oracle -- the same calls, the matching close delivered at
-  // the same byte, the same error reason at the same offset.
+  // The walk leaves the block at the open whose disposition was `.skip` and hands the subtree to
+  // `consumeSkipRun` with the skip end depth the ladder would have recorded.
   @Test(arguments: Array(Self.documents.indices))
   func `A skipping sink agrees at every alignment`(index: Int) {
     let document = Self.documents[index]
@@ -617,9 +591,8 @@ struct StructuralBlockWalkTests {
     }
   }
 
-  // The same, over whole corpora: a skipped subtree that outlives its block has to reach
-  // `consumeSkipRun` in the state the ladder would have left it in, and these payloads hold
-  // thousands of them.
+  // A skipped subtree that outlives its block has to reach `consumeSkipRun` in the state the ladder
+  // would have left it in, and these payloads hold thousands of them.
   @Test(
     arguments: [
       "canada", "citm_catalog", "github_events", "gsoc-2018", "llm_message", "mesh", "twitter",
@@ -665,12 +638,10 @@ struct StructuralBlockWalkTests {
 
   // MARK: - Shape changes
 
-  // A stream that changes shape under one parser: compact numbers (nothing for the walk, so the
-  // ladder never signals), then pretty-printed objects (indentation and strings, so it does at
-  // every member), then Python-style separators (`", "`: strings bring the walk in, bare numbers
-  // send the block back), then compact numbers again. Entry and exit are functions of the bytes
-  // at the cursor, so the hand-offs land wherever the shapes meet; the sink must not be able to
-  // tell where that was.
+  // Compact numbers give the walk nothing, so the ladder never signals; pretty-printed objects make
+  // it signal at every member; Python-style separators bring the walk in on strings and send the
+  // block back on bare numbers. Entry and exit are functions of the bytes at the cursor, so the
+  // hand-offs land wherever the shapes meet, and the sink must not be able to tell where that was.
   private static let shapeShiftingDocument: [UInt8] = {
     var text = "["
     for index in 0..<700 { text += "\(1_000_000 &+ index)," }

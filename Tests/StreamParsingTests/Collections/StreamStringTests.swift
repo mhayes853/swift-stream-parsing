@@ -11,9 +11,8 @@ private struct StringFieldModel: Equatable {
   var body: String = ""
 }
 
-// The accumulation type behind every parsed string field. Blocks are 512 bytes and seal exactly
-// when they fill, so the sizes here are chosen to land content on both sides of a boundary and
-// to straddle one with a multi-byte character.
+// A block seals exactly when it fills, the first at 512 bytes, so the sizes here land content on
+// both sides of that boundary and straddle it with a multi-byte character.
 @Suite
 struct `Stream string tests` {
   private func accumulated(_ content: [UInt8], chunk: Int) -> StreamString {
@@ -34,7 +33,7 @@ struct `Stream string tests` {
 
   @Test
   func `A multi byte character straddling a block boundary decodes whole`() {
-    // 511 ASCII bytes, then a three byte character: its bytes split 1/2 across the first seal.
+    // The three byte character splits 1/2 across the first seal.
     let content = String(repeating: "a", count: 511) + "€" + String(repeating: "b", count: 600)
     let value = self.accumulated(Array(content.utf8), chunk: 64)
     expectNoDifference(String(value), content)
@@ -205,7 +204,7 @@ struct `Stream string tests` {
 
   @Test
   func `Prefix, suffix and containment match byte wise across block boundaries`() {
-    // 500 bytes of padding puts the needle astride the first block seal at 512.
+    // Astride the first block seal at 512.
     let value = self.accumulated(
       Array((String(repeating: "p", count: 500) + "needle in a haystack").utf8), chunk: 64
     )
@@ -219,7 +218,7 @@ struct `Stream string tests` {
     expectNoDifference(value.containsUTF8(""), true)
     expectNoDifference(!value.containsUTF8("needle out"), true)
     expectNoDifference(!StreamString().containsUTF8("x"), true)
-    // Longer than the content is a plain miss, not a bounds trap.
+    // A plain miss, not a bounds trap.
     expectNoDifference(!StreamString("ab").hasUTF8Prefix("abc"), true)
     expectNoDifference(!StreamString("ab").hasUTF8Suffix("abc"), true)
     // Byte-wise, unlike `==`: an NFD spelling does not match an NFC prefix.
@@ -298,9 +297,8 @@ struct `Stream string tests` {
 
   @Test
   func `Character Sequence Agrees With String, Clusters Included`() {
-    // The family emoji is 25 bytes and the flag is a regional-indicator pair. Padding puts both
-    // across block boundaries while the sequence still yields the same Character values as
-    // String iteration.
+    // The family emoji is 25 bytes and the flag is a regional-indicator pair; the padding puts both
+    // across block boundaries.
     let content = String(repeating: "x", count: 505) + "e\u{301}👨‍👩‍👧‍👦🇺🇸 end"
     let value = self.accumulated(Array(content.utf8), chunk: 32)
     expectNoDifference(Array(value.characters), Array(content))
@@ -463,9 +461,8 @@ func `Adaptive Reservations Preserve Canonical Value Behavior`(hint: Int) {
   expectNoDifference(reserved > snapshot, true)
 }
 
-// The unhinted doubling schedule seals blocks at 512, 1K, 2K, 4K and 8K, then 8K forever, so
-// its boundaries sit at 512, 1536, 3584, 7680, 15872, 24064, ... — every one a multiple of 512
-// but no longer evenly spaced. These pin reads, slices and search across the uneven boundaries.
+// The unhinted doubling schedule seals blocks at 512, 1K, 2K, 4K and 8K, then 8K forever, so its
+// boundaries (512, 1536, 3584, 7680, 15872, 24064, ...) are not evenly spaced.
 @Test(arguments: [1, 77, 512, 8_192, Int.max])
 func `Content Growing Past The Block Cap Reads Back Whole`(chunk: Int) {
   // ~40 KB: the whole ramp plus several capped blocks.
@@ -545,8 +542,7 @@ struct `Stream String Word Tests` {
     expectNoDifference(value._streamPaddedWord(at: 16), 0)
   }
 
-  // Crosses out of the 64-byte inline buffer into block storage, where the words come from a
-  // different representation and have to read the same.
+  // Past the 64-byte inline buffer the words come from block storage, a different representation.
   @Test
   func `Reads promoted storage identically`() {
     let value = StreamString(String(repeating: "abcdefgh", count: 12))
@@ -564,12 +560,10 @@ struct `Stream String Word Tests` {
     expectNoDifference(StreamString().isUTF8Prefix(of: "livestream"), true)
   }
 
-  // A whole string (`appendWhole`, the table's string member) copies 64 bytes or fewer with
-  // overlapping words from both ends rather than `memmove`, and promotes an empty value with one
-  // exact allocation. Every length at every starting count -- inline up to the promotion, blocked
-  // across a seal -- with each source allocated at exactly its length so a read past the span has
-  // nothing to land on and a misplaced store shows up as a wrong byte; then a chunked append after
-  // it, which must find the storage `appendBlocked` would have left.
+  // `appendWhole` copies 64 bytes or fewer with overlapping words from both ends rather than
+  // `memmove`, and promotes an empty value with one exact allocation. Each source is allocated at
+  // exactly its length so that a read past the span has nothing to land on. The chunked append
+  // afterwards must find the storage `appendBlocked` would have left.
   @Test
   func `Whole appends land every byte at every length and offset`() {
     func withExact(_ bytes: ArraySlice<UInt8>, _ body: (Span<UInt8>) -> Void) {
@@ -579,7 +573,7 @@ struct `Stream String Word Tests` {
       body(Span(_unsafeElements: UnsafeBufferPointer(exact)))
     }
     let source = (0..<4_700).map { UInt8(truncatingIfNeeded: $0 &* 131 &+ 7) | 0x01 }
-    // Inline starts 0...64, then blocked starts on both sides of the first seal at 512.
+    // Inline up to 64, then on both sides of the first seal at 512.
     let starts = Array(0...64) + [65, 100, 447, 448, 460, 500, 511]
     let lengths = Array(1...70) + [100, 511, 512, 513, 1_023, 1_024, 2_000, 4_096]
     for start in starts {
@@ -601,8 +595,7 @@ struct `Stream String Word Tests` {
     }
   }
 
-  // The same through the parser: a string member the table writes whole, at every length across
-  // the inline limit and the first block.
+  // Lengths across the inline limit and the first block.
   @Test
   func `Table string members round-trip at every length`() throws {
     for length in Array(0...140) + [511, 512, 513, 1_024, 3_000] {

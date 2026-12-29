@@ -20,10 +20,8 @@ private struct SweepGenerator: RandomNumberGenerator {
 struct `Stream scanner tests` {
   // MARK: - Reference implementations
 
-  // The validated variant carries a UTF-8 observation alongside the end, and it is specified as
-  // exact: only bytes strictly before the terminator may set it. A byte with the high bit set
-  // sitting *after* the closing quote must not reach the caller as `containsNonASCII`, because
-  // the parser skips validation on a run whose flag is false.
+  // The UTF-8 observation is specified as exact: only bytes strictly before the terminator may set
+  // it. The parser skips validation on a run whose flag is false.
   private static func naiveStringRun(_ bytes: [UInt8], from: Int, to: Int) -> (Int, Bool) {
     var i = from
     var containsNonASCII = false
@@ -55,10 +53,10 @@ struct `Stream scanner tests` {
 
   // MARK: - String runs
 
-  // The vectorized path only engages past sixteen bytes and hands the remainder to a scalar
-  // tail, so the interesting cases are every length and every start offset around that boundary,
-  // not a single large buffer. Non-ASCII is placed both before and after terminators here, so a
-  // flag that leaks a byte from past the run fails rather than silently skipping validation.
+  // The vectorized path only engages past sixteen bytes and hands the remainder to a scalar tail,
+  // so the interesting cases are every length and start offset around that boundary, not a single
+  // large buffer. Non-ASCII is placed on both sides of terminators, so a flag that leaks a byte
+  // from past the run fails.
   @Test
   func `String run scanning reports end and UTF-8 observation at every length and offset`() {
     var generator = SweepGenerator()
@@ -83,8 +81,7 @@ struct `Stream scanner tests` {
     }
   }
 
-  // The exactness case on its own, pinned rather than left to the random sprinkle: ASCII run,
-  // terminator, then a high byte. The flag must be false.
+  // The exactness case on its own, pinned rather than left to the random sprinkle.
   @Test
   func `String run UTF-8 observation ignores bytes past the terminator`() {
     for runLength in [0, 1, 15, 16, 17, 31, 32, 33] {
@@ -97,12 +94,10 @@ struct `Stream scanner tests` {
     }
   }
 
-  // The wide tier, x86_64 only: there `streamStringRun` escalates out of the inlined SIMD16 loop
-  // once a run survives two blocks, so only runs past 32 bytes reach it (on arm64 the 16-byte loop
-  // simply runs to `to`). Long runs are exactly the population the random test above
-  // under-samples, since it stops at 80. Lengths here run past four 32 byte blocks so
-  // the `seen` accumulator is carried across several, and the high byte is placed at every offset
-  // so a flag that is set one block too early or one lane too late is caught.
+  // The wide tier, x86_64 only: `streamStringRun` escalates out of the inlined SIMD16 loop once a
+  // run survives two blocks, so only runs past 32 bytes reach it. Lengths run past four 32 byte
+  // blocks so the `seen` accumulator is carried across several, and the high byte takes every
+  // offset so a flag set one block too early or one lane too late is caught.
   @Test
   func `Long string runs agree with the reference at every high byte position`() {
     for length in [33, 40, 63, 64, 65, 96, 127, 128, 129, 160, 200] {
@@ -125,10 +120,9 @@ struct `Stream scanner tests` {
     }
   }
 
-  // Random adversarial data at lengths that reach the wide tier on x86_64 (AVX2 when available,
-  // otherwise the `streamStringRunNarrow` SIMD16 continuation) and the long tail of the 16-byte
-  // loop on arm64, which the length-capped random test above never reaches. Held to the reference
-  // rather than to a second implementation.
+  // Lengths that reach the wide tier on x86_64 (AVX2 when available, otherwise the
+  // `streamStringRunNarrow` SIMD16 continuation) and the long tail of the 16-byte loop on arm64,
+  // which the random test above under-samples because it stops at 80.
   @Test
   func `Long random string runs agree with the reference`() {
     var generator = SweepGenerator()
@@ -170,9 +164,7 @@ struct `Stream scanner tests` {
   // MARK: - Whitespace
 
   // A run shorter than sixteen bytes takes the scalar path and never reaches
-  // `streamWhitespaceRunEnd`, so these two drive the vector body directly: every byte value is
-  // checked at every position of a run long enough to engage it, and lengths and offsets are
-  // swept around the block boundary. Both entry points are held to the same answer.
+  // `streamWhitespaceRunEnd`, so these two drive the vector body directly.
   @Test
   func `Whitespace run scanning classifies every byte value correctly at every position`() {
     for testByte in UInt8.min...UInt8.max {
@@ -222,10 +214,8 @@ struct `Stream scanner tests` {
 
   // MARK: - Digit runs
 
-  // The block path only engages past eight bytes and hands the remainder to a scalar tail, so
-  // the interesting cases are every length and every start offset around that boundary. Digits
-  // dominate the alphabet so runs are long enough to reach the block rather than stopping in
-  // the tail every time.
+  // The block path only engages past eight bytes. Digits dominate the alphabet so runs are long
+  // enough to reach it rather than stopping in the scalar tail every time.
   @Test
   func `Digit accumulation matches a naive scan at every length and offset`() {
     var generator = SweepGenerator()
@@ -270,8 +260,7 @@ struct `Stream scanner tests` {
     }
   }
 
-  // The accumulator folds into whatever is already there, which is how a fraction's digits
-  // continue the integer part's magnitude.
+  // This is how a fraction's digits continue the integer part's magnitude.
   @Test
   func `Digit accumulation folds into a non-zero starting magnitude`() {
     let bytes = Array("123456789".utf8)
@@ -289,12 +278,10 @@ struct `Stream scanner tests` {
     byte &- 0x30 < 10 || byte == 0x2E || byte == 0x2B || byte == 0x2D || (byte | 0x20) == 0x65
   }
 
-  // The arm64 path replaces six compares with a two-table nibble lookup, which is table data
-  // rather than a direct compare, so every one of the 256 byte values is checked against the
-  // compare-chain definition — not just JSON's actual number alphabet — with the byte under
-  // test at every lane of a full block, so a table bit that only breaks the vector's edge lanes
-  // would still show up. Both `streamNumberRunEnd` and the portable path are checked, so this
-  // holds on a machine that only ever runs one of them by dispatch.
+  // The arm64 path is a two-table nibble lookup rather than compares, so all 256 byte values are
+  // checked, not just JSON's number alphabet, and at every lane, so a table bit that only breaks
+  // the vector's edge lanes still shows up. The portable path is checked too, so this holds on a
+  // machine that only ever dispatches to one of them.
   @Test
   func `Number run scanning classifies every byte value correctly at every lane`() {
     for testByte: UInt8 in 0...255 {
@@ -315,8 +302,6 @@ struct `Stream scanner tests` {
     }
   }
 
-  // The vectorized path only engages past sixteen bytes and hands the remainder to a scalar
-  // tail, so the interesting cases are every length and every start offset around that boundary.
   @Test
   func `Number run scanning matches a naive scan at every length and offset`() {
     var generator = SweepGenerator()
@@ -372,10 +357,9 @@ struct `Key word tests` {
     expectNoDifference(Self.word("descriptionLong"), Self.word("descript"))
   }
 
-  // The wide load and the halving ladder that replaced the byte loop have to agree with it at
-  // every length and every offset, including the ones the ladder reaches by a different route:
-  // 4+2+1 for seven bytes, 4+1 for five, 2+1 for three. Checked against the byte loop itself
-  // rather than against literals, so the property under test is "same answer, fewer loads".
+  // The wide load and the halving ladder have to agree with the byte loop at every length and
+  // offset, including the ones the ladder reaches by a different route: 4+2+1 for seven bytes, 4+1
+  // for five, 2+1 for three.
   private static func referenceWord(_ bytes: [UInt8], at start: Int) -> UInt64 {
     var word: UInt64 = 0
     var i = start
@@ -400,9 +384,9 @@ struct `Key word tests` {
     }
   }
 
-  // The other side of the same bound. A matcher reading a key's last word as
-  // `_streamPaddedWord(at: key.count - 8)` passes -6 for `"id"`, which would load six bytes
-  // early; a start past the end is not an error, just an empty word.
+  // A matcher reading a key's last word as `_streamPaddedWord(at: key.count - 8)` passes -6 for
+  // `"id"`, which would load six bytes early. A start past the end is not an error, just an empty
+  // word.
   @Test
   func `A negative start stops the program and a start past the end reads zero`() async {
     await #expect(processExitsWith: .failure) {

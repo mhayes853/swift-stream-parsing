@@ -44,10 +44,9 @@ func expectChunkBoundaryEquivalence<Value: StreamParseable>(
   }
 }
 
-// A parser that only rejects malformed input when it happens to see it in one piece is worse
-// than one that never rejects it, so failures get the same treatment as successes. The whole
-// error is compared — reason and byte offset — since a position that moves with the chunking
-// is a diagnostic that cannot be trusted.
+// A parser that only rejects malformed input when it happens to see it in one piece is worse than
+// one that never rejects it. The whole error is compared, since a position that moves with the
+// chunking is a diagnostic that cannot be trusted.
 func expectChunkBoundaryFailureEquivalence<Value: StreamParseable>(
   _ json: String,
   as type: Value.Type,

@@ -5,19 +5,12 @@ import StreamParsingShims
 
 // On arm64, and on x86-64 with AVX2, an escaped string value's tail is taken 64 bytes at a time by
 // `stream_parsing_unescape_blocks` (Unescape.c) wherever at least 140 bytes of the chunk lie ahead,
-// and by the per-run loop everywhere else. The block kernel has its own copy of the escape table,
-// its own `\uXXXX` decoder, its own driver for the UTF-8 lookup (one vector placed at a block's
-// non-ASCII bytes, four when they are spread out, none in ASCII text), and edges of its own: a
-// backslash as a block's last byte, a `\u` escape or a surrogate pair across one, an escaped quote
-// or backslash, a multi-byte sequence across a block boundary or across any of the points where
-// it hands the value back -- the chunk's last bytes, a full buffer, a kilobyte without an escape.
+// and by the per-run loop everywhere else. The kernel has its own copy of the escape table, its own
+// `\uXXXX` decoder and its own driver for the UTF-8 lookup, so the cases here look for the two
+// disagreeing, above all at a block's edge and where the kernel hands the value back.
 //
 // The oracle is the per-run loop itself, reached by feeding the same document in pieces too small
-// for a block to be taken (one byte per call, as in `Coalesced string chunk tests`, whose recorder
-// and folding these tests reuse). Every document is checked whole, at a ladder of chunk sizes that
-// straddle the kernel's entry bound, and cut in two at every offset. Each of the kernel's branches
-// was removed or bent in turn while these were written (seventeen mutations); every one fails
-// here.
+// for a block to be taken. The ladder of chunk sizes straddles the kernel's entry bound.
 @Suite
 struct `Escaped tail block tests` {
   typealias Coalesced = `Coalesced string chunk tests`
@@ -35,8 +28,7 @@ struct `Escaped tail block tests` {
     mutating func below(_ bound: Int) -> Int { Int(self.next() % UInt64(bound)) }
   }
 
-  // What a parse made of a document, with chunk boundaries removed: the content of every string
-  // value concatenated, everything else in order, and the error.
+  // Chunk boundaries are not compared: a string value's chunks are concatenated.
   struct Outcome: Equatable {
     var events: [Coalesced.Event]
     var error: JSONParsingError?
@@ -59,7 +51,6 @@ struct `Escaped tail block tests` {
     return Outcome(events: out, error: error)
   }
 
-  // The document in two calls, cut at `offset`.
   static func split(_ bytes: [UInt8], at offset: Int, bufferCapacity: Int = 4096) -> Outcome {
     var sink = Coalesced.RecordingSink()
     var parser = JSONParser(bufferCapacity: bufferCapacity)
@@ -139,9 +130,8 @@ struct `Escaped tail block tests` {
     }
   }
 
-  // String content: runs of text between escapes, with the run lengths, the escape mix and the
-  // share of non-ASCII text all drawn per document so that some documents are escape after escape
-  // and some are long clean runs with one escape in a block.
+  // The run lengths, the escape mix and the share of non-ASCII text are drawn per document, so that
+  // some are escape after escape and some are long clean runs with one escape in a block.
   static func content(_ rng: inout Generator, count: Int) -> [UInt8] {
     var out = [UInt8]()
     let longestRun = [1, 3, 14, 40, 150][rng.below(5)]
@@ -190,8 +180,8 @@ struct `Escaped tail block tests` {
     }
   }
 
-  // Long enough to fill the buffer several times over, so the kernel runs out of target room and
-  // the tail flushes mid-value; and small buffers, down to ones no block fits in.
+  // Long enough to fill the buffer several times over, so the tail flushes mid-value, and at
+  // buffers down to ones no block fits in.
   @Test
   func `Values longer than the buffer agree with the per-run loop`() {
     var rng = Generator(state: 0x5EED_0002)
@@ -211,10 +201,9 @@ struct `Escaped tail block tests` {
   }
 
   // The kernel gives a value back to the per-run loop after sixteen blocks without an escape, in
-  // the middle of a run, and takes it again once that run has ended. Runs of up to 1,800 bytes
-  // with a multi-byte character every so often put a sequence across the block where it lets go
-  // -- the bytes of a cut sequence must go back with it -- and, in the second half, an invalid
-  // byte somewhere in such a run must be named by the loop exactly as before.
+  // the middle of a run. The multi-byte characters put a sequence across the block where it lets
+  // go, whose bytes must go back with it, and an invalid byte in such a run must be named by the
+  // loop.
   @Test
   func `Long runs between escapes agree with the per-run loop`() {
     var rng = Generator(state: 0x5EED_0003)
@@ -239,8 +228,8 @@ struct `Escaped tail block tests` {
     }
   }
 
-  // The kernel's escape table against the per-run loop's: every byte as a selector, at every
-  // position of a block (the 63rd makes it the next block's first byte).
+  // The kernel keeps its own escape table. The leads around 63 put a block's edge between the
+  // backslash and its selector.
   @Test
   func `Every selector byte decodes or fails as the per-run loop has it`() {
     let filler = [UInt8](repeating: UInt8(ascii: "a"), count: 200)
@@ -256,10 +245,9 @@ struct `Escaped tail block tests` {
     }
   }
 
-  // `\uXXXX` in the kernel: decoded where it lies in a block, across a block's last byte (the one
-  // place the kernel's input cursor follows the data), as a surrogate pair in one block or two;
-  // and left alone, for the per-escape path's diagnostic, when a digit is not one or a surrogate
-  // has no partner. Each at every offset against the block, between text of both kinds.
+  // The kernel decodes a `\uXXXX` across a block's last byte too, the one place its input cursor
+  // follows the data, and leaves bad digits and unpaired surrogates alone for the per-escape path's
+  // diagnostic.
   @Test(arguments: [0, 1])
   func `Unicode escapes decode or fail as the per-run loop has them at every block offset`(
     kind: Int
@@ -285,8 +273,7 @@ struct `Escaped tail block tests` {
     }
   }
 
-  // Text written in `\u` escapes, as `twitterescaped` is: every block full of them, pairs and
-  // single units mixed, with the occasional simple escape and literal run.
+  // Text written in `\u` escapes, as `twitterescaped` is: every block is full of them.
   @Test
   func `Values dense in unicode escapes agree with the per-run loop`() {
     var rng = Generator(state: 0x5EED_0004)
@@ -305,7 +292,6 @@ struct `Escaped tail block tests` {
           Self.appendUnicodeEscape(0x3040 + UInt32(rng.below(0x60)), to: &content, &rng)
         }
       }
-      // A third of the documents get a lone surrogate somewhere late.
       if index % 3 == 0 { Self.appendUnicodeEscape(0xDC00, to: &content, &rng) }
       content += [UInt8](repeating: UInt8(ascii: "z"), count: 150)
       Self.expectAgreement(Self.document(content), "dense \(index)", everySplit: index % 10 == 0)
@@ -334,12 +320,10 @@ struct `Escaped tail block tests` {
     }
   }
 
-  // Invalid and awkward UTF-8 at every block offset. The kernel validates one vector placed at a
-  // block's first non-ASCII bytes, all four when they are spread out, and nothing in ASCII text
-  // far from any; the per-run loop validates each source run whole. They must name the same byte.
-  // The text in front of the fragment decides which of the kernel's checks is looking when the
-  // fragment arrives, and the text behind it where the *next* block's vector sits -- a sequence
-  // cut by a block's last byte is caught there or not at all.
+  // The kernel validates one vector placed at a block's first non-ASCII bytes, all four when they
+  // are spread out, and nothing in ASCII text far from any. The text in front of a fragment decides
+  // which of those is looking when it arrives, and the text behind it where the *next* block's
+  // vector sits: a sequence cut by a block's last byte is caught there or not at all.
   static let fragments: [[UInt8]] = [
     [0xFF], [0x80], [0xC3], [0xC0, 0x80], [0xE2, 0x82], [0xED, 0xA0, 0x80], [0xF4, 0x90, 0x80, 0x80],
     [0xF0, 0x9F, 0x98], [0xE0, 0x80, 0x80], [0xF0, 0x80, 0x80, 0x80], [0xF5, 0x80, 0x80, 0x80],
@@ -391,14 +375,13 @@ struct `Escaped tail block tests` {
     }
   }
 
-  // Non-ASCII text throughout, so every block is validated in full, and a sequence is cut
-  // wherever the kernel stops short of the chunk end.
+  // Non-ASCII throughout, so every block is validated in full, and a sequence is cut wherever the
+  // kernel stops short of the chunk end.
   @Test
   func `Non-ASCII prose with escapes agrees at every split`() {
     let line = "naïve café — 日本語のテキスト 😀 ελληνικά\\n\\\"quoted\\\" \\t"
     let content = Array(String(repeating: line, count: 9).utf8)
     Self.expectAgreement(Self.document(content), "prose")
-    // One bad byte late in it.
     for at in [130, 191, 192, 193, 255, 256, 300, content.count - 1] {
       var broken = content
       broken[at] = 0xFE
@@ -406,11 +389,9 @@ struct `Escaped tail block tests` {
     }
   }
 
-  // Runs of three-byte `\u` escapes are decoded four at a time, past the block they start in and
-  // as far as the chunk and the buffer allow. A run must give way, at exactly the escape where it
-  // stops being one, to whatever comes next: a scalar of another length, a surrogate (paired or
-  // not), a digit that is not one, a simple or escaped-backslash escape, the closing quote, text.
-  // The run's values sit on both sides of every edge of the range it accepts.
+  // Runs of three-byte `\u` escapes are decoded four at a time, past the block they start in. A run
+  // must give way at exactly the escape where it stops being one, so its values sit on both sides
+  // of every edge of the range it accepts.
   static let runValues: [UInt32] = [
     0x0800, 0x0FFF, 0x1000, 0x3042, 0x65E5, 0xABCD, 0xCFFF, 0xD000, 0xD7FF, 0xE000, 0xFFFF,
   ]

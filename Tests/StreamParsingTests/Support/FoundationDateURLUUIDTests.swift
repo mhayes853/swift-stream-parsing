@@ -66,7 +66,7 @@
 
     // MARK: - ISO 8601
 
-    // Each against `ISO8601FormatStyle`, the reading a hand-written strategy would otherwise call.
+    // `ISO8601FormatStyle` is what a hand-written strategy would otherwise call.
     @Test(arguments: [
       "2013-01-10T07:58:30Z",
       "1970-01-01T00:00:00Z",
@@ -252,9 +252,7 @@
       }
     }
 
-    // Every position wrong in turn: a digit where a hyphen belongs, a hyphen or a non-hex letter
-    // where a digit does. Whole, the string takes the one-span decode; split in two, the per-character
-    // path. Both reject it, and both accept the untouched string in either case.
+    // A string fed whole takes the one-span decode; split in two, the per-character path.
     @Test
     func `Each Misplaced Character Fails On Both Paths`() throws {
       let valid = Array("e621E1F8-c36c-495A-93fc-0C247a3E6E5f".utf8)
