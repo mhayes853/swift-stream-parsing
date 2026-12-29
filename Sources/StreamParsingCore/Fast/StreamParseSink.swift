@@ -24,9 +24,8 @@ public struct NumberInfo: Hashable, Sendable {
       self.rawValue = rawValue
     }
 
-    // Computed rather than stored, so a client module's `flags.insert(.negative)` is an
-    // immediate and not a call: a `public static let` in another module is reached through an
-    // addressor, and `emitNumber` was making up to four of those calls per number.
+    // Computed rather than stored: a `public static let` in another module is reached through an
+    // addressor call, and `emitNumber` was making up to four of those per number.
     /// The token begins with `-`.
     @inlinable public static var negative: Flags { Flags(rawValue: 1 << 0) }
     /// The token has a fraction part.
@@ -71,8 +70,7 @@ public struct StringInfo: Hashable, Sendable {
       self.rawValue = rawValue
     }
 
-    // Computed rather than stored, as `NumberInfo.Flags`: an immediate in a client module, not an
-    // addressor call.
+    // Computed for the reason `NumberInfo.Flags` gives.
     /// The string's opening quote: the first call for this string.
     @inlinable public static var begin: Flags { Flags(rawValue: 1 << 0) }
     /// The string's closing quote: the last call for this string.
@@ -96,10 +94,9 @@ public struct StringInfo: Hashable, Sendable {
 
 // MARK: - StreamApplyResult
 
-// What a destination did with a token; non-exhaustive, so a rejection kind can be added later. The
-// raw values are load-bearing: `applied` must be zero and the minimum, since the string path folds
-// chunk results with `max` rather than a branch (measured: a branch per chunk cost Twitter
-// discarding 8.7%). A new case takes the next integer.
+// Non-exhaustive, so a rejection kind can be added later. The raw values are load-bearing:
+// `applied` must be zero and the minimum, since the string path folds chunk results with `max`
+// rather than a branch (see `PartialSink.stringChunk`). A new case takes the next integer.
 @nonexhaustive
 public enum StreamApplyResult: UInt8, Hashable, Sendable {
   /// The destination took the token.
@@ -211,9 +208,9 @@ public protocol StreamParseSink: ~Copyable {
 }
 
 extension StreamParseSink where Self: ~Copyable {
-  /// A whole string is the chunked triple with the middle skipped when empty. `stringBegin`
-  /// settles whether the destination accepts strings at all, so the failure check between it
-  /// and the chunk keeps a refusal at the opening quote from feeding bytes anyway.
+  /// The chunked triple, with the middle skipped when empty. `stringBegin` settles whether the
+  /// destination accepts strings at all, so the failure check after it keeps a refusal at the
+  /// opening quote from feeding bytes anyway.
   @inlinable
   public mutating func string(_ bytes: Span<UInt8>) {
     self.stringBegin()

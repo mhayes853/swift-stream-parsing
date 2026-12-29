@@ -1,13 +1,10 @@
-// Schemas are built once per type and usage and then shared: `PartialsStream.init` reads
-// `streamSchema`, and so does every parent schema build, and a generic type cannot hold its schema
-// in a stored static. The read is the only per-stream cost; nothing reads a schema per token.
+// A generic type cannot hold its schema in a stored static, so built schemas are cached by type and
+// usage. A concrete type keeps its `Entry` in a `static let` instead: reading it by type also
+// hashes the key and probes the table, 85 ns a stream on the flat-struct model, where the entry
+// read measures level with a plain `static let` of the schema (`Setup` rows).
 //
-// Each type and usage has one `Entry`. A concrete type keeps its entry in a `static let`, so its
-// read is a lock round trip and a load. Reading it by type instead also hashes the key and probes
-// the table: 85 ns a stream over a `static let` on the flat-struct model, 5-10% of a 120-byte
-// document, where the entry read measures level with the `static let` (`Setup` rows). One lock
-// guards every cache's table and every entry, so an entry needs no reference back to its cache;
-// each holds the lock itself, because reaching the global costs a `swift_once` call per read.
+// One lock guards every cache's table and every entry, so an entry needs no reference back to its
+// cache.
 
 #if hasFeature(Embedded)
   import Synchronization
@@ -67,12 +64,13 @@ public final class StreamSchemaCache: @unchecked Sendable {
 
     // Guarded by `lock`. An entry handed out is never removed, only emptied: a `static let` may
     // hold it, and a second entry for the same key would cache beside it, unseen by `count` and
-    // `removeAll()`. One a read by type made, which has no build of its own and is never handed
-    // out, is replaced when `entry(for:usage:build:)` supplies one.
-    // Unchecked because the lock already serialises every access: the dynamic check was a
-    // `swift_beginAccess`/`swift_endAccess` pair per read, ~40 ns on `StreamArray<Int>`.
+    // `removeAll()`. One made by a read by type is never handed out, so `entry(for:usage:build:)`
+    // replaces it.
+    //
+    // Unchecked because the lock already serialises every access: the dynamic check cost ~40 ns a
+    // read on `StreamArray<Int>`.
     @exclusivity(unchecked) private var entries: [Key: Entry] = [:]
-    // `_streamSchemaCacheLock`, held so a read does not call `swift_once` to reach the global.
+    // Held so a read does not call `swift_once` to reach the global.
     private let lock = _streamSchemaCacheLock
   #endif
 
@@ -83,11 +81,10 @@ public final class StreamSchemaCache: @unchecked Sendable {
   ///
   /// A miss builds with the entry's own closure when ``entry(for:usage:build:)`` supplied one, so
   /// every read of a key builds the same way, and with `build` otherwise. It runs outside the
-  /// cache's lock, because a schema build reads its members' schemas,
-  /// which may be cached here too. Two threads that miss at once both build, and the first to
-  /// finish is the one every caller gets. So `build` may run more than once -- and on Embedded
-  /// Swift it runs on every call -- and must have no side effects. It must not read the schema
-  /// it is building.
+  /// cache's lock, because a schema build reads its members' schemas, which may be cached here too.
+  /// Two threads that miss at once both build, and the first to finish is the one every caller
+  /// gets. So `build` may run more than once -- and on Embedded Swift it runs on every call -- and
+  /// must have no side effects. It must not read the schema it is building.
   ///
   /// Only the lookup is out of line: `build` is formed at the call site, where its generic
   /// parameters are concrete, so the schema it builds is specialised.
@@ -203,7 +200,7 @@ public final class StreamSchemaCache: @unchecked Sendable {
     }
 
     // A hit touches only the schema: handing the entry out too cost a retain and release, 50 ns a
-    // read on `StreamArray<Int>`. A miss prefers the entry's own build.
+    // read on `StreamArray<Int>`.
     @usableFromInline
     func schema(for key: Key, build: () -> StreamSchema) -> StreamSchema {
       if let cached = self.lock.withLock({ _ in self.entries[key]?.cached }) {

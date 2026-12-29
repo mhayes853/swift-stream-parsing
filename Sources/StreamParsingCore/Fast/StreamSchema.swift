@@ -30,10 +30,10 @@ public struct StreamFrame {
 
 // MARK: - Closed homogeneous leaf routes
 
-// A closed byte naming the exact standard-library/storage pairings `PartialSink` can see through.
-// Everything else stays `.generic` and goes through the schema closures, so a custom conformer is
-// always correct and a fast route is always an explicit benchmarked choice. A scalar schema carries
-// a `value...` case only so a container builder can map it; only container cases reach a frame.
+// The exact type pairings `PartialSink` can write without a closure. Everything else stays
+// `.generic`, so a custom conformer is always correct and a fast route is always an explicit
+// benchmarked choice. A scalar schema carries a `value...` case only so a container builder can map
+// it; only container cases reach a frame.
 @usableFromInline
 enum _StreamLeafRoute: UInt8, Sendable {
   case generic
@@ -57,9 +57,9 @@ enum _StreamLeafRoute: UInt8, Sendable {
   case dictionaryOptionalStreamString
   case dictionaryBool
   case dictionaryOptionalBool
-  // Kept contiguous and ordered by width. The sink uses the route both to distinguish a fixed
-  // array from an ordinary one and to recover the exact arity without storing another field in
-  // every schema. The generic cases still call `applyNumber`; the Double cases bypass it.
+  // Contiguous and ordered by width: the sink recovers the arity of a Double lane route from its
+  // distance to `simd2Double`. The generic cases still call `applyNumber`; the Double cases bypass
+  // it.
   case simd2Number
   case simd3Number
   case simd4Number
@@ -90,8 +90,8 @@ enum _StreamLeafRoute: UInt8, Sendable {
     }
   }
 
-  // The lane route that stores through the schema's `applyNumber` rather than a typed lane store,
-  // for a vector one optional deeper than the typed routes' storage types describe.
+  // For a vector one optional deeper than the typed routes' storage types describe: its lanes are
+  // stored through the schema's `applyNumber`.
   @usableFromInline
   var closureLaneRoute: Self {
     switch self.fixedSIMDLaneCount {
@@ -118,7 +118,7 @@ enum _StreamLeafRoute: UInt8, Sendable {
     case .simd3Double: .optionalSIMD3Double
     case .simd4Double: .optionalSIMD4Double
     // No optional twin, but the lane route must survive: it is what makes the frame count lanes,
-    // and without it every lane of an optional element found no slot and was dropped.
+    // and without it every lane of an optional element finds no slot and is dropped.
     case .simd2Number, .simd3Number, .simd4Number: base
     default: .generic
     }
@@ -159,9 +159,9 @@ enum _StreamLeafRoute: UInt8, Sendable {
   }
 }
 
-// The packing of a frame's route word: the leaf route in the low byte, the element kind above
-// it, the element's optionality above that. `elementKindMask` is non-zero exactly when a scalar
-// arriving at the frame has a typed slot, which is the one test the scalar entry points make.
+// The leaf route in the low byte, the element kind above it, the element's optionality above that.
+// The `elementKindMask` bits are non-zero exactly when a scalar arriving at the frame has a typed
+// slot, which is the one test the scalar entry points make.
 @usableFromInline
 enum StreamRouteBits {
   @usableFromInline static var elementKindShift: UInt32 { 8 }
@@ -177,9 +177,8 @@ enum StreamRouteBits {
       | (elementOptional ? Self.elementOptionalBit : 0)
   }
 
-  // Bit casts, not `init(rawValue:)`: the word was packed from these enums, and the raw-value
-  // initialiser is a range check and an unwrap on every read, which put a dozen instructions
-  // back into each scalar entry point.
+  // Bit casts, not `init(rawValue:)`, whose range check and unwrap put a dozen instructions into
+  // each scalar entry point. Sound because the word was packed from these enums.
   @inlinable
   static func leafRoute(_ bits: UInt32) -> _StreamLeafRoute {
     unsafeBitCast(UInt8(truncatingIfNeeded: bits), to: _StreamLeafRoute.self)
@@ -194,9 +193,8 @@ enum StreamRouteBits {
   static func elementOptional(_ bits: UInt32) -> Bool { bits & Self.elementOptionalBit != 0 }
 }
 
-// `@unchecked` for the raw views the schema keeps of its field table and of its element schema
-// below: immutable pointers into storage the schema itself owns for its whole lifetime, read and
-// never written after `init`.
+// `@unchecked` for the raw views the schema keeps of its field table and element schema: immutable
+// pointers into storage the schema itself owns for its whole lifetime, never written after `init`.
 public final class StreamSchema: @unchecked Sendable {
   public enum Shape: UInt8, Sendable {
     case object
@@ -204,10 +202,8 @@ public final class StreamSchema: @unchecked Sendable {
     case dictionary
     case scalar
 
-    // Whether a container of `kind` can be written through a destination of this shape: a JSON object
-    // reaches both an object and a dictionary, every other pairing is a type mismatch. Without it a
-    // scalar destination absorbs any container that reaches it, because a scalar frame ignores keys
-    // and applies every token to itself.
+    // Without this a scalar destination absorbs any container that reaches it, because a scalar
+    // frame ignores keys and applies every token to itself.
     func canHold(container kind: Shape) -> Bool {
       switch (self, kind) {
       case (.object, .object), (.dictionary, .object), (.array, .array): true
@@ -247,15 +243,12 @@ public final class StreamSchema: @unchecked Sendable {
   /// The field an apply closure receives when the destination *is* the value rather than a field
   /// of one -- an array element, a dictionary value, a bare scalar root.
   ///
-  /// Must stay negative so it cannot collide with a declared field: at zero it collided with the
-  /// first member a generated object schema declares, and an object schema's `default:
-  /// .unsupported` is what turns those back into the mismatches they are.
+  /// Must stay negative so it cannot collide with a declared field: an object schema's `default:
+  /// .unsupported` is what turns it into the mismatch it is.
   public static let wholeValueField = Int32(-1)
 
-  // Where a key arriving at this schema has to go, precomputed into one byte so the common case --
-  // a subtree the destination has no field for, 52% of `twitter.json`'s keys for a typical model --
-  // never loads and calls a closure to reach `{ _ in -1 }`. Measured: 17 ns against 4.6 ns for a
-  // bare function pointer; keep the byte, one load and one switch.
+  // Precomputed so a subtree the destination has no field for, 52% of `twitter.json`'s keys for a
+  // typical model, never loads and calls a closure to reach `{ _ in -1 }`.
   @usableFromInline
   enum KeyRouting: UInt8, Sendable {
     case match
@@ -266,69 +259,59 @@ public final class StreamSchema: @unchecked Sendable {
   }
 
   @usableFromInline let keyRouting: KeyRouting
-  // Only key recognition consults hooks; scalar/container routing retains its original flag.
   @usableFromInline let keyDispatch: _StreamKeyDispatch
 
-  // The field table (StreamFieldTable.swift), or nil for a schema that routes keys through
-  // `matchField`. Every macro-generated object schema carries one. The owner is `fields`; the
-  // sink reads the three raw views, because loading a class reference off a frame's
-  // `unowned(unsafe)` schema is a retain and a release, and the sink does it per key.
+  // `fields` owns the table. The sink reads the raw views, because loading a class reference off a
+  // frame's `unowned(unsafe)` schema is a retain and a release, and the sink does it per key.
   @usableFromInline let fields: StreamFieldTable?
   @usableFromInline let fieldEntries: UnsafePointer<StreamFieldEntry>?
   @usableFromInline let fieldCount: Int
   @usableFromInline let fieldKeyBytes: UnsafePointer<UInt8>?
   @usableFromInline let fieldPrepares: UnsafePointer<UnsafeRawPointer?>?
-  // The open-addressed index over `fields`, or nil below `StreamFieldTable.indexThreshold`.
+  // Nil at or below `StreamFieldTable.indexThreshold`.
   @usableFromInline let fieldIndex: UnsafePointer<Int32>?
   @usableFromInline let fieldIndexMask: Int
 
-  /// The members the field table was built from, in declaration order; empty without a table.
   var declaredFields: [StreamField] { self.fields?.declared ?? [] }
 
-  // The schema an array's elements or a dictionary's values are written through. Data on the
-  // parent, not a value the closure returns: returning a `StreamFrame` meant a retain on the way
-  // out and a release when the sink lowered it, per element. The bits are what the sink copies
-  // into a frame (see `StreamFieldEntry.schemaBits`); the strong reference is the owner.
+  // Data on the parent, not a value the closure returns: returning a `StreamFrame` meant a retain
+  // and a release per element. The bits are what the sink copies into a frame (see
+  // `StreamFieldEntry.schemaBits`); the strong reference is the owner.
   public let elementSchema: StreamSchema?
   @usableFromInline let elementSchemaBits: UnsafeRawPointer?
 
-  // For a fixed array whose elements sit at a stride from its storage -- an `InlineArray`, a SIMD
-  // vector's lanes: the sink addresses element `i` at `storage + i * elementStride` and calls
-  // nothing. Zero for every other schema.
+  // Non-zero for a fixed array -- an `InlineArray`, a SIMD vector's lanes -- so the sink addresses
+  // element `i` at `storage + i * elementStride` and calls nothing.
   @usableFromInline let elementStride: Int32
 
-  // The kind of value this schema writes when it stands over a scalar, in the same vocabulary the
-  // field table uses for an object's members, so an array element, dictionary value or SIMD lane of
-  // a known type is a typed store at the slot rather than a closure call. `custom` for anything
-  // else; `scalarOptional` says the slot is an `Optional` opened `.some`, so a null writes `nil`.
+  // Lets an array element, dictionary value or SIMD lane of a known type be a typed store at the
+  // slot rather than a closure call; `custom` for anything else. `scalarOptional` says the slot is
+  // an `Optional` opened `.some`, so a null writes `nil`.
   @usableFromInline let scalarKind: StreamFieldKind
   @usableFromInline let scalarOptional: Bool
 
-  // The child's `scalarKind` and `scalarOptional`, cached on the container so the frame over it
-  // can copy them at push time: a scalar arriving at an array, dictionary or fixed-array frame
-  // reads a byte off the frame rather than chasing the element schema.
+  // The child's `scalarKind` and `scalarOptional`, cached on the container so the sink does not
+  // chase the element schema per scalar.
   @usableFromInline let elementKind: StreamFieldKind
   @usableFromInline let elementOptional: Bool
 
-  // `leafRoute`, `elementKind` and `elementOptional` in one word, which is what a frame copies at
-  // push and the sink caches as its active route: one load and one store, where three bytes
-  // measured as a 1-3% drift on every corpus. Layout in `StreamRouteBits`.
+  // `leafRoute`, `elementKind` and `elementOptional` in one word: one load and one store at push,
+  // where three bytes measured as a 1-3% drift on every corpus. Layout in `StreamRouteBits`.
   @usableFromInline let routeBits: UInt32
 
-  // Whether this schema declares no matcher. Read when one schema is wrapped in another, so the
-  // wrapper does not install a matcher over a destination that has none.
+  // Read when one schema is wrapped in another, so the wrapper does not install a matcher over a
+  // destination that has none.
   @usableFromInline let ignoresKeys: Bool
 
   // Returns the field identifier for a key, or -1 when the destination has no such field.
   public let matchField: @Sendable (Span<UInt8>) -> Int32
 
-  // Each reports what the destination did with the token: `.unsupported` for a matched field with no
-  // destination for this token kind (how the sink tells a type mismatch from an absent key),
-  // `.capacityExceeded` for full bounded storage. A result rather than a throw, because the check
-  // after every call is on the hottest path. `field` is `wholeValueField` for a value destination.
-  // `applyString` takes every call of a string, the empty-span opening and closing calls included,
-  // with `StringInfo` marking which (see `StreamStringConvertible`). There is no separate finish:
-  // the call carrying `.end` is it.
+  // Each reports what the destination did with the token: `.unsupported` for a matched field with
+  // no destination for this token kind, `.capacityExceeded` for full bounded storage. A result
+  // rather than a throw, because the check after every call is on the hottest path. `field` is
+  // `wholeValueField` for a value destination. `applyString` takes every call of a string, the
+  // empty opening and closing ones included, with `StringInfo` marking which (see
+  // `StreamStringConvertible`).
   public let applyString: @Sendable (
     UnsafeMutableRawPointer, Int32, Span<UInt8>, StringInfo
   ) -> StreamApplyResult
@@ -339,9 +322,8 @@ public final class StreamSchema: @unchecked Sendable {
   public let applyNull: @Sendable (UnsafeMutableRawPointer, Int32) -> StreamApplyResult
 
   // Returns a frame for the container stored at `field`, materializing it when absent. It is not
-  // reset when present, so a repeated key resumes the container the first occurrence built.
-  // `ContainerReentryTests` pins that and the scalar cases, which do not agree with each other:
-  // a repeated string concatenates and a repeated number replaces.
+  // reset when present, so a repeated key resumes the container the first occurrence built
+  // (`ContainerReentryTests`).
   public let enterField: @Sendable (UnsafeMutableRawPointer, Int32) -> StreamFrame?
 
   // Appends an element and returns its slot, which the sink writes through ``elementSchema``.
@@ -352,46 +334,38 @@ public final class StreamSchema: @unchecked Sendable {
   // ``elementSchema``. Dictionaries only.
   public let enterKey: @Sendable (UnsafeMutableRawPointer, Span<UInt8>) -> UnsafeMutableRawPointer?
 
-  // Exact homogeneous operations the sink may perform without constructing a StreamFrame or
-  // calling a stored closure. Hand-written schemas and unrecognized protocol conformers remain
-  // `.generic`, preserving the public API's open-ended behavior.
   @usableFromInline let leafRoute: _StreamLeafRoute
 
-  // Negative for a dynamic array. Kept off the frame: only an InlineArray's open and close need
-  // it, while adding it to BorrowedFrame would grow every frame from 24 to 32 bytes.
+  // Negative for a dynamic array. Kept off the frame, which it would grow from 24 to 32 bytes.
   @usableFromInline let fixedElementCount: Int32
 
-  // The box owning the element template a container schema's `appendElement`/`enterKey` copies
-  // from, or nil for a schema with no template. Held only to bound the template's lifetime by the
-  // schema's: the closures capture the raw pointer, never this. See `_StreamTemplateStorage`.
+  // Nil for a schema with no template. Held only to bound the template's lifetime by the schema's:
+  // the closures capture the raw pointer, never this. See `_StreamTemplateStorage`.
   @usableFromInline let templateOwner: _StreamTemplateStorage?
 
-  // A converted container borrows its source's normal schema while the sink remembers where
-  // to write its completed value. Ordinary schemas carry nil; ordinary frames stay 24 bytes.
+  // For a converted container, which borrows its source's normal schema while the sink remembers
+  // where to write the completed value. Kept off the frame, which stays 24 bytes.
   @usableFromInline let completedValue: _StreamCompletedValueHooks?
 
   /// Called once for each recognized object key, before its value is applied.
   /// Aliases share an identifier; unknown keys are not reported. Nil incurs no hook dispatch.
   public let onFieldRecognized: (@Sendable (UnsafeMutableRawPointer, StreamFieldID) -> Void)?
 
-  // Last, after every field the sink reads per token, so adding them moved none of those: these
-  // two are read only when a hand-written `enterField` returns a frame.
+  // Last, after every field the sink reads per token, so that these move none of them.
 
   /// The schemas the frames ``enterField`` returns name by position. Held here so each one
   /// outlives every parse that enters this schema; see ``StreamFrame``.
   public let children: [StreamSchema]
 
   // The schema `StreamFrame.reentering` names: nil for this one, or the schema a wrapper forwards
-  // `enterField` and `children` from. Not the wrapper itself, which writes differently -- an optional
-  // wrapper materialises its storage first, and the frame's storage need not be an optional. Strong,
-  // so the wrapper owns everything its frames can name.
+  // `enterField` and `children` from. Not the wrapper itself, which writes differently -- an
+  // optional wrapper materialises its storage first, and the frame's storage need not be an
+  // optional. Strong, so the wrapper owns everything its frames can name.
   @usableFromInline let enterFieldOwner: StreamSchema?
 
-  // Whether the value this schema writes is a `StreamValue`, which takes whichever container
-  // arrives. The shape stays `.scalar`, so every scalar reaches the apply closures as it does for
-  // any other scalar destination; the sink reads this only where a container has just failed
-  // `Shape.canHold`, which is the branch that used to do nothing but record a mismatch. Declared
-  // last for the reason `children` is.
+  // A `StreamValue` takes whichever container arrives, so this is read where `Shape.canHold` has
+  // refused one. The shape stays `.scalar`, so scalars reach the apply closures as for any other
+  // scalar destination.
   @usableFromInline let isDynamicValue: Bool
 
   /// Describes how the parser writes into a value of one shape.
@@ -514,17 +488,14 @@ public final class StreamSchema: @unchecked Sendable {
     self.elementStride = elementStride
     self.scalarKind = scalarKind
     self.scalarOptional = scalarOptional
-    // Defaulted from the element schema, so a container builder says nothing; a SIMD schema,
-    // which has lanes rather than an element schema, names its lane kind directly.
+    // A SIMD schema has lanes rather than an element schema, so it names its lane kind directly.
     self.elementKind = elementKind ?? elementSchema?.scalarKind ?? .custom
     self.elementOptional = elementOptional ?? elementSchema?.scalarOptional ?? false
     self.routeBits = StreamRouteBits.pack(
       leafRoute: leafRoute, elementKind: self.elementKind, elementOptional: self.elementOptional
     )
     self.ignoresKeys = matchField == nil && fields == nil
-    // A dictionary routes keys through `enterKey` whether or not it also carries a matcher, which
-    // is the order the sink already applied. A table outranks a matcher: a schema built with both
-    // matches through the table, and the matcher only serves a schema that wraps this one.
+    // A table outranks a matcher, which then only serves a schema that wraps this one.
     self.keyRouting =
       shape == .dictionary
       ? .dictionary
@@ -535,9 +506,9 @@ public final class StreamSchema: @unchecked Sendable {
     case .dictionary: .dictionary
     case .ignore: .ignore
     }
-    // A table without a matcher -- keys a strategy converted when the schema was built, which no
-    // generated word switch can hold -- answers through the table, so a schema that wraps this one
-    // and forwards `matchField` still matches. The sink matches through the table either way.
+    // A table without a matcher holds keys a strategy converted when the schema was built, which no
+    // generated word switch can hold. It answers through the table so a schema that wraps this one
+    // and forwards `matchField` still matches.
     if let matchField {
       self.matchField = matchField
     } else if let fields {
@@ -559,8 +530,7 @@ public final class StreamSchema: @unchecked Sendable {
     self.fixedElementCount = fixedElementCount
   }
 
-  // The object address of the schema `frame` names, which the sink stores as a borrowed frame's
-  // schema: `children` and `enterFieldOwner` are the owners, so no reference is formed here.
+  // `children` and `enterFieldOwner` are the owners, so no reference is formed here.
   func childSchemaBits(_ frame: StreamFrame) -> UnsafeRawPointer {
     if frame.childIndex == StreamFrame.reentering {
       return UnsafeRawPointer(Unmanaged.passUnretained(self.enterFieldOwner ?? self).toOpaque())
@@ -573,6 +543,10 @@ public final class StreamSchema: @unchecked Sendable {
   }
 }
 
+// A protocol requirement rather than a macro overload, because a function generic over the stored
+// type -- `partials(of:from:)` -- cannot pick an overload on its behalf. Kept separate from
+// `StreamParseableObject` so the constrained `_streamFieldRoute` cannot route a `String` field.
+
 /// The storage a stream writes into: a partial value that describes how the parser routes tokens
 /// into it.
 ///
@@ -580,11 +554,6 @@ public final class StreamSchema: @unchecked Sendable {
 /// (`Post.Partial`) whose members are all optional; a scalar or a streaming collection is its own
 /// partial (`Int`, `StreamArray<Int>`). You rarely name this protocol: reach for
 /// ``StreamParseable``, which every partial type also conforms to with `Partial == Self`.
-///
-/// The schema has to be a protocol requirement rather than a macro overload, because a function
-/// generic over the stored type -- `partials(of:from:)` -- cannot pick an overload on its behalf.
-/// Kept separate from ``StreamParseableObject`` so the constrained `_streamFieldRoute` cannot
-/// route a `String` field.
 public protocol StreamPartial: StreamInitializable {
   static var streamSchema: StreamSchema { get }
 
@@ -634,11 +603,10 @@ public protocol StreamPartial: StreamInitializable {
   /// rather than copying the template its schema hoisted.
   ///
   /// True for the `Partial` the macro generates for a generic struct and for `StreamArray` and
-  /// `StreamDictionary`, and `false` for everything else. A bound generic struct's copy is not emitted field by field: it fetches the type's
-  /// metadata and calls its value witness, which walks the fields through metadata too. Measured
-  /// on the matched Twitter model, one generic level cost 1.5% per element opened that way, while
-  /// constructing is the specialised `init`'s inline stores. A concrete `Partial` keeps the
-  /// template: its copy is inline, and its `streamInitialValue()` is itself a copy of one.
+  /// `StreamDictionary`. Copying a bound generic struct fetches the type's metadata and calls its
+  /// value witness, which cost 1.5% per element on the matched Twitter model, while constructing is
+  /// the specialised `init`'s inline stores. A concrete `Partial` keeps the template: its copy is
+  /// inline, and its `streamInitialValue()` is itself a copy of one.
   static var _streamOpensByConstruction: Bool { get }
 
   /// A borrowed window onto the value, for reading part of it without copying the whole.
@@ -658,10 +626,9 @@ public protocol StreamPartial: StreamInitializable {
 
   /// Builds a view over a value at `storage`.
   ///
-  /// The lifetime dependency on `storage` ties the returned view's borrow-checked scope to the
-  /// call site: the pointer itself carries no lifetime of its own, but the dependency still
-  /// forces callers through an API shape (like a `withView`-style closure) that cannot let the
-  /// view outlive the call that produced it.
+  /// The pointer itself carries no lifetime, so the dependency on `storage` ties the view to the
+  /// call site: it forces callers through an API shape (like a `withView`-style closure) that
+  /// cannot let the view outlive the call that produced it.
 #if LifetimeView
   @_lifetime(borrow storage)
 #else
@@ -742,10 +709,9 @@ extension StreamContainerPartial {
   public static var _streamObjectMemberPrepare: StreamFieldPrepare? { nil }
 }
 
-// Refines `StreamContainerPartial` so a nested object field's schema is hoisted by its parent
-// exactly as a container field's is. Reading `T.streamSchema` per occurrence builds a fresh schema
-// for any hand-written conformance, leaving the frame as its only owner — invisible while a frame
-// retains its schema, fatal now that a frame borrows it.
+// Refines `StreamContainerPartial` so a nested object field's schema is hoisted by its parent.
+// Reading `T.streamSchema` per occurrence builds a fresh schema for any hand-written conformance,
+// leaving the frame as its only owner, and a frame only borrows it.
 public protocol StreamParseableObject: StreamContainerPartial {}
 
 // MARK: - Scalar schemas
@@ -770,8 +736,8 @@ public func _streamNumberSchema<T: StreamNumberConvertible>(_ type: T.Type) -> S
   StreamSchema(
     shape: .scalar,
     applyNumber: { storage, _, bytes, info in
-      // A token that does not fit the destination is a rejection, not a silent no-op, which is
-      // what reports an overflow.
+      // A token that does not fit the destination is a rejection, which is what reports an
+      // overflow.
       guard let parsed = T(streamParsing: bytes, info: info) else { return .unsupported }
       storage.assumingMemoryBound(to: T.self).pointee = parsed
       return .applied
@@ -798,10 +764,9 @@ public func _streamBooleanSchema<T: StreamBooleanConvertible>(_ type: T.Type) ->
 
 // MARK: - Fixed-width SIMD schemas
 
-// A SIMD value is a JSON array whose element count and storage are known before parsing begins, so
-// there is no cursor, pending element or allocation in the value. `PartialSink` keeps the next lane
-// in the frame's `pendingField` and, for a scalar the library knows (`elementKind`), writes lane `i`
-// at `storage + i * stride` itself; only a custom scalar reaches `applyNumber` with the lane.
+// A SIMD value's element count and storage are known before parsing begins, so the next lane lives
+// in the frame's `pendingField`, and the sink itself writes a scalar the library knows at
+// `storage + i * stride`; only a custom scalar reaches `applyNumber`.
 @inlinable
 public func _streamSIMD2Schema<Scalar>(
   _ type: SIMD2<Scalar>.Type
@@ -868,8 +833,7 @@ public func _streamSIMD4Schema<Scalar>(
   )
 }
 
-// Durable exact schemas let the sink open a SIMD element directly from a known parent array
-// without constructing a frame whose schema is its only owner.
+// Durable, so that a frame over a SIMD element is never its schema's only owner.
 @usableFromInline
 let _streamSIMD2DoubleSchema = StreamSchema(
   shape: .array,
@@ -928,10 +892,6 @@ public func _streamArraySchema<Element: StreamPartial>(
   _ type: Element.Type,
   element: StreamSchema
 ) -> StreamSchema {
-  // One template per schema: the element is copy-initialised from this address straight into its slot
-  // and the closure's only capture is the pointer. Building it inside the closure instead re-enters
-  // the runtime's locking metadata cache per open and returns by value, a second whole-element copy.
-  // The box is the schema's `templateOwner`, so it dies with the schema rather than per stream init.
   let owner = _streamOwnedTemplate(Element.streamInitialArrayElement())
   nonisolated(unsafe) let template = owner.address(as: Element.self)
   // Chosen here, once, so a concrete element's closure is the template copy and nothing else.
@@ -951,19 +911,18 @@ public func _streamArraySchema<Element: StreamPartial>(
     shape: .array,
     appendElement: appendElement,
     elementSchema: element,
-    // Deliberately *not* guarded on `element.shape == .scalar` the way the three sibling builders are:
-    // a SIMD element's schema has shape `.array`, and that guard would demote `.arraySIMD2Double` and
-    // its five siblings to `.generic`. `_StreamLeafRoute.array(_)` already maps every route it does
-    // not recognise to `.generic`, so the guard buys nothing here.
+    // Deliberately *not* guarded on `element.shape == .scalar` the way the dictionary builders are:
+    // a SIMD element's schema has shape `.array`, and that guard would demote `.arraySIMD2Double`
+    // and its siblings to `.generic`. `_StreamLeafRoute.array(_)` already maps every route it does
+    // not recognise to `.generic`.
     leafRoute: .array(element.leafRoute),
     templateOwner: owner
   )
 }
 
-// The schema an optional element or dictionary value is written through. Exactly two things differ
-// from the wrapped type's own schema -- everything else is the *identical* closure value, so a token
-// costs one schema call, not two. Nothing checks for `nil` first, because the container opened the
-// slot materialised (73.5 ns/element against 32.9 here); and a null naming the value clears it.
+// Every closure but `applyNull` is the wrapped schema's own, so a token costs one schema call, not
+// two. Nothing checks for `nil` first, because the container opened the slot materialised (73.5
+// ns/element against 32.9 here).
 @inlinable
 public func _streamOptionalElementSchema<Wrapped: StreamInitializable>(
   _ type: Wrapped.Type,
@@ -971,9 +930,8 @@ public func _streamOptionalElementSchema<Wrapped: StreamInitializable>(
 ) -> StreamSchema {
   StreamSchema(
     shape: base.shape,
-    // Propagated rather than passed straight through, so a base that matches no keys stays one:
-    // handing `base.matchField` over unconditionally would make `matchField != nil` true and route
-    // every key through the closure that the `ignore` case exists to skip.
+    // Handing over the matcher of a base that matches no keys would route every key through the
+    // closure that the `ignore` case exists to skip.
     matchField: base.ignoresKeys ? nil : base.matchField,
     onFieldRecognized: base.onFieldRecognized,
     applyString: base.applyString,
@@ -997,9 +955,8 @@ public func _streamOptionalElementSchema<Wrapped: StreamInitializable>(
     elementKind: base.elementKind,
     elementOptional: base.elementOptional,
     // A `T??` element (`Wrapped` itself optional) never takes an optional twin: those routes bind
-    // the storage as `T?`, one optional too shallow, and `SIMD2<Double>??` lost its lanes to that.
-    // Its lanes go through the base's closures instead, which materialise and store. Asked once,
-    // while the schema is built.
+    // the storage as `T?`, one optional too shallow, which loses the lanes of `SIMD2<Double>??`.
+    // Its lanes go through the base's closures instead, which materialise and store.
     leafRoute: base.leafRoute == .inlineArray
       ? .inlineArray
       : Wrapped.self is any _StreamOptionalMarker.Type
@@ -1009,9 +966,8 @@ public func _streamOptionalElementSchema<Wrapped: StreamInitializable>(
           : .generic),
     fixedElementCount: base.fixedElementCount,
     fields: base.fields,
-    // `appendElement` and `enterKey` above dereference a raw template pointer the base's `templateOwner`
-    // box owns, and the base can outlive this schema, so the box has to be carried. Not carried:
-    // `prepareRoot`, since an element schema is never a root.
+    // `appendElement` and `enterKey` above dereference a raw template pointer this box owns, so it
+    // is carried with them. Not carried: `prepareRoot`, since an element schema is never a root.
     templateOwner: base.templateOwner,
     completedValue: base.completedValue,
     // The slot was opened `.some`, so a `StreamValue?` element is entered at its payload's address.
@@ -1019,23 +975,20 @@ public func _streamOptionalElementSchema<Wrapped: StreamInitializable>(
   )
 }
 
-// The macro emits this and `_streamOptionalDictionarySchema` for a `[T?]` / `[String: T?]` member,
-// spelling the name by interpolation (`containerSchemaExpression`), so a grep for the full name
-// finds only this declaration. A root or bound generic reaches the same shape through
-// `Optional.streamArrayElementSchema` instead.
+// The macro spells this name and `_streamOptionalDictionarySchema` by interpolation
+// (`containerSchemaExpression`), so a grep for the full name finds only this declaration.
 //
-// An array whose elements are optional. The element is opened as `.some` rather than `nil`, which
-// is the whole reason the element schema above can write straight through: `Optional`'s own
-// `streamInitialValue()` is `nil`, and applying the wrapped type's schema to the `.none`
-// representation is a write through a pointer to a value that is not there.
+// The element is opened as `.some`, which is why its schema can write straight through: over
+// `Optional`'s own initial value, `nil`, that would be a write through a pointer to a value that is
+// not there.
 @inlinable
 public func _streamOptionalArraySchema<Wrapped: StreamPartial>(
   _ type: Wrapped.Type,
   element base: StreamSchema
 ) -> StreamSchema {
   let element = _streamOptionalElementSchema(Wrapped.self, base: base)
-  // `streamInitialArrayElement`, not `streamInitialValue`: the same value for every `Wrapped` but an
-  // optional one, where it opens `T??` as `.some(.some(...))`. See `Optional.streamInitialArrayElement`.
+  // Not `streamInitialValue`: for an optional `Wrapped` this opens `T??` as `.some(.some(...))`.
+  // See `Optional.streamInitialArrayElement`.
   let owner = _streamOwnedTemplate(Wrapped?.some(Wrapped.streamInitialArrayElement()))
   nonisolated(unsafe) let template = owner.address(as: Wrapped?.self)
   // See `_streamArraySchema`.
@@ -1055,8 +1008,7 @@ public func _streamOptionalArraySchema<Wrapped: StreamPartial>(
     shape: .array,
     appendElement: appendElement,
     elementSchema: element,
-    // Unguarded for the reason `_streamArraySchema` gives: an optional SIMD element has shape
-    // `.array`, and the guard demoted `.arrayOptionalSIMD2Double` and its siblings to `.generic`.
+    // Unguarded for the reason `_streamArraySchema` gives.
     leafRoute: .array(element.leafRoute),
     templateOwner: owner
   )
@@ -1070,7 +1022,6 @@ public func _streamOptionalDictionarySchema<Wrapped: StreamPartial>(
   let value = _streamOptionalElementSchema(Wrapped.self, base: base)
   // The template is the `.some` the dictionary's own `pendingValue` must end up holding, one
   // optional deeper than the element templates above: see `_openValue(forKey:copyingSome:)`.
-  // `streamInitialArrayElement` for the reason `_streamOptionalArraySchema` gives.
   let owner = _streamOwnedTemplate(Wrapped??.some(.some(Wrapped.streamInitialArrayElement())))
   nonisolated(unsafe) let template = owner.address(as: Wrapped??.self)
   // See `_streamArraySchema`.
@@ -1101,8 +1052,6 @@ public func _streamDictionarySchema<Value: StreamPartial>(
   _ type: Value.Type,
   value valueSchema: StreamSchema
 ) -> StreamSchema {
-  // See `_streamArraySchema` for the template. A repeated key resumes its stored value and reads
-  // nothing from it.
   let owner = _streamOwnedTemplate(Value?.some(Value.streamInitialDictionaryValue()))
   nonisolated(unsafe) let template = owner.address(as: Value?.self)
   // See `_streamArraySchema`.

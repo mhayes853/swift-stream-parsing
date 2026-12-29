@@ -3,10 +3,10 @@
 // here only, and the nested partial sink tests fail rather than corrupt if it changes.
 // `MemoryLayout.offset(of:)` needs a key path, which Embedded rejects. Macro-generated code only.
 
-// The payload's address, or nil before the member is written. Returns an address, not the view:
-// a generic function returning `Optional<T.View>` crashes PredictableDeadAllocationElimination on
-// Swift 6.3, so the view is formed in the caller where its type is concrete (at the price of an
-// `_overrideLifetime`, since raw pointers carry no provenance for `@_lifetime`).
+// Returns an address, not the view: a generic function returning `Optional<T.View>` crashes
+// PredictableDeadAllocationElimination on Swift 6.3, so the view is formed in the caller where its
+// type is concrete (at the price of an `_overrideLifetime`, since raw pointers carry no provenance
+// for `@_lifetime`).
 @inlinable
 public func _streamMemberAddress<T: StreamPartial>(
   _ value: UnsafeMutablePointer<T?>
@@ -22,9 +22,8 @@ public func _streamMemberAddress<T: StreamPartial>(
   UnsafeMutableRawPointer(value)
 }
 
-// Conformed to by `Optional` alone, so a schema builder can ask once, while it builds, whether a
-// slot's type is itself optional -- the one case where an opened slot can still be `nil` one level
-// down. Never asked per token.
+// Conformed to by `Optional` alone, so a schema builder can ask whether a slot's type is itself
+// optional -- the one case where an opened slot can still be `nil` one level down.
 @usableFromInline
 protocol _StreamOptionalMarker {}
 
@@ -37,7 +36,7 @@ public func _streamMaterializeOptional<Wrapped: StreamInitializable>(
   as wrapped: Wrapped.Type
 ) {
   let pointer = storage.assumingMemoryBound(to: Wrapped?.self)
-  // Initialized over, not assigned: `nil` owns nothing, and assigning destroyed it out of line for
+  // Initialized over, not assigned: `nil` owns nothing, and assigning destroys it out of line for
   // every member opened.
   if pointer.pointee == nil { pointer.initialize(to: Wrapped.streamInitialValue()) }
 }

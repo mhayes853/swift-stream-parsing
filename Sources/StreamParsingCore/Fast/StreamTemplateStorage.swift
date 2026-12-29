@@ -1,7 +1,5 @@
-// Template ownership. A container schema copies each new element from a template it allocated
-// once; leaking it is only correct for an immortal schema, which a cached schema is not (a
-// `StreamSchemaCache` entry can be removed), so `_StreamTemplateStorage` ties the template to the
-// schema while closures capture only the raw pointer.
+// Leaking a template is only correct for an immortal schema, which a cached schema is not: a
+// `StreamSchemaCache` entry can be removed.
 
 /// Owns a template value for the lifetime of the schema that copies elements from it.
 ///
@@ -10,7 +8,7 @@
 /// parse that borrows it (`PartialSink` holds schemas `unowned(unsafe)`).
 public final class _StreamTemplateStorage: @unchecked Sendable {
   @usableFromInline let pointer: UnsafeMutableRawPointer
-  // Type-erased destroy and deallocate: a closure rather than a generic parameter on the class.
+  // A closure rather than a generic parameter on the class.
   @usableFromInline let destroy: @Sendable (UnsafeMutableRawPointer) -> Void
 
   @usableFromInline
@@ -78,15 +76,11 @@ extension _StreamTemplateStorage {
   public var _streamTemplateStorageCounts: (live: Int, total: Int) { _streamTemplateCounters.value }
 #endif
 
-/// One field table entry's ``StreamFieldPrepare``, held as a `let` so the sink can call it through
-/// a guaranteed reference.
-///
-/// The table stores the box's address, retained once, rather than the closure: a closure loaded
-/// out of pointer memory is a copy, so every container member open retained and released its
-/// context, and since the memory was typed by a generic `Pointee` the closure was stored at maximal
-/// abstraction, so the call also went through a reabstraction thunk with both arguments spilled.
-/// The same pair `_withUnsafeGuaranteedRef` removed from the schema's own closures (PROGRESSION.md,
-/// "The last closure pairs").
+// Held as a `let` so the sink can call it through a guaranteed reference. The table stores the
+// box's address rather than the closure: a closure loaded out of pointer memory is a copy, so every
+// container member open retained and released its context, and since the memory was typed by a
+// generic `Pointee` the call also went through a reabstraction thunk with both arguments spilled.
+// PROGRESSION.md, "Landed: container members open with one copy and no closure retain".
 @usableFromInline
 final class _StreamFieldPrepareBox: @unchecked Sendable {
   @usableFromInline let body: StreamFieldPrepare
