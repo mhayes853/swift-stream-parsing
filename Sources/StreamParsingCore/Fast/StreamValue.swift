@@ -4,6 +4,14 @@
 
 /// Dynamically typed JSON value that updates incrementally mid-stream.
 ///
+/// ```swift
+/// @StreamParseable
+/// struct ToolCall {
+///   var name: String
+///   var arguments: StreamValue
+/// }
+/// ```
+///
 /// Integers fitting `Int` without fraction/exponent parse as ``int(_:)``; all other numbers parse
 /// as ``double(_:)`` (rounding large integers). Unreceived object values read as ``null``,
 /// repeated keys keep the last value, and equality distinguishes `.int`/`.double` and key order.

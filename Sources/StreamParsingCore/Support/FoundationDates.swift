@@ -9,6 +9,15 @@
   /// Parses RFC 3339 timestamps (`YYYY-MM-DDTHH:MM:SS[.fff](Z|±HH:MM)`) in the proleptic Gregorian
   /// calendar (years 0000–9999, nanosecond precision, no leap seconds).
   ///
+  /// ```swift
+  /// @StreamParseable
+  /// struct Event {
+  ///   // "2013-01-10T07:58:30Z"
+  ///   @StreamParseableMember(key: "created_at", completedConversion: ISO8601Date.self)
+  ///   var createdAt: Date = .distantPast
+  /// }
+  /// ```
+  ///
   /// Malformed inputs fail with ``StreamSinkFailure/Reason/conversionFailed`` and store the
   /// offending byte offset in `conversionError`.
   public enum ISO8601Date: StreamCompletedValueConversion {

@@ -1,5 +1,11 @@
 extension Sequence where Element == UInt8 {
   /// Parses bytes incrementally, returning a snapshot after each byte and a final snapshot at EOF.
+  ///
+  /// ```swift
+  /// let partials = try bytes.partials(of: MyModel.self, from: .json())
+  /// print(partials.last)
+  /// ```
+  ///
   /// Throws if parsing or EOF validation fails.
   public func partials<Parseable: StreamParseable>(
     of type: Parseable.Type,
@@ -32,6 +38,11 @@ extension Sequence where Element == UInt8 {
 
 extension Sequence where Element: Sequence<UInt8> {
   /// Parses byte chunks incrementally, returning a snapshot after each chunk and a final snapshot at EOF.
+  ///
+  /// ```swift
+  /// let partials = try batches.partials(of: MyModel.self, from: .json())
+  /// ```
+  ///
   /// Throws if parsing or EOF validation fails.
   public func partials<Parseable: StreamParseable>(
     of type: Parseable.Type,

@@ -59,6 +59,13 @@ public struct PartialIterator<
 
 extension Sequence where Element == UInt8 {
   /// Returns a lazy ``PartialIterator`` that parses one byte per `next()` call.
+  ///
+  /// ```swift
+  /// var updates = bytes.partialIterator(of: BlogPost.self, from: .json())
+  /// while let update = try updates.next() {
+  ///   print(update.value, update.isComplete)
+  /// }
+  /// ```
   public func partialIterator<Parseable: StreamParseable>(
     of type: Parseable.Type,
     from format: JSONStreamFormat
@@ -88,6 +95,14 @@ extension Sequence where Element == UInt8 {
   /// Lends a borrowed view to `update` after each byte and to `completed` once at validated EOF (including final root-number digits).
   /// Under `LifetimeView`, views cannot escape; otherwise views are `@unsafe` and must not be retained across callbacks or parser mutations.
   /// Any parser or callback error stops iteration immediately and is rethrown.
+  ///
+  /// ```swift
+  /// try bytes.withPartialViews(of: BlogPost.self, from: .json()) { view in
+  ///   render(view)
+  /// } completed: { view in
+  ///   commit(view)
+  /// }
+  /// ```
 #if !LifetimeView
   @unsafe
 #endif
@@ -154,6 +169,14 @@ extension Sequence where Element: Sequence<UInt8> {
   /// Lends a borrowed view to `update` after each chunk and to `completed` once at validated EOF (including final root-number digits).
   /// Under `LifetimeView`, views cannot escape; otherwise views are `@unsafe` and must not be retained across callbacks or parser mutations.
   /// Any parser or callback error stops iteration immediately and is rethrown.
+  ///
+  /// ```swift
+  /// try bytes.withPartialViews(of: BlogPost.self, from: .json()) { view in
+  ///   render(view)
+  /// } completed: { view in
+  ///   commit(view)
+  /// }
+  /// ```
 #if !LifetimeView
   @unsafe
 #endif

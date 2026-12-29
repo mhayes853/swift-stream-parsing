@@ -1,6 +1,17 @@
 #if !hasFeature(Embedded)
   extension AsyncPartialsSequence {
     /// Observes a direct optional stored field on the partial root, tracking missing, null, incomplete, and complete states.
+    ///
+    /// ```swift
+    /// @StreamParseable struct Response { var title: String? = nil }
+    /// let titles = try chunks.partials(of: Response.self, from: .json())
+    ///   .observeField(\.title)
+    /// for try await update in titles {
+    ///   print(update.value)      // ObservedField<StreamString>
+    ///   print(update.isComplete) // True only after successful document finalization.
+    /// }
+    /// ```
+    ///
     /// Shares the source's single subscription and emits one snapshot per input element plus a final EOF update.
     /// Throws `FieldObservationError.unsupportedField` for unregistered, computed, nested, or ambiguous paths.
     public func observeField<Field: StreamPartial>(
@@ -10,6 +21,14 @@
     }
 
     /// Observes a direct nonoptional stored field on the partial root, starting as `missing` even if seeded with an initial value.
+    ///
+    /// ```swift
+    /// @StreamParseable(partialMembers: .initialValue)
+    /// struct Response { var count: Int = 0 }
+    /// let counts = try chunks.partials(of: Response.self, from: .json()).observeField(\.count)
+    /// for try await update in counts { print(update.value, update.isComplete) }
+    /// ```
+    ///
     /// Shares the source's single subscription and emits one snapshot per input element plus a final EOF update.
     /// Throws `FieldObservationError.unsupportedField` for unsupported paths.
     @_disfavoredOverload
@@ -20,6 +39,13 @@
     }
 
     /// Observes a field using a pre-validated `ObservedFieldPath` without re-validating.
+    ///
+    /// ```swift
+    /// let title = try ObservedFieldPath<Response, StreamString>(\.title)
+    /// let updates = chunks.partials(of: Response.self, from: .json()).observeField(title)
+    /// for try await update in updates { print(update.value, update.isComplete) }
+    /// ```
+    ///
     /// Shares the source's single subscription and emits one snapshot per input element plus a final EOF update.
     /// Iteration propagates upstream, parsing, subscription, and field-value errors, returning `nil` afterward.
     public func observeField<Path: StreamParseable, Field: StreamPartial>(

@@ -65,6 +65,12 @@ extension StreamCompletedValueConversion {
 
 /// Incremental `source` storage paired with the cached `value` or `conversionError` produced on completion.
 /// A repeated key resets all three.
+///
+/// ```swift
+/// // For a member annotated with completedConversion:
+/// let received = partial.createdAt?.source
+/// let converted = partial.createdAt?.value // nil until its source value completes
+/// ```
 public struct ConvertedPartial<Strategy: StreamCompletedValueConversion>:
   StreamPartial, StreamContainerPartial, Sendable
 {

@@ -23,6 +23,11 @@ public enum FieldObservationError: Error, Equatable, Sendable {
 // Key paths are not supported by Embedded Swift.
 #if !hasFeature(Embedded)
   /// Validated, reusable selection of a direct stored object field on `Parseable.Partial`.
+  ///
+  /// ```swift
+  /// let title = try ObservedFieldPath<Response, StreamString>(\.title)
+  /// ```
+  ///
   /// Resolves aliases through the schema; throws `unsupportedField` for computed/nested/ignored
   /// paths or roots without a field table.
   public struct ObservedFieldPath<Parseable: StreamParseable, Field: StreamPartial>: Sendable {

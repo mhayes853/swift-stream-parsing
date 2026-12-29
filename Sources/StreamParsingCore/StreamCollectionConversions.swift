@@ -4,6 +4,11 @@
 // inspection; `@inlinable` so clients specialize element loops.
 
 /// Applies `Element` to each JSON array element as it closes (usually spelled `Element.Array`).
+///
+/// ```swift
+/// @StreamParseableMember(completedConversion: ISO8601Date.Array.self)
+/// var history: [Date] = []
+/// ```
 public enum StreamArrayConversion<Element: StreamCompletedValueConversion>:
   StreamCompletedValueConversion
 {
@@ -31,6 +36,11 @@ public enum StreamArrayConversion<Element: StreamCompletedValueConversion>:
 }
 
 /// Applies `Element` to each JSON object value as it closes (usually spelled `Element.Dictionary`).
+///
+/// ```swift
+/// @StreamParseableMember(completedConversion: UnixSecondsDate.Dictionary.self)
+/// var lastSeen: [String: Date] = [:]
+/// ```
 public enum StreamDictionaryConversion<Element: StreamCompletedValueConversion>:
   StreamCompletedValueConversion
 {
@@ -62,6 +72,11 @@ public enum StreamDictionaryConversion<Element: StreamCompletedValueConversion>:
 }
 
 /// Applies `Wrapped` or converts `null` to `nil`, for nested collection elements (e.g. `Element.Optional.Array`).
+///
+/// ```swift
+/// @StreamParseableMember(completedConversion: ISO8601Date.Optional.Array.self)
+/// var checkpoints: [Date?] = []
+/// ```
 public enum StreamOptionalConversion<Wrapped: StreamCompletedValueConversion>:
   StreamCompletedValueConversion
 {

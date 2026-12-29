@@ -7,6 +7,23 @@
 
 /// Thread-safe cache of ``StreamSchema`` instances keyed by type and ``StreamSchema/Usage``.
 ///
+/// ```swift
+/// extension Pair: StreamPartial where A: StreamPartial, B: StreamPartial {
+///   static var streamSchema: StreamSchema {
+///     StreamSchemaCache.shared.schema(for: Self.self) {
+///       StreamSchema(shape: .object, ...)
+///     }
+///   }
+/// }
+///
+/// extension Point: StreamPartial {
+///   private static let schemaEntry = StreamSchemaCache.shared.entry(for: Point.self) {
+///     StreamSchema(shape: .object, ...)
+///   }
+///   static var streamSchema: StreamSchema { Self.schemaEntry.schema }
+/// }
+/// ```
+///
 /// Always pass `Self.self`: caching under another type applies its closures to the wrong layout.
 /// Eviction never affects in-flight parses; use ``removeAll()`` to release parent-held graphs.
 /// On Embedded Swift, type lookups rebuild each call, ``Entry`` caches once, and removal is a no-op.

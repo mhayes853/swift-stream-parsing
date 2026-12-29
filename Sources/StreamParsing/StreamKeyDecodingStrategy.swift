@@ -2,6 +2,16 @@ internal import StreamParsingKeyDecoding
 
 /// How `@StreamParseable` derives expected JSON keys from declared property, case, and label names.
 ///
+/// ```swift
+/// @StreamParseable(keyDecodingStrategy: .convertFromSnakeCase)
+/// struct Tweet {
+///   var createdAt: String          // "created_at"
+///   var inReplyToStatusID: Int?    // "in_reply_to_status_id"
+///   @StreamParseableMember(key: "full_text")
+///   var text: String               // "full_text": explicit keys are never converted
+/// }
+/// ```
+///
 /// Applies only to the annotated type's own keys without an explicit `@StreamParseableMember(key:)`.
 /// Declared names are converted once (at macro expansion for built-in cases, at schema build for
 /// `.custom`) and matched exactly, following `JSONEncoder.KeyEncodingStrategy.convertToSnakeCase`
@@ -23,6 +33,10 @@ public enum StreamKeyDecodingStrategy: Sendable {
   case custom(@Sendable (String) -> String)
 
   /// Returns the JSON key for `name` under this strategy.
+  ///
+  /// ```swift
+  /// .custom { "x_" + StreamKeyDecodingStrategy.convertFromSnakeCase.key(for: $0) }
+  /// ```
   public func key(for name: String) -> String {
     let conversion: StreamDefaultKeyConversion
     switch self {

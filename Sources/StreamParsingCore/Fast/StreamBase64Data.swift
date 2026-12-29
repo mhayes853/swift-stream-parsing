@@ -17,6 +17,18 @@ import StreamParsingShims
 
 /// Streaming decoder for standard RFC 4648 (section 4) padded base64 JSON strings.
 ///
+/// ```swift
+/// @StreamParseable
+/// struct Attachment {
+///   var name: String
+///   var contents: StreamBase64Data
+/// }
+///
+/// // {"name": "logo.png", "contents": "iVBORw0KGgoAAAANSUhEUgAA..."}
+/// let attachment = try stream.finish()
+/// let png = Array(attachment.contents.bytes)
+/// ```
+///
 /// Rejects whitespace, invalid bytes, and trailing data after `=` with
 /// ``StreamSinkFailure/Reason/conversionFailed``. Mid-stream ``bytes`` holds completed groups;
 /// ``init(streamPartial:)`` requires whole groups, ``init(orInitial:)`` drops partial ones, and `==` compares ``bytes``.

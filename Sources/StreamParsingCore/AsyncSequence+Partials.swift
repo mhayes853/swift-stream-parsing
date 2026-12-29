@@ -2,6 +2,12 @@
 #if !hasFeature(Embedded)
 extension AsyncSequence where Element == UInt8 {
   /// Returns an ``AsyncPartialsSequence`` emitting a partial snapshot after each byte and at EOF.
+  ///
+  /// ```swift
+  /// for try await partial in sequence.partials(of: MyModel.self, from: .json()) {
+  ///   print(partial)
+  /// }
+  /// ```
   public func partials<Parseable: StreamParseable>(
     of type: Parseable.Type,
     from format: JSONStreamFormat

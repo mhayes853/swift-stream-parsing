@@ -49,6 +49,13 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
   /// Reads the current partial in place without copying the root value; use ``current`` to retain a whole snapshot.
   /// With `LifetimeView`, the view cannot outlive `body`; without it, callers must not let the
   /// view or pointer-backed projections escape `body` or cross parser mutations.
+  ///
+  /// ```swift
+  /// try stream.next(byte)
+  /// stream.withView { post in
+  ///   render(post.title)
+  /// }
+  /// ```
 #if !LifetimeView
   @unsafe
 #endif
@@ -57,6 +64,11 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
   }
 
   /// Creates a stream for `format`, optionally seeded with `initialValue`.
+  ///
+  /// ```swift
+  /// var stream = PartialsStream<BlogPost>(from: .json())
+  /// var inferred = PartialsStream(of: BlogPost.self, from: .json())
+  /// ```
   // Must stay `@inlinable` so client-built schemas specialize `_openElement`/`_openValue` (~2.9%
   // of a parse). See PROGRESSION.md, "`PartialsStream`'s entry points must stay `@inlinable`".
   @inlinable
@@ -126,6 +138,12 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
   /// Finishes parsing, consumes the stream, and converts the moved-out partial via ``StreamParseable/init(streamPartial:)``.
   /// Throws a parser error on invalid EOF or ``StreamParsingError/incompleteValue`` if required members are missing;
   /// use ``finishPartial()`` and ``StreamParseable/init(orInitial:)`` to accept partial documents.
+  ///
+  /// ```swift
+  /// var stream = PartialsStream<BlogPost>(from: .json())
+  /// try stream.next(bytes)
+  /// let post = try stream.finish()
+  /// ```
   @inlinable
   @discardableResult
   public consuming func finish() throws -> Value {
@@ -239,6 +257,10 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
 extension PartialsStream where Value.Partial == Value {
   /// Creates a stream seeded with `initialValue`, inferring `Value` from a partial type.
   /// To seed a model type whose `Partial != Self`, spell `PartialsStream<Model>(initialValue:from:)`.
+  ///
+  /// ```swift
+  /// var stream = PartialsStream(initialValue: BlogPost.Partial(), from: .json())
+  /// ```
   @_disfavoredOverload
   @inlinable
   public init(initialValue: Value, from format: JSONStreamFormat) {

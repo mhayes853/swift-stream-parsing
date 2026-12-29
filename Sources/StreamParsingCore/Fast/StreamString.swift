@@ -113,6 +113,12 @@ func streamCopyShortBytes(
 /// Copies share sealed blocks (CoW) for cheap mid-stream snapshots; decode with `String(_:)`.
 /// `==`, `<`, and `hash(into:)` use `String` canonical equivalence, whereas ``hasUTF8Prefix(_:)``,
 /// ``hasUTF8Suffix(_:)``, ``containsUTF8(_:)``, ``utf8Range(of:from:)``, and ``isUTF8Prefix(of:)`` compare raw bytes.
+///
+/// ```swift
+/// StreamString("\u{E9}") == StreamString("e\u{301}")      // true, as for `String`
+/// StreamString("e\u{301}").hasUTF8Prefix("\u{E9}")         // false: the bytes differ
+/// StreamString("e\u{301}").containsUTF8("e")               // true: scalar, not grapheme, aligned
+/// ```
 public struct StreamString {
   @usableFromInline
   struct InlineBuffer: Sendable {
