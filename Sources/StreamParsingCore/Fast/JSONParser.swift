@@ -52,15 +52,13 @@ public struct JSONParsingError: Error, Hashable, Sendable {
 /// ``PartialsStream`` drives one of these into a typed value; use the parser directly, with a sink
 /// of your own, to scan JSON without a model.
 public struct JSONParser: ~Copyable {
-  // Structural states first, `done` last among them, so `isStructural`, asked once per byte, is one
-  // unsigned compare. The order also makes each rung of `consumeStructural`'s ladder one.
+  // Structural states first, `done` last, so `isStructural` and each rung of `consumeStructural`
+  // are one unsigned compare.
   @usableFromInline
   enum State: UInt8 {
     case value, firstValue, afterValue, key, firstKey, afterKey, done
     case inString, inKey, escape, unicode, number, literal
-    // A sink answered `.skip`: JSONParserSkip.swift scans the subtree, and the string and escape
-    // twins carry a skipped string across a chunk boundary. Past `done` so `isStructural` stays one
-    // compare.
+    // Past `done` so `isStructural` stays one compare.
     case skipping, skippingString, skippingEscape
 
     @inlinable
@@ -69,63 +67,52 @@ public struct JSONParser: ~Copyable {
 
   @usableFromInline static let maximumDepth = 64
 
-  // Exactly 64 bytes with no padding left. What a new field costs is the size, not a split cache
-  // line: it grows the struct `parse`'s prologue copies and shifts the sink after it in
-  // `PartialsStream`. Small fields are narrowed, not bit-packed, because packing makes plain stores
-  // read-modify-writes and breaks the fused `strh` for the two flags below. PROGRESSION.md,
-  // "`JSONParser`'s field order is a cache-line decision".
+  // Exactly 64 bytes with no padding: growing the struct enlarges `parse`'s prologue copy and
+  // shifts the sink in `PartialsStream`. Narrowed rather than bit-packed so stores don't become
+  // read-modify-writes. PROGRESSION.md, "`JSONParser`'s field order is a cache-line decision".
   @usableFromInline var state = State.value
-  // `bufferCount > 0` cannot stand in for this: a key whose first character is an escape has
-  // buffered nothing yet.
+  // `bufferCount > 0` cannot stand in: a key starting with an escape has buffered nothing yet.
   @usableFromInline var isKeyToken = false
   @usableFromInline var keyContainsNonASCII = false
-  // A string value's opening quote is consumed and its `stringBegin` not yet recorded: the string
-  // loop records one whole `string` event if the string completes cleanly, chunks otherwise.
+  // Opening quote consumed without recording `stringBegin` yet, so clean strings emit one `string`
+  // event instead of begin/chunk/end.
   @usableFromInline var stringBeginPending = false
   @usableFromInline var literalKind: UInt8 = 0
   @usableFromInline var literalIndex: UInt8 = 0
   @usableFromInline var pendingUTF8Count: UInt8 = 0
   @usableFromInline var unicodeRemaining: UInt8 = 0
-  // The depth a close must return to for the skip to end. Valid only while `state` is a skipping
-  // state; bounded by `maximumDepth`, so a byte.
   @usableFromInline var skipEndDepth: UInt8 = 0
-  // `fuseNumberRun`'s indentation prediction, kept across calls: an indented array of arrays enters
-  // it once per inner array and would otherwise miss every time (-7.2% raw). Any value is correct;
-  // a stale one costs one miss. At offset 9 because a new field any earlier misaligns the literal
-  // path's fused halfword store.
+  // `fuseNumberRun`'s indent prediction across calls (without it indented arrays miss every inner
+  // array, -7.2% raw). At offset 9 so earlier fields don't misalign the literal fused halfword store.
   @usableFromInline var numberRunIndent: UInt8 = 0
 
-  // Four hex digits and a surrogate half: sixteen bits each, exactly.
   @usableFromInline var unicodeValue: UInt16 = 0
   @usableFromInline var highSurrogate: UInt16 = 0
 
-  // Offsets 14 and 15, which `bufferCount`'s alignment would otherwise pad: declared after
-  // `consumedByteCount` they made the parser 66 bytes.
+  // Placed in offsets 14–15 before `bufferCount` so padding isn't wasted (after `consumedByteCount`
+  // they grew the struct to 66 bytes).
   @usableFromInline var ownsBuffer: Bool
 
   #if arch(x86_64)
-    // The block walk's switch in bit 0 and this CPU's block classifiers (AVX2, PCLMULQDQ, BMI1,
-    // BMI2) in bit 1. One byte, not two `Bool`s: this is the struct's last free byte.
+    // Bit 0: block walk switch; bit 1: AVX2/PCLMULQDQ/BMI1/BMI2 support. Packed into the struct's
+    // last free byte.
     @usableFromInline var blockPathBits: UInt8 = streamHasAVX2BlockKernels ? 0b11 : 0b01
   #else
-    // Off makes the scalar ladder the whole run, the oracle `StructuralBlockWalkTests` holds the
-    // block walk to.
+    // Off forces the scalar ladder oracle for `StructuralBlockWalkTests`.
     @usableFromInline package var blockWalkEnabled = true
   #endif
 
-  // Split out of `UnsafeMutableBufferPointer` so the capacity sits next to the count the append
-  // guard compares it against: one 8-byte load answers both. `init(buffer:)` rejects anything larger.
+  // Split from `UnsafeMutableBufferPointer` so capacity sits next to count (one 8-byte load).
   @usableFromInline var bufferCount: UInt32 = 0
   @usableFromInline var bufferCapacity: UInt32
 
-  // 1 = object, 0 = array, indexed by depth. Adjacent to `depth` so the run loop's write-back is
-  // one `stp` and its entry one `ldp`. Depth past `maximumDepth` is rejected rather than spilled.
+  // 1 = object, 0 = array, indexed by depth. Adjacent to `depth` for one `ldp`/`stp` in the run loop.
   @usableFromInline var containers: UInt64 = 0
   @usableFromInline var depth = 0
 
   @usableFromInline var bufferBase: UnsafeMutablePointer<UInt8>
 
-  // A UTF-8 sequence straddling a chunk boundary, held little-endian a byte per lane.
+  // Chunk-straddling UTF-8 bytes packed little-endian.
   @usableFromInline var pendingUTF8: UInt64 = 0
 
   @usableFromInline var consumedByteCount = 0
@@ -149,8 +136,7 @@ public struct JSONParser: ~Copyable {
   /// - Parameter bufferCapacity: The buffer's capacity in bytes. A smaller request than 64 is raised
   ///   to 64.
   public init(bufferCapacity: Int = 4096) {
-    // The capacity is narrowed to `UInt32` below. Compared unsigned because `Int(UInt32.max)`
-    // overflows wherever `Int` is 32 bits (wasm32, embedded targets).
+    // Unsigned compare avoids `Int(UInt32.max)` overflow on 32-bit targets (wasm32, embedded).
     precondition(
       UInt(bufferCapacity) <= UInt(UInt32.max),
       "JSONParser requires a buffer capacity smaller than 4 GB."
@@ -233,9 +219,7 @@ public struct JSONParser: ~Copyable {
     byte: UInt8,
     into sink: inout Sink
   ) throws(JSONParsingError) {
-    // Byte-fed input's usual case, an ordinary ASCII byte inside a string value. Every condition is
-    // one the dispatcher would otherwise settle, so anything failing falls through unchanged. The
-    // order was measured: `state` first, then the byte's own range.
+    // Fast path for byte-fed ASCII string content; condition order is measured (`state` first).
     if self.state == .inString,
       byte &- .asciiSpace < 0x60, byte != .asciiQuote, byte != .asciiBackslash,
       !self.stringBeginPending, self.pendingUTF8Count == 0, self.highSurrogate == 0
@@ -258,7 +242,7 @@ public struct JSONParser: ~Copyable {
         try self.settlePendingStringBegin(base: base, chunkEnd: 1, into: &sink)
         try self.commitSink(chunkEnd: 1, replacing: error, into: &sink)
       }
-      // The byte's pointer does not outlive this closure, so the commit lands before it dies.
+      // Commit before `scalar` dies so borrowed spans stay valid.
       try self.settlePendingStringBegin(base: base, chunkEnd: 1, into: &sink)
       try self.commitSink(chunkEnd: 1, into: &sink)
       self.consumedByteCount &+= 1
@@ -280,8 +264,7 @@ public struct JSONParser: ~Copyable {
     do throws(JSONParsingError) {
       try self.parseDispatching(base: base, count: n, into: &sink)
     } catch {
-      // The commit lands before the error propagates: everything ahead of the error is the sink's,
-      // and a deferring sink's late rejection is earlier in the document and is what gets reported.
+      // Commit before rethrowing so prior tokens flush and any earlier deferred sink rejection wins.
       try self.settlePendingStringBegin(base: base, chunkEnd: n, into: &sink)
       try self.commitSink(chunkEnd: n, replacing: error, into: &sink)
     }
@@ -366,9 +349,8 @@ public struct JSONParser: ~Copyable {
     case .afterValue, .done:
       break
     }
-    // The commit precedes the structural checks, which deliver nothing new. `.number` above moves
-    // to `.done` *before* these can throw, so a second `finish()` after a caught
-    // `unterminatedContainer` raises again rather than re-emitting.
+    // Commit before the structural checks; `.number` moved to `.done` above so a repeated `finish()`
+    // throws again instead of re-emitting.
     try self.commitSink(chunkEnd: 0, into: &sink)
     if self.depth > 0 { throw self.error(.unterminatedContainer, at: 0) }
     if self.pendingUTF8Count > 0 { throw self.error(.invalidUTF8, at: 0) }
@@ -388,15 +370,12 @@ public struct JSONParser: ~Copyable {
     into sink: inout Sink
   ) throws(JSONParsingError) -> Int {
     #if arch(arm64)
-      // The size test first: a byte-fed or sub-block chunk then pays one compare, not two field
-      // loads.
+      // Size test first so byte-fed and sub-block chunks skip loading `blockWalkEnabled`.
       if to &- from >= 64, self.blockWalkEnabled {
         return try self.structuralRun(base: base, from: from, to: to, blocks: true, into: &sink)
       }
     #elseif arch(x86_64)
-      // A call, not a second inlined body: both inlined moved `self` out of `r14` and cost
-      // `Mesh - bulk` -7.8% against -2.5%. `0b11` asks both bits in one compare: the switch is on
-      // and the CPU has the kernels.
+      // Out of line: inlining both copies evicted `self` from `r14` (`Mesh - bulk` -7.8%).
       if to &- from >= 64, self.blockPathBits == 0b11 {
         return try self.consumeStructuralRunBlocks(base: base, from: from, to: to, into: &sink)
       }
@@ -417,15 +396,13 @@ public struct JSONParser: ~Copyable {
     }
   #endif
 
-  // A computed constant: a `static let` reaches the hot loop through its lazy addressor call.
+  // Computed so the hot loop avoids a `static let` lazy addressor call.
   @inlinable
   @inline(__always)
   static var signalBitmap: UInt64 { streamWhitespaceBitmap | (1 &<< UInt64(UInt8.asciiQuote)) }
 
-  // `byte` is <= space here, so its masking shift is exact. `next` may alias, bytes >= 64 shifting
-  // modulo 64, and a guard would cost two instructions per visit. None is needed: no alias can
-  // validly follow whitespace outside a string, so a false signal only sends the walk a block it
-  // hands straight back.
+  // `byte` is <= space so its shift is exact; `next >= 64` aliases modulo 64, which is safe because
+  // no valid non-quote structural token aliases whitespace/quote and the walk hands bad blocks back.
   @inlinable
   @inline(__always)
   static func signalsBlockWalk(_ byte: UInt8, _ next: UInt8) -> Bool {
@@ -433,11 +410,8 @@ public struct JSONParser: ~Copyable {
   }
 
   #if arch(arm64) || arch(x86_64)
-    // State crosses in the parser's fields: handing the walk the ladder's own locals `inout` makes
-    // them address-taken, and their stores land in the run's entry block, on every byte-fed call
-    // (Mesh -7.3%). Returns the first byte the ladder should look at, which is never whitespace:
-    // the ladder dispatches it without re-testing the signal, so a block the walk hands straight
-    // back cannot bounce between the two.
+    // State crosses via `self` rather than `inout` locals so the ladder doesn't make them
+    // address-taken (Mesh -7.3%). Trailing whitespace is skipped so a returned block cannot re-signal.
     @inlinable
     @inline(never)
     mutating func structuralBlocksFromLadder<Sink: StreamParseSink & ~Copyable>(
@@ -482,22 +456,13 @@ public struct JSONParser: ~Copyable {
       self.containers = containers
     }
     while i < to {
-      // Spelled ahead of the scan so the signal sits behind it: a token with no whitespace in front
-      // of it, every token of a minified document, pays nothing.
+      // Gate behind `<= space` so minified tokens skip the signal check.
       var byte = base.load(fromByteOffset: i, as: UInt8.self)
       if byte <= .asciiSpace {
         #if arch(arm64) || arch(x86_64)
-          // Whitespace followed by more whitespace (indentation) or by a quote starts the two scans
-          // the block walk replaces. A lone space before a number does not: Mesh, made of those,
-          // runs 10.6% slower typed in the walk. PROGRESSION.md, "When the walk runs: a signal in
-          // the ladder, a verdict per block".
-          //
-          // Exact whitespace, not `<= space`: a stray control byte must reach the ladder's error
-          // arm, and the walk hands such a block straight back, so signalling on it would loop.
-          //
-          // Do not leave this loop through a second exit to reach the walk (an early `return` cost
-          // the typed rows that never signal 2-3%, `i = ~i; break` 5-6%), and do not read the
-          // signal off the scan's results (Canada raw -7.1%).
+          // Signal only on whitespace followed by whitespace or quote (not lone space before a
+          // number: Mesh typed -10.6%), and stay inside this loop (a second exit cost 2-6%).
+          // PROGRESSION.md, "When the walk runs: a signal in the ladder, a verdict per block".
           if blocks, i &+ 64 <= to,
             Self.signalsBlockWalk(byte, base.load(fromByteOffset: i &+ 1, as: UInt8.self))
           {
@@ -532,8 +497,7 @@ public struct JSONParser: ~Copyable {
         #endif
       }
       i &+= 1
-      // A number is the one token whose first byte belongs to the token itself, so the run ends
-      // and the byte is handed back for `.number` to re-read.
+      // A `true` return hands back a number's first byte for `.number` to re-read.
       if try self.consumeStructural(
         byte, base: base, cursor: &i, to: to, state: &state, depth: &depth,
         containers: &containers, into: &sink
@@ -559,21 +523,17 @@ public struct JSONParser: ~Copyable {
     into sink: inout Sink
   ) throws(JSONParsingError) -> Bool {
     let at = cursor &- 1
-    // A ladder over the raw value, not a `switch`, which lowers to a jump table and an indirect
-    // branch per structural byte. The `State` order makes each rung one unsigned compare.
+    // Raw-value ladder avoids a jump table and indirect branch per byte.
     let raw = state.rawValue
-    // A quote is taken once, ahead of the ladder, so keys and string values share one copy of the
-    // string scanner, the largest thing inlined into this function.
+    // Shared ahead of the ladder so keys and string values inline one copy of `streamStringRun`.
     if byte == .asciiQuote, raw <= State.firstKey.rawValue, raw != State.afterValue.rawValue {
       let run = streamStringRun(base: base, from: cursor, to: to)
       let closed = run.end < to && base.load(fromByteOffset: run.end, as: UInt8.self) == .asciiQuote
-      // A key with an escape, or a token the chunk cuts, is rescanned whole by the per-byte path.
-      // Handing the scanned prefix on instead cost `Pretty printed users` 3-7%.
+      // Escaped keys and chunk-cut tokens rescan via the per-byte path; forwarding the prefix cost
+      // `Pretty printed users` 3-7%.
       if raw <= State.firstValue.rawValue {
         self.isKeyToken = false
         guard closed else {
-          // The scan stopped inside the chunk, so the byte is a backslash, or a control byte, which
-          // is the same error either way. `self.state` carries the verdict back.
           if run.end < to {
             cursor = try self.consumeEscapedStringInRun(
               base: base, quoteAt: at, from: cursor, to: to, run: run, into: &sink
@@ -620,7 +580,7 @@ public struct JSONParser: ~Copyable {
         let disposition = try self.recordContainerOpen(object: true, end: cursor, into: &sink)
         guard depth < Self.maximumDepth else { try Self.fail(.depthExceeded, byteOffset: self.consumedByteCount &+ at) }
         Self.pushContainer(object: true, depth: &depth, containers: &containers)
-        // For a constant-`.stream` sink the branch folds away.
+        // Folds away for constant-`.stream` sinks.
         if disposition != .stream {
           self.skipEndDepth = UInt8(truncatingIfNeeded: depth &- 1)
           state = .skipping
@@ -644,10 +604,8 @@ public struct JSONParser: ~Copyable {
         try self.record(.endArray, start: at, length: 1, end: cursor, base: base, into: &sink)
         depth &-= 1
         state = depth == 0 ? .done : .afterValue
-      // `"` was taken ahead of the ladder.
       case .asciiLowerT:
-        // One little-endian word compare, so the run carries on to the comma. `.literal` is for a
-        // literal the chunk cuts, which is every byte-fed one.
+        // Whole-word literal match keeps the run going; chunk-cut literals fall back to `.literal`.
         if to &- at >= 4,
           UInt32(littleEndian: base.loadUnaligned(fromByteOffset: at, as: UInt32.self))
             == 0x6575_7274
@@ -684,11 +642,8 @@ public struct JSONParser: ~Copyable {
         self.startLiteral(kind: 2)
         state = .literal
       case .asciiDash, .asciiZero ... .asciiNine:
-        // `bufferCount` is zero here: the buffer only holds a token a previous chunk cut, and such
-        // a token resumes from `.number`.
         let end = streamNumberRunEnd(base: base, from: at, to: to)
         guard end < to else {
-          // The token may continue in the next chunk, so the per-byte path buffers it whole.
           self.resetNumber()
           state = .number
           return true
@@ -700,7 +655,6 @@ public struct JSONParser: ~Copyable {
         {
           let resume = try self.fuseNumberRun(base: base, comma: end, to: to, into: &sink)
           guard resume >= 0 else {
-            // A number the chunk cut, from its first byte: `.number` re-reads it.
             state = .number
             cursor = ~resume &+ 1
             return true
@@ -763,20 +717,10 @@ public struct JSONParser: ~Copyable {
     return false
   }
 
-  // Takes the rest of an array's numbers without going back through the ladder or the block walk's
-  // mask loop: an indented array cost the walk 274 instructions a number against 196 here. Anything
-  // but a number falls out at the comma. Nothing here opens or closes a container, so `depth` and
-  // `containers` stay the caller's, and a sink rejection throws inside `emitNumber`, so the loop
-  // never runs past it.
-  //
-  // Out of line, and entered only at an array's comma: inside the ladder's number arm it
-  // reallocated the whole structural run and cost the rows that never reach it (byte-fed numbers
-  // -1.6..-3.0%). PROGRESSION.md, "Landed: `fuseNumberRun`, an array's numbers taken without the
-  // ladder".
-  //
-  // `comma` is the `,` after an emitted number, with a byte after it in the chunk. Returns where
-  // the ladder resumes in `.afterValue` (the comma itself when nothing was taken), or `~start` for
-  // a number the chunk cuts, reset for `.number` to buffer it from its first byte.
+  // Tight loop for subsequent numbers in an array; kept out of line so it doesn't spill the
+  // structural run (byte-fed numbers -3%). Returns resume offset in `.afterValue`, or `~start` for
+  // a chunk-cut number. PROGRESSION.md, "Landed: `fuseNumberRun`, an array's numbers taken without
+  // the ladder".
   @inlinable
   @inline(never)
   mutating func fuseNumberRun<Sink: StreamParseSink & ~Copyable>(
@@ -795,15 +739,8 @@ public struct JSONParser: ~Copyable {
         byte = base.load(fromByteOffset: start, as: UInt8.self)
       }
       if byte <= .asciiSpace {
-        // The spaces after an indented array's newline are counted in one 8-byte load, but the
-        // count only *checks* the prediction: taking the next number's address from it put the load
-        // on the scan's critical path, 7 cycles a number. A miss takes the scanner, which the
-        // compiler cannot fold into the hit.
-        //
-        // A count of eight means *at least* eight, so a hit on it can land inside the run, where
-        // the whitespace check below finishes it. Only exact spaces count, so a control byte in the
-        // run is never skipped. `<`, not `<=`: a hit moves `start` up to `start + 9`, which must
-        // still be in the chunk.
+        // Count spaces to verify `indent` rather than computing the next address from them (which
+        // added 7 cycles/number to the critical path). `<`, not `<=`, keeps `start + 9` in bounds.
         if byte == .asciiLineFeed, start &+ 9 < to {
           let word = UInt64(
             littleEndian: base.loadUnaligned(fromByteOffset: start &+ 1, as: UInt64.self)
@@ -839,10 +776,8 @@ public struct JSONParser: ~Copyable {
     }
   }
 
-  // Takes the `,` after a value and the next value's first byte, sparing that member a
-  // `consumeStructuralRun` call. Arrays too: objects only cost Canada -3.8%. The value's rejection
-  // must be thrown before this runs: a fusion that ran first moved the failure offset onto the next
-  // token (`[1,2]` refusing numbers reported byte 3 for the `1`).
+  // Skips a `consumeStructuralRun` trip after a value (including arrays; objects-only cost Canada
+  // -3.8%). Callers must throw any rejection for the prior value first so error offsets stay exact.
   @inlinable
   @inline(__always)
   mutating func fuseAfterValue<Sink: StreamParseSink & ~Copyable>(
@@ -858,8 +793,7 @@ public struct JSONParser: ~Copyable {
     let byte = base.load(fromByteOffset: next, as: UInt8.self)
 
     if self.topIsObject {
-      // The quote is left for the structural run, which reads the key in place; entering `.inKey`
-      // here would send the key through the buffered path.
+      // Leave the quote for the structural run so the key is read in place, not buffered.
       guard byte == .asciiQuote else { return from }
       self.state = .key
       return next
@@ -963,10 +897,8 @@ public struct JSONParser: ~Copyable {
       self.state = .afterValue
       return try self.fuseAfterValue(base: base, from: i, to: to, into: &sink)
     } else if byte == .asciiBackslash {
-      // Out of line: the decode, the surrogate handling and the buffer bookkeeping would grow this
-      // function, which cannot afford it. A backslash that is the chunk's last byte is answered
-      // here, because the call cost `Twitter escaped - byte by byte` -1.6%. Nothing is buffered yet
-      // on this edge.
+      // Out of line to keep `stringRunBody` small; chunk-ending backslashes stay here (-1.6%
+      // byte-fed Twitter escaped if called).
       guard i < to else {
         self.state = .escape
         return i
@@ -977,18 +909,15 @@ public struct JSONParser: ~Copyable {
     }
   }
 
-  // A string value from its first escape on, coalesced into the parser's buffer and handed over per
-  // buffer-full; every non-throwing exit must flush. Out of line: inside `stringRunBody` it cost
-  // raw LLM -52%. `coalescing` is a literal at every call because a runtime flag cost byte-fed LLM
-  // -4.9%. PROGRESSION.md, "Coalescing escaped string content".
+  // Coalesces an escaped string tail into `bufferBase`; every non-throwing exit must flush. Out of
+  // line (inlined cost raw LLM -52%), with literal `coalescing` (-4.9% if dynamic). PROGRESSION.md,
+  // "Coalescing escaped string content".
   @inlinable
   @inline(never)
   mutating func coalescedEscapedStringTail<Sink: StreamParseSink & ~Copyable>(
     base: UnsafeRawPointer, from: Int, to: Int, into sink: inout Sink
   ) throws(JSONParsingError) -> Int {
     var i = from
-    // A decode that cannot fuse has emitted nothing, so the per-byte states can take the escape
-    // whole.
     guard
       let fused = try self.fusedEscapeEnd(
         base: base, from: i, to: to, coalescing: true, into: &sink
@@ -998,8 +927,7 @@ public struct JSONParser: ~Copyable {
       return i
     }
     i = fused
-    // Spelled per architecture: on arm64, asking the constant `blockKernelsAvailable` here changes
-    // what the optimizer inlines and merges across the whole parser.
+    // Spelled per arch: reading `blockKernelsAvailable` on arm64 perturbs cross-parser inlining.
     #if arch(arm64)
       var blockwise = true
     #elseif arch(x86_64)
@@ -1007,17 +935,14 @@ public struct JSONParser: ~Copyable {
     #endif
     while true {
       #if arch(arm64) || arch(x86_64)
-        // The loop below takes what the block path leaves, and turns it back on after a run of 64
-        // bytes or more: the end of the long run it was handed.
         if blockwise {
           blockwise = false
           i = try self.coalescedEscapedBlocks(base: base, from: i, to: to, into: &sink)
         }
       #endif
-      // The scan stores each block it reads behind `bufferCount`, so its load is the copy. Staged
-      // bytes count for nothing until `bufferCount` moves over them, after the checks that can
-      // throw. `bufferStringRun` takes what the buffer had no room for. PROGRESSION.md, "Staging
-      // the escaped string tail: the scan's load is the copy".
+      // Scan stages bytes behind `bufferCount` as it loads them; `bufferCount` advances only after
+      // throwing checks pass. PROGRESSION.md, "Staging the escaped string tail: the scan's load is
+      // the copy".
       let at = Int(self.bufferCount)
       let scan = streamStringRunStaging(
         base: base, from: i, to: to, staging: UnsafeMutableRawPointer(self.bufferBase + at),
@@ -1089,12 +1014,9 @@ public struct JSONParser: ~Copyable {
   }
 
   #if arch(arm64) || arch(x86_64)
-    // The tail's content taken 64 bytes at a time by `stream_parsing_unescape_blocks` (Unescape.c),
-    // which copies, decodes escapes and validates UTF-8 in one pass. On x86-64 the caller must have
-    // checked `blockKernelsAvailable`. Reports no error of its own: a block the kernel will not
-    // vouch for is read again by the per-run loop, which knows which byte to name.
-    //
-    // Out of line: inlined, it would put the kernel's bookkeeping in the per-run loop's registers.
+    // On x86-64 the caller must have checked `blockKernelsAvailable`. Kept out of line to avoid
+    // spilling the per-run loop; blocks the C kernel declines fall back to the per-run loop for
+    // exact diagnostics.
     @inlinable
     @inline(never)
     mutating func coalescedEscapedBlocks<Sink: StreamParseSink & ~Copyable>(
@@ -1106,8 +1028,6 @@ public struct JSONParser: ~Copyable {
         var at = Int(self.bufferCount)
         let capacity = Int(self.bufferCapacity)
         if capacity &- at < Int(STREAM_PARSING_UNESCAPE_TARGET_SLACK) {
-          // Make room for a block, unless the buffer is a caller's small one that could never hold
-          // one.
           guard capacity >= Int(STREAM_PARSING_UNESCAPE_TARGET_SLACK) else { break }
           try self.flushStringBuffer(into: &sink, end: i)
           at = 0
@@ -1124,7 +1044,6 @@ public struct JSONParser: ~Copyable {
         #endif
         self.bufferCount = UInt32(truncatingIfNeeded: at &+ (result.produced_and_reason &>> 2))
         i &+= result.consumed
-        // Out of source or target slack: flush or leave, as the two tests above decide.
         guard result.produced_and_reason & 3 == Int(STREAM_PARSING_UNESCAPE_POSITIONAL) else {
           break
         }
@@ -1133,11 +1052,9 @@ public struct JSONParser: ~Copyable {
     }
   #endif
 
-  // Finishes a string value whose scan stopped on an escape, instead of handing it back for a
-  // rescan; what it cannot finish it leaves in `self.state`. It must not fuse the comma, because
-  // the fields hold the run's *entry* stack, so it zeroes `self.depth` to make `fuseAfterValue`
-  // decline. The direct spellings cost byte-fed LLM -5%. PROGRESSION.md, "Reading an escaped string
-  // value inside the structural run".
+  // Avoids rescanning an escaped string found in the structural run. Zeroes `self.depth` so
+  // `fuseAfterValue` declines (the fields hold the run's entry stack; direct spellings cost
+  // byte-fed LLM -5%). PROGRESSION.md, "Reading an escaped string value inside the structural run".
   @inlinable
   @inline(never)
   mutating func consumeEscapedStringInRun<Sink: StreamParseSink & ~Copyable>(
@@ -1148,17 +1065,13 @@ public struct JSONParser: ~Copyable {
     run: StreamStringRun,
     into sink: inout Sink
   ) throws(JSONParsingError) -> Int {
-    // Entering from the structural run, nobody has set this yet, and a chunk ending mid-token would
-    // otherwise resume structural.
     self.state = .inString
-    // The run's write-back restores the real depth.
+    // The structural run's `defer` restores the real depth.
     self.depth = 0
     try self.record(.stringBegin, start: quoteAt, length: 1, end: from, base: base, into: &sink)
     return try self.stringRunBody(base: base, from: from, to: to, run: run, into: &sink)
   }
 
-  // A key the structural run could not read in place, buffered and emitted whole at its closing
-  // quote. Byte-fed input sends every key here.
   @inlinable
   @inline(never)
   mutating func consumeKeyRun<Sink: StreamParseSink & ~Copyable>(
@@ -1234,9 +1147,8 @@ public struct JSONParser: ~Copyable {
     return from &+ 1
   }
 
-  // Out of line: inline alongside the simple escapes, the hex decode cost `Fast Escaped string`
-  // 18.5%. The coalescing arm is a second function because a literal passed to an `@inline(never)`
-  // function is a runtime argument inside it.
+  // Out of line: inlining hex decode with simple escapes cost `Fast Escaped string` 18.5%. Split
+  // from `coalescedUnicodeEscapeEnd` so `coalescing` stays a compile-time constant.
   @inlinable
   @inline(never)
   mutating func fusedUnicodeEscapeEnd<Sink: StreamParseSink & ~Copyable>(
@@ -1245,10 +1157,8 @@ public struct JSONParser: ~Copyable {
     try self.unicodeEscapeEnd(base: base, from: from, to: to, into: &sink)
   }
 
-  // Loops over a run of escapes, because text written as escapes is rarely one (the escaped corpus
-  // averages eighteen in a row), and keeps the buffer's fill count in a register for the run.
-  // Returns where the first escape it cannot take whole starts, so which escapes fall back to the
-  // per-byte states, and where anything reports, is unchanged.
+  // Loops over consecutive escapes keeping `bufferCount` in a register; stops before any escape
+  // needing per-byte diagnostics.
   @inlinable
   @inline(never)
   mutating func coalescedUnicodeEscapeEnd<Sink: StreamParseSink & ~Copyable>(
@@ -1265,13 +1175,10 @@ public struct JSONParser: ~Copyable {
         try self.flushStringBuffer(into: &sink, end: backslash)
         count = 0
       }
-      // In bounds: after the check `count` is at most `capacity - 1`, and `scratchByteCount` sits
-      // behind the buffer.
+      // `scratchByteCount` past `bufferCapacity` keeps the 8-byte store in bounds.
       UnsafeMutableRawPointer(self.bufferBase + count).storeBytes(of: encoded.word, as: UInt64.self)
       count &+= encoded.count
       end = escape.end
-      // A simple escape inside the run, such as a newline between two lines of escaped text, does
-      // not end it.
       guard end &+ 2 <= to else { break }
       let pair = UInt16(littleEndian: base.loadUnaligned(fromByteOffset: end, as: UInt16.self))
       if pair == streamUnicodeEscapePrefix {
@@ -1300,8 +1207,7 @@ public struct JSONParser: ~Copyable {
     return escape.end
   }
 
-  // The escape whose `u` is at `from`; nil when it carries a diagnostic or the chunk cuts it.
-  // Static, so asking does not copy the parser.
+  // Static so callers do not copy `self`.
   @inlinable
   @inline(__always)
   static func unicodeEscape(
@@ -1312,7 +1218,6 @@ public struct JSONParser: ~Copyable {
     }
     let end = from &+ 5
     if scalar >= .highSurrogateFloor, scalar <= .highSurrogateCeiling {
-      // The bounds test is first, so the load stays in the chunk.
       guard end &+ 6 <= to,
         UInt16(littleEndian: base.loadUnaligned(fromByteOffset: end, as: UInt16.self))
           == streamUnicodeEscapePrefix,
@@ -1394,10 +1299,8 @@ public struct JSONParser: ~Copyable {
     self.state = self.stateAfterEscape
   }
 
-  // Out of line, and returning the error rather than throwing it, so the common path at each call
-  // site is a compare against zero. Static, like `fail`: as a method every call site copied the
-  // whole parser onto the stack, ahead of the byte-fed dispatch's hot branch targets, whose
-  // placement then moved with its size.
+  // Out-of-line static factory (not a throwing method) so call sites don't copy `self` onto the
+  // stack or expand typed-throw glue on the hot path.
   @inlinable
   @inline(never)
   static func loneHighSurrogateError(byteOffset: Int) -> JSONParsingError {
@@ -1416,9 +1319,8 @@ public struct JSONParser: ~Copyable {
     self.bufferCount = 0
   }
 
-  // The scan is greedy over the number byte class and the token is parsed once, at its end, so a
-  // number is reported exactly once, complete. PROGRESSION.md, "Numbers, whole: greedy scan,
-  // structured parse".
+  // Greedy scan and single structured parse at completion. PROGRESSION.md, "Numbers, whole: greedy
+  // scan, structured parse".
   @inlinable
   mutating func consumeNumber<Sink: StreamParseSink & ~Copyable>(
     base: UnsafeRawPointer,
@@ -1428,8 +1330,6 @@ public struct JSONParser: ~Copyable {
   ) throws(JSONParsingError) -> Int {
     let end = streamNumberRunEnd(base: base, from: from, to: to)
     if end == to {
-      // The token may continue in the next chunk; a document that ends inside a number is settled
-      // by `finish`.
       try self.appendToBuffer(base: base, from: from, count: end &- from, reportAt: end)
       return end
     }
@@ -1440,15 +1340,13 @@ public struct JSONParser: ~Copyable {
       try self.emitBufferedNumber(into: &sink, reportAt: end)
     }
     self.state = .afterValue
-    // Without this a number the chunk cut left the rest of its array to `fuseAfterValue`, which
-    // goes back through the dispatcher for each number: Mesh in 16 KB chunks ran 15% behind bulk.
-    // PROGRESSION.md, "Landed: a chunk-cut number hands the rest of its array back to
+    // Hand the rest of the array back to `fuseNumberRun` (without this, 16 KB Mesh ran 15% behind
+    // bulk). PROGRESSION.md, "Landed: a chunk-cut number hands the rest of its array back to
     // `fuseNumberRun`".
     if end &+ 1 < to, self.depth > 0,
       base.load(fromByteOffset: end, as: UInt8.self) == .asciiComma, !self.topIsObject
     {
       let resume = try self.fuseNumberRun(base: base, comma: end, to: to, into: &sink)
-      // Already reset: `.number` buffers it from its first byte.
       guard resume >= 0 else {
         self.state = .number
         return ~resume
@@ -1470,7 +1368,6 @@ public struct JSONParser: ~Copyable {
     self.bufferCount = 0
   }
 
-  // `to >= 8` is what keeps `streamShortInteger`'s backward load in bounds.
   @inlinable
   @inline(__always)
   mutating func emitNumber<Sink: StreamParseSink & ~Copyable>(
@@ -1480,9 +1377,8 @@ public struct JSONParser: ~Copyable {
     into sink: inout Sink,
     reportAt: Int
   ) throws(JSONParsingError) {
-    // An unsigned integer of one to eight digits, which four of the seven corpus payloads are
-    // mostly made of. The kernel's digit test doubles as the shape test, so this replaces the
-    // checks below rather than adding to them.
+    // `to >= 8` keeps `streamShortInteger`'s backward load in bounds; its digit check doubles as
+    // the integer shape check.
     if to &- from <= 8, to >= 8,
       base.load(fromByteOffset: from, as: UInt8.self) != .asciiZero || to &- from == 1,
       let magnitude = streamShortInteger(base: base, from: from, end: to)
@@ -1503,9 +1399,7 @@ public struct JSONParser: ~Copyable {
     try self.emitGeneralNumber(base: base, from: from, to: to, into: &sink, reportAt: reportAt)
   }
 
-  // Out of line because `emitNumber` is inlined into the structural run, which is limited by its
-  // size. The grammar is the segment order, so a byte it has no place for fails the final position
-  // check rather than a tracked flag.
+  // Out of line so `emitNumber` stays small inside the structural run.
   @inlinable
   @inline(never)
   mutating func emitGeneralNumber<Sink: StreamParseSink & ~Copyable>(
@@ -1647,10 +1541,8 @@ public struct JSONParser: ~Copyable {
 
   // MARK: Coalesced string content
 
-  // A run at least as long as the buffer goes to the sink in place. At most sixteen bytes is one
-  // unaligned load and store, not a libc `memmove` call; both slack checks bound it: sixteen
-  // readable bytes before `to` in the source, sixteen writable before the end of the allocation
-  // (buffer plus scratch) in the target.
+  // Up to 16 bytes uses an unaligned SIMD load/store instead of `memmove`, bounded by both slack
+  // checks (`scratchByteCount` extends the target allocation).
   @inlinable
   mutating func bufferStringRun<Sink: StreamParseSink & ~Copyable>(
     base: UnsafeRawPointer, from: Int, count: Int, end: Int, to: Int, into sink: inout Sink
@@ -1679,9 +1571,7 @@ public struct JSONParser: ~Copyable {
     self.bufferCount &+= UInt32(count)
   }
 
-  // One to four bytes of `word` are meaningful. The rest of the 8-byte store lands past
-  // `bufferCount` and never past the allocation: after the capacity check `bufferCount` is at most
-  // `capacity - 1`, and the reserved `scratchByteCount` sits behind the buffer.
+  // 8-byte store stays in bounds via `scratchByteCount` past `bufferCapacity`.
   @inlinable
   mutating func bufferStringScratch<Sink: StreamParseSink & ~Copyable>(
     _ word: UInt64, count: Int, into sink: inout Sink, reportAt: Int
@@ -1709,7 +1599,6 @@ public struct JSONParser: ~Copyable {
     )
   }
 
-  // The sink borrows the document's own bytes, so every reader must stay within the span's count.
   @inlinable
   @inline(__always)
   mutating func emitKeyInPlace<Sink: StreamParseSink & ~Copyable>(
@@ -1785,9 +1674,8 @@ public struct JSONParser: ~Copyable {
     self.pendingUTF8Count = UInt8(count)
   }
 
-  // Only continuation bytes are taken, and the sequence is validated like a contiguous one: filling
-  // blindly swallowed the next byte, and emitting unvalidated accepted overlongs, encoded
-  // surrogates and out-of-range leads.
+  // Validated directly instead of via the contiguous validator, whose ASCII prescan cost 32% of
+  // byte-fed non-ASCII throughput.
   @inlinable
   mutating func completePendingUTF8<Sink: StreamParseSink & ~Copyable>(
     base: UnsafeRawPointer, count n: Int, into sink: inout Sink
@@ -1814,9 +1702,6 @@ public struct JSONParser: ~Copyable {
       throw self.error(.invalidUTF8, at: leadAt)
     }
     self.pendingUTF8Count = 0
-    // Only the second byte's constraints remain: the loop admitted only continuation bytes and the
-    // hold rejected invalid leads. The contiguous validator would add its ASCII prescan, which
-    // measured 32% of byte-fed non-ASCII throughput.
     if needed > 1 {
       let second = UInt8(truncatingIfNeeded: held &>> 8)
       switch lead {
@@ -1839,8 +1724,7 @@ public struct JSONParser: ~Copyable {
     return i
   }
 
-  // How many of 0xC0, 0xE0 and 0xF0 the lead reaches, plus one: counted, so there is nothing to
-  // predict. A continuation byte answers 1; `LookupTableTests` pins that. PROGRESSION.md,
+  // Branchless count (continuation bytes return 1, pinned by `LookupTableTests`). PROGRESSION.md,
   // "`sequenceLength`: counted, not branched, and not a nibble table".
   @inlinable
   package static func sequenceLength(_ lead: UInt8) -> Int {
@@ -1866,9 +1750,7 @@ public struct JSONParser: ~Copyable {
     try self.validateNonASCIIRun(base: base, from: from, to: to, reportAt: reportAt)
   }
 
-  // The kernel is a leaf and the failure path one tail call, so a valid run saves the frame record
-  // alone. With the walk and the throw inline it saved six registers per run; moving them out
-  // gained raw LLM +5.2%.
+  // Leaf kernel + tail call on error saves six callee-saved registers per run (raw LLM +5.2%).
   @inlinable
   @inline(never)
   mutating func validateNonASCIIRun(
@@ -1935,13 +1817,12 @@ public struct JSONParser: ~Copyable {
 
   // MARK: Emission helpers
 
-  // Reserved past `bufferCapacity` so a decoded escape has a stable address already in memory; four
-  // bytes is the most any escape or rejoined sequence needs, and the store is a whole word. A local
-  // via `withUnsafeBytes(of:)` cost LLM -14.2%. PROGRESSION.md, "The escape scratch: a reserved
-  // region, not a stack local".
+  // Reserved past `bufferCapacity` for a stable 8-byte escape scratch; a stack local via
+  // `withUnsafeBytes(of:)` cost LLM -14.2%. PROGRESSION.md, "The escape scratch: a reserved region,
+  // not a stack local".
   @usableFromInline static let scratchByteCount = 8
 
-  // A caller-supplied buffer donates its tail to the scratch above, hence this floor.
+  // Caller-supplied buffers donate their tail to `scratchByteCount`.
   @usableFromInline static let minimumBufferByteCount = 16
 
   @inlinable
@@ -2044,17 +1925,14 @@ public struct JSONParser: ~Copyable {
     depth &+= 1
   }
 
-  // Truncating, not checked: the optimizer cannot prove `depth` is never negative, so
-  // `UInt64(depth)` planted a trap at both container pushes, which also stops the surrounding
-  // compares being if-converted. The guard above each use bounds `depth`.
+  // Truncating cast avoids a negative-depth trap that also blocks if-conversion; callers bound `depth`.
   @inlinable
   @inline(__always)
   static func shiftAmount(_ depth: Int) -> UInt64 {
     UInt64(truncatingIfNeeded: depth)
   }
 
-  // `depth` never exceeds `maximumDepth`, so the masking shift is exact and skips the overshift
-  // guard a smart shift carries.
+  // `depth <= maximumDepth`, so the masking shift skips the overshift guard.
   @inlinable
   @inline(__always)
   static func topIsObject(depth: Int, containers: UInt64) -> Bool {
@@ -2063,16 +1941,12 @@ public struct JSONParser: ~Copyable {
 
   // MARK: Diagnostics
 
-  // Every error reports the absolute offset of the byte it was detected at, so where a document
-  // fails does not depend on chunking. Errors found at a token's completion name its final byte.
   @inlinable
   func error(_ reason: JSONParsingError.Reason, at offset: Int) -> JSONParsingError {
     JSONParsingError(reason: reason, byteOffset: self.consumedByteCount &+ offset)
   }
 
-  // Out of line: a typed `throw` expands to 25 instructions, with an OS version test for the weakly
-  // linked `swift_willThrowTypedImpl` hook. Static, not a method: as a method every site copied all
-  // of `self` onto the stack.
+  // Out-of-line static so call sites don't expand 25-instruction typed-throw glue or copy `self`.
   @inlinable
   @inline(never)
   static func fail(_ reason: JSONParsingError.Reason, byteOffset: Int) throws(JSONParsingError) -> Never {

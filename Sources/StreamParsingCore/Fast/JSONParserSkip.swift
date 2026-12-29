@@ -1,10 +1,8 @@
 import StreamParsingShims
 
-// From a container open whose sink answered `.skip` to its matching close, the only event
-// delivered. Structural only, per the `.skip` contract: brackets are matched, the depth cap holds,
-// and strings still reject control bytes and invalid UTF-8, but token interiors are not checked.
-// The per-byte loop is the block path's reference (`SkipBlockScanTests`) and its fallback, keeping
-// error offsets identical to a byte-fed parse. PROGRESSION.md, "The skip block scanner".
+// Skips a container whose sink answered `.skip` until its matching close (structural + string
+// UTF-8/control checks only). Scalar loop is the fallback and oracle (`SkipBlockScanTests`).
+// PROGRESSION.md, "The skip block scanner".
 extension JSONParser {
   @inlinable
   @inline(never)
@@ -30,17 +28,14 @@ extension JSONParser {
     }
 
     #if arch(arm64) || arch(x86_64)
-      // Out of line to keep the block path's d8 save out of this prologue, which every byte-fed
-      // call inside a skipped subtree pays (inlined: byte-fed Twitter escaped discarding -5.1%).
-      // `blockKernelsAvailable`, a load on x86, is tested last so a byte-fed call never reads it.
+      // Out of line so d8 saves don't hit byte-fed calls (-5.1% Twitter escaped discarding if
+      // inlined); `blockKernelsAvailable` last so short chunks skip the load.
       if state == .skipping, i &+ 64 <= to, self.blockKernelsAvailable {
-        // Copies scoped to this branch: taking the address of the run's own locals puts their
-        // stores in the entry block, on every byte-fed call that never gets here.
+        // Branch-local copies avoid making the outer locals address-taken on byte-fed calls;
+        // `defer` keeps throw state aligned with the scalar loop.
         var blockState = state
         var blockDepth = depth
         var blockContainers = containers
-        // In a `defer`, so a throw from the block path leaves behind the parser state the scalar
-        // loop's own throws do.
         defer {
           state = blockState
           depth = blockDepth
@@ -50,7 +45,6 @@ extension JSONParser {
           base: base, from: i, to: to, state: &blockState, depth: &blockDepth,
           containers: &blockContainers, into: &sink
         )
-        // A structural state means the block path delivered the matching close.
         if blockState.isStructural { return i }
         if blockState != .skipping {
           guard
@@ -86,8 +80,8 @@ extension JSONParser {
           try Self.fail(.unexpectedToken, byteOffset: self.consumedByteCount &+ at)
         }
         if depth &- 1 == self.skipEndDepth {
-          // The event precedes the depth/state updates, exactly as the structural run orders
-          // them, so a failure the check surfaces leaves the same parser state behind.
+          // Record before updating depth/state so a sink rejection leaves the same state as the
+          // structural run.
           try self.record(.endObject, start: at, length: 1, end: i, base: base, into: &sink)
           depth &-= 1
           state = depth == 0 ? .done : .afterValue
@@ -113,11 +107,9 @@ extension JSONParser {
       case .asciiComma, .asciiColon:
         break
       case .asciiDash, .asciiDot, .asciiPlus, .asciiUpperE, .asciiZero ... .asciiNine:
-        // No grammar walk. `.`, `+` and `E` are here because a number the chunk cut resumes at any
-        // byte of its class (`e` is in the letters arm).
+        // Includes `.`, `+`, `E` because a chunk-cut skipped number can resume on any of them.
         i = streamNumberRunEnd(base: base, from: at, to: to)
       case .asciiLowerA ... .asciiLowerZ:
-        // One at a time: a skipped interior does not validate the words.
         break
       default:
         try Self.fail(.unexpectedToken, byteOffset: self.consumedByteCount &+ at)
@@ -141,9 +133,6 @@ extension JSONParser {
       return -1
     }
 
-    // Entered outside a string with a whole block ahead. Returns where the scalar loop takes over,
-    // `state` naming what the carries say sits there, or the index after the delivered matching
-    // close with `state` structural. Out of line for the d8 prologue reason in `consumeSkipRun`.
     @inlinable
     @inline(never)
     mutating func consumeSkipBlocks<Sink: StreamParseSink & ~Copyable>(
@@ -157,8 +146,7 @@ extension JSONParser {
     ) throws(JSONParsingError) -> Int {
       let skipEnd = Int(self.skipEndDepth)
       #if arch(x86_64)
-        // The loop below, in C (AVX2.c), because a call per block costs as much as the bookkeeping.
-        // UTF-8 is checked in the same pass, so nothing is outstanding wherever it stops.
+        // Loop runs in C (`AVX2.c`) to avoid a per-block call; UTF-8 is validated in the same pass.
         var walk = stream_parsing_skip_state(
           position: from, depth: depth, containers: containers, in_string: 0, ends_odd: 0
         )
@@ -188,22 +176,16 @@ extension JSONParser {
           return p &+ 1
         }
       #else
-        // Both carries describe the byte at `p`: `inStringCarry` is all ones inside a string, and
-        // `endsOddCarry` is one when the byte before `p` was an unescaped backslash. Updated only
-        // after a block is accepted, so a block handed to the scalar loop comes with the state of
-        // its *first* byte.
+        // Carries describe `p`; updated only after a block passes so scalar fallback starts clean.
         var inStringCarry: UInt64 = 0
         var endsOddCarry: UInt64 = 0
-        // Where UTF-8 validation is outstanding from, or -1. Settling it at the first all-ASCII
-        // block is safe because a sequence cannot straddle a block with no high bit in it.
+        // Deferred UTF-8 range start (-1 when none); settled at the next all-ASCII block.
         var validateFrom = -1
         var p = from
         while p &+ 64 <= to {
           let classes = stream_parsing_classify_skip_block(
             base.advanced(by: p).assumingMemoryBound(to: UInt8.self), inStringCarry, endsOddCarry
           )
-          // Anything unusual is the scalar loop's, from this block's first byte, so the byte an
-          // error names is the byte the scalar loop names.
           if classes.needs_scalar != 0 { break }
 
           if classes.non_ascii != 0 {
@@ -216,13 +198,10 @@ extension JSONParser {
           while brackets != 0 {
             let at = p &+ brackets.trailingZeroBitCount
             brackets &= brackets &- 1
-            // Openers carry bit 1, braces bit 5. One load from a line the classifier just read
-            // beats two more movemasks.
+            // Bit 1 = opener, bit 5 = brace; one cached load beats two extra movemasks.
             let byte = base.load(fromByteOffset: at, as: UInt8.self)
             let isObject = byte & 0x20 != 0
             if byte & 0x02 != 0 {
-              // Checked per open so it reports at the breaching bracket; a per-block popcount
-              // verdict costs four instructions every block.
               guard depth < Self.maximumDepth else {
                 validateFrom = try self.settleValidation(base: base, from: validateFrom, to: at)
                 try Self.fail(.depthExceeded, byteOffset: self.consumedByteCount &+ at)
@@ -231,8 +210,7 @@ extension JSONParser {
             } else {
               guard depth > 0, isObject == Self.topIsObject(depth: depth, containers: containers)
               else {
-                // Everything outstanding is earlier in the document than this bracket, so it is
-                // reported first, as a byte-fed parse would.
+                // Settle earlier UTF-8 errors first so error offsets match byte-fed parsing.
                 validateFrom = try self.settleValidation(base: base, from: validateFrom, to: at)
                 try Self.fail(.unexpectedToken, byteOffset: self.consumedByteCount &+ at)
               }
@@ -256,13 +234,11 @@ extension JSONParser {
         }
       #endif
 
-      // A byte after an unescaped backslash is an escape selector whatever else it is.
       if endsOddCarry != 0 {
         state = .skippingEscape
       } else if inStringCarry != 0 {
         state = .skippingString
-        // A sequence may straddle the handover. Back up to its lead so the scalar loop reads it
-        // whole, and so arm64's deferred validation below stops before it.
+        // Back up before any straddling UTF-8 lead for both scalar resume and deferred validation.
         p = try self.trimmingIncompleteUTF8(base: base, from: from, to: p)
       }
       #if arch(arm64)
@@ -272,8 +248,6 @@ extension JSONParser {
     }
   #endif
 
-  // Returns the index after the closing quote, or nil when the chunk ran out, with `state` naming
-  // where the cut fell.
   @inlinable
   @inline(__always)
   mutating func resumeSkippedString(
@@ -282,13 +256,12 @@ extension JSONParser {
     var i = from
     if state == .skippingEscape {
       guard i < to else { return nil }
-      // Escape selectors remain unchecked, but a backslash cannot hide a raw control byte.
+      // Reject raw control bytes even in skipped escapes; leave non-ASCII selectors for UTF-8
+      // validation in `skipStringBody`.
       let selector = base.load(fromByteOffset: i, as: UInt8.self)
       guard selector >= .asciiSpace else {
         try Self.fail(.unterminatedString, byteOffset: self.consumedByteCount &+ i)
       }
-      // Only an ASCII selector can be consumed as one byte: the string scanner validates a
-      // non-ASCII one and carries any incomplete sequence across the next boundary.
       if selector < .utf8ContinuationFloor { i &+= 1 }
       state = .skippingString
     }
@@ -299,8 +272,6 @@ extension JSONParser {
     return end
   }
 
-  // `from` is just past a quote or where the last chunk left off. Returns as `resumeSkippedString`
-  // does.
   @inlinable
   mutating func skipStringBody(
     base: UnsafeRawPointer, from: Int, to: Int, state: inout State
@@ -335,7 +306,7 @@ extension JSONParser {
           state = .skippingEscape
           return nil
         }
-        // Selectors must be treated exactly as `resumeSkippedString` treats one the chunk cut off.
+        // Match `resumeSkippedString`'s selector handling.
         let selector = base.load(fromByteOffset: i, as: UInt8.self)
         guard selector >= .asciiSpace else {
           throw self.error(.unterminatedString, at: i)
