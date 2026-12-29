@@ -54,8 +54,8 @@ ordinary code, rename or restructure the code.
 Keep it to a sentence or two. When a change makes a comment stale, fix or delete it in the same
 change.
 
-- `///` on public API is documentation: say what it does for the caller, its preconditions and what
-  it throws. Everything else takes `//`, under the rule above.
+- `///` on public API is documentation: say what it does for the caller, its preconditions, what it
+  throws, and keep usage examples. Everything else takes `//`, under the rule above.
 - A test's name says what it checks. Comment on why the case exists when that is not obvious, such
   as the bug it pins.
 - `// MARK:` headings are fine.
