@@ -1,19 +1,16 @@
 import StreamParsingCore
 
-// Embedded Swift smoke test.
+// Embedded Swift smoke test. Linking is the point: existentials, dynamic casts, metatypes, key
+// paths, untyped throws and unspecialized generics all compile fine on Darwin and only fail when
+// the embedded compiler has to lower them, or when the linker cannot find a symbol.
 //
-// Parses a payload through the real parser and a hand written sink, then links the result as a
-// freestanding wasm executable. Linking is the point: existentials, dynamic casts, metatypes,
-// key paths, untyped throws and unspecialized generics all compile fine on Darwin and only fail
-// when the embedded compiler has to lower them, or when the linker cannot find a symbol.
-//
-// The parser is given a caller supplied buffer rather than the allocating initializer, which is
-// how it is meant to be used where there is no heap to speak of.
+// The parser is given a caller supplied buffer rather than the allocating initializer, which is how
+// it is meant to be used where there is no heap to speak of.
 
 // MARK: - Sinks
 
-/// Folds the document into counters and a checksum, so the whole path from bytes to values is
-/// exercised without a String, an Array, or anything else that allocates in the sink.
+// Counters and a checksum, so the whole path from bytes to values is exercised without a String, an
+// Array, or anything else that allocates in the sink.
 struct SmokeSink: StreamParseSink {
   var streamFailure: StreamSinkFailure?
 
@@ -29,8 +26,7 @@ struct SmokeSink: StreamParseSink {
   var stringByteChecksum: UInt64 = 0
   var magnitudeSum: UInt64 = 0
 
-  // Both opens answer `.stream`: the smoke exists to lower the whole token path, so nothing
-  // here has a subtree it wants skipped.
+  // Both opens answer `.stream` so that the whole token path is lowered.
   mutating func beginObject() -> StreamContainerDisposition {
     self.objects &+= 1
     return .stream
@@ -42,16 +38,12 @@ struct SmokeSink: StreamParseSink {
   }
   mutating func endArray() {}
 
-  // The collapsed forms are overridden, which is what generated matchers do: it avoids two of
-  // every three sink calls.
   mutating func key(_ bytes: Span<UInt8>) {
     self.keys &+= 1
     self.keyWordChecksum = self.keyWordChecksum &+ bytes._streamPaddedLeadingWord()
   }
 
-  // Keys arrive through the collapsed form because the parser always buffers them, but strings
-  // arrive as runs, so they come through begin, chunk and end. Counting in both is what makes
-  // the tally the same either way.
+  // A string arrives whole, or as begin, chunks and end. Counting in both keeps the tally the same.
   mutating func string(_ bytes: Span<UInt8>) {
     self.strings &+= 1
     self.stringChunk(bytes)
@@ -69,7 +61,6 @@ struct SmokeSink: StreamParseSink {
 
   mutating func stringEnd() {}
 
-  // Exactly one event per number token, whole, at its end.
   mutating func number(_ bytes: Span<UInt8>, info: NumberInfo) {
     self.numbers &+= 1
     self.magnitudeSum = self.magnitudeSum &+ info.magnitude
@@ -108,11 +99,9 @@ func parse(
 // MARK: - Partial to whole
 
 // `_streamValue` and `_streamValueOrInitial` take a closure whose only job is to bind the
-// destination type from the property being filled. A `KeyPath` would have done the same and would
-// have compiled fine on Darwin, then failed to lower here — which is the entire reason this target
-// exists. These two types are written the way the macro writes them, minus the schema boilerplate:
-// `Optional` is already a `StreamPartial`, so a partial can be one without a hand written
-// schema, and the conversion code under test is identical either way.
+// destination type. A `KeyPath` would have done the same and compiled fine on Darwin, then failed
+// to lower here. These two types are written the way the macro writes them, with `Optional`,
+// already a `StreamPartial`, saving a hand written schema.
 
 struct Reading {
   var meters: Int
@@ -133,9 +122,9 @@ extension Reading: StreamParseable {
   }
 }
 
-// One level of nesting, so the recursion through `Optional`'s conformance and the promotion that
-// lets one signature serve a member the mode wrapped and one the user declared optional are both
-// lowered rather than only reasoned about.
+// One level of nesting, so the recursion through `Optional`'s conformance is lowered, and the
+// promotion that lets one signature serve a member the mode wrapped and one the user declared
+// optional.
 struct Nested {
   var inner: Reading?
 }
@@ -236,7 +225,6 @@ func parseConverted<C: StreamCompletedValueConversion>(
     var parser = JSONParser()
     return payload.withUTF8Buffer { input -> JSONParsingError? in
       do throws(JSONParsingError) {
-        // Feed scalar source tokens incrementally through the real parser.
         for byte in input { try parser.parse(byte: byte, into: &sink) }
         try parser.finish(into: &sink)
         return nil
@@ -269,9 +257,8 @@ func checkCompletedConversions() {
 
 // MARK: - Delegated routes
 
-// How a generic `Partial` routes a member typed by its parameter: classified from the member's
-// schema when the table is built. Generic helpers, so they only have to lower cleanly here if
-// nothing in them reaches for a metatype at runtime.
+// A member typed by a generic `Partial`'s parameter is classified from its schema when the table is
+// built. That only lowers here if nothing in it reaches for a metatype at runtime.
 func checkDelegatedRoutes() {
   // A kind the table writes stays on the table.
   var count: Int? = nil
@@ -304,10 +291,9 @@ func checkDelegatedRoutes() {
 
 // MARK: - Dynamic values
 
-// `StreamValue` is an indirect enum over the streaming collections, so the type, its literals and
-// its readers must lower here. Parsing into one is left to the host tests: its number route ends
-// in the same `strtod` fallback the note on `ConversionSmokeSink` describes, which this SDK does
-// not link, and its containers are `PartialSink`'s.
+// The type, its literals and its readers must lower here. Parsing into one is left to the host
+// tests: its number route ends in the same `strtod` fallback `ConversionSmokeSink` avoids, and its
+// containers are `PartialSink`'s.
 func checkStreamValue() {
   let elements: StreamValue = [1, 2.5, true, nil, [7]]
   precondition(elements[0]?.intValue == 1)
@@ -322,7 +308,7 @@ func checkStreamValue() {
 // MARK: - Base64
 
 // The decoder reads its table from C `.rodata` and appends through a stack block, neither of which
-// may reach for anything outside the Embedded subset. Split at every size a group can be cut at.
+// may reach for anything outside the Embedded subset.
 func parseBase64(_ payload: StaticString, chunk: Int) -> (StreamBase64Data, StreamSinkFailure?) {
   var value = StreamBase64Data()
   let failure = withUnsafeMutablePointer(to: &value) { storage in
@@ -376,8 +362,8 @@ func checkSchemaCache() {
   precondition(StreamSchemaCache.shared.count == 0)
 }
 
-// The public fast conversion must specialize and link without dynamic casts or
-// a String fallback. Checking encodings also distinguishes positive/negative zero.
+// Must specialize and link without dynamic casts or a String fallback. Comparing encodings also
+// distinguishes positive and negative zero.
 @inline(never)
 func checkFastFloat<T: StreamFastFloatConvertible>(
   _ type: T.Type, magnitude: UInt64, exponent: Int, negative: Bool, expected: T
@@ -422,10 +408,7 @@ struct EmbeddedSmoke {
       "address":{"city":"Brooklyn"},"missing":null}
       """
 
-    // A fixed buffer, since the point is a target with no heap to lean on.
     withUnsafeTemporaryAllocation(of: UInt8.self, capacity: 512) { buffer in
-      // Whole, and split at every chunk size that matters. Resumability is where a streaming
-      // parser breaks, and it breaks the same way on a microcontroller as anywhere else.
       let whole = parse(payload, chunk: Int.max, buffer: buffer)
 
       precondition(whole.objects == 2)
@@ -452,14 +435,12 @@ struct EmbeddedSmoke {
         precondition(split.magnitudeSum == whole.magnitudeSum)
       }
 
-      // The type and its empty storage must still compile and link on the target. Exercising
-      // `_openValue` for a new key is intentionally left to the host tests: the current embedded
-      // Swift runtime does not provide the Unicode normalization symbols needed to materialize a
-      // String from an arbitrary key span.
+      // The type and its empty storage must still link. `_openValue` for a new key is left to the
+      // host tests: the embedded Swift runtime does not provide the Unicode normalization symbols
+      // needed to materialize a String from an arbitrary key span.
       let dictionary = StreamDictionary<Int>()
       precondition(dictionary.isEmpty)
 
-      // The partial to whole conversions, both directions of strictness.
       precondition(Reading(streamPartial: 12)?.meters == 12)
       precondition(Reading(streamPartial: nil)?.meters == nil)
       precondition(Reading(orInitial: nil).meters == 0)
@@ -471,7 +452,6 @@ struct EmbeddedSmoke {
       precondition(Nested(streamPartial: .some(.none))?.inner?.meters == nil)
       precondition(Nested(orInitial: nil).inner?.meters == nil)
 
-      // A malformed document has to be rejected here too, not just on Darwin.
       var rejected = false
       withUnsafeTemporaryAllocation(of: UInt8.self, capacity: 128) { scratch in
         var parser = JSONParser(buffer: scratch)

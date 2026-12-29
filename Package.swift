@@ -72,9 +72,9 @@ let package = Package(
     // The built-in key conversions the macro and `StreamKeyDecodingStrategy` share. No
     // dependencies, so it builds for the host and the target alike.
     .target(name: "StreamParsingKeyDecoding"),
-    // C interoperability target. Executable shims live as inline functions in the header so
-    // their scalar/NEON forms can disappear into Swift callers; generated lookup-table storage
-    // stays in translation units so importing the header cannot instantiate duplicate tables.
+    // Shims are inline functions in the header so their scalar/NEON forms can disappear into Swift
+    // callers; generated tables stay in translation units so importing the header cannot
+    // instantiate duplicates.
     .target(name: "StreamParsingShims"),
     .target(
       name: "StreamParsingCore",
@@ -96,10 +96,9 @@ let package = Package(
           .treatWarning("EmbeddedRestrictions", as: .warning)
       ] + suppressedAssociatedTypes + lifetimes + addressableTypes
     ),
-    // Records the site's walkthrough by running the shipped parser. This lives in the root package
-    // rather than beside `Web/` because the recorder calls the scanner kernels directly and reads
-    // the parser's stored state, and neither `package` access nor `@testable` crosses a SwiftPM
-    // package boundary. Not a product, so consumers of the library never build it.
+    // In the root package rather than beside `Web/` because the recorder uses `package` symbols and
+    // `@testable`, and neither crosses a SwiftPM package boundary. Not a product, so consumers of
+    // the library never build it.
     .executableTarget(
       name: "StreamParsingSiteTool",
       dependencies: ["StreamParsingCore", "StreamParsingShims"],
@@ -139,8 +138,8 @@ let package = Package(
       swiftSettings: [.enableExperimentalFeature(streamParsing128BitIntegers)]
         + lifetimes + addressableTypes
     ),
-    // Behaviour-level acceptance tests over the public API, mostly against the real-world corpora
-    // in Benchmarks/StreamParsingBenchmarks/Resources. See ACCEPTANCE.md for the catalogue.
+    // Reads the corpora in Benchmarks/StreamParsingBenchmarks/Resources. See ACCEPTANCE.md for the
+    // catalogue.
     .testTarget(
       name: "StreamParsingAcceptanceTests",
       dependencies: [

@@ -89,7 +89,6 @@ let sampler = llama_sampler_chain_init(llama_sampler_chain_default_params())
 llama_sampler_chain_add(sampler, llama_sampler_init_grammar(vocabulary, grammar, "root"))
 llama_sampler_chain_add(sampler, llama_sampler_init_greedy())
 
-// Format the prompt with the chat template embedded in the model file.
 let messages = [llama_chat_message(role: strdup("user"), content: strdup("\(instruction)\n\n\(message)"))]
 var promptBuffer = [CChar](repeating: 0, count: 4 * message.utf8.count + 1024)
 let promptLength = llama_chat_apply_template(

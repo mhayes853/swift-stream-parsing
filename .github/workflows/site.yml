@@ -34,8 +34,7 @@ jobs:
             exit 1
           fi
 
-  # The unit tests and the React Testing Library tests. Both read the committed recording, so a
-  # re-recorded bundle that breaks a view fails here.
+  # Both suites read the committed recording, so a re-recorded bundle that breaks a view fails here.
   test:
     name: Test the site
     runs-on: ubuntu-latest
