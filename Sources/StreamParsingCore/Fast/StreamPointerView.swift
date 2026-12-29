@@ -1,9 +1,7 @@
-/// The default ``StreamPartial/View`` for a type with nothing to project — a scalar, or any
-/// other type that hands its whole value back rather than a member-by-member window onto it.
+/// Default ``StreamPartial/View`` returning a copy of the whole value at a storage address.
 ///
-/// With the `LifetimeView` trait, the view is `~Escapable` and the compiler ties it to the storage
-/// it was built from. Otherwise it is escapable and explicitly unsafe: the caller is responsible
-/// for ensuring the storage remains alive and unmoved for every access.
+/// `~Escapable` and lifetime-checked with `LifetimeView`; otherwise unsafe and requires storage
+/// to stay alive and unmoved for every access.
 #if LifetimeView
 public struct StreamPointerView<Value>: ~Copyable, ~Escapable {
   @usableFromInline let storage: UnsafeMutablePointer<Value>

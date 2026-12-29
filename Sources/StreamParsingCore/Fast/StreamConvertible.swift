@@ -1,50 +1,33 @@
 // MARK: - Protocols
 
-/// A type with a value the parser can start from.
-///
-/// Anything a container can hold, since an element has to exist before it can be written into.
+/// A type providing an initial value for streaming storage before tokens arrive.
 public protocol StreamInitializable: SendableMetatype {
-  /// The value a parse begins with, before any token has been written into it.
   static func streamInitialValue() -> Self
 }
 
-/// A destination for JSON string tokens.
-///
-/// The parser delivers a string as one or more spans of UTF-8, in order, each ending on a scalar
-/// boundary; where one ends carries no meaning. A conformance accumulates them. `info` marks the
-/// string's first and last calls (see ``StringInfo``), which may carry an empty span.
+/// A destination that accumulates UTF-8 spans of a JSON string in order.
 public protocol StreamStringConvertible: StreamInitializable {
-  /// Appends one span of the string and returns whether its bytes were taken.
-  ///
-  /// Unbounded storage answers `.applied`. Bounded storage answers `.capacityExceeded` without
-  /// taking any bytes, so a value holds exactly what it accumulated up to the last append that fit.
+  /// Appends a scalar-aligned UTF-8 span, returning `.applied` or `.capacityExceeded` without
+  /// partial writes; `info` marks `.begin`/`.end` boundaries (see ``StringInfo``).
   @discardableResult
   mutating func streamAppend(utf8 bytes: Span<UInt8>, info: StringInfo) -> StreamApplyResult
 }
 
 /// A destination for JSON number tokens.
 public protocol StreamNumberConvertible: SendableMetatype {
-  /// Converts a number token, or returns `nil` to reject it, which the parser reports as a type
-  /// mismatch.
+  /// Parses a number token, returning `nil` for a type mismatch.
   ///
-  /// - Parameters:
-  ///   - bytes: The token as written.
-  ///   - info: The same token, lexed: its digits, scale and sign. See ``NumberInfo``, and check
-  ///     `info.flags` for `.overflowed` before reading `info.magnitude`.
+  /// Check `info.flags.contains(.overflowed)` before reading `info.magnitude` (see ``NumberInfo``).
   init?(streamParsing bytes: Span<UInt8>, info: NumberInfo)
 }
 
-/// A destination for the JSON literals `true` and `false`.
+/// A destination for JSON `true` and `false` tokens.
 public protocol StreamBooleanConvertible: SendableMetatype {
-  /// Creates the value for a `true` or `false` token.
   init(streamParsingBoolean value: Bool)
 }
 
-/// A destination that has a value of its own for JSON `null`.
-///
-/// A type without one is cleared when its member is optional, and rejects `null` otherwise.
+/// A destination that represents JSON `null` explicitly instead of clearing an optional or failing.
 public protocol StreamNullable: SendableMetatype {
-  /// The value a `null` token writes.
   static func streamNullValue() -> Self
 }
 

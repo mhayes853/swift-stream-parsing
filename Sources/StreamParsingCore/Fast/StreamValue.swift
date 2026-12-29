@@ -2,33 +2,11 @@
 // payloads have no stable address, so strings are moved out to append and containers build in
 // `PartialSink`.
 
-/// A value of any JSON shape, readable while it is still arriving.
+/// Dynamically typed JSON value that updates incrementally mid-stream.
 ///
-/// Use it where a document's shape is not known in advance, as a root or as a member of a
-/// `@StreamParseable` type:
-///
-/// ```swift
-/// @StreamParseable
-/// struct ToolCall {
-///   var name: String
-///   var arguments: StreamValue
-/// }
-/// ```
-///
-/// A `StreamValue` is its own partial, like the streaming collections its cases hold. Mid-stream it
-/// reads as the document so far:
-///
-/// - A string holds the bytes received, and an array or object the members received.
-/// - An object member whose key has arrived and whose value has not is ``null``.
-/// - A number appears once its token ends.
-///
-/// A number with no fraction or exponent that fits `Int` is ``int(_:)``; every other number is
-/// ``double(_:)``, including an integer too large for `Int`, which rounds. Equality is the cases'
-/// own: `.int(1)` and `.double(1)` differ, and two objects are equal only with their members in
-/// the same order, as ``StreamDictionary`` compares.
-///
-/// Each occurrence of a value replaces the one before it: where a document repeats a key, the last
-/// value is the one kept.
+/// Integers fitting `Int` without fraction/exponent parse as ``int(_:)``; all other numbers parse
+/// as ``double(_:)`` (rounding large integers). Unreceived object values read as ``null``,
+/// repeated keys keep the last value, and equality distinguishes `.int`/`.double` and key order.
 public enum StreamValue {
   case null
   case bool(Bool)
@@ -44,19 +22,19 @@ extension StreamValue: Hashable, Sendable {}
 // MARK: - Reading
 
 extension StreamValue {
-  /// The member under `key`, or `nil` when this is not an object or has no such key.
+  /// Member for `key`, or `nil` if not an object or absent.
   public subscript(key: String) -> StreamValue? {
     guard case .object(let members) = self else { return nil }
     return members[key]
   }
 
-  /// The element at `index`, or `nil` when this is not an array or `index` is out of bounds.
+  /// Element at `index`, or `nil` if not an array or out of bounds.
   public subscript(index: Int) -> StreamValue? {
     guard case .array(let elements) = self, index >= 0, index < elements.count else { return nil }
     return elements[index]
   }
 
-  /// Whether this is ``null``. An object member whose value has not arrived reads as `null` too.
+  /// Whether this is ``null`` (including an object member whose value has not arrived).
   public var isNull: Bool {
     if case .null = self { return true }
     return false
@@ -71,20 +49,18 @@ extension StreamValue {
     }
   }
 
-  /// The payload of ``bool(_:)``, or `nil` for any other case.
   public var boolValue: Bool? {
     if case .bool(let value) = self { return value }
     return nil
   }
 
-  /// The payload of ``int(_:)``, or `nil` for any other case, ``double(_:)`` included.
+  /// The ``int(_:)`` payload, or `nil` for any other case (including ``double(_:)``).
   public var intValue: Int? {
     if case .int(let value) = self { return value }
     return nil
   }
 
-  /// The payload of ``double(_:)``, or an ``int(_:)`` converted to `Double`; `nil` for any other
-  /// case. An integer past 2^53 rounds.
+  /// The ``double(_:)`` payload or ``int(_:)`` converted to `Double` (rounding past 2^53), or `nil`.
   public var doubleValue: Double? {
     switch self {
     case .double(let value): value
@@ -93,20 +69,16 @@ extension StreamValue {
     }
   }
 
-  /// The payload of ``string(_:)``, or `nil` for any other case. Mid-stream this is the string
-  /// received so far.
   public var stringValue: StreamString? {
     if case .string(let value) = self { return value }
     return nil
   }
 
-  /// The payload of ``array(_:)``, or `nil` for any other case.
   public var arrayValue: StreamArray<StreamValue>? {
     if case .array(let value) = self { return value }
     return nil
   }
 
-  /// The payload of ``object(_:)``, or `nil` for any other case.
   public var objectValue: StreamDictionary<StreamValue>? {
     if case .object(let value) = self { return value }
     return nil

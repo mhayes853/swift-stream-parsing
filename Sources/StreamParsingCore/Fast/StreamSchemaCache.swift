@@ -5,43 +5,13 @@
   import Synchronization
 #endif
 
-/// Built schemas, keyed by the type each one describes and the ``StreamSchema/Usage`` it serves.
+/// Thread-safe cache of ``StreamSchema`` instances keyed by type and ``StreamSchema/Usage``.
 ///
-/// A conformance chooses its cache in its own schema requirement; the parser never looks one up.
-/// `@StreamParseable` uses ``shared`` unless its `schemaCache:` argument names another instance.
-/// A generic type reads its schema by type; a concrete type can keep its ``Entry`` in a
-/// `static let`, which skips the lookup:
-///
-/// ```swift
-/// extension Pair: StreamPartial where A: StreamPartial, B: StreamPartial {
-///   static var streamSchema: StreamSchema {
-///     StreamSchemaCache.shared.schema(for: Self.self) {
-///       StreamSchema(shape: .object, ...)
-///     }
-///   }
-/// }
-///
-/// extension Point: StreamPartial {
-///   private static let schemaEntry = StreamSchemaCache.shared.entry(for: Point.self) {
-///     StreamSchema(shape: .object, ...)
-///   }
-///   static var streamSchema: StreamSchema { Self.schemaEntry.schema }
-/// }
-/// ```
-///
-/// Pass `Self.self`. The key is the only thing tying a schema to the layout its closures write
-/// through, so a schema cached under another type's key is applied to storage it does not describe.
-///
-/// Every schema a parse uses is owned by that parse: the stream holds its root schema, and each
-/// schema holds its children, including the ones a hand-written `enterField` names (see
-/// ``StreamFrame``). Removing an entry's schema therefore never affects a stream in
-/// flight; the next read builds a fresh one. It also frees nothing that a cached parent still
-/// holds, so ``removeAll()`` is what releases a family of related schemas.
-///
-/// Embedded Swift has no metatype identity to key on. There a read by type builds every time, an
-/// ``Entry`` still keeps what it builds, and removal does nothing.
+/// Always pass `Self.self`: caching under another type applies its closures to the wrong layout.
+/// Eviction never affects in-flight parses; use ``removeAll()`` to release parent-held graphs.
+/// On Embedded Swift, type lookups rebuild each call, ``Entry`` caches once, and removal is a no-op.
 public final class StreamSchemaCache: @unchecked Sendable {
-  /// The process-wide cache, used by `@StreamParseable` and the library's own conformances.
+  /// Process-wide cache used by `@StreamParseable` and built-in conformances.
   public static let shared = StreamSchemaCache()
 
   #if !hasFeature(Embedded)
@@ -65,20 +35,12 @@ public final class StreamSchemaCache: @unchecked Sendable {
     private let lock = _streamSchemaCacheLock
   #endif
 
-  /// Creates an empty cache.
   public init() {}
 
-  /// The schema cached for `type` in `usage`, building and storing it if there is none.
+  /// Returns the cached schema for `type` and `usage`, building and storing it on a miss.
   ///
-  /// A miss builds with the entry's own closure when ``entry(for:usage:build:)`` supplied one, so
-  /// every read of a key builds the same way, and with `build` otherwise. It runs outside the
-  /// cache's lock, because a schema build reads its members' schemas, which may be cached here too.
-  /// Two threads that miss at once both build, and the first to finish is the one every caller
-  /// gets. So `build` may run more than once -- and on Embedded Swift it runs on every call -- and
-  /// must have no side effects. It must not read the schema it is building.
-  ///
-  /// Only the lookup is out of line: `build` is formed at the call site, where its generic
-  /// parameters are concrete, so the schema it builds is specialised.
+  /// `build` runs outside the lock and may run concurrently or repeatedly (always on Embedded
+  /// Swift); it must be side-effect-free and must not re-enter the schema it is building.
   @inlinable
   public func schema<T: StreamPartial>(
     for type: T.Type,
@@ -92,17 +54,10 @@ public final class StreamSchemaCache: @unchecked Sendable {
     #endif
   }
 
-  /// The entry holding `type`'s schema for `usage`, built by `build`, for a concrete type to keep
-  /// in a `static let`.
+  /// Returns a cache ``Entry`` for `type` and `usage` suitable for storing in a `static let`.
   ///
-  /// The entry owns its build, so every read of it -- and every read of the key by type -- builds
-  /// the same way, on first read and again after removal. The first closure supplied for a key is
-  /// the one kept; a later call returns the same entry and drops its own. `build` follows the
-  /// contract of ``schema(for:usage:build:)``, and must be `@Sendable` because the entry keeps it
-  /// and any thread may run it.
-  ///
-  /// Reading through the entry skips the lookup by type; the entry is still this cache's, so
-  /// ``count``, ``contains(_:usage:)`` and removal see what it holds.
+  /// Retains the first `build` closure registered for the key (same contract as
+  /// ``schema(for:usage:build:)``) and stays visible to ``count``, ``contains(_:usage:)``, and removal.
   public func entry<T: StreamPartial>(
     for type: T.Type,
     usage: StreamSchema.Usage = .root,
@@ -135,9 +90,7 @@ public final class StreamSchemaCache: @unchecked Sendable {
     #endif
   }
 
-  /// Removes the schema cached for `type` in `usage`, returning it.
-  ///
-  /// A stream already running keeps its schemas; the next read builds a fresh one.
+  /// Removes and returns the cached schema for `type` in `usage`; in-flight streams keep theirs.
   @discardableResult
   public func removeSchema<T: StreamPartial>(
     for type: T.Type,
@@ -155,7 +108,7 @@ public final class StreamSchemaCache: @unchecked Sendable {
     #endif
   }
 
-  /// Removes every cached schema. Streams already running keep theirs.
+  /// Removes all cached schemas; in-flight streams keep theirs.
   public func removeAll() {
     #if !hasFeature(Embedded)
       // Released after the lock is dropped: a schema's deinit runs its children's and templates'.
@@ -170,7 +123,6 @@ public final class StreamSchemaCache: @unchecked Sendable {
     #endif
   }
 
-  /// The number of cached schemas.
   public var count: Int {
     #if hasFeature(Embedded)
       0
@@ -205,10 +157,7 @@ public final class StreamSchemaCache: @unchecked Sendable {
 }
 
 extension StreamSchemaCache {
-  /// One type's schema for one usage in a ``StreamSchemaCache``, and the closure that builds it.
-  ///
-  /// Made by ``StreamSchemaCache/entry(for:usage:build:)``, for a concrete type to keep in a
-  /// `static let`: reading through it costs a lock round trip, where a read by type also hashes.
+  /// Handle to one cached `(type, usage)` slot in a ``StreamSchemaCache`` for `static let` storage.
   public final class Entry: @unchecked Sendable {
     // Nil only for an entry a read by type made, which is never handed out.
     let build: (@Sendable () -> StreamSchema)?
@@ -227,7 +176,7 @@ extension StreamSchemaCache {
       self.build = build
     }
 
-    /// The schema, built by the entry's own closure on the first read and after removal.
+    /// Returns the cached schema, rebuilding via the entry's closure on first read or after removal.
     public var schema: StreamSchema {
       #if hasFeature(Embedded)
         if let pointer = self.published.load(ordering: .acquiring) {

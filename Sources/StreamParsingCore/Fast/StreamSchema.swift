@@ -1,18 +1,14 @@
-/// The destination a hand-written ``StreamSchema/enterField`` pushes for a container it opens: the
-/// address of the value being written, and which schema routes tokens into it.
+/// A container frame pushed by ``StreamSchema/enterField``: the storage address being written and
+/// its schema's index in the entering schema's ``StreamSchema/children`` (or ``reentering``).
 ///
-/// The schema is named by its position in the entering schema's ``StreamSchema/children`` rather
-/// than handed over, because the sink borrows it without retaining it: the entering schema owns
-/// its children, so a frame cannot name a schema that is freed while the parse still writes
-/// through it. ``reentering`` names the entering schema itself, for a container shaped like its
-/// parent. A position outside `children` stops the program.
+/// Traps if `childIndex` is outside `children` and not ``reentering``.
 public struct StreamFrame {
-  /// The address of the container being written. It must stay valid until the container closes.
+  /// Address of the container being written; must stay valid until the container closes.
   public var storage: UnsafeMutableRawPointer
-  /// The position of the container's schema in the entering schema's ``StreamSchema/children``,
+  /// Position of the container's schema in the entering schema's ``StreamSchema/children``,
   /// or ``reentering``.
   public var childIndex: Int
-  /// The field whose value is pending, or `-1`. Leave the default for a new frame.
+  /// Pending field identifier, or `-1` for a new frame.
   public var pendingField: Int32
 
   public init(storage: UnsafeMutableRawPointer, childIndex: Int, pendingField: Int32 = -1) {
@@ -21,10 +17,7 @@ public struct StreamFrame {
     self.pendingField = pendingField
   }
 
-  /// The ``childIndex`` that names the schema whose ``StreamSchema/enterField`` returned the frame.
-  ///
-  /// A schema cannot list itself among its own children, so a self-similar container -- a node
-  /// whose `child` member is another node -- names its schema this way.
+  /// Names the entering schema itself when a container is self-similar (e.g., a recursive node).
   public static var reentering: Int { -1 }
 }
 
@@ -209,39 +202,27 @@ public final class StreamSchema: @unchecked Sendable {
     }
   }
 
-  /// Which of a type's schemas is meant: the one for where the parser meets a value, relative to
-  /// whatever holds it.
-  ///
-  /// Each usage has its own requirement, which defaults to ``root``'s, so the schemas differ only
-  /// for a type that says otherwise -- `Optional`, whose element and value slots are opened already
-  /// materialised. ``StreamSchemaCache`` keys each entry by type and usage.
+  /// Identifies which schema variant a type provides based on where the value appears; used as
+  /// part of the ``StreamSchemaCache`` key.
   @nonexhaustive
   public enum Usage: Hashable, Sendable {
-    /// The document's root: ``StreamPartial/streamSchema``.
+    /// Document root (``StreamPartial/streamSchema``).
     case root
-    /// An element of an array: ``StreamPartial/streamArrayElementSchema``.
+    /// Array element (``StreamPartial/streamArrayElementSchema``).
     case arrayElement
-    /// A value in a dictionary: ``StreamPartial/streamDictionaryValueSchema``.
+    /// Dictionary value (``StreamPartial/streamDictionaryValueSchema``).
     case dictionaryValue
-    /// A declared member of an object, entered as its own frame:
-    /// ``StreamContainerPartial/streamObjectMemberSchema``.
+    /// Object member entered as its own frame (``StreamContainerPartial/streamObjectMemberSchema``).
     case objectMember
   }
 
   public let shape: Shape
 
-  /// Prepares root storage before a container frame begins writing through this schema.
-  ///
-  /// Most roots already hold their initialized value and need no work. Wrappers such as
-  /// `Optional` use this hook to materialize storage even when an empty container produces no
-  /// field or element events that would otherwise do so.
+  /// Prepares root storage before a container frame writes into it (e.g., materializing `Optional`).
   public let prepareRoot: @Sendable (UnsafeMutableRawPointer) -> Void
 
-  /// The field an apply closure receives when the destination *is* the value rather than a field
-  /// of one -- an array element, a dictionary value, a bare scalar root.
-  ///
-  /// Must stay negative so it cannot collide with a declared field: an object schema's `default:
-  /// .unsupported` is what turns it into the mismatch it is.
+  /// Sentinel field identifier (`-1`) passed to apply closures when writing a non-object value
+  /// (an array element, dictionary value, or bare scalar root).
   public static let wholeValueField = Int32(-1)
 
   // Precomputed so a subtree the destination has no field for, 52% of `twitter.json`'s keys for a
@@ -341,8 +322,7 @@ public final class StreamSchema: @unchecked Sendable {
 
   // Last, after every field the sink reads per token, so that these move none of them.
 
-  /// The schemas the frames ``enterField`` returns name by position. Held here so each one
-  /// outlives every parse that enters this schema; see ``StreamFrame``.
+  /// Child schemas indexed by ``enterField`` frames; retained here for the parse lifetime.
   public let children: [StreamSchema]
 
   // Strong owner for `StreamFrame.reentering` when a wrapper forwards `enterField` and `children`
@@ -354,19 +334,11 @@ public final class StreamSchema: @unchecked Sendable {
   // scalar destination.
   @usableFromInline let isDynamicValue: Bool
 
-  /// Describes how the parser writes into a value of one shape.
+  /// Creates a schema describing how tokens write into storage of `shape`.
   ///
-  /// A closure left out rejects its token kind: the default `applyString`, `applyNumber`,
-  /// `applyBoolean` and `applyNull` return ``StreamApplyResult/unsupported``, which the parser
-  /// reports as a type mismatch. `fields` is the declarative way to route an object's keys, and it
-  /// outranks `matchField` when both are given; a duplicate key in `fields` stops the program.
-  /// The closures take raw storage: `UnsafeMutableRawPointer` is the address of the value this
-  /// schema describes, and each must write only through the type it was built for. `enterField`
-  /// names the schema of each container it opens by its position in `children`; see
-  /// ``StreamFrame``.
-  ///
-  /// `matchField` is optional rather than defaulted so that "no matcher" is a fact the schema
-  /// carries rather than one indistinguishable from a matcher that happens to answer -1.
+  /// Omitted apply closures return ``StreamApplyResult/unsupported`` (reported as a type mismatch).
+  /// `fields` outranks `matchField` and traps on duplicate keys; `enterField` indexes into
+  /// `children` (see ``StreamFrame``). Closures must write only through the type `self` describes.
   public convenience init(
     shape: Shape,
     prepareRoot: @escaping @Sendable (UnsafeMutableRawPointer) -> Void = { _ in },
@@ -532,46 +504,32 @@ public final class StreamSchema: @unchecked Sendable {
 // type -- `partials(of:from:)` -- cannot pick an overload on its behalf. Kept separate from
 // `StreamParseableObject` so the constrained `_streamFieldRoute` cannot route a `String` field.
 
-/// The storage a stream writes into: a partial value that describes how the parser routes tokens
-/// into it.
+/// Partial storage that describes how a streaming parser routes tokens into it.
 ///
-/// ``StreamParseable/Partial`` is always one. A model type (`Post`) has a generated partial
-/// (`Post.Partial`) whose members are all optional; a scalar or a streaming collection is its own
-/// partial (`Int`, `StreamArray<Int>`). You rarely name this protocol: reach for
-/// ``StreamParseable``, which every partial type also conforms to with `Partial == Self`.
+/// Every ``StreamParseable/Partial`` conforms to this protocol; most callers use ``StreamParseable``.
 public protocol StreamPartial: StreamInitializable {
   static var streamSchema: StreamSchema { get }
 
   #if !hasFeature(Embedded)
-    /// Direct stored key paths used to validate field observation. Generated by `@StreamParseable`.
+    /// Direct stored key paths used to validate field observation (generated by `@StreamParseable`).
     ///
-    /// Custom roots must list every stored member, including members ignored by their schema,
-    /// so observation can reject ambiguous overlapping storage. Do not include computed or
-    /// nested paths. The default empty list disables field observation.
+    /// Custom roots must list every stored member, excluding computed or nested paths; an empty
+    /// list disables field observation.
     static var streamObservationFields: [PartialKeyPath<Self>] { get }
   #endif
 
-  /// The schema this type is written through as an array element, and the value the array opens
-  /// the element's slot with. ``StreamSchema/Usage/arrayElement``.
-  ///
-  /// These differ from ``streamSchema`` and ``StreamInitializable/streamInitialValue()`` only for
-  /// `Optional`: an array owns the slot it hands out and can open it already materialised, so an
-  /// optional element never checks for `nil` before a write, where a bare optional *root* must.
-  /// Worth 2.4x on `[Int?]` (PROGRESSION.md, "The optional seam"). The defaults are the root
-  /// forms, so every type but `Optional` conforms without saying anything.
+  /// Schema used as an array element (``StreamSchema/Usage/arrayElement``); defaults to
+  /// ``streamSchema``.
   static var streamArrayElementSchema: StreamSchema { get }
 
-  /// - SeeAlso: ``streamArrayElementSchema``
+  /// Initial value for an array element slot; defaults to ``StreamInitializable/streamInitialValue()``.
   static func streamInitialArrayElement() -> Self
 
-  /// The schema this type is written through as a dictionary value, and the value the dictionary
-  /// opens the value's slot with. ``StreamSchema/Usage/dictionaryValue``.
-  ///
-  /// A dictionary owns the slot it opens under a key exactly as an array owns an element's, so
-  /// the defaults are the array-element forms, which is what `Optional` relies on.
+  /// Schema used as a dictionary value (``StreamSchema/Usage/dictionaryValue``); defaults to
+  /// ``streamArrayElementSchema``.
   static var streamDictionaryValueSchema: StreamSchema { get }
 
-  /// - SeeAlso: ``streamDictionaryValueSchema``
+  /// Initial value for a dictionary value slot; defaults to ``streamInitialArrayElement()``.
   static func streamInitialDictionaryValue() -> Self
 
   // Whole-value `null` for generic-parameter `Partial` members where `_streamApplyNull` overloads
@@ -582,26 +540,17 @@ public protocol StreamPartial: StreamInitializable {
   // beat a template value-witness copy (1.5%/element on matched Twitter).
   static var _streamOpensByConstruction: Bool { get }
 
-  /// A borrowed window onto the value, for reading part of it without copying the whole.
+  /// Borrowed view over this value for reading members without copying the whole value.
   ///
-  /// Defaults to ``StreamPointerView``, which is what a scalar wants. A type with members worth
-  /// reading one at a time overrides it with a projection whose accessors copy only what they return.
-  ///
-  /// With the `LifetimeView` trait this is `~Escapable`, so "must outlive the view" on
-  /// ``streamView(_:)`` is compiler-checked rather than merely documented. Without the trait,
-  /// views are escapable unsafe pointer projections and callers must uphold that invariant.
-  /// There is deliberately no `= Self` fallback because the macro generates member projections.
+  /// Defaults to ``StreamPointerView``. With the `LifetimeView` trait, views are `~Escapable` and
+  /// lifetime-checked; otherwise callers must ensure storage outlives every access.
 #if LifetimeView
   associatedtype View: ~Copyable, ~Escapable
 #else
   associatedtype View: ~Copyable
 #endif
 
-  /// Builds a view over a value at `storage`.
-  ///
-  /// The pointer itself carries no lifetime, so the dependency on `storage` ties the view to the
-  /// call site: it forces callers through an API shape (like a `withView`-style closure) that
-  /// cannot let the view outlive the call that produced it.
+  /// Creates a borrowed view over an initialized value at `storage`; storage must outlive the view.
 #if LifetimeView
   @_lifetime(borrow storage)
 #else
@@ -649,19 +598,10 @@ extension StreamPartial where View == StreamPointerView<Self> {
   }
 }
 
-/// A partial that can receive an incoming container when stored as a field.
-///
-/// The entry operation lives on the resolved partial type, so aliases and generic wrappers do not
-/// need to expose their shape in source syntax. A partial whose storage is described directly by
-/// its ``StreamPartial/streamSchema`` can use the default implementation.
+/// A partial that can be entered as a nested container member of an object.
 public protocol StreamContainerPartial: StreamPartial {
-  /// The schema a container entry installs on the frame it pushes when this type is a declared
-  /// member of an object. ``StreamSchema/Usage/objectMember``.
-  ///
-  /// Separated from the frame so a caller can resolve it once and store it: `streamSchema` is a
-  /// computed property on every generic partial, so reading it per entry allocates per container
-  /// occurrence and leaves the entry's frame as the schema's only owner. The macro resolves it
-  /// once per schema build, and the parent's field table owns the result.
+  /// Schema installed when entered as an object member (``StreamSchema/Usage/objectMember``);
+  /// defaults to ``StreamPartial/streamSchema``.
   static var streamObjectMemberSchema: StreamSchema { get }
 
   // Prepares member storage before pushing `streamObjectMemberSchema` (nil except `Optional`,

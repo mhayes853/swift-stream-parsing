@@ -15,34 +15,11 @@ import StreamParsingShims
   import WinSDK
 #endif
 
-/// Binary data a JSON string carries as base64, decoded while the string streams in.
+/// Streaming decoder for standard RFC 4648 (section 4) padded base64 JSON strings.
 ///
-/// A string parses into `Data` as the UTF-8 bytes of its own text. Declare a member as
-/// `StreamBase64Data` where a document writes bytes in base64 instead, as `JSONEncoder` writes
-/// `Data` by default:
-///
-/// ```swift
-/// @StreamParseable
-/// struct Attachment {
-///   var name: String
-///   var contents: StreamBase64Data
-/// }
-///
-/// // {"name": "logo.png", "contents": "iVBORw0KGgoAAAANSUhEUgAA..."}
-/// let attachment = try stream.finish()
-/// let png = Array(attachment.contents.bytes)
-/// ```
-///
-/// The string must be standard base64 (RFC 4648, section 4) with its `=` padding, as
-/// `Data(base64Encoded:)` requires. A character outside that alphabet, whitespace included, or
-/// anything after the padding, fails the parse with ``StreamSinkFailure/Reason/conversionFailed``.
-///
-/// The type is its own partial. While the string streams in, ``bytes`` holds each completed group
-/// of four characters, decoded; the up to three characters of an unfinished group wait unseen.
-/// ``init(streamPartial:)`` fails while any are waiting, so ``PartialsStream/finish()`` throws
-/// ``StreamParsingError/incompleteValue`` for a string that ended inside a group, an unpadded
-/// one included. ``init(orInitial:)`` keeps ``bytes`` and drops them. Equality and hashing
-/// compare ``bytes`` alone.
+/// Rejects whitespace, invalid bytes, and trailing data after `=` with
+/// ``StreamSinkFailure/Reason/conversionFailed``. Mid-stream ``bytes`` holds completed groups;
+/// ``init(streamPartial:)`` requires whole groups, ``init(orInitial:)`` drops partial ones, and `==` compares ``bytes``.
 public struct StreamBase64Data {
   // Every stored property takes its declared default and `init()` assigns nothing, so opening a
   // member is a run of stores: see PROGRESSION.md, "The initialiser trap".
@@ -66,10 +43,9 @@ public struct StreamBase64Data {
     case rejected
   }
 
-  /// Creates an empty value.
   public init() {}
 
-  /// Creates a value holding `bytes`, which are already decoded.
+  /// Creates a value from already-decoded `bytes`.
   public init(_ bytes: some Sequence<UInt8>) {
     let bytes = ContiguousArray(bytes)
     guard !bytes.isEmpty else { return }
@@ -330,15 +306,13 @@ public struct StreamBase64Data {
 // MARK: - The bytes
 
 extension StreamBase64Data {
-  /// The decoded bytes, without copying them: ``Bytes`` shares the value's storage.
-  /// `Array(value.bytes)` copies them out, as, with the `Foundation` trait, does `data`.
+  /// Zero-copy CoW view of the decoded bytes.
   @inlinable
   public var bytes: Bytes {
     Bytes(storage: self.storage)
   }
 
-  /// The decoded bytes of a ``StreamBase64Data``, as a random access collection over storage the
-  /// value shares. Holding one keeps that storage as it was: the value's next append copies it.
+  /// Random-access CoW view of decoded bytes; holding one causes subsequent appends to copy.
   public struct Bytes: RandomAccessCollection {
     public typealias Element = UInt8
 
@@ -361,7 +335,7 @@ extension StreamBase64Data {
       return self.storage.unsafelyUnwrapped.base[position]
     }
 
-    /// Calls `body` with a pointer to the bytes, valid only for the duration of the call.
+    /// Calls `body` with a buffer pointer to the decoded bytes, valid only for the call.
     @inlinable
     public func withUnsafeBufferPointer<R>(
       _ body: (UnsafeBufferPointer<UInt8>) throws -> R
@@ -369,7 +343,7 @@ extension StreamBase64Data {
       try body(UnsafeBufferPointer(start: self.storage?.base, count: self.endIndex))
     }
 
-    /// Calls `body` with a pointer to the bytes, valid only for the duration of the call.
+    /// Calls `body` with raw bytes of the decoded data, valid only for the call.
     @inlinable
     public func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R {
       try self.withUnsafeBufferPointer { try body(UnsafeRawBufferPointer($0)) }
@@ -409,18 +383,14 @@ extension StreamBase64Data: StreamPartial {}
 extension StreamBase64Data: StreamParseable {
   public typealias Partial = Self
 
-  /// Creates a value from a partial whose string ended on a whole group, or fails.
-  ///
-  /// Fails while characters of an unfinished group are waiting: the string either has more to
-  /// come or ended without its padding.
+  /// Materializes the value if no incomplete or unpadded base64 group remains; otherwise `nil`.
   public init?(streamPartial: StreamBase64Data) {
     guard streamPartial.isWhole else { return nil }
     self.init()
     self.storage = streamPartial.storage
   }
 
-  /// Creates a value from the bytes a partial has decoded, dropping any characters of an
-  /// unfinished group.
+  /// Materializes the decoded bytes, discarding any unfinished base64 group.
   public init(orInitial partial: StreamBase64Data) {
     self.init()
     self.storage = partial.storage

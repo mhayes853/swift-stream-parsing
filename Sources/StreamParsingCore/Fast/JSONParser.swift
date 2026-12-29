@@ -2,39 +2,28 @@ import StreamParsingShims
 
 // MARK: - Error
 
-/// Why the parser rejected its input, and where.
+/// Failure reported by ``JSONParser`` with its cause and input byte offset.
 public struct JSONParsingError: Error, Hashable, Sendable {
   public enum Reason: Hashable, Sendable {
-    /// A token the JSON grammar does not allow at this point, or input that ends before a value
-    /// does.
+    /// Grammar mismatch or input ending before a value.
     case unexpectedToken
-    /// A malformed number token.
     case invalidNumber
-    /// A bare word that is not `true`, `false` or `null`, or a literal the input ends in the
-    /// middle of.
+    /// Invalid or truncated `true`, `false`, or `null` literal.
     case invalidLiteral
-    /// A malformed backslash escape in a string.
     case invalidEscape
-    /// A byte sequence that is not valid UTF-8, including one the input ends in the middle of.
+    /// Invalid or truncated UTF-8 sequence.
     case invalidUTF8
-    /// A string that the input ends inside of.
     case unterminatedString
-    /// An object or array that the input ends inside of.
     case unterminatedContainer
-    /// Input after the document's top-level value has finished.
     case trailingContent
-    /// Containers nested deeper than the parser allows.
     case depthExceeded
-    /// A key or number the parser has to reassemble that does not fit its buffer. See
-    /// ``JSONStreamFormat/bufferCapacity``.
+    /// Key or number exceeded the reassembly buffer (see ``JSONStreamFormat/bufferCapacity``).
     case bufferExhausted
-    /// The destination refused a token. The failure says why.
+    /// Sink rejected a token with the attached ``StreamSinkFailure``.
     case sinkRejectedToken(StreamSinkFailure)
   }
 
-  /// What was wrong with the input.
   public var reason: Reason
-  /// The byte offset the problem is reported at.
   public var byteOffset: Int
 
   public init(reason: Reason, byteOffset: Int) {
@@ -45,12 +34,9 @@ public struct JSONParsingError: Error, Hashable, Sendable {
 
 // MARK: - JSONParser
 
-/// An incremental, strict JSON parser that delivers tokens to a ``StreamParseSink``.
+/// Incremental strict JSON parser that delivers tokens to a ``StreamParseSink``.
 ///
-/// Feed input in any chunking, down to a byte at a time: a token or a multibyte scalar can straddle
-/// two calls, and the parser carries what it has seen. Call ``finish(into:)`` when the input ends.
-/// ``PartialsStream`` drives one of these into a typed value; use the parser directly, with a sink
-/// of your own, to scan JSON without a model.
+/// Accepts arbitrarily chunked input down to single bytes; call ``finish(into:)`` at end of input.
 public struct JSONParser: ~Copyable {
   // Structural states first, `done` last, so `isStructural` and each rung of `consumeStructural`
   // are one unsigned compare.
@@ -129,12 +115,10 @@ public struct JSONParser: ~Copyable {
     @inlinable package var blockKernelsAvailable: Bool { false }
   #endif
 
-  /// Creates a parser that owns a buffer for the tokens it has to reassemble: a key or a number
-  /// split across two calls, and a key written with escapes. A token that does not fit is rejected
-  /// with ``JSONParsingError/Reason/bufferExhausted``.
+  /// Creates a parser with an owned reassembly buffer for split keys/numbers and escaped keys.
   ///
-  /// - Parameter bufferCapacity: The buffer's capacity in bytes. A smaller request than 64 is raised
-  ///   to 64.
+  /// Capacities below 64 are clamped to 64; traps at 4 GB or above. Overflow throws
+  /// ``JSONParsingError/Reason/bufferExhausted``.
   public init(bufferCapacity: Int = 4096) {
     // Unsigned compare avoids `Int(UInt32.max)` overflow on 32-bit targets (wasm32, embedded).
     precondition(
@@ -147,11 +131,10 @@ public struct JSONParser: ~Copyable {
     self.ownsBuffer = true
   }
 
-  /// Creates a parser that uses `buffer` instead of allocating one.
+  /// Creates a parser borrowing `buffer` without taking ownership.
   ///
-  /// The parser borrows the memory without retaining it: `buffer` must stay allocated and unused by
-  /// anything else for as long as the parser is used. Its usable capacity is a little less than its
-  /// size, because the parser keeps a scratch area at the end.
+  /// `buffer` must stay allocated and unaliased for the parser's lifetime; usable capacity is
+  /// slightly smaller than `buffer.count` due to internal scratch space.
   public init(buffer: UnsafeMutableBufferPointer<UInt8>) {
     precondition(
       buffer.count >= Self.minimumBufferByteCount,
@@ -170,10 +153,7 @@ public struct JSONParser: ~Copyable {
     if self.ownsBuffer { self.bufferBase.deallocate() }
   }
 
-  /// Rewinds the parser to its freshly initialized state while keeping its allocation.
-  ///
-  /// The buffer survives: it is the whole cost of constructing a parser. Legal in any state,
-  /// including after a thrown parse.
+  /// Resets parser state for a new document while retaining its buffer; legal in any state.
   public mutating func reset() {
     self.state = .value
     self.containers = 0
@@ -193,15 +173,13 @@ public struct JSONParser: ~Copyable {
     self.consumedByteCount = 0
   }
 
-  /// How many bytes of input the parser has consumed so far.
+  /// Total input bytes consumed so far.
   public var byteOffset: Int { self.consumedByteCount }
 
   // MARK: Entry points
 
-  /// Parses the next chunk of input, delivering its tokens to `sink`.
-  ///
-  /// - Throws: ``JSONParsingError`` for malformed input, including a token the sink refused
-  ///   (``JSONParsingError/Reason/sinkRejectedToken(_:)``).
+  /// Parses the next chunk into `sink`, throwing ``JSONParsingError`` on invalid JSON or sink
+  /// rejection.
   @inlinable
   public mutating func parse<Sink: StreamParseSink & ~Copyable>(
     _ input: Span<UInt8>,
@@ -212,8 +190,8 @@ public struct JSONParser: ~Copyable {
     }
   }
 
-  /// Parses one byte. The same as `parse(_:into:)` with a one-byte chunk, with a shorter path for the
-  /// byte-at-a-time feed.
+  /// Parses a single byte into `sink`, throwing ``JSONParsingError`` on invalid JSON or sink
+  /// rejection.
   @inlinable
   public mutating func parse<Sink: StreamParseSink & ~Copyable>(
     byte: UInt8,
@@ -249,10 +227,7 @@ public struct JSONParser: ~Copyable {
     }
   }
 
-  /// Parses the next chunk of input held behind a pointer. Otherwise the same as the `Span` form.
-  ///
-  /// The buffer only has to stay valid for the call: the sink's spans borrow it and are not valid
-  /// afterwards.
+  /// Parses a pointer-backed chunk into `sink`; `input` only needs to stay valid for the call.
   @inlinable
   public mutating func parse<Sink: StreamParseSink & ~Copyable>(
     _ input: UnsafeBufferPointer<UInt8>,
@@ -325,11 +300,8 @@ public struct JSONParser: ~Copyable {
     return i
   }
 
-  /// Declares the end of input: delivers a number the input ended in, and checks that the document
-  /// is complete.
-  ///
-  /// - Throws: ``JSONParsingError``, such as `unterminatedContainer` or `unterminatedString`, when
-  ///   the input stopped before the document did.
+  /// Marks end of input, flushing any trailing number and throwing ``JSONParsingError`` if
+  /// incomplete.
   @inlinable
   public mutating func finish<Sink: StreamParseSink & ~Copyable>(
     into sink: inout Sink

@@ -108,32 +108,11 @@ func streamCopyShortBytes(
   }
 }
 
-/// String storage a parser appends raw UTF-8 to, decoding once when it is read.
+/// Streaming UTF-8 string storage that accumulates raw bytes and decodes on read.
 ///
-/// This is what a `String` member of a `@StreamParseable` type is stored as in its `Partial`.
-/// Appending a chunk copies bytes and never builds a `String`, and a snapshot shares every block the
-/// parser has finished with, so reading the value after every chunk stays cheap. Convert with
-/// `String(_:)` to read the text.
-///
-/// **Comparison follows `String`.** `==`, `<` and `hash(into:)`, and `==` against a `String` or
-/// any `StringProtocol`, use canonical equivalence, so two spellings of one character are equal.
-/// Most comparisons never decode: the bytes are compared first, and both sides are decoded and
-/// compared as `String`s only when a non-ASCII byte follows the first byte where they differ.
-/// Different lengths alone do not make two values unequal. `==` settles most unequal pairs from
-/// their last bytes, such as a value against its snapshot from before an append, and otherwise
-/// reads both values up to their first difference.
-///
-/// **Searching is by UTF-8 bytes**, and the names say so: ``hasUTF8Prefix(_:)``,
-/// ``hasUTF8Suffix(_:)``, ``containsUTF8(_:)``, ``utf8Range(of:from:)`` and ``isUTF8Prefix(of:)``
-/// compare bytes, which for decoded JSON text is scalar by scalar, and never normalize:
-///
-/// ```swift
-/// StreamString("\u{E9}") == StreamString("e\u{301}")      // true, as for `String`
-/// StreamString("e\u{301}").hasUTF8Prefix("\u{E9}")         // false: the bytes differ
-/// StreamString("e\u{301}").containsUTF8("e")               // true: scalar, not grapheme, aligned
-/// ```
-///
-/// Convert to `String` first to search by canonical equivalence.
+/// Copies share sealed blocks (CoW) for cheap mid-stream snapshots; decode with `String(_:)`.
+/// `==`, `<`, and `hash(into:)` use `String` canonical equivalence, whereas ``hasUTF8Prefix(_:)``,
+/// ``hasUTF8Suffix(_:)``, ``containsUTF8(_:)``, ``utf8Range(of:from:)``, and ``isUTF8Prefix(of:)`` compare raw bytes.
 public struct StreamString {
   @usableFromInline
   struct InlineBuffer: Sendable {
@@ -241,13 +220,12 @@ public struct StreamString {
     self.tailChunk.headerPointer.pointee.blocks[index]
   }
 
-  /// The number of UTF-8 bytes accumulated so far.
+  /// Accumulated UTF-8 byte count.
   @inlinable
   public var utf8Count: Int {
     self.usesInlineStorage ? self.inlineCount : self.sealedCount &+ self.tailChunk.count
   }
 
-  /// Whether no bytes have accumulated.
   @inlinable
   public var isEmpty: Bool { self.utf8Count == 0 }
 
@@ -629,11 +607,8 @@ extension StreamString {
 // MARK: - UTF8View
 
 extension StreamString {
-  /// A random access view of the accumulated UTF-8 bytes.
-  ///
-  /// Byte offsets are the currency for substrings: a renderer that has drawn the first `n` bytes
-  /// asks for `string.utf8[n...]` and decodes just the suffix, without materializing what it
-  /// already drew.
+  /// Random-access view of the accumulated UTF-8 bytes; slice with `String(string.utf8[n...])`
+  /// to decode only a suffix.
   public struct UTF8View: RandomAccessCollection {
     public typealias Element = UInt8
 
@@ -656,7 +631,7 @@ extension StreamString {
     }
   }
 
-  /// The accumulated bytes as a random access collection.
+  /// Accumulated UTF-8 bytes.
   @inlinable
   public var utf8: UTF8View {
     UTF8View(self)
@@ -666,12 +641,10 @@ extension StreamString {
 // MARK: - UnicodeScalarView
 
 extension StreamString {
-  /// A bidirectional view of the accumulated bytes as Unicode scalars.
+  /// Bidirectional view of decoded Unicode scalars, indexed by UTF-8 byte offsets shared with
+  /// ``utf8``.
   ///
-  /// Indices are byte offsets, the same currency as ``utf8``, so an index moves freely between
-  /// the two views. Ill-formed bytes decode as the repairing `String` decode does: one U+FFFD per
-  /// byte that cannot begin a sequence, and one per sequence cut short. Table-free, so it stays
-  /// inside the embedded subset.
+  /// Ill-formed UTF-8 is repaired with U+FFFD; table-free for Embedded Swift.
   public struct UnicodeScalarView: BidirectionalCollection {
     public typealias Element = Unicode.Scalar
 
@@ -701,7 +674,7 @@ extension StreamString {
     }
   }
 
-  /// The accumulated bytes as Unicode scalars, indexed by byte offset.
+  /// Accumulated bytes as Unicode scalars, indexed by UTF-8 byte offset.
   @inlinable
   public var unicodeScalars: UnicodeScalarView {
     UnicodeScalarView(self)
@@ -711,8 +684,7 @@ extension StreamString {
 // MARK: - Characters
 
 extension StreamString {
-  /// The accumulated text as the same forward sequence of extended grapheme clusters that a
-  /// Swift `String` exposes as `Character` elements.
+  /// Forward sequence of extended grapheme clusters (`Character`), matching `String` iteration.
   public struct CharacterSequence: Sequence, IteratorProtocol {
     @usableFromInline var base: StreamString
     @usableFromInline var offset = 0
@@ -730,7 +702,7 @@ extension StreamString {
     }
   }
 
-  /// The accumulated text as forward `Character` values, agreeing with iteration over `String`.
+  /// Accumulated text as `Character` values, matching `String` iteration.
   public var characters: CharacterSequence {
     CharacterSequence(self)
   }
@@ -739,16 +711,14 @@ extension StreamString {
 // MARK: - String bridging
 
 extension String {
-  /// Decodes the accumulated bytes, repairing any ill-formed UTF-8.
+  /// Decodes accumulated bytes into a `String`, repairing ill-formed UTF-8.
   public init(_ streamString: StreamString) {
     self = streamString.decode(in: 0..<streamString.utf8Count)
   }
 
-  /// Decodes a byte range of a ``StreamString``, repairing any ill-formed UTF-8.
+  /// Decodes a UTF-8 byte slice of a ``StreamString``, repairing ill-formed UTF-8.
   ///
-  /// A slice's bounds are byte offsets, so a boundary that lands inside a multi-byte character
-  /// decodes with replacement characters at the cut. Offsets that came from the view itself —
-  /// a previously read `endIndex`, a delta boundary — land between characters and decode clean.
+  /// Bounds are byte offsets; slicing inside a multibyte scalar produces replacement characters.
   public init(_ slice: Slice<StreamString.UTF8View>) {
     self = slice.base.base.decode(in: slice.startIndex..<slice.endIndex)
   }
@@ -757,12 +727,12 @@ extension String {
 // `StreamString` cannot conform to `StringProtocol`: it requires `String.Index` positions and
 // `Character` elements, and the stdlib admits only `String` and `Substring`. This bridges instead.
 extension Substring {
-  /// Decodes the accumulated bytes into a `Substring`, repairing any ill-formed UTF-8.
+  /// Decodes accumulated bytes into a `Substring`, repairing ill-formed UTF-8.
   public init(_ streamString: StreamString) {
     self = String(streamString)[...]
   }
 
-  /// Decodes a byte range of a ``StreamString`` into a `Substring`, repairing any ill-formed
+  /// Decodes a UTF-8 byte slice of a ``StreamString`` into a `Substring`, repairing ill-formed
   /// UTF-8.
   public init(_ slice: Slice<StreamString.UTF8View>) {
     self = String(slice)[...]
@@ -957,16 +927,12 @@ public func != (lhs: some StringProtocol, rhs: StreamString?) -> Bool {
 // MARK: - Searching
 
 extension StreamString {
-  /// Whether the accumulated bytes start with `prefix`'s UTF-8, compared byte-wise.
+  /// Whether the accumulated bytes start with `prefix`'s UTF-8 (byte-wise, unnormalized).
   public func hasUTF8Prefix(_ prefix: some StringProtocol) -> Bool {
     self.utf8HasPrefix(prefix)
   }
 
-  /// Whether the accumulated bytes are a prefix of `text`'s UTF-8, compared byte-wise —
-  /// including when they are all of it.
-  ///
-  /// The direction a *streaming* match needs: whether what has arrived so far is still consistent
-  /// with `text`.
+  /// Whether the accumulated bytes are a byte-wise UTF-8 prefix of `text` (including full equality).
   public func isUTF8Prefix(of text: some StringProtocol) -> Bool {
     var copy = String(text)
     return copy.withUTF8 { buffer in
@@ -976,17 +942,14 @@ extension StreamString {
     }
   }
 
-  /// Whether the accumulated bytes end with `suffix`'s UTF-8, compared byte-wise.
+  /// Whether the accumulated bytes end with `suffix`'s UTF-8 (byte-wise, unnormalized).
   public func hasUTF8Suffix(_ suffix: some StringProtocol) -> Bool {
     self.utf8HasSuffix(suffix)
   }
 
-  /// The byte range of the first occurrence of `needle`'s UTF-8 at or after `offset`, compared
-  /// byte-wise.
+  /// Byte range of the first byte-wise UTF-8 occurrence of `needle` at or after `offset`.
   ///
-  /// The bounds are byte offsets. A match in well-formed text is scalar-aligned but not
-  /// necessarily grapheme-aligned: `"e"` matches inside a decomposed `"é"`. An empty needle matches
-  /// emptily at `offset`. The worst case is quadratic.
+  /// Traps if `offset` is out of bounds; an empty `needle` matches at `offset`. Worst-case quadratic.
   public func utf8Range(of needle: some StringProtocol, from offset: Int = 0) -> Range<Int>? {
     precondition(
       offset >= 0 && offset <= self.utf8Count, "StreamString byte offset out of range"
@@ -994,7 +957,7 @@ extension StreamString {
     return self.utf8Search(for: needle, from: offset)
   }
 
-  /// Whether `other`'s UTF-8 occurs anywhere in the accumulated bytes, compared byte-wise.
+  /// Whether `other`'s UTF-8 occurs anywhere in the accumulated bytes (byte-wise, unnormalized).
   public func containsUTF8(_ other: some StringProtocol) -> Bool {
     self.utf8Range(of: other) != nil
   }
@@ -1003,10 +966,7 @@ extension StreamString {
 // MARK: - Appending
 
 extension StreamString {
-  /// Reserves room for `utf8ByteCount` UTF-8 bytes, promoting out of the inline representation
-  /// when the request cannot fit there.
-  ///
-  /// A request that is not larger than the current count, negative ones included, does nothing.
+  /// Reserves capacity for `utf8ByteCount` UTF-8 bytes; requests at or below ``utf8Count`` are no-ops.
   @inlinable
   public mutating func streamReserve(utf8ByteCount: Int) {
     guard utf8ByteCount > self.utf8Count else { return }
@@ -1042,8 +1002,7 @@ extension StreamString {
     }
   }
 
-  /// Appends another accumulation, one contiguous storage window at a time, without materializing
-  /// either side.
+  /// Appends `other` without materializing a `String`.
   public mutating func append(_ other: StreamString) {
     if other.usesInlineStorage {
       other.withInlineBuffer { self.append(utf8: $0) }
@@ -1058,7 +1017,6 @@ extension StreamString {
     self.append(utf8: tail.buffer)
   }
 
-  /// Appends a single character's UTF-8 bytes.
   public mutating func append(_ character: Character) {
     self.append(String(character))
   }

@@ -4,10 +4,9 @@
 
 // MARK: - StreamFieldKind
 
-/// How a value arriving at a field is written.
+/// Storage and routing kind for a declared ``StreamField``.
 public enum StreamFieldKind: UInt8, Sendable {
-  /// A conforming type the library has no layout for, applied through the schema's closures with
-  /// the entry's `index`.
+  /// Routed through the schema's apply closures using `index`.
   case custom = 0
   case int
   case int8
@@ -22,15 +21,11 @@ public enum StreamFieldKind: UInt8, Sendable {
   case double
   case float
   case bool
-  /// `StreamString`, appended in place; `capacity` is the reservation to make at the opening
-  /// quote when the member carries one.
+  /// `StreamString` written in place, reserving `capacity` if nonzero.
   case streamString
-  /// An object, array, dictionary or fixed-width vector. Entered from the entry when it carries the
-  /// child's `schema` (after its `prepare`, if any), through the schema's `enterField` closure with
-  /// the entry's `index` when it does not. A scalar arriving here is a type mismatch.
+  /// Nested container entered via `schema` (after `prepare`) or `enterField`; rejects scalars.
   case container
-  /// A generic-parameter scalar member whose type is resolved at table build time and applied
-  /// through the entry's own `schema` with `wholeValueField`.
+  /// Generic scalar routed through the field's own `schema` with `wholeValueField`.
   // Last so `isNumber`'s range is untouched.
   case delegated
 
@@ -42,34 +37,24 @@ public enum StreamFieldKind: UInt8, Sendable {
 
 // MARK: - StreamField
 
-/// What runs over a container member's storage before a frame is pushed over it: materialising
-/// an optional, reserving a declared capacity. `nil` for a member that needs neither. The second
-/// argument is the entry's `capacity`, passed in so the closure need not capture it.
+/// Hook run on a container member's storage before pushing its frame, receiving `(storage, capacity)`.
 public typealias StreamFieldPrepare = @Sendable (UnsafeMutableRawPointer, Int32) -> Void
 
-/// One member of an object schema, as declared. The schema packs these into the fixed-size entries
-/// the sink matches; this form keeps the key and the strong references.
-///
-/// Build one with an initializer and hand it to a ``StreamSchema``. The initializers derive
-/// `keyWord`, `keyLength` and `flags` from the key and the options, and the schema trusts them as
-/// derived, so they are read-only. ``schema`` and ``prepare`` are the properties to set.
+/// Declares one key mapping for an object ``StreamSchema``; configure ``schema`` and ``prepare``
+/// after initialization as needed.
 public struct StreamField: Sendable {
   // Set only by `init`: a `keyLength` longer than the key sends the long-key match past the key's
   // bytes in the schema's blob, and the last key's past the blob itself.
-  /// The key's first eight bytes, little-endian, zero padded. Derived from the key.
+  /// First 8 UTF-8 key bytes, little-endian and zero-padded.
   public private(set) var keyWord: UInt64
-  /// The key's length in UTF-8 bytes. Derived from the key.
   public private(set) var keyLength: UInt16
-  /// How the member is stored and routed.
   public var kind: StreamFieldKind
-  /// ``Flags/optional``, from the initializer's `optional`.
   public private(set) var flags: Flags
-  /// Byte offset of the member inside the object's storage.
+  /// Byte offset of the member within the object's storage.
   public var offset: UInt32
-  /// The field identifier the schema's closures take, for `custom` and `container` entries. A
-  /// property with several key names has one entry per name, all carrying the same index.
+  /// Field identifier passed to schema closures; aliased keys share an index.
   public var index: Int32
-  /// Kind-specific: a string member's reservation hint.
+  /// Optional kind-specific capacity hint (e.g., string byte reservation).
   public var capacity: Int32
   // Read only for keys longer than a word.
   @usableFromInline var keyStart: UInt32
@@ -77,7 +62,7 @@ public struct StreamField: Sendable {
   public struct Flags: OptionSet, Sendable {
     public var rawValue: UInt8
     public init(rawValue: UInt8) { self.rawValue = rawValue }
-    /// The member is `Optional`; a write must materialise it and a null clears it.
+    /// Member is `Optional`; writes materialize it and `null` clears it.
     @inlinable public static var optional: Flags { Flags(rawValue: 1) }
     // Set when the table packs a field that has a `prepare` closure, never on a `StreamField`: a
     // flag without a closure would call a nil one. Internal rather than private because the sink's
@@ -88,11 +73,10 @@ public struct StreamField: Sendable {
   // Kept until the schema packs every entry's key into one blob.
   @usableFromInline var key: [UInt8]
 
-  /// For a `container` or `delegated` member, the child schema, which the enclosing schema's
-  /// table owns. The packed entry keeps only an unowned copy.
+  /// Child schema for `.container` or `.delegated` members.
   public var schema: StreamSchema?
 
-  /// See ``StreamFieldPrepare``. Only a `container` member has one.
+  /// Optional ``StreamFieldPrepare`` hook for `.container` members.
   public var prepare: StreamFieldPrepare?
 
   public init(

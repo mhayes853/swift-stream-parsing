@@ -12,22 +12,11 @@ struct StreamDictionaryEntry: Sendable {
   }
 }
 
-/// An insertion-ordered dictionary with `String` keys, shaped for a parser to write into.
+/// Append-only, insertion-ordered dictionary with `String` keys built for streaming parses.
 ///
-/// Entries are appended and never removed, and a snapshot shares everything the parser has already
-/// sealed, so reading it after every byte is cheap. The differences from `Dictionary` follow from
-/// that:
-///
-/// - **Order matters.** Iteration is in insertion order, and `==` and `hash(into:)` are order
-///   sensitive: `["a": 1, "b": 2]` does not equal `["b": 2, "a": 1]`.
-/// - **Keys are bytes.** Keys are matched and compared by their UTF-8 bytes, as they arrive in the
-///   document, not by `String`'s canonical equivalence. `"é"` and `"e\u{301}"` are two keys.
-/// - **There is no removal.** Assigning `nil` through the subscript does nothing.
-/// - **`keys` and `values` copy.** They are arrays built on each access, not views; iterate the
-///   dictionary instead when that matters.
-/// - **A literal repeats last.** A dictionary literal with a repeated key keeps the last value,
-///   where `Dictionary` traps. `Decodable` inserts keys sorted, since a keyed container promises
-///   no order.
+/// Copies share sealed value blocks (CoW). Iteration and `==` are insertion-order sensitive, and
+/// keys match by raw UTF-8 bytes rather than canonical `String` equivalence. Assigning `nil` is a
+/// no-op, ``keys`` and ``values`` copy on access, and duplicate literal keys keep the last value.
 public struct StreamDictionary<Value> {
   @usableFromInline var entries: ContiguousArray<StreamDictionaryEntry>
   // Blocked so a snapshot shares the blocks: a flat `[Value]` was copied whole per snapshot, -58%
@@ -62,8 +51,7 @@ public struct StreamDictionary<Value> {
     self.entryCount = 0
   }
 
-  /// Creates an empty streaming dictionary with storage reserved for at least the expected number
-  /// of unique keys. Small dictionaries retain the table-free linear scan representation.
+  /// Creates an empty dictionary with storage reserved for `initialCapacity` unique keys.
   public init(initialCapacity: Int) {
     self.init()
     self.reserveCapacity(initialCapacity)
@@ -91,7 +79,7 @@ public struct StreamDictionary<Value> {
   public var keys: [String] { self.map(\.key) }
   public var values: [Value] { self.map(\.value) }
 
-  /// Reserves storage for at least the expected total number of unique keys.
+  /// Reserves storage for at least `minimumCapacity` unique keys.
   public mutating func reserveCapacity(_ minimumCapacity: Int) {
     precondition(minimumCapacity >= 0, "StreamDictionary capacity must not be negative")
     if Int(self.entryCount) != self.entries.count { self.detachShape() }
@@ -102,12 +90,10 @@ public struct StreamDictionary<Value> {
     }
   }
 
-  /// The value stored under `key`, or `nil` when there is none.
+  /// Accesses the value stored under `key` (matched by UTF-8 bytes).
   ///
-  /// - Important: Assigning `nil` is a no-op. The storage is append only -- entries, their keys
-  ///   and their values are three parallel runs indexed by slot, and nothing in the type can take
-  ///   an entry out of the middle of them -- so there is no removal to perform. Use the
-  ///   non-optional ``updateValue(_:forKey:)`` when a write must be total.
+  /// Assigning `nil` is a no-op because storage is append-only; use ``updateValue(_:forKey:)`` for
+  /// total writes.
   public subscript(key: String) -> Value? {
     get {
       // By slot, not by comparing `pendingEntryKey`: `String ==` is canonical equivalence, where
@@ -427,12 +413,7 @@ extension StreamDictionary {
 // MARK: - View
 
 extension StreamDictionary where Value: StreamPartial {
-  /// A borrowed window onto the dictionary, for reading a value by key without copying the
-  /// dictionary or the value.
-  ///
-  /// Unlike ``StreamArray``, the values are not exposed as a bulk `Span`: a repeated key resumes
-  /// the slot it already has, so that position can briefly hold a stale value while the live one is
-  /// still being written. `subscript(key:)` reads around that, which a raw span could not.
+  /// Borrowed zero-copy view onto the dictionary for reading values by key.
   // `@inlinable` throughout for the reason given on `StreamArray.View`.
 #if LifetimeView
   public struct View: ~Copyable, ~Escapable {
@@ -444,17 +425,14 @@ extension StreamDictionary where Value: StreamPartial {
       self.storage = storage.assumingMemoryBound(to: StreamDictionary<Value>.self)
     }
 
-    /// The number of entries.
     @inlinable
     public var count: Int { self.storage.pointee.count }
 
-    /// A copy of the whole dictionary, for callers that want an escaping snapshot rather than a
-    /// single value read by key. The blocks are retained, not copied; the open value is copied,
-    /// which is what makes the copy stable while parsing continues.
+    /// Escaping CoW snapshot of the dictionary.
     @inlinable
     public var value: StreamDictionary<Value> { self.storage.pointee }
 
-    /// A view onto the value stored under `key`, or `nil` when there is no such entry.
+    /// Borrowed view onto the value for `key`, or `nil` if absent.
     @inlinable
     public subscript(key: String) -> Value.View? {
       @_lifetime(borrow self)
@@ -487,10 +465,8 @@ extension StreamDictionary where Value: StreamPartial {
     View(storage)
   }
 #else
-  /// An unsafe zero-copy window onto the dictionary.
-  ///
-  /// The view may escape, so every access requires the caller to ensure that its originating
-  /// stream is still alive and that parsing has not invalidated the addressed storage.
+  /// Unsafe zero-copy view onto the dictionary; callers must keep the originating stream alive
+  /// and uninvalidated for every access.
   @unsafe
   public struct View: ~Copyable {
     @usableFromInline let storage: UnsafeMutablePointer<StreamDictionary<Value>>
@@ -500,15 +476,14 @@ extension StreamDictionary where Value: StreamPartial {
       self.storage = storage.assumingMemoryBound(to: StreamDictionary<Value>.self)
     }
 
-    /// The number of entries.
     @inlinable
     public var count: Int { self.storage.pointee.count }
 
-    /// A copy of the whole dictionary, for callers that want an escaping snapshot.
+    /// Escaping CoW snapshot of the dictionary.
     @inlinable
     public var value: StreamDictionary<Value> { self.storage.pointee }
 
-    /// A view onto the value stored under `key`, or `nil` when there is no such entry.
+    /// Unsafe view onto the value for `key`, or `nil` if absent.
     @inlinable
     public subscript(key: String) -> Value.View? {
       let address: UnsafeMutableRawPointer?

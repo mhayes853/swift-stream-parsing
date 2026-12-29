@@ -91,11 +91,7 @@ struct DynamicContainerRecord {
 // Non-generic on purpose: a phantom root type parameter cost ~30% in metadata accessors. Frames
 // stay valid across appends and snapshots because containers hold their open element at a fixed offset.
 
-/// A ``StreamParseSink`` that writes the tokens it receives into a value, routed by a
-/// ``StreamSchema``.
-///
-/// ``PartialsStream`` owns one. Build your own to parse into a value without the stream around it,
-/// feeding it from a ``JSONParser``.
+/// A ``StreamParseSink`` that writes tokens into storage routed by a ``StreamSchema``.
 public struct PartialSink: ~Copyable, StreamParseSink {
   public private(set) var streamFailure: StreamSinkFailure?
 
@@ -139,16 +135,10 @@ public struct PartialSink: ~Copyable, StreamParseSink {
   @usableFromInline
   static var overflowCapacity: Int { Self.frameCapacity + 1 }
 
-  /// Creates a sink that writes into the value at `root`, routing tokens by `schema`.
+  /// Creates a sink writing into an initialized value at `root` routed by `schema`.
   ///
-  /// - Parameters:
-  ///   - root: The address of an initialized value of the type `schema` describes. The sink does not
-  ///     check that the two agree, and the value must stay at this address for the sink's lifetime.
-  ///   - schema: How tokens are routed into the value.
-  ///   - validatedUTF8: Whether every string span the sink receives is well-formed UTF-8 on its
-  ///     own, as ``JSONParser`` guarantees. Destinations may then skip validating it, so pass
-  ///     `true` only for a producer that does: a `String` built from bytes that are not UTF-8
-  ///     breaks its invariants.
+  /// `root` must match `schema`'s type and stay pinned at this address for the sink's lifetime.
+  /// Pass `validatedUTF8: true` only if the producer guarantees every string span is valid UTF-8.
   public init(root: UnsafeMutableRawPointer, schema: StreamSchema, validatedUTF8: Bool = false) {
     self.root = root
     self.rootSchema = schema
@@ -166,11 +156,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     self.frames.deallocate()
   }
 
-  /// Rewinds the sink to its freshly initialized state while keeping the frame allocation.
-  ///
-  /// The root pointer and schema stay: a reused sink writes the next document into the same
-  /// slot the stream re-initializes. Legal in any state, including mid-document and after a
-  /// recorded failure.
+  /// Resets sink state while keeping its frame buffer, `root`, and `schema`; legal in any state.
   public mutating func reset() {
     self.streamFailure = nil
     self.started = false
@@ -190,11 +176,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     self.knownUniqueTail = Self.noKnownUniqueTail
   }
 
-  /// Marks the end of a parse call. The sink forgets the storage it proved unique during the call,
-  /// so a copy of the destination taken after this is never written into.
-  ///
-  /// A `StreamValue` container or string still open is written back into its value here, so the
-  /// destination reads whole between calls.
+  /// Flushes open dynamic containers and invalidates uniqueness assumptions so snapshots stay safe.
   // `@inlinable` so byte-fed commits avoid a cross-module call on every byte.
   @inlinable
   public mutating func commit() {
@@ -2372,10 +2354,10 @@ public struct PartialSink: ~Copyable, StreamParseSink {
 )
 
 extension PartialSink {
-  /// Creates a sink that writes into the value at `root`, routed by the schema its type declares.
+  /// Creates a sink writing into an initialized `Root` at `root` using `Root.streamSchema`.
   ///
-  /// `root` must point to an initialized value, which has to stay at that address for the sink's
-  /// lifetime.
+  /// `root` must stay pinned at this address for the sink's lifetime; see
+  /// ``init(root:schema:validatedUTF8:)`` for `validatedUTF8`.
   public init<Root: StreamPartial>(root: UnsafeMutablePointer<Root>, validatedUTF8: Bool = false) {
     self.init(
       root: UnsafeMutableRawPointer(root), schema: Root.streamSchema, validatedUTF8: validatedUTF8

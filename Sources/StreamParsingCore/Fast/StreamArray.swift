@@ -82,8 +82,7 @@ public struct StreamArray<Element> {
     self.blockCapacityBits = UInt16(1 &<< shift)
   }
 
-  /// Creates an empty streaming array with storage reserved for at least `initialCapacity`
-  /// elements, so large arrays use fewer internal allocations.
+  /// Creates an empty array with storage reserved for at least `initialCapacity` elements.
   public init(initialCapacity: Int) {
     self.init()
     self.reserveCapacity(initialCapacity)
@@ -399,11 +398,7 @@ extension StreamArray: RandomAccessCollection, MutableCollection {
 }
 
 extension StreamArray: RangeReplaceableCollection {
-  /// Replaces a range of elements.
-  ///
-  /// Linear in the array's count, because the array is rebuilt: `insert(_:at:)`, `remove(at:)`,
-  /// `removeLast()` and every other splice cost as much as a copy. Appending with `append(_:)` does
-  /// not go through here and stays constant time.
+  /// Replaces `subrange` with `newElements` in O(n) time by rebuilding storage; `append(_:)` is O(1).
   public mutating func replaceSubrange(
     _ subrange: Range<Int>,
     with newElements: some Collection<Element>
@@ -551,11 +546,7 @@ where Element: StreamPartial {
     }
   }
 
-  /// A borrowed window onto the array, for reading elements or spans of elements without copying
-  /// the array or any element in it.
-  ///
-  /// Closed elements are read through `sealedBlock(_:)` and `tail`; the open element is in neither,
-  /// and the subscript reaches it as the last element.
+  /// Borrowed zero-copy view onto the array.
   // Every member, and `streamView`, is `@inlinable` because Swift 6.4 does not specialise them on
   // its own: the subscript copied the whole array just to read `count`. See PROGRESSION.md,
   // "Landed: collection views and `StreamArray`'s sizes specialise in the client".
@@ -569,21 +560,19 @@ where Element: StreamPartial {
       self.storage = storage.assumingMemoryBound(to: StreamArray<Element>.self)
     }
 
-    /// The number of elements, including the open one if there is one.
+    /// Total element count, including any currently open element.
     @inlinable
     public var count: Int { self.storage.pointee.count }
 
-    /// A copy of the whole array, for an escaping snapshot. The blocks are retained, not copied;
-    /// the open element is copied, so the copy stays stable while parsing continues.
+    /// Escaping CoW snapshot of the array.
     @inlinable
     public var value: StreamArray<Element> { self.storage.pointee }
 
-    /// The number of full, sealed blocks. Blocks within one array have a uniform size — see
-    /// ``sealedBlock(_:)``.
+    /// Number of full, sealed blocks accessible via ``sealedBlock(_:)``.
     @inlinable
     public var sealedBlockCount: Int { self.storage.pointee.blocks.count }
 
-    /// A zero-copy window onto one full, sealed block of elements.
+    /// Zero-copy `Span` over sealed block `blockIndex`.
     @inlinable
     @_lifetime(borrow self)
     public func sealedBlock(_ blockIndex: Int) -> Span<Element> {
@@ -592,8 +581,7 @@ where Element: StreamPartial {
       return _overrideLifetime(Span(_unsafeElements: buffer), borrowing: self)
     }
 
-    /// A zero-copy window onto the closed elements in the filling block. The open element is not
-    /// among them — it is held outside the blocks — and the subscript reaches it.
+    /// Zero-copy `Span` over closed elements in the filling block (excludes the open element).
     @inlinable
     public var tail: Span<Element> {
       @_lifetime(borrow self)
@@ -608,10 +596,7 @@ where Element: StreamPartial {
       }
     }
 
-    /// A view onto the element at `index`, or `nil` when `index` is out of bounds.
-    ///
-    /// Dispatches into a sealed block, the filling block or the open element — whichever holds
-    /// `index` — without copying it, the same way a macro-generated field accessor does.
+    /// Borrowed view onto the element at `index` (including an open one), or `nil` if out of bounds.
     @inlinable
     public subscript(index: Int) -> Element.View? {
       @_lifetime(borrow self)
@@ -632,10 +617,8 @@ where Element: StreamPartial {
     View(storage)
   }
 #else
-  /// An unsafe zero-copy window onto the array.
-  ///
-  /// The view may escape, so every access requires the caller to ensure that its originating
-  /// stream is still alive and that parsing has not invalidated the addressed storage.
+  /// Unsafe zero-copy view onto the array; callers must keep the originating stream alive and
+  /// uninvalidated for every access.
   @unsafe
   public struct View: ~Copyable {
     @usableFromInline let storage: UnsafeMutablePointer<StreamArray<Element>>
@@ -645,19 +628,19 @@ where Element: StreamPartial {
       self.storage = storage.assumingMemoryBound(to: StreamArray<Element>.self)
     }
 
-    /// The number of elements, including the open one if there is one.
+    /// Total element count, including any currently open element.
     @inlinable
     public var count: Int { self.storage.pointee.count }
 
-    /// A copy of the whole array, for an escaping snapshot.
+    /// Escaping CoW snapshot of the array.
     @inlinable
     public var value: StreamArray<Element> { self.storage.pointee }
 
-    /// The number of full, sealed blocks.
+    /// Number of full, sealed blocks accessible via ``sealedBlock(_:)``.
     @inlinable
     public var sealedBlockCount: Int { self.storage.pointee.blocks.count }
 
-    /// A zero-copy window onto one full, sealed block of elements.
+    /// Zero-copy `Span` over sealed block `blockIndex`.
     @inlinable
     @_lifetime(borrow self)
     public func sealedBlock(_ blockIndex: Int) -> Span<Element> {
@@ -666,7 +649,7 @@ where Element: StreamPartial {
       return _overrideLifetime(Span(_unsafeElements: buffer), borrowing: self)
     }
 
-    /// A zero-copy window onto the closed elements in the filling block.
+    /// Zero-copy `Span` over closed elements in the filling block (excludes the open element).
     @inlinable
     public var tail: Span<Element> {
       @_lifetime(borrow self)
@@ -681,7 +664,7 @@ where Element: StreamPartial {
       }
     }
 
-    /// A view onto the element at `index`, or `nil` when `index` is out of bounds.
+    /// Unsafe view onto the element at `index` (including an open one), or `nil` if out of bounds.
     @inlinable
     public subscript(index: Int) -> Element.View? {
       let address: UnsafeMutableRawPointer? =
