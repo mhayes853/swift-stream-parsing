@@ -5,9 +5,9 @@ import SwiftSyntax
 import SwiftSyntaxBuilder
 import SwiftSyntaxMacros
 
-/// Both macro roles run the same readers over the same declaration, so only one of them may
-/// diagnose or every message is emitted twice. The extension role gets a live sink; the member
-/// role gets a discarding one.
+// Both macro roles run the same readers over the same declaration, so only one of them may diagnose
+// or every message is emitted twice. The extension role gets a live sink; the member role gets a
+// discarding one.
 struct DiagnosticSink {
   private let emit: ((Diagnostic) -> Void)?
 
@@ -23,7 +23,6 @@ struct DiagnosticSink {
     self.emit?(diagnostic)
   }
 
-  /// The options `attribute` writes, with each unreadable one diagnosed.
   func arguments(of attribute: AttributeSyntax) -> StreamMacroArguments {
     let arguments = StreamMacroArguments(parsing: attribute)
     for error in arguments.errors {
@@ -128,9 +127,8 @@ public enum StreamParseableMacro: ExtensionMacro, MemberMacro {
     conversionMembers[conversionMembers.startIndex].leadingTrivia = []
     let conversionSource = conversionMembers.indented(by: .spaces(2)).description
 
-    // A hand written `Partial` still gets the conversions, on the same terms as
-    // `streamPartialValue`: they are written from the stored properties, so a `Partial` that
-    // mirrors them works and one that does not says so where it differs.
+    // A hand written `Partial` still gets the conversions. They are written from the stored
+    // properties, so a `Partial` that does not mirror them says so where it differs.
     if hasExistingPartial {
       return [
         try ExtensionDeclSyntax(
@@ -192,7 +190,6 @@ extension StreamParseableMacro {
     Self.inherits(declaration, named: "StreamParseable") ? "" : ": \(TypeSyntax.streamParseable)"
   }
 
-  /// Whether the declaration's own inheritance clause names `name`, however qualified.
   static func inherits(_ declaration: some DeclGroupSyntax, named name: String) -> Bool {
     declaration.inheritanceClause?.inheritedTypes
       .contains { Self.lastComponent(of: $0.type) == name } ?? false
@@ -233,9 +230,8 @@ extension StreamParseableMacro {
     return true
   }
 
-  // The generic parameters in scope for a struct's `Partial`: its own, then those of every type
-  // enclosing it. An extension of a generic type declares none it can see, so a type nested there
-  // is still expanded as concrete; nothing syntactic can tell.
+  // An extension of a generic type declares no parameters it can see, so a type nested there is
+  // still expanded as concrete; nothing syntactic can tell.
   static func genericParameters(
     of declaration: StructDeclSyntax,
     lexicalContext: [Syntax]
@@ -295,7 +291,6 @@ extension StreamParseableMacro {
     return true
   }
 
-  // The last component of a possibly qualified type name, so `Swift.String` reads as `String`.
   static func lastComponent(of type: some TypeSyntaxProtocol) -> String {
     if let member = type.as(MemberTypeSyntax.self) { return member.name.text }
     if let identifier = type.as(IdentifierTypeSyntax.self) { return identifier.name.text }
@@ -361,9 +356,8 @@ extension StreamParseableMacro {
     )
   }
 
-  // Both directions come from `StreamObjectGeneration.conversionsSyntax`. The plan comes from
-  // `diagnosedFields:`, so a missing converted default has already been diagnosed here and
-  // recovers as `?? (nil)` rather than throwing.
+  // The plan comes from `diagnosedFields:`, so a missing converted default has already been
+  // diagnosed here and recovers as `?? (nil)` rather than throwing.
   static func conversions(
     for properties: [StoredProperty],
     accessLevel: StreamGeneratedAccessLevel,
@@ -415,10 +409,9 @@ extension StreamParseableMacro {
     }
   }
 
-  // The same, for the declaration as it sits in its lexical context. A type that writes no access
-  // modifier of its own directly inside `public extension` is public, so its conformance is too,
-  // and its generated members have to follow the extension's modifier rather than default to
-  // internal. Only the nearest context counts: a type's members never inherit from further out.
+  // A type that writes no access modifier directly inside `public extension` is public, so its
+  // generated members follow the extension's modifier. Only the nearest context counts: a type's
+  // members never inherit from further out.
   static func generatedAccessLevel(
     for declaration: some DeclGroupSyntax & NamedDeclSyntax,
     lexicalContext: [Syntax]
@@ -446,8 +439,6 @@ extension StreamParseableMacro {
     }
   }
 
-  // The innermost lexical context around the declaration, which may itself be first and is
-  // skipped by name, as in `enclosingGenericParameters`.
   private static func enclosingContext(_ lexicalContext: [Syntax], skipping name: String) -> Syntax? {
     for (index, node) in lexicalContext.enumerated() {
       if index == 0, node.asProtocol(NamedDeclSyntax.self)?.name.text == name { continue }
@@ -467,26 +458,23 @@ extension DeclModifierListSyntax {
 
 extension StreamParseableMacro {
   struct StoredProperty {
-    /// The bare name, with no backticks: the default JSON key, and the stem of every derived
-    /// identifier (`streamObjectMemberSchema_x`).
+    // No backticks: the default JSON key, and the stem of every derived identifier
+    // (`streamObjectMemberSchema_x`).
     let name: String
     let type: TypeSyntax
-    /// The keys `@StreamParseableMember` writes out, or `nil` for `name`, which the type's key
-    /// decoding strategy converts.
+    // `nil` for `name`, which the type's key decoding strategy converts.
     let explicitKeys: [String]?
     let initialCapacity: Int?
     let isIgnored: Bool
-    /// The declaration's own access level and `@usableFromInline`, which decide whether an
-    /// inlinable member may read it.
+    // These two decide whether an inlinable member may read it.
     let access: String
     let isUsableFromInline: Bool
     let completedConversion: String?
-    /// The type's `partialStrings:`, or this member's own `@StreamParseableMember(partialStrings:)`.
     let partialStrings: StreamPartialStrings
     let defaultExpression: String?
 
-    // Whether the declaration supplies its own value. A generated initializer must leave such a
-    // property alone: it is already initialized, and if it is a `let` it cannot be assigned twice.
+    // A generated initializer must leave such a property alone: it is already initialized, and if
+    // it is a `let` it cannot be assigned twice.
     var hasDefaultValue: Bool { self.defaultExpression != nil }
 
     func isReadableInline(from typeAccess: StreamGeneratedAccessLevel) -> Bool {
@@ -542,10 +530,9 @@ extension StreamParseableMacro {
       )
       return []
     }
-    // A lazy property is derived, like a computed one: its initializer sets it on first read, so
-    // the generated initializers never have to, and that first read is mutating, so the
-    // non-mutating `streamPartialValue` getter cannot make it. Skipped the same way, and diagnosed
-    // only where `@StreamParseableMember` asks for it to be parsed.
+    // Skipped like a computed property: a lazy property's first read is mutating, so the
+    // non-mutating `streamPartialValue` getter cannot make it. Diagnosed only where
+    // `@StreamParseableMember` asks for it to be parsed.
     if variableDecl.modifiers.contains(.lazy) {
       self.diagnoseUnsupportedStreamParseableMember(
         in: variableDecl,
@@ -558,9 +545,8 @@ extension StreamParseableMacro {
     var properties = [StoredProperty]()
     let bindings = Array(variableDecl.bindings)
     // A `let` with an initial value is left out of `Partial` (see `storedProperty`), so a
-    // `@StreamParseableMember` on one would be dropped without a word, key and all. Once per
-    // declaration, and only when no binding in it is parsed; `@StreamParseableIgnored` alongside
-    // is already its own diagnostic.
+    // `@StreamParseableMember` on one would be dropped without a word. `@StreamParseableIgnored`
+    // alongside is already its own diagnostic.
     if variableDecl.bindingSpecifier.tokenKind == .keyword(.let),
       bindings.allSatisfy({ $0.initializer != nil }),
       Self.attribute(named: "StreamParseableIgnored", in: variableDecl.attributes) == nil
@@ -720,9 +706,9 @@ extension StreamParseableMacro {
     )
   }
 
-  // A member's own `partialStrings:`. Diagnosed beside a `completedConversion:`, whose `Source` is
-  // the storage, and warned where the type spells no `String` for it to reach -- an alias, say,
-  // which keeps `StreamString` whatever is written.
+  // Diagnosed beside a `completedConversion:`, whose `Source` is the storage, and warned where the
+  // type spells no `String` for it to reach: an alias, say, which keeps `StreamString` whatever is
+  // written.
   private static func memberPartialStrings(
     of members: [MemberAttribute],
     in variableDecl: VariableDeclSyntax,
@@ -787,14 +773,13 @@ extension StreamParseableMacro {
     }
   }
 
-  /// A `@StreamParseableMember` and the options it writes.
   struct MemberAttribute {
     let attribute: AttributeSyntax
     let arguments: StreamMacroArguments
   }
 
-  /// Every `@StreamParseableMember` in `attributes`, each read once, so an unreadable argument is
-  /// diagnosed once however many of the options are then asked for.
+  // Each is read once, so an unreadable argument is diagnosed once however many of the options are
+  // then asked for.
   static func memberAttributes(
     in attributes: AttributeListSyntax,
     context: DiagnosticSink
@@ -804,15 +789,14 @@ extension StreamParseableMacro {
     }
   }
 
-  /// The keys the `@StreamParseableMember`s write out, or `nil` when the declaration is read from
-  /// its name, which a key decoding strategy converts.
+  // `nil` when the declaration is read from its name, which a key decoding strategy converts.
   static func explicitKeyNames(in members: [MemberAttribute]) -> [String]? {
     let names = members.flatMap { $0.arguments.explicitKeys ?? [] }
     return names.isEmpty ? nil : names
   }
 
-  /// Claims the key `name` is read from in `seen`, and diagnoses one already claimed. A key a
-  /// strategy converts only when the schema is built is unknown here; the built table checks it.
+  // A key a strategy converts only when the schema is built is unknown here; the built table checks
+  // it.
   static func claimKey(
     of name: String,
     converting: Bool,
@@ -832,9 +816,8 @@ extension StreamParseableMacro {
     )
   }
 
-  // The first of `members` that writes `name:`, whose value is that option's, `nil` where it is
-  // unreadable. Every later one is diagnosed with `repeated`. An explicit `nil`, which the
-  // optional overloads default to, counts as unwritten.
+  // The first of `members` that writes `name:`, whose value may still be unreadable. An explicit
+  // `nil`, which the optional overloads default to, counts as unwritten.
   private static func memberArgument(
     named name: String,
     of members: [MemberAttribute],
@@ -855,8 +838,8 @@ extension StreamParseableMacro {
     return found
   }
 
-  // Keyed off an attribute list rather than a `VariableDeclSyntax`, because an enum case
-  // carries the same attributes in the same place and one reader serves both.
+  // Takes an attribute list rather than a `VariableDeclSyntax`, because an enum case carries the
+  // same attributes.
   static func attributes(named name: String, in attributes: AttributeListSyntax) -> [AttributeSyntax] {
     attributes
       .compactMap { $0.as(AttributeSyntax.self) }

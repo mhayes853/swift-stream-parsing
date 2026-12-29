@@ -5,42 +5,31 @@ import SwiftSyntax
 import SwiftSyntaxBuilder
 import SwiftSyntaxMacros
 
-// Enum support, in the three lowerings tabulated on the `@StreamParseable` docc comment
-// (`Sources/StreamParsing/Macros.swift`). Only the `String`-raw form can be read *mid-value*: a
-// key and a number arrive whole, a string arrives in pieces. See `stringRawConversion`.
+// Only the `String`-raw form can be read *mid-value*: a key and a number arrive whole, a string
+// arrives in pieces.
 extension StreamParseableMacro {
   enum EnumRawKind {
-    /// `enum S: String` — the raw value is the streamed string.
     case string
-    /// `enum S: Int` and the other numeric raw types, whose `Partial` is the raw value itself.
+    // The numeric raw types.
     case scalar(String)
-    /// No raw type: `Codable`'s case-name-keyed object form.
+    // `Codable`'s case-name-keyed object form.
     case none
   }
 
   struct EnumCase {
-    /// The case as written, backticks and all, for use in generated `self = .x` and `case .x`.
+    // As written, backticks and all.
     let reference: String
-    /// Every spelling that resolves to this case, or `nil` for the case name alone, which the enum's
-    /// key decoding strategy converts: a raw-less case without `@StreamParseableMember`.
+    // `nil` for the case name alone, which the enum's key decoding strategy converts.
     let explicitKeys: [String]?
     let isDefault: Bool
-    /// The case's associated values, in declaration order. Empty for a case with none — a raw-
-    /// value enum can never have any, since Swift itself rejects associated values on a case of
-    /// an enum that declares a raw type.
     let associatedValues: [AssociatedValue]
   }
 
-  /// One associated value of a case, keyed the same way `Codable`'s synthesis keys it: a written
-  /// label if there is one, else a positional `_0`, `_1`, ... counted over *every* parameter in
-  /// that case (labelled ones included) — verified against `JSONEncoder` directly, since nothing
-  /// documents the numbering rule for a mix of labelled and unlabelled parameters.
+  // Keyed the way `Codable`'s synthesis keys it: a written label, else a positional `_0`, `_1`, ...
+  // counted over *every* parameter in that case, labelled ones included. The rule is undocumented;
+  // it was verified against `JSONEncoder`.
   struct AssociatedValue {
-    /// The label, or the synthesized `_N` — both the generated stored property's name and the
-    /// wire-format object key.
     let label: String
-    /// Whether the parameter was written with a label, which decides whether the generated
-    /// case-construction call site writes `label:`.
     let isLabeled: Bool
     let type: TypeSyntax
   }
@@ -57,10 +46,9 @@ extension StreamParseableMacro {
     }
   }
 
-  // The numeric raw types whose `Partial` is the raw value itself, so the conversion is one
-  // `init(rawValue:)`. Closed rather than permissive, because a macro cannot resolve types and
-  // guessing wrong would silently parse a completely different document;
-  // `diagnoseUnsupportedRawType` catches what this list does not claim.
+  // Closed rather than permissive: a macro cannot resolve types, and guessing wrong would silently
+  // parse a completely different document. `diagnoseUnsupportedRawType` catches what this list does
+  // not claim.
   static let scalarRawTypeNames: Set<String> = [
     "Int", "Int8", "Int16", "Int32", "Int64", "Int128",
     "UInt", "UInt8", "UInt16", "UInt32", "UInt64", "UInt128",
@@ -98,8 +86,7 @@ extension StreamParseableMacro {
       if isDefaultDecl, sawDefault {
         Self.diagnoseDuplicateDefaultCase(in: caseDecl, context: context)
       }
-      // The attributes belong to the declaration, so they are read (and diagnosed) once, not once
-      // per case it declares.
+      // The attributes belong to the declaration, so they are diagnosed once, not once per case.
       let explicitKeyNames = Self.explicitKeyNames(
         in: Self.memberAttributes(in: caseDecl.attributes, context: context)
       )
@@ -107,9 +94,8 @@ extension StreamParseableMacro {
       for element in caseDecl.elements {
         let associatedValues = Self.associatedValues(in: element.parameterClause)
         let bareName = StreamObjectGeneration.bareName(element.name)
-        // The raw value, where one is written, is the string this case answers to. Where one is
-        // not, the case name is — which is both Swift's own default for a `String` raw value and
-        // the `CodingKey` `Codable` derives for the raw-less form, so one rule covers both.
+        // An unwritten raw value is the case name: both Swift's own default for a `String` raw
+        // value and the `CodingKey` `Codable` derives for the raw-less form.
         var defaultName = bareName
         if case .string = rawKind, let rawValue = element.rawValue?.value {
           // `case none = ""` is an ordinary sentinel raw value, so an empty literal is kept.
@@ -120,10 +106,9 @@ extension StreamParseableMacro {
           }
         }
 
-        // `@StreamParseableMember` means "alias" for a `String`-raw case and "rename" for a
-        // raw-less one. A raw-raw case emits its raw value as its partial, so that spelling must
-        // stay matchable or the type would not round trip; renaming it is done by writing the raw
-        // value. A raw-less case has no wire form of its own, so naming its key replaces it.
+        // An alias for a `String`-raw case and a rename for a raw-less one. A `String`-raw case
+        // emits its raw value as its partial, so that spelling must stay matchable or the type
+        // would not round trip.
         var matchNames = explicitKeyNames ?? [defaultName]
         if case .string = rawKind, !matchNames.contains(defaultName) {
           matchNames.insert(defaultName, at: 0)
@@ -149,10 +134,8 @@ extension StreamParseableMacro {
           }
         }
         if case .none = rawKind {
-          // The object form's view names a member after every case, next to its own `resolved`
-          // and `ResolvedView`, and `ResolvedView` names a case after every case, next to its two
-          // sentinels. The check is on the Swift name, which is what the members are named after;
-          // a key only changes the wire name, so the fix is renaming and keeping the key.
+          // Checked on the Swift name, which the generated view's members are named after. A key
+          // only changes the wire name, so the fix is renaming and keeping the key.
           let generated: String? =
             switch bareName {
             case "unresolved", "ambiguous": "'ResolvedView.\(bareName)' sentinel"
@@ -204,9 +187,6 @@ extension StreamParseableMacro {
 
 // MARK: - Expansion
 
-// Generation itself is `StreamEnumGeneration`'s; the macro reads the declaration, diagnoses it,
-// and places the result. `streamPartialValue` goes out through the member role, the rest through
-// the extension, matching the struct lowering.
 extension StreamParseableMacro {
   static func enumMemberExpansion(
     declaration: EnumDeclSyntax,
@@ -345,8 +325,7 @@ extension StreamParseableMacro {
 // MARK: - Diagnostics
 
 extension StreamParseableMacro {
-  // Whether the enum says, in its own declaration, what a total conversion falls back to. An
-  // enum that names neither a default case nor `StreamInitializable` cannot conform, and saying
+  // An enum that names neither a default case nor `StreamInitializable` cannot conform, and saying
   // so here beats a missing-requirement error inside an expansion. Deliberately syntactic, so a
   // conformance added in a far away extension is invisible: the message names the fix.
   static func namesAnInitialValue(in declaration: EnumDeclSyntax) -> Bool {
@@ -484,8 +463,7 @@ extension StreamParseableMacro {
     )
   }
 
-  // The one place the closed raw-type list can go wrong, caught where it is visible: raw values
-  // on an enum whose raw type the macro did not recognise means it is about to generate the
+  // Raw values on an enum whose raw type was not recognised mean the macro is about to generate the
   // object lowering for a type that is not written as one.
   static func diagnoseUnsupportedRawType(
     in declaration: EnumDeclSyntax,

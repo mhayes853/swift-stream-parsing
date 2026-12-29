@@ -98,7 +98,6 @@ extension StreamObjectGeneration {
     )
   }
 
-  /// The partial for `value`, an expression holding the field's whole value.
   static func partialValueExpression(for field: StreamParseableField, value member: String)
     -> String
   {
@@ -111,10 +110,9 @@ extension StreamObjectGeneration {
       return Self.stringStoredPartial(of: field.type, value: member)
     }
     // Only the `[K: V]` spelling: `Dictionary<K, V>` goes through `Dictionary.streamPartialValue`,
-    // which inserts keys sorted where `mapValues` keeps hash order. The two are kept distinct so
-    // existing expansions keep their key order.
+    // which inserts keys sorted where `mapValues` keeps hash order. Kept distinct so existing
+    // expansions keep their key order.
     if field.type.streamUnwrappedOptionalType.is(DictionaryTypeSyntax.self) {
-      // The values are converted and rewrapped rather than using `Dictionary.streamPartialValue`.
       // An optional member maps through the optional; `mapValues` on it does not compile.
       let converted = "StreamParsingCore.StreamDictionary($0.mapValues(\\.streamPartialValue))"
       return isOptional
@@ -126,13 +124,10 @@ extension StreamObjectGeneration {
 
   // MARK: - String storage
   //
-  // A member whose partial stores `String` leaves holds nothing that can be incomplete: the leaves
-  // are whole at every byte, and the containers around them only hold leaves. So both directions
-  // are plain rewraps, written out per shape, and strict and total differ only in what an absent
-  // member becomes. An identity step is elided, so `String` and `String?` pass straight through.
+  // `String` leaves are whole at every byte, and the containers around them only hold leaves, so
+  // nothing here can be incomplete: both directions are plain rewraps, and strict and total differ
+  // only in what an absent member becomes.
 
-  /// The storage for `value`, an expression of type `type`: each array becomes a `StreamArray`,
-  /// each dictionary a `StreamDictionary`.
   static func stringStoredPartial(of type: TypeSyntax, value: String) -> String {
     if type.streamIsOptional {
       let wrapped = Self.stringStoredPartial(of: type.streamUnwrappedOptionalType, value: "$0")
@@ -154,8 +149,7 @@ extension StreamObjectGeneration {
     }
   }
 
-  /// The inverse of `stringStoredPartial(of:value:)`: the value of type `type` that `storage`
-  /// holds. Never fails.
+  // The inverse of `stringStoredPartial(of:value:)`. Never fails.
   static func stringStoredValue(of type: TypeSyntax, storage: String) -> String {
     if type.streamIsOptional {
       let wrapped = Self.stringStoredValue(of: type.streamUnwrappedOptionalType, storage: "$0")
@@ -175,9 +169,8 @@ extension StreamObjectGeneration {
     }
   }
 
-  /// The member's value read from `partial.<name>`, optional unless the partial member is not.
-  /// A required member of an optional partial is mapped through the partial's optional, so an
-  /// absent one stays `nil` for the caller to fail or default.
+  // A required member of an optional partial is mapped through the partial's optional, so an absent
+  // one stays `nil` for the caller to fail or default.
   private func stringStoredMemberValue(_ field: StreamParseableField) -> String {
     let storage = "partial.\(Self.memberName(field.name))"
     guard self.partialMembers == .optional, !field.type.streamIsOptional else {
@@ -187,8 +180,7 @@ extension StreamObjectGeneration {
     return converted == "$0" ? storage : "\(storage).map { \(converted) }"
   }
 
-  /// What an absent stored member becomes in `init(orInitial:)`: its type's empty value, which is
-  /// also the leaf's and each container's stream initial value.
+  // The type's empty value, which is also the leaf's and each container's stream initial value.
   private static func stringStoredInitialValue(of type: TypeSyntax) -> String {
     if type.streamIsOptional { return "nil" }
     switch Self.fieldShape(type) {
@@ -265,9 +257,7 @@ extension StreamObjectGeneration {
     .joined(separator: "\n\n")
   }
 
-  /// The strict initializer's local for a field's converted value, `streamValue_x`, derived from
-  /// the bare name like `streamObjectMemberSchema_x`. The prefix means no local is ever `partial`,
-  /// and distinct members get distinct locals; members themselves are only read qualified.
+  // The prefix keeps a member's local from being named `partial`, the initializer's parameter.
   private static func streamValueLocal(_ name: TokenSyntax) -> String {
     Self.memberName(.identifier("streamValue_\(Self.bareName(name))"))
   }

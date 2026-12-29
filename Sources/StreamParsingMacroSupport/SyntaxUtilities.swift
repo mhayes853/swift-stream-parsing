@@ -8,8 +8,8 @@ extension TypeSyntaxProtocol {
   /// `.Partial` can follow it. Does not resolve type aliases or unwrap optional elements inside
   /// containers.
   ///
-  /// One layer, not every layer: stripping them all described a `T??` member's storage as `T?`, and
-  /// the schemas built for that shape read and wrote the deeper storage as the shallower type.
+  /// One layer, not every layer: schemas built for `T?` would read and write a `T??` member's
+  /// storage as the shallower type.
   public var streamUnwrappedOptionalType: TypeSyntax {
     let type = TypeSyntax(self)
     let wrapped: TypeSyntax
@@ -42,7 +42,6 @@ func streamGenericArguments(_ type: some TypeSyntaxProtocol) -> GenericArgumentL
     ?? type.as(MemberTypeSyntax.self)?.genericArgumentClause?.arguments
 }
 
-/// Indents every non-empty line of `text` by `spaces`.
 func streamIndented(_ text: String, by spaces: Int) -> String {
   let padding = String(repeating: " ", count: spaces)
   return text.split(separator: "\n", omittingEmptySubsequences: false)
@@ -50,13 +49,11 @@ func streamIndented(_ text: String, by spaces: Int) -> String {
     .joined(separator: "\n")
 }
 
-/// `signature { body }`, with `body` on its own lines one level in.
 func streamDeclarationSource(_ signature: String, body: String) -> String {
   "\(signature) {\n\(streamIndented(body, by: 2))\n}"
 }
 
-/// The arm label matching exactly `key` in a `switch` over `input._streamPaddedLeadingWord()`,
-/// where `byteCount` is `input`'s length.
+// `byteCount` is `input`'s length, which tells a decoded NUL in a key from the word's zero padding.
 func streamWordCaseLabel(
   _ key: String,
   input: String,

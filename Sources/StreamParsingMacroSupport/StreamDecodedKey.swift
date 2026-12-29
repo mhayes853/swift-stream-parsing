@@ -9,7 +9,6 @@ import SwiftSyntax
 public struct StreamDecodedKey: Hashable, Sendable {
   private enum Storage: Hashable, Sendable {
     case known(String)
-    /// A name that a strategy, spelled `strategy`, converts at run time.
     case converted(name: String, strategy: String)
   }
 
@@ -49,9 +48,6 @@ public struct StreamDecodedKey: Hashable, Sendable {
     self.storage = .known(conversion.key(for: name))
   }
 
-  /// The member a strategy's spelling names, if it is one of `StreamKeyDecodingStrategy`'s,
-  /// without arguments: `.x`, `StreamKeyDecodingStrategy.x`, or
-  /// `StreamParsing.StreamKeyDecodingStrategy.x`.
   private static func memberName(_ strategy: ExprSyntax) -> String? {
     guard let member = strategy.as(MemberAccessExprSyntax.self),
       member.declName.argumentNames == nil,
@@ -73,7 +69,6 @@ public struct StreamDecodedKey: Hashable, Sendable {
     return key
   }
 
-  /// The name a custom strategy converts at run time, when `knownKey` is `nil`.
   var convertedName: String? {
     guard case .converted(let name, _) = self.storage else { return nil }
     return name

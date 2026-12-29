@@ -99,8 +99,6 @@ public struct StreamMacroArguments: Sendable {
     )
   }
 
-  // Error messages name each argument `@<attributeName>(<label>:)`; one about a combination of
-  // arguments is diagnosed at `node`.
   private init(parsing arguments: LabeledExprListSyntax, attributeName: String, at node: some SyntaxProtocol) {
     self.init()
     func written(_ label: String) -> ExprSyntax? {
@@ -237,8 +235,7 @@ extension StreamMacroArguments {
     return keys
   }
 
-  /// The member an option's spelling names, with or without a base: `.string` and
-  /// `StreamPartialStrings.string` both read as `string`.
+  // With or without a base: `.string` and `StreamPartialStrings.string` both read as `string`.
   private static func memberName(_ expression: ExprSyntax) -> String? {
     guard let member = expression.as(MemberAccessExprSyntax.self),
       member.declName.argumentNames == nil
