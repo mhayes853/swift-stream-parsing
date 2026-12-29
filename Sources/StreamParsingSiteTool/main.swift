@@ -57,9 +57,8 @@ if !failed.isEmpty {
 }
 print("walkthrough: every step agrees with the shipped parser")
 
-/// JSON with one member per line, except that an array of scalars stays on one line. The trace is
-/// mostly sixteen-byte registers; printed one number per line it is ten times the size, and its
-/// diff says nothing.
+// An array of scalars stays on one line: the trace is mostly sixteen-byte registers, and printed
+// one number per line it is ten times the size and its diff says nothing.
 enum CompactJSON {
   static func render(_ value: Any, indent: Int = 0) -> String {
     let pad = String(repeating: " ", count: indent)
