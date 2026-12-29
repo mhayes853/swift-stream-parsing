@@ -1,14 +1,11 @@
-/* Nested under the root so that a rule here outranks the one it adjusts in a component's own
- * sheet, whichever order the two are loaded in. */
+/* Nested under `:root` so these overrides outrank component sheets regardless of load order. */
 
 :root {
-  /* Bytes come in from outside the page, and may not make it wider. Not on the body: the viewport
-     would take it as a page that can be panned. */
+  /* Clips off-screen incoming bytes without `body` overflow turning the viewport pannable. */
   #root { overflow-x: clip; }
 
   * { scrollbar-width: thin; scrollbar-color: var(--axis) transparent; }
 
-  /* Keep the light at the edges and around the river, away from the copy. */
   .flow-backdrop {
     position: fixed;
     inset: 0;
@@ -145,7 +142,6 @@
     border-color: var(--frame-border);
     box-shadow: var(--flow-sheen), var(--frame-shadow);
   }
-  /* Straight on the page: its panels are the glass. */
   .walkthrough { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
   .wt-tape, .vec-stack, .wt-panel { border-radius: 14px; }
   .wt-tape { background: var(--flow-pool); }
@@ -169,8 +165,6 @@
     flex-wrap: nowrap;
     gap: 4px;
     padding: 8px 0;
-    /* Clamped at the first and last bytes, so the strip never overshoots either end, even while
-       resizing. */
     transform: translateX(clamp(100cqw - 100%, 50cqw - var(--wt-focus) * var(--wt-pitch), 0px));
     transition: transform var(--wt-swap) cubic-bezier(0.22, 0.74, 0.3, 1);
   }

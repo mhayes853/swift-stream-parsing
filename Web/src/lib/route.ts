@@ -1,6 +1,5 @@
 export type Route = { page: "home" } | { page: "docs"; section: string | null };
 
-// `#/` is home; `#/docs` and `#/docs/<section>` are the guide. Anything unrecognised is home.
 export function parseRoute(hash: string): Route {
   const match = /^#\/docs(?:\/(.*))?$/.exec(hash);
   if (!match) return { page: "home" };

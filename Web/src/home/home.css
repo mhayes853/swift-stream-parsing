@@ -1,5 +1,3 @@
-/* The demo's own rules are in `src/flow/demo.css`. */
-
 /* MARK: Hero */
 
 .hero { padding: 72px 0 56px; }
@@ -12,7 +10,6 @@
   text-wrap: balance;
 }
 .hero h1 .hot-text {
-  /* On its own line where it fits, so the emphasis is not split across two. */
   display: block;
   /* Descenders are clipped by the tight line height otherwise. */
   padding-bottom: 0.08em;

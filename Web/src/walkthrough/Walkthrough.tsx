@@ -48,7 +48,6 @@ export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughT
   const beatMs = (detail ? 1000 : 1500) / speed;
   const player = usePlayer(list.length, beatMs, initial);
   const beat = list[player.index];
-  // Which way the last move went, so what leaves the stage goes that way and what arrives follows.
   const [moved, setMoved] = useState<{ index: number; way: Direction }>({ index: player.index, way: 1 });
   if (moved.index !== player.index) setMoved({ index: player.index, way: direction(moved.index, player.index, moved.way) });
   const swap = { direction: moved.way, ms: swapMs(beatMs) };
@@ -67,8 +66,7 @@ export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughT
   const seekStep = (index: number, sceneIndex = 0) =>
     player.seek(locate(list, { step: index, scene: trace.steps[index].scenes.length === 0 ? -1 : sceneIndex }));
 
-  // Stepped through, a drawing too tall for the stage follows the row in hand. Drawn finished, it
-  // is read from the top.
+  // In detail mode, scroll overflowing drawings to keep the active row in view.
   const stage = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const drawing = stage.current?.querySelector(".wt-swap-item:not(.out) > .vec-stack");
@@ -196,8 +194,6 @@ export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughT
 
       <div className="wt-body">
         <div ref={stage} className="wt-stage">
-          {/* Three slots, each replaced only when what it holds is: the title with the step, the
-              note with the beat, the drawing with the scene. */}
           <Swap id={`${step.index}`} {...swap}>
             <header className="wt-stage-head">
               <h2>
@@ -217,7 +213,6 @@ export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughT
           <Swap id={`${step.index}-${beat.scene}-${beat.frame}`} className="wt-swap-note" live {...swap}>
             <StepNote op={current.op}>{current.note}</StepNote>
           </Swap>
-          {/* A scene never inherits the animation state of the one before. */}
           <Swap id={`${step.index}-${beat.scene}`} className="wt-swap-drawing" {...swap}>
             {scene && View ? (
               <View scene={scene} frame={beat.frame} context={context} />

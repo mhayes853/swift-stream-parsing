@@ -26,8 +26,7 @@ export function stepTitle(step: Step, chunkCount: number): string {
 
 export const isCall = (part: string) => /^\w+\(\)$/.test(part);
 
-/** Calls are set in the code's typeface: the two halves of a `()` in the headline's read as a
- *  zero. */
+// Display font renders `()` like a zero, so calls are split out into `<code>`.
 export const splitCalls = (title: string): string[] => title.split(/(\b\w+\(\))/).filter((part) => part !== "");
 
 export function plainNote(step: Step): { op: string; note: string } {
@@ -64,7 +63,6 @@ export interface LoggedCall {
   now: boolean;
 }
 
-/** `made` is whether the step on screen has made its own calls yet. */
 export function callLog(trace: WalkthroughTrace, step: Step, made: boolean, limit: number): LoggedCall[] {
   const log: LoggedCall[] = [];
   for (let index = made ? step.index : step.index - 1; index >= 0 && log.length < limit; index--) {
@@ -79,7 +77,6 @@ export interface ValueRow {
   key: string;
   kind: string;
   depth: number;
-  /** A nested struct's own line: it has members but no value of its own. */
   container: boolean;
   text?: string;
   changed: boolean;
@@ -110,21 +107,16 @@ export function valueText(row: ValueRow): string | undefined {
 
 export interface PanelState {
   state: string;
-  /** The state the step moved out of, once it has. */
   was?: string;
   depth: number;
   containers: number[];
   frames: Frame[];
   value: ValueMember[];
   storage?: Storage;
-  /** Whether the step's sink calls have been made yet. */
   made: boolean;
 }
 
-/**
- * A step's effects land on its last beat. Until then the panels hold what the step before left, so
- * the value changes when the kernel that produced it finishes.
- */
+// Hold the previous step's panel state until the last beat so changes land when the kernel finishes.
 export function panelState(trace: WalkthroughTrace, step: Step, settled: boolean): PanelState {
   if (settled) {
     return {

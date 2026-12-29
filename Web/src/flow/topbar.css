@@ -1,5 +1,4 @@
-/* The top bar: two panes of glass with the page showing between them and through them. Nested under
- * the root for the reason look.css is. */
+/* Nested under `:root` to outrank component sheets regardless of load order. */
 
 :root {
   .topbar {
@@ -60,7 +59,6 @@
     text-decoration: none;
     white-space: nowrap;
   }
-  /* A column that closes, so the pane is as wide as what it shows at every moment. */
   .brand-name { display: grid; grid-template-columns: 1fr; transition: grid-template-columns 420ms cubic-bezier(0.3, 0.8, 0.2, 1), opacity 260ms ease; }
   .brand-name > span { min-width: 0; overflow: hidden; padding-left: 12px; line-height: 1.5; }
   .folded .brand-name { grid-template-columns: 0fr; opacity: 0; }
@@ -117,8 +115,6 @@
 
   /* MARK: Smaller screens */
 
-  /* There is no room for the name and the sections at once: at the top of the page the name is
-     there, and once it is scrolled the sections take its place. */
   @media (max-width: 700px) {
     .topbar { top: 8px; width: calc(100% - 16px); margin-top: 8px; }
     .brand { padding: 0 12px; font-size: 16px; }

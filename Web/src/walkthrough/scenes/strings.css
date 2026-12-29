@@ -1,10 +1,8 @@
-/* A byte row that has not been produced keeps the second line its hex will fill. */
 .wt-strings .vec-lane.ghost .s:empty::before { content: "\00a0"; }
 
 .wt-run-block { margin-bottom: 8px; padding-bottom: 7px; border-bottom: 1px solid var(--grid); }
 .wt-run-result { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0 104px; }
 
-/* One lane's AND by error class: three ticks for the three tables, in their order. */
 .wt-classes { display: flex; align-items: center; gap: 8px; margin: 7px 0 10px; }
 .wt-classes ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, max-content); grid-auto-flow: column; grid-template-rows: repeat(4, auto); gap: 2px 26px; }
 .wt-classes li { display: flex; align-items: center; gap: 7px; font-size: 11px; line-height: 1.35; color: var(--text-muted); }
@@ -20,7 +18,6 @@
 .wt-esc-row > :last-child { min-width: 0; flex: 1; }
 .wt-esc-source { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 44px)); gap: 3px; align-items: start; }
 .wt-esc-col { display: grid; gap: 3px; min-width: 0; }
-/* Where the next chunk began: the same rule the tape draws. */
 .wt-esc-col.cut { box-shadow: -3px 0 0 -1px var(--series-2); }
 .wt-esc-byte, .wt-esc-nibble, .wt-esc-cell, .wt-esc-encoded, .wt-esc-text {
   display: flex;

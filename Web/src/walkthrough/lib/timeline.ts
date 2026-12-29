@@ -1,12 +1,9 @@
 import type { Scene, Step, WalkthroughTrace } from "../types";
 
-// In the overview a beat is a whole scene, drawn finished; stepped in, it is one of its frames.
-
 export interface Beat {
   step: number;
-  /** Index into the step's scenes, or -1 for a step that ran no kernel. */
+  // -1 for a step that ran no kernel.
   scene: number;
-  /** The frame drawn, and how many the scene has. */
   frame: number;
   frames: number;
 }
@@ -39,8 +36,6 @@ export function locate(list: Beat[], at: { step: number; scene: number }): numbe
   return step === -1 ? 0 : step;
 }
 
-/** A place in the walkthrough written into a link: `?step=38&scene=0`, and `&frame=3` to open it
- *  stepped in. */
 export interface Start {
   step: number;
   scene: number;
@@ -59,7 +54,6 @@ export function startFrom(search: string): Start | null {
   return { step, scene: number("scene") ?? 0, frame: number("frame") };
 }
 
-/** `list` is built with `detail` set when the link has a frame. */
 export function locateStart(list: Beat[], start: Start): number {
   const exact = list.findIndex((b) => b.step === start.step && b.scene === start.scene && b.frame === (start.frame ?? b.frame));
   return exact !== -1 ? exact : locate(list, start);
@@ -71,7 +65,6 @@ export function nextStep(list: Beat[], index: number): number {
   return next === -1 ? list.length - 1 : next;
 }
 
-/** The first beat of this step, or of the step before when already on it. */
 export function previousStep(list: Beat[], index: number): number {
   const step = list[index]?.step ?? 0;
   const first = list.findIndex((b) => b.step === step);
@@ -82,12 +75,10 @@ export function previousStep(list: Beat[], index: number): number {
 
 export interface ChunkSegment {
   chunk: number;
-  /** Beat indices, half-open. */
   from: number;
   to: number;
 }
 
-/** The closing `finish()` is its own segment. */
 export function chunkSegments(trace: WalkthroughTrace, list: Beat[]): ChunkSegment[] {
   const out: ChunkSegment[] = [];
   list.forEach((beat, index) => {

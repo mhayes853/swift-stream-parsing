@@ -1,12 +1,6 @@
-// On a phone the stage has one height, and a drawing taller than its place there scrolls inside it.
-// Stepping through such a drawing brings the row each instruction produces into view.
-
-/** A drawing and the window it is seen through, in pixels. */
 export interface Window {
-  /** How far down the drawing the window is now. */
   at: number;
   height: number;
-  /** The whole drawing. */
   content: number;
 }
 

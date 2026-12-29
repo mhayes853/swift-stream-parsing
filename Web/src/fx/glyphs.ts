@@ -1,6 +1,5 @@
 export interface Glyph {
   char: string;
-  /** Its place in the text, spaces counted. */
   index: number;
 }
 
@@ -22,7 +21,6 @@ const NOISE = '0123456789ABCDEF{}[]:,"';
 export const NOISE_MS = 280;
 const NOISE_FRAME_MS = 48;
 
-/** How many characters arrive in a second. */
 export const ARRIVAL_RATE = 48;
 
 export type GlyphState = { state: "pending" } | { state: "noise"; glyph: string } | { state: "in" };

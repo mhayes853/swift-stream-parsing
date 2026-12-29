@@ -110,8 +110,7 @@ export function River() {
       glass.style.transform = `perspective(800px) translate(${x * 3}%, ${y * 3}%) rotateX(${y * 16}deg) rotateY(${-x * 20}deg)`;
       glass.style.setProperty("--flow-open", `${open * 4}%`);
       glass.style.setProperty("--flow-light", String(light));
-      // Each half has its own coordinates in the 500-unit viewBox. The second
-      // is turned through 180 degrees, so its reflection moves the opposite way.
+      // Second brace is rotated 180° in the 500-unit viewBox, so invert its gradient offset.
       lights.forEach((gradient, i) => {
         const half = i === 0 ? 250 : -250;
         gradient.setAttribute("cx", String(250 + half * x));
@@ -168,7 +167,6 @@ export function River() {
     observer?.observe(canvas);
     const sizing = new ResizeObserver(resize);
     sizing.observe(canvas);
-    // The browser may take the graphics card away and give it back with nothing on it.
     const lose = (event: Event) => event.preventDefault();
     const restore = () => {
       water = createWater(lineCanvas);
@@ -227,7 +225,6 @@ export function River() {
   );
 }
 
-/** The lines without WebGL: the same ones, plain, and nothing running along them. */
 function strokeLines(context: CanvasRenderingContext2D, { width }: World, { step, columns, y }: Lines, ink: Ink) {
   const half = context.createLinearGradient(width * 0.2, 0, width, 0);
   half.addColorStop(0, "transparent");
@@ -254,8 +251,7 @@ function paint(context: CanvasRenderingContext2D, world: World, motes: readonly 
       const radius = ripple.age * 460 - ring * 26;
       if (radius <= 0) continue;
       context.lineWidth = 1.8 - ring * 0.4;
-      // In short pieces, each as strong as the river is there. They are also far cheaper than a
-      // circle as wide as the page, which is drawn through a mask as large.
+      // Short arcs apply per-point bank fade and avoid a full-page 2D-canvas stroke mask.
       const pieces = Math.ceil(radius / 6) + 12;
       const turn = (Math.PI * 2) / pieces;
       for (let piece = 0; piece < pieces; piece++) {
@@ -285,7 +281,6 @@ function paint(context: CanvasRenderingContext2D, world: World, motes: readonly 
       const stirred = stir(mote.drift);
       const alpha = Math.min(0.42 + 0.22 * layer + stirred * 0.6, 1) * ink.strength * fade;
       context.fillStyle = context.strokeStyle = x > width / 2 || stirred > 0.34 ? ink.warm : ink.glyph;
-      // Only a few bytes are close enough to read. The rest are points of light.
       if (!mote.letter && stirred < 0.4) {
         const radius = 0.55 + mote.depth * 1.25;
         context.globalAlpha = alpha * 0.16;

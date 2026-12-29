@@ -5,11 +5,7 @@ import { mark } from "../lib/scene";
 import { Stack } from "../parts";
 import type { SceneOf, Skip, SkipStep } from "../types";
 
-// Only brackets are counted; a string is stepped over by the scanner that finds its closing quote
-// and a number by the one that finds its end, and neither is decoded.
-
-/** The walk as it is drawn: the literal's bytes are stepped one at a time by the parser, and
- *  drawn as one hop. */
+// Collapses per-byte literal steps from the parser into a single hop for display.
 export interface SkipHop {
   action: string;
   scanner?: string;

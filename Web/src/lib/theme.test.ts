@@ -31,7 +31,6 @@ function properties(css: string, selector: string): string[] {
   return [...body.matchAll(/^\s*(--[a-z0-9-]+|color-scheme)\s*:/gm)].map((match) => match[1]).sort();
 }
 
-/** Every file whose name matches, as [path from src, text]. */
 function files(pattern: RegExp): [string, string][] {
   return readdirSync(src, { recursive: true, encoding: "utf8" })
     .filter((file) => pattern.test(file))
@@ -39,7 +38,6 @@ function files(pattern: RegExp): [string, string][] {
 }
 
 const reads = (text: string) => [...text.matchAll(/var\((--[a-z0-9-]+)/g)].map((match) => match[1]);
-/** The variables a stylesheet or a component sets for itself: `--x: …` in CSS, `"--x"` inline. */
 const sets = (path: string, text: string) =>
   [...text.matchAll(path.endsWith(".css") ? /(--[a-z0-9-]+)\s*:/g : /"(--[a-z0-9-]+)"/g)].map((match) => match[1]);
 

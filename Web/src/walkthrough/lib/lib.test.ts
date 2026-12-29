@@ -183,7 +183,6 @@ describe("describe", () => {
     expect(rows.map((r) => r.path)).toEqual(trace.model.members.map((m) => m.path));
     const text = rows.find((r) => r.path === "text")!;
     expect(text.streaming).toBe(true);
-    // An open string has no closing quote yet.
     expect(valueText(text)).toBe('"');
     expect(valueText(rows.find((r) => r.path === "score")!)).toBeUndefined();
     expect(rows.find((r) => r.path === "usage")!.container).toBe(true);
@@ -217,7 +216,6 @@ describe("callLog", () => {
     const log = callLog(trace, step, true, 4);
     expect(log.map((each) => each.step)).toEqual(steps.slice(2, 6).reverse());
     expect(log.map((each) => each.now)).toEqual([true, false, false, false]);
-    // Until the step has made its call, the log is the one the step before left.
     expect(callLog(trace, step, false, 4).map((each) => each.step)).toEqual(steps.slice(1, 5).reverse());
   });
 

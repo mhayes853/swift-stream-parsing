@@ -10,10 +10,7 @@ interface Leaving {
   node: ReactNode;
 }
 
-/**
- * The content is replaced only when `id` changes. What changes under the same `id` is updated in
- * place: a scene stepping through its frames is one drawing, not a row of them.
- */
+// Replaces content only when `id` changes; same-`id` updates animate in place.
 export function Swap({
   id,
   direction,
@@ -26,16 +23,14 @@ export function Swap({
   direction: Direction;
   ms: number;
   className?: string;
-  /** Announce the new content to a screen reader. The slot is the live region, so it is not
-   *  replaced along with what it holds. */
+  // Keeps `aria-live` on the persistent outer slot so announcements fire on swap.
   live?: boolean;
   children: ReactNode;
 }) {
   const [shown, setShown] = useState(id);
   const [leaving, setLeaving] = useState<Leaving | null>(null);
   const [moving, setMoving] = useState<Direction>(direction);
-  // What was drawn last, which is what has to leave: the children this render was handed belong
-  // to the new id.
+  // Previous render's children, used as the outgoing copy when `id` changes.
   const drawn = useRef<ReactNode>(children);
   if (shown !== id) {
     setShown(id);
@@ -52,8 +47,7 @@ export function Swap({
     return () => window.clearTimeout(timer);
   }, [leaving, ms]);
 
-  // The slot takes the height of what it holds now, so the change between two heights is a
-  // transition and whatever is below it is carried rather than dropped.
+  // Track explicit height so CSS transitions smoothly between slots of different heights.
   const current = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number | null>(null);
   useLayoutEffect(() => {

@@ -1,9 +1,8 @@
 import expansion from "./Person.expansion.swift?raw";
 import input from "./Person.swift?raw";
 
-// The `Basic` snapshot in Tests/StreamParsingMacrosTests/StreamParseableMacroTests.swift. The
-// input is copied whole. The expansion is the snapshot's code with the lines broken for reading
-// and comments added: sources.test.ts fails when `tokens(code(…))` of the two differ.
+// `Basic` snapshot from StreamParseableMacroTests.swift; `sources.test.ts` verifies
+// `tokens(code(MACRO_EXPANSION))` matches the snapshot verbatim.
 export const MACRO_INPUT = input.trimEnd();
 export const MACRO_EXPANSION = expansion.trimEnd();
 
@@ -11,8 +10,7 @@ export const MACRO_EXPANSION = expansion.trimEnd();
 export const EXPANSION_COLUMNS = 80;
 export const COMMENT_COLUMNS = 42;
 
-// Only a comment on a line of its own is taken out: the snapshot has none, so a `//` after code
-// stays and fails the comparison.
+// Strips only full-line comments so accidental trailing comments fail the snapshot test.
 export function code(source: string): string {
   return source
     .split("\n")
@@ -20,8 +18,7 @@ export function code(source: string): string {
     .join("\n");
 }
 
-// White space survives only between two words, where it separates them, so two sources with the
-// same result differ in line breaks and indentation alone.
+// Normalizes whitespace except between adjacent word tokens to compare independent of layout.
 export function tokens(source: string): string {
   return source
     .trim()
@@ -32,7 +29,6 @@ export function tokens(source: string): string {
 const PARTIAL_START = "  struct Partial:";
 const PARTIAL_END = "    private static let _streamInitialValueTemplate";
 
-// The stored members and initializer of `Partial`: what a reader of a partial uses.
 export function partialExcerpt(source: string): string {
   const start = source.indexOf(PARTIAL_START);
   const end = source.indexOf(PARTIAL_END, start);

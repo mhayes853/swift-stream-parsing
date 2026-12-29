@@ -7,9 +7,6 @@ import type { SceneOf, StringRun, StringRunBlock } from "../types";
 import { FRAMES_PER_BLOCK, plural, runPlan, stopByte, stopNames } from "./strings";
 import "./strings.css";
 
-// Everything before the first quote, backslash or control byte is content. The bytes passed over
-// are ORed together on the way, which leaves a top bit set if any of them was not ASCII.
-
 function ending(run: StringRun): string {
   const count = plural(run.end - run.from, "byte");
   return run.stoppedOn === "chunkEnd"
@@ -100,7 +97,6 @@ function Block({ block, start, frame }: { block: StringRunBlock; start: number; 
   );
 }
 
-/** One register for the whole run, updated in place at the end of each block. */
 function Scanned({ run, frame }: { run: StringRun; frame: number }) {
   const done = Math.min(Math.floor((frame + 1) / FRAMES_PER_BLOCK), run.blocks.length);
   const block = run.blocks[Math.max(done - 1, 0)];

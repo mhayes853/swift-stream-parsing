@@ -1,11 +1,8 @@
 import type { Step, ValueMember, WalkthroughTrace } from "../walkthrough/types";
 
-// The count of bytes in is the only state. Everything drawn is read off the recording at it.
-
 export interface DemoFrame {
   arrived: number;
   chunk: number;
-  /** Stopped where a chunk ends, or before the first byte: nothing is mid-flight. */
   waiting: boolean;
   done: boolean;
 }
@@ -40,7 +37,6 @@ const TOKEN: Partial<Record<Step["kind"], string>> = {
   skip: "a skipped value"
 };
 
-/** Null where the chunk ended on a whole token, or the count is mid-chunk. */
 export function cutAt(trace: WalkthroughTrace, arrived: number): string | null {
   const step = trace.steps.find((each) => each.length > 0 && each.offset + each.length === arrived);
   return (step?.cut && TOKEN[step.kind]) || null;

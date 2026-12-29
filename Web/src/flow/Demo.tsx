@@ -9,13 +9,11 @@ import "./demo.css";
 import { type Cell, type Link, type PacketState, type Tone, beamPath, CLEAR_MS, connections, firedLink, HOLD_MS, links, packetState, packets, tones, valueParts } from "./pour";
 import { usePour } from "./usePour";
 
-/** How long a change's line stays after the change has landed, in milliseconds. */
 const BEAM_FADE_MS = 420;
 
 interface Beam {
   step: number;
   path: string;
-  /** What the change added, as its field prints it, and the member's kind for its colour. */
   text: string;
   kind: string;
 }
@@ -106,7 +104,6 @@ export function FlowDemo({ trace }: { trace: WalkthroughTrace }) {
           </g>
         ))}
       </svg>
-      {/* What the change added, carried along the same line. */}
       {beams.list.map((beam) => (
         <span key={beam.step} className={cx("flow-carry", `k-${beam.kind}`)} style={{ offsetPath: `path("${beam.path}")` }} aria-hidden="true">
           {beam.text}
@@ -116,8 +113,6 @@ export function FlowDemo({ trace }: { trace: WalkthroughTrace }) {
   );
 }
 
-/** Measured from the layer's own origin, again when a font loads or a row wraps. Stacked panels
- *  use the highlights alone. */
 function Connections({ edges, inspect }: {
   edges: ReturnType<typeof connections>;
   inspect: number | null;
@@ -175,7 +170,7 @@ function useBeams(root: React.RefObject<HTMLElement | null>, fired: Link | null,
     before.current = { step: fired?.step ?? -1, arrived };
     const element = root.current;
     if (!fired || !element || still || fired.step === was.step) return;
-    // Only a change the reading has just reached: its end lies in the bytes this frame added.
+    // Skip jumps and already-passed changes; only animate newly reached ones.
     if (arrived < was.arrived || fired.end <= was.arrived || arrived - was.arrived > 12) return setList([]);
     const frame = element.getBoundingClientRect();
     const stream = element.querySelector(".flow-stream")?.getBoundingClientRect();
@@ -186,8 +181,6 @@ function useBeams(root: React.RefObject<HTMLElement | null>, fired: Link | null,
     const from = source.getBoundingClientRect();
     const to = target.getClientRects()[0] ?? target.getBoundingClientRect();
     const below = value.top >= stream.bottom - 1;
-    // Along the foot of the text at both ends, so the line underlines what it passes and what
-    // it carries rides on it.
     const path = beamPath({ x: from.left - frame.left, y: from.bottom - frame.top }, { x: to.left - frame.left, y: to.bottom - frame.top }, below);
     const text = target.textContent ?? "";
     setList((all) => [...all.filter((beam) => beam.step !== fired.step).slice(-2), { step: fired.step, path, text, kind: kinds.get(fired.changes[0].path) ?? "" }]);
@@ -208,7 +201,6 @@ const Packet = memo(function Packet({ index, length, cells, tone, state, read, h
   cells: Cell[];
   tone: Tone[];
   state: PacketState;
-  /** The byte count the reading has reached, within this chunk's bytes. */
   read: number;
   head: boolean;
   litFrom: number;
@@ -225,8 +217,7 @@ const Packet = memo(function Packet({ index, length, cells, tone, state, read, h
       title={`chunk ${index + 1} · ${length} B`}
     >
       <span className="flow-n">{String(index + 1).padStart(2, "0")}</span>
-      {/* Hidden from a screen reader: it changes many times a second. The walkthrough below
-          holds the same recording in a form that can be read. */}
+      {/* Hidden from screen readers; updates rapidly (the walkthrough below is accessible). */}
       <span className="flow-capsule" aria-hidden="true">
         {cells.map((cell) => (
           <span
@@ -251,8 +242,7 @@ const Packet = memo(function Packet({ index, length, cells, tone, state, read, h
   );
 });
 
-/** Each member is laid over an unseen copy of what it ends as, so the panel is its final height
- *  from the first frame. */
+// Each row overlays an unseen copy of its final text so panel height never changes.
 function Value({ trace, arrived, fired, carried, selected }: { selected: string[]; trace: WalkthroughTrace; arrived: number; fired: Link | null; carried: number }) {
   const { members, typeName } = trace.model;
   const rows = valueRows(members, demoValue(trace, arrived));

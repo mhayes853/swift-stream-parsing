@@ -15,15 +15,11 @@ export function hex(byte: number): string {
   return byte.toString(16).toUpperCase().padStart(2, "0");
 }
 
-/** The bytes of a little-endian load, written as the word they make. */
 export function wordHex(bytes: number[]): string {
   return bytes.map(hex).reverse().join("");
 }
 
-/**
- * A multi-byte character is drawn on its lead byte and dots on the rest, so the tape shows `é`
- * where the document has it and still has one cell per byte.
- */
+// Place multibyte glyphs on their lead byte and `·` on continuations to keep one cell per byte.
 export function utf8Glyphs(bytes: number[]): string[] {
   const out: string[] = [];
   const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -96,11 +92,8 @@ export interface FirstHit {
   lane: number;
 }
 
-/**
- * The way the kernels find it without a movemask: count trailing zeros in each 64-bit half and take
- * the high half only when the low one had no hit. Bit 6 of the low count is set exactly when the
- * low word was empty.
- */
+// Mirrors the kernels' movemask-free hit search: count trailing zeros per 64-bit half;
+// bit 6 of `lowCount` is 1 iff the low half had no hit.
 export function firstHit(hit: boolean[]): FirstHit {
   const bytes = hit.map((on) => (on ? 0xff : 0x00));
   const low = bytes.slice(0, 8);

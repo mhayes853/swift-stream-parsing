@@ -4,11 +4,8 @@ import type { WalkthroughTrace } from "../walkthrough/types";
 import { chunkOf, CLEAR_MS, ENTER_MS, FINISHED_MS, firstStop, HOLD_MS, links, nextBoundary, pour, pourRate, READ_RATE, REST_MS } from "./pour";
 
 export interface Pour<T extends Element> {
-  /** Goes on the demo's root: the passes run while it is in view. */
   ref: React.RefObject<T | null>;
-  /** Whole bytes in. Everything drawn is read at this count. */
   arrived: number;
-  /** The chunk on its way in, before its first byte counts. */
   entering: number | null;
   moving: boolean;
   clearing: boolean;
@@ -16,15 +13,12 @@ export interface Pour<T extends Element> {
   goTo(bytes: number): void;
 }
 
-/** Where nothing may move, the demo opens finished and only a press changes it. */
 export function usePour<T extends Element>(trace: WalkthroughTrace): Pour<T> {
   const [ref, inView] = useInView<T>();
   const still = prefersReducedMotion();
   const total = trace.bytes.length;
-  // Whole bytes only. The part of the next one is the run's to keep, so the page is drawn again
-  // when a byte lands and not on every frame.
+  // State tracks whole bytes so React only re-renders when a byte lands, not every rAF.
   const [bytes, seek] = useState(still ? total : 0);
-  // Where the run in hand ends. None at rest.
   const [target, setTarget] = useState<number | null>(null);
   const [entering, setEntering] = useState<number | null>(null);
   const [clearing, setClearing] = useState(false);
@@ -52,8 +46,7 @@ export function usePour<T extends Element>(trace: WalkthroughTrace): Pour<T> {
         held -= ms;
       } else {
         const next = pour(reached, target, ms, rate);
-        // At reading speed the count stops where the value changes, for as long as the change
-        // takes to reach its field. A jump over several chunks runs straight through.
+        // Pause at value changes during normal reading; multi-chunk jumps run straight through.
         const stop = rate === READ_RATE ? firstStop(changes, reached, next) : null;
         reached = stop ?? next;
         if (stop !== null && stop < target) held = HOLD_MS;
@@ -66,7 +59,6 @@ export function usePour<T extends Element>(trace: WalkthroughTrace): Pour<T> {
         setTarget(null);
       }
     };
-    // A packet only comes in from a chunk's start; a run resumed part-way reads on at once.
     const chunk = chunkOf(trace, from);
     const fresh = from === trace.chunks[chunk].offset;
     if (fresh) setEntering(chunk);

@@ -5,10 +5,6 @@ import { mark } from "../lib/scene";
 import { Stack, Value } from "../parts";
 import type { SceneOf } from "../types";
 
-// `true`, `false` and `null`. With the whole literal in the chunk it is one unaligned 32-bit load
-// compared against a constant; cut by a chunk it is matched a byte at a time against an index the
-// parser keeps.
-
 function frames(scene: SceneOf<"literal">): SceneFrame[] {
   const l = scene.literal;
   if (l.whole) {

@@ -3,7 +3,7 @@ import type { Scene, SceneKind, SceneOf, Step, WalkthroughTrace } from "../types
 
 export type TapeKind = "window" | "cursor" | "next";
 
-/** A half-open range of *document* offsets. */
+// Half-open range of document offsets.
 export interface TapeMark {
   from: number;
   to: number;
@@ -11,9 +11,7 @@ export interface TapeMark {
 }
 
 export interface SceneFrame {
-  /** The instruction or the operation this frame performs, as it would be written: `cmeq`, `tbl`. */
   op: string;
-  /** One sentence: what changed. */
   note: string;
   marks: TapeMark[];
 }
@@ -25,13 +23,11 @@ export interface SceneContext {
 
 export interface SceneViewProps<K extends SceneKind> {
   scene: SceneOf<K>;
-  /** Index into `frames(scene, context)`; every row at or before it has been computed. */
   frame: number;
   context: SceneContext;
 }
 
 export interface SceneModule<K extends SceneKind> {
-  /** The name on the scene's tab: the shipped function, or two words for what it is. */
   title: (scene: SceneOf<K>) => string;
   frames: (scene: SceneOf<K>, context: SceneContext) => SceneFrame[];
   View: ComponentType<SceneViewProps<K>>;
@@ -39,7 +35,7 @@ export interface SceneModule<K extends SceneKind> {
 
 export type SceneRegistry = { [K in SceneKind]: SceneModule<K> };
 
-/** Empty when the scene ran over the parser's buffer, which has no place in the document. */
+// Empty when the scene ran over the parser's internal buffer.
 export function mark(scene: Scene, from: number, to: number, kind: TapeKind): TapeMark[] {
   if (scene.origin === undefined || to <= from) return [];
   return [{ from: scene.origin + from, to: scene.origin + to, kind }];

@@ -30,8 +30,7 @@ export const scenes: SceneRegistry = {
   skip
 };
 
-/** The kind is erased: the registry is indexed by the scene's own kind, so the pairing holds
- *  even though the type system cannot follow it through the lookup. */
+// Safe cast: `scenes[scene.kind]` always matches `scene`'s runtime kind.
 export function moduleFor(scene: Scene): SceneModule<SceneKind> {
   return scenes[scene.kind] as unknown as SceneModule<SceneKind>;
 }

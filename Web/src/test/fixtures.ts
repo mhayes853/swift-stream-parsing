@@ -15,11 +15,9 @@ function generated(name: string): string {
   return text;
 }
 
-/** The committed recording, so a test fails when a regenerated trace breaks a view. */
 export const walkthrough = JSON.parse(generated("walkthrough.json")) as WalkthroughTrace;
 
-// The library's own Swift and C, as text for the highlighter's round-trip test. Read from disk
-// because Vite does not import files from outside its root.
+// Read from disk because Vite cannot import files outside its root.
 const library = join(import.meta.dirname, "../../../Sources");
 export const sources = {
   sources: Object.fromEntries(

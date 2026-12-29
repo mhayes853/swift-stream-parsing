@@ -8,9 +8,6 @@ import type { Timeline } from "./numbers";
 import { keptByte, lanesOf, plural, timeline } from "./numbers";
 import "./numbers.css";
 
-// An integer of one to eight digits converted in one 64-bit register. The load ends at the token,
-// so the digits sit in the top bytes and whatever came before them is masked to leading zeros.
-
 const FRAME_OF: Record<string, ShortFrame> = {
   load: "load", mask: "mask", masked: "mask", bias: "bias", validate: "validate",
   pairs: "pairs", quads: "quads", value: "value"
@@ -76,7 +73,6 @@ function cellsFor(step: SWARStep, digitCount: number): Cell[] {
     case "bias":
       return step.bytes.map((byte, lane) => ({ text: String(byte), on: live(lane), dim: !live(lane) }));
     default: {
-      // The low half of each lane is the result; the next stage's mask clears the rest.
       const width = laneWidth(step);
       return step.bytes.map((byte, i) => ({
         text: byte.toString(16).toUpperCase().padStart(2, "0"),
@@ -96,7 +92,6 @@ function kept(step: SWARStep, width: number): bigint[] {
   return lanesOf(step, width).map((lane) => lane & mask);
 }
 
-/** Whether byte `i` is one the lane's number reaches. */
 function inValue(step: SWARStep, i: number, width: number): boolean {
   return kept(step, width)[Math.floor(i / width)] >> BigInt((i % width) * 8) !== 0n;
 }

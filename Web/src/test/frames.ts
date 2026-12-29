@@ -1,8 +1,6 @@
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
 
-/** Stands in for the browser's frames. Nothing runs until `run(ms)` plays that much time through
- *  whatever loop is waiting, in steps no longer than a frame may be. */
 export function frames() {
   let callback: FrameRequestCallback | null = null;
   let now = 0;

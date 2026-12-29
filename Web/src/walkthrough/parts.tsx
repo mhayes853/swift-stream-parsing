@@ -4,10 +4,6 @@ import type { Cell, Phase } from "./lib/format";
 import { hex } from "./lib/format";
 import type { LookupTable } from "./types";
 
-// A vector kernel is a stack of register rows, one per 128-bit value, with lanes aligned in columns
-// so a value only moves down.
-
-/** Scrolls sideways on its own, so a sixteen-lane register never widens the page. */
 export function Stack({ children, label }: { children: ReactNode; label?: string }) {
   return (
     <div className="vec-stack" role="group" aria-label={label}>
@@ -16,11 +12,8 @@ export function Stack({ children, label }: { children: ReactNode; label?: string
   );
 }
 
-/**
- * `future` keeps its box and draws nothing, so the stack does not reflow as the animation runs. A
- * row that is updated in place rather than produced passes `changed` lanes and a new `epoch`, or
- * React reuses the nodes and the change happens invisibly.
- */
+// `future` keeps its box without content to prevent reflow; in-place updates must bump `epoch`
+// so React remounts lanes and triggers the change animation.
 export function VectorRow({
   op,
   note,
@@ -86,7 +79,6 @@ export function VectorOp({ symbol, label, phase = "past" }: { symbol: string; la
   );
 }
 
-/** Lowest bit first. */
 export function Bits({ value, labels }: { value: number; labels: string[] }) {
   return (
     <span className="bits" title={labels.map((l, i) => ((value >> i) & 1 ? `✓ ${l}` : `· ${l}`)).join("\n")}>
@@ -97,8 +89,6 @@ export function Bits({ value, labels }: { value: number; labels: string[] }) {
   );
 }
 
-/** `active` is the cell the current lane indexes; `touched` are the cells any lane of the
- *  register has read. */
 export function TableStrip({
   table,
   active,
@@ -133,7 +123,6 @@ export function TableStrip({
   );
 }
 
-/** The slot this sits in announces it. */
 export function StepNote({ op, children }: { op: string; children: ReactNode }) {
   return (
     <p className="step-note">

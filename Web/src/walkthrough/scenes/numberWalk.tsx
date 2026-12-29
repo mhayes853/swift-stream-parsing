@@ -8,9 +8,6 @@ import type { NumberInfo, NumberSegment, SceneOf } from "../types";
 import { flagsOf, plural, segmentOf, walkedInfo } from "./numbers";
 import "./numbers.css";
 
-// Every number the short integer kernel does not take. The integer's and the fraction's digits go
-// into one magnitude with no point in it.
-
 const NAMES: Record<NumberSegment["role"], string> = {
   sign: "sign",
   integer: "integer",

@@ -8,10 +8,6 @@ import type { SceneOf } from "../types";
 import { endLane, isVectorScan, plural } from "./numbers";
 import "./numbers.css";
 
-// A byte can be part of a number when its high nibble's table entry and its low nibble's share a
-// bit; each bit is one class of byte. With fewer than sixteen bytes left in the chunk they are
-// tested one at a time, with no table.
-
 function frames(scene: SceneOf<"numberScan">): SceneFrame[] {
   const n = scene.numberScan;
   const count = n.end - n.from;
@@ -97,7 +93,6 @@ function View({ scene, frame, context }: SceneViewProps<"numberScan">) {
             ...cell,
             on: inRun(i),
             marked: i === stop,
-            // Bytes past the one that ended the run were not tested.
             dim: stop !== -1 && i > stop
           }))}
           phase={phaseOf(0, frame)}

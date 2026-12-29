@@ -1,12 +1,9 @@
-// No canvas and no DOM here: `River.tsx` draws what this decides.
-
 export interface Vec {
   x: number;
   y: number;
 }
 
 export interface Eddy extends Vec {
-  /** Which way it turns, and how hard. */
   spin: number;
   age: number;
 }
@@ -18,17 +15,11 @@ export interface Ripple extends Vec {
 export interface World {
   width: number;
   height: number;
-  /** Seconds the river has been running. */
   time: number;
-  /** Pixels a second at the middle of the stream. Below zero it runs backwards. */
   current: number;
-  /** Pixels the middle of the stream has travelled. */
   travelled: number;
-  /** How far down the page the reader is, which moves the river's course. */
   bend: number;
-  /** The page's scroll velocity, in pixels a second. */
   scroll: number;
-  /** The pointer: a rock in the stream. `presence` is how much of it is there, 0 to 1. */
   rock: Vec & { vx: number; vy: number; presence: number };
   eddies: Eddy[];
   ripples: Ripple[];
@@ -39,7 +30,6 @@ export const ROCK_RADIUS = 132;
 export const EDDY_LIFE = 2.2;
 export const RIPPLE_LIFE = 1.7;
 export const RIPPLE_SPEED = 460;
-/** Seconds between one eddy and the next, which turns the other way. */
 export const SHED_EVERY = 0.34;
 const MAX_CURRENT = 1500;
 
@@ -58,17 +48,14 @@ export function stillWater(width: number, height: number): World {
   };
 }
 
-/** The page's scroll is added to the river's own pace, so scrolling up runs it backwards. */
 export function currentFor(scroll: number, receiving: boolean): number {
   const pushed = REST_CURRENT * (receiving ? 3.2 : 1) + scroll * 0.42;
   return Math.min(Math.max(pushed, -MAX_CURRENT), MAX_CURRENT);
 }
 
-/** `lane` 0 is the middle of the stream and ±1 its banks. */
 export function courseY(world: Pick<World, "width" | "height" | "time" | "bend">, x: number, lane: number): number {
   const { width, height, time, bend } = world;
-  // The turn depends on the lane so the strands cross, but every one goes through the gap between
-  // the braces.
+  // Strands cross by lane phase while converging through the gap between the braces.
   const u = x / width - 0.5;
   const phase = u * 9 + bend + time * 0.15;
   const middle = 0.5 - 0.13 * Math.sin(u * 7) + u * 0.06 * Math.sin(phase);
@@ -81,7 +68,6 @@ export function courseAngle(world: Pick<World, "width" | "height" | "time" | "be
   return Math.atan2(courseY(world, x + 12, lane) - courseY(world, x - 12, lane), 24);
 }
 
-/** In pixels a second squared. */
 export function forceAt(world: World, x: number, y: number): Vec {
   let fx = 0;
   let fy = 0;
@@ -93,7 +79,6 @@ export function forceAt(world: World, x: number, y: number): Vec {
     if (distance < ROCK_RADIUS) {
       const near = 1 - distance / ROCK_RADIUS;
       const push = 2300 * near * near * rock.presence;
-      // Dead centre has no way out of its own; up is as good as any.
       const nx = distance > 0.01 ? dx / distance : 0;
       const ny = distance > 0.01 ? dy / distance : -1;
       // Around, not only away: the turn that leads downstream on whichever side this is.
@@ -136,7 +121,6 @@ export function stepWorld(world: World, dt: number, target: number): World {
   if (rock.presence > 0.2 && turn !== Math.floor(world.time / SHED_EVERY)) {
     const side = turn % 2 === 0 ? 1 : -1;
     const strength = 1100 + Math.min(Math.hypot(rock.vx, rock.vy), 1400) * 1.6;
-    // Off the lee side, a little above and a little below by turns.
     eddies.push({ x: rock.x + 34 * Math.sign(current || 1), y: rock.y + side * 30, spin: side * strength * rock.presence, age: 0 });
   }
   return {
@@ -149,7 +133,6 @@ export function stepWorld(world: World, dt: number, target: number): World {
   };
 }
 
-/** It follows a little behind the pointer, as a thing in water does. */
 export function stepRock(rock: World["rock"], pointer: Vec, present: boolean, dt: number): World["rock"] {
   const presence = rock.presence + ((present ? 1 : 0) - rock.presence) * (1 - Math.exp(-dt * (present ? 9 : 4)));
   // Coming back from nowhere it starts where the pointer is, not where it last was.
@@ -160,8 +143,7 @@ export function stepRock(rock: World["rock"], pointer: Vec, present: boolean, dt
   return { x, y, vx: dt > 0 ? (x - rock.x) / dt : 0, vy: dt > 0 ? (y - rock.y) / dt : 0, presence };
 }
 
-/** The square of glass is centred on the wider canvas, so both axes are measured against its
- *  height. The tilt fades outside the square. */
+// The glass square is centred on the wider canvas, so both axes scale by height.
 export function bracePose({ width, height, rock }: Pick<World, "width" | "height" | "rock">) {
   const x = (2 * rock.x - width) / height;
   const y = (2 * rock.y - height) / height;
@@ -176,7 +158,6 @@ export function bracePose({ width, height, rock }: Pick<World, "width" | "height
   };
 }
 
-/** Off its place by (`x`, `y`), and how fast. */
 export interface Drift {
   x: number;
   y: number;
@@ -184,7 +165,7 @@ export interface Drift {
   vy: number;
 }
 
-/** A damped spring under a push. Velocity first, so it cannot run away. */
+// Semi-implicit Euler (velocity first) keeps the damped spring stable.
 export function stepDrift(drift: Drift, push: Vec, stiffness: number, damping: number, dt: number): Drift {
   const vx = (drift.vx + (push.x - stiffness * drift.x) * dt) / (1 + damping * dt);
   const vy = (drift.vy + (push.y - stiffness * drift.y) * dt) / (1 + damping * dt);
@@ -192,26 +173,20 @@ export function stepDrift(drift: Drift, push: Vec, stiffness: number, damping: n
 }
 
 export interface Mote {
-  /** Along the river, before it is pushed off its lane. */
   x: number;
   lane: number;
-  /** 0 far and slow, 1 near and fast. */
   depth: number;
   glyph: string;
-  /** One in a few is drawn as a glyph. */
   letter: boolean;
-  /** How far the spray reaches above or below the strands, in fractions of the height. */
   spray: number;
   drift: Drift;
 }
 
-/** What JSON is written with, and the bytes it is written as. */
 export const GLYPHS = ["{", "}", "[", "]", '"', ":", ",", "0", "1", "2", "4", "7", "8", "9", "7B", "22", "3A", "2C", "5B", "7D", "E2", "9F", "0A"];
 
-/** Past the edges by this much a mote is out of sight, and comes round again. */
 export const MARGIN = 60;
 
-/** A fixed pseudo-random number in 0..<1 for a whole number: the same river on every load. */
+// Deterministic hash in [0, 1) so the river seeds identically on every load.
 export function noise(seed: number): number {
   const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
   return value - Math.floor(value);
@@ -237,19 +212,16 @@ export function seedMotes(count: number, width: number): Mote[] {
   });
 }
 
-/** Water is faster in the middle than at the banks, and near things pass faster than far ones. */
 export function moteSpeed(world: World, mote: Mote): number {
   return world.current * (0.45 + 0.85 * mote.depth) * (1 - 0.45 * Math.min(Math.abs(mote.lane), 1));
 }
 
-/** The spray gathers back in as it passes the gap. */
 export function moteY(world: World, x: number, mote: Mote): number {
   const spread = Math.min(1, Math.abs(x / world.width - 0.5) * 6);
   return courseY(world, x, mote.lane) + mote.spray * spread * world.height;
 }
 
 const SETTLED: Drift = { x: 0, y: 0, vx: 0, vy: 0 };
-/** Too little to see, and too slow to become more. */
 const isSettled = ({ x, y, vx, vy }: Drift) => Math.abs(x) + Math.abs(y) < 0.05 && Math.abs(vx) + Math.abs(vy) < 0.05;
 
 export function isCalm({ rock, eddies, ripples, scroll }: World): boolean {
@@ -264,20 +236,16 @@ export function stepMote(world: World, mote: Mote, dt: number): Mote {
     x = ((((x + MARGIN) % span) + span) % span) - MARGIN;
     drift = { x: 0, y: 0, vx: 0, vy: 0 };
   }
-  // Most of the time nothing is in the water and everything floats on its lane.
   if (isCalm(world) && isSettled(drift)) return { ...mote, x, drift: SETTLED };
   const push = forceAt(world, x + drift.x, moteY(world, x, mote) + drift.y);
-  // The page moving drags the near ones with it more than the far ones.
   push.y -= world.scroll * mote.depth * 0.1;
   return { ...mote, x, drift: stepDrift(drift, push, 13, 4.2, dt) };
 }
 
-/** 0 to 1. What is stirred up is drawn warmer and brighter, so a wake can be seen. */
 export function stir(drift: Drift): number {
   return Math.min(Math.hypot(drift.vx, drift.vy) / 260 + Math.hypot(drift.x, drift.y) / 170, 1);
 }
 
-/** A line has no speed of its own, so it is moved by the push there rather than sprung by it. */
 export function lineY(world: World, x: number, lane: number): number {
   const y = courseY(world, x, lane);
   return y + bendAt(world, x, y);
@@ -309,33 +277,25 @@ function bendAt(world: World, x: number, y: number): number {
   return shift;
 }
 
-/** Whether anything in the water could move a line by more than a tenth of a pixel at `x`. */
 function isBent({ rock, eddies, ripples }: World, x: number): boolean {
   if (rock.presence > 0 && Math.abs(x - rock.x) < 118 * 2.6) return true;
   if (eddies.some((eddy) => Math.abs(x - eddy.x) < (46 + eddy.age * 34) * 2.45)) return true;
   return ripples.some((ripple) => Math.abs(x - ripple.x) < ripple.age * RIPPLE_SPEED + 110);
 }
 
-/** The lines of the water, as the heights they are drawn through: `lineY` of every lane at every
- *  column, a lane after another. */
 export interface Lines {
-  /** The distance between two columns. The first is one step off the page's left edge. */
   step: number;
   columns: number;
   y: Float32Array;
 }
 
-/**
- * The same as `lineY`, but the course's sines depend on the column or on the lane and not on both:
- * worked out once for each, a frame takes a few hundred where a call for each point took twenty
- * thousand. `into` is the last frame's, used again.
- */
+// Hoists per-lane and per-column trig via angle-addition so each frame computes hundreds of sines
+// instead of ~20k; reuses `into`.
 export function drawLines(world: World, lanes: readonly number[], step: number, into?: Lines): Lines {
   const { width, height, time, bend } = world;
   const columns = Math.ceil((width + step) / step) + 2;
   const size = columns * lanes.length;
   const y = into?.y.length === size ? into.y : new Float32Array(size);
-  // sin(phase + lane * 3.2), as the sines and cosines of its two halves.
   const turns = lanes.map((lane) => ({ sin: Math.sin(lane * 3.2), cos: Math.cos(lane * 3.2) }));
   for (let column = 0; column < columns; column++) {
     const x = (column - 1) * step;
@@ -355,7 +315,7 @@ export function drawLines(world: World, lanes: readonly number[], step: number, 
   return { step, columns, y };
 }
 
-/** Shares of the river's width. Beside the headline the water has to be gone before the text. */
+// Fade-in x-fractions; on wide screens the water clears the headline copy.
 export const bankFade = (narrow: boolean): [number, number] => (narrow ? [0, 0.1] : [0.19, 0.35]);
 
 export function fadeAt({ width, height }: World, x: number, y: number, narrow: boolean): number {
@@ -366,20 +326,17 @@ export function fadeAt({ width, height }: World, x: number, y: number, narrow: b
   return share((u - gone) / (whole - gone)) * share((1 - u) / 0.1) * share(v / 0.13) * share((1 - v) / 0.13);
 }
 
-/** `average` is the time between frames since the drawing last gave anything up. `given` is how
- *  much it has: 0 is everything; 1 loses the top bar's blur and the canvas's extra resolution; 2
- *  also loses half of what is drawn. */
+// Quality ladder: 0 = full, 1 = drop backdrop blur & high DPR, 2 = also halve motes.
 export interface Effort {
   average: number;
   frames: number;
   given: 0 | 1 | 2;
 }
 export const FULL_EFFORT: Effort = { average: 1000 / 60, frames: 0, given: 0 };
-/** Frames to watch before judging, and the time between them that is too long. */
 const WATCHED = 70;
 const TOO_LONG = 27;
 
-/** What is given up stays given up: taking it back would only lose it again. */
+// Monotonic degradation: stepping back up would only oscillate.
 export function watch(effort: Effort, interval: number): Effort {
   // A tab that was hidden, or a page that was still loading, says nothing about drawing.
   if (interval <= 0 || interval > 400) return effort;
@@ -391,6 +348,5 @@ export function watch(effort: Effort, interval: number): Effort {
   return { ...effort, average, frames };
 }
 
-/** In milliseconds. A screen that refreshes more than a hundred times a second gets every second
- *  frame: at this pace of water the others cannot be told apart, and each costs as much. */
+// Cap at ~100 Hz; faster displays burn extra frames with no visible difference.
 export const SHORTEST_FRAME = 9.5;

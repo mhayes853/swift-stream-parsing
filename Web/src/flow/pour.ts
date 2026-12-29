@@ -1,17 +1,12 @@
 import type { WalkthroughTrace } from "../walkthrough/types";
 
-// Everything here is read off the recording.
-
 export const ENTER_MS = 460;
 export const REST_MS = 620;
 export const FINISHED_MS = 3200;
 export const CLEAR_MS = 420;
-/** How fast a packet is read, in bytes a second: slow enough to follow. */
 export const READ_RATE = 46;
-/** How long the reading stops where the value changes, while the change travels to its field. */
 export const HOLD_MS = 440;
 
-/** One character of the document and the bytes that encode it. */
 export interface Slot {
   char: string;
   start: number;
@@ -30,7 +25,6 @@ export function slots(trace: WalkthroughTrace): Slot[] {
   });
 }
 
-/** A piece of a packet: a character, or the bytes of one the chunk cut, as hex. */
 export interface Cell {
   text: string;
   start: number;
@@ -38,7 +32,7 @@ export interface Cell {
   cut: boolean;
 }
 
-/** A character whose bytes fall in two chunks is in both, as the bytes each one carries. */
+// Split multibyte characters appear in both chunks as hex bytes.
 export function packets(trace: WalkthroughTrace): Cell[][] {
   const places = slots(trace);
   return trace.chunks.map((chunk) => {
@@ -60,7 +54,6 @@ export interface Change {
   after: string;
 }
 
-/** A change to the value: the bytes it accounts for and the members it changed. */
 export interface Link {
   step: number;
   chunk: number;
@@ -69,19 +62,12 @@ export interface Link {
   changes: Change[];
 }
 
-/** The parser hands a chunk's content over in one piece, so the step that changes the value can
- *  be the last of several. */
 const CONTENT = new Set(["run", "escape", "held"]);
 
-/**
- * A change's bytes are its step's and, where it is string content, those of the content steps
- * straight before it in the same chunk that changed nothing themselves: the bytes the added text
- * was spelled in.
- */
+// String content flushes at chunk end, so attribute preceding unchanged content steps to the flushing change.
 export function links(trace: WalkthroughTrace): Link[] {
   const found: Link[] = [];
   let before = new Map<string, string>();
-  // Where the run of unchanged content steps leading up to this one began.
   let pending: number | null = null;
   for (const step of trace.steps) {
     const now = new Map(step.value.flatMap((member) => (member.text === undefined ? [] : [[member.path, member.text] as const])));
@@ -121,7 +107,6 @@ export function freshSplit(before: string | undefined, after: string): { held: s
   return { held: after.slice(0, same), fresh: after.slice(same) };
 }
 
-/** `change` is the last change to the value, if it was to this member. */
 export function valueParts(
   row: { kind: string; text?: string; streaming: boolean },
   change?: Change
@@ -170,13 +155,10 @@ export function pour(bytes: number, target: number, ms: number, rate: number): n
   return Math.min(bytes + (rate * Math.max(ms, 0)) / 1000, target);
 }
 
-/** Reading speed, or faster for a jump over several chunks, so that it takes no longer than
- *  about a second and a half. */
 export function pourRate(from: number, to: number): number {
   return Math.max(READ_RATE, (to - from) / 1.5);
 }
 
-/** `entering` is the chunk on its way in, before its first byte counts. */
 export type PacketState = "await" | "now" | "in";
 
 export function packetState(trace: WalkthroughTrace, index: number, arrived: number, entering: number | null): PacketState {
@@ -190,8 +172,6 @@ export interface Point {
   y: number;
 }
 
-/** Leaves and arrives level where the field is beside the stream, and upright where it is
- *  `below`. */
 export function beamPath(from: Point, to: Point, below = false): string {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
@@ -201,7 +181,6 @@ export function beamPath(from: Point, to: Point, below = false): string {
   return `M${n(from.x)} ${n(from.y)}C${n(a.x)} ${n(a.y)} ${n(b.x)} ${n(b.y)} ${n(to.x)} ${n(to.y)}`;
 }
 
-/** One connection for each field a chunk updated, even when the sink wrote it several times. */
 export function connections(all: readonly Link[], through: Link | null) {
   const edges = new Map<string, { chunk: number; path: string }>();
   if (through) {

@@ -7,7 +7,7 @@ import { FeedIcon } from "./icons";
 import { ContainerBits } from "./parts";
 import type { Step, Storage, WalkthroughTrace } from "./types";
 
-/** Read off the trace, not listed here, so a state the parser gains shows up without an edit. */
+// Derived from the trace so new parser states appear automatically.
 export function statesOf(trace: WalkthroughTrace): string[] {
   const seen: string[] = [];
   for (const step of trace.steps) {
@@ -40,7 +40,6 @@ export function ParserPanel({ trace, shown }: { trace: WalkthroughTrace; shown: 
   );
 }
 
-/** How many of the sink's calls stay on screen. */
 const LOG = 4;
 
 export function Output({ trace, step, shown }: { trace: WalkthroughTrace; step: Step; shown: PanelState }) {
@@ -103,7 +102,6 @@ function StorageBar({ storage, inlineCapacity }: { storage: Storage; inlineCapac
   );
 }
 
-/** A tile is the size of what its member ends as, so nothing moves as the value fills in. */
 export function ValuePanel({ trace, step, shown }: { trace: WalkthroughTrace; step: Step; shown: PanelState }) {
   const { members, typeName, inlineStringCapacity } = trace.model;
   const rows = valueRows(members, shown.value).filter((row) => !row.container);

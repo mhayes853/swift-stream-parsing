@@ -4,9 +4,6 @@ import type { SceneContext, SceneFrame, SceneModule, TapeMark } from "../lib/sce
 import { Stack, VectorRow } from "../parts";
 import type { FieldTable, KeyMatchStep, SceneOf } from "../types";
 
-// The key's first eight bytes are one 64-bit word. Each entry of the type's field table holds its
-// own key the same way, so a candidate is ruled out by one integer compare and a length compare.
-
 function tableOf(scene: SceneOf<"keyMatch">, context: SceneContext): FieldTable {
   return context.trace.model.tables[scene.keyMatch.table];
 }

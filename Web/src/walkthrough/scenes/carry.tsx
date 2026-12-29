@@ -4,8 +4,6 @@ import { mark } from "../lib/scene";
 import { ContainerBits, Stack, StatePill, VectorRow } from "../parts";
 import type { Carry, SceneOf } from "../types";
 
-// Only the parser's fields that hold something between two `parse` calls are drawn.
-
 const LITERALS = ["true", "false", "null"];
 
 export function carried(carry: Carry): string {

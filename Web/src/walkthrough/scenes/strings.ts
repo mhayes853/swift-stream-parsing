@@ -1,12 +1,11 @@
 import type { SceneContext } from "../lib/scene";
 import type { Escape, Scene, SceneOf, StringRun, UTF8 } from "../types";
 
-/** `ldr`, three compares, `orr`, and the hit or the accumulator. */
 export const FRAMES_PER_BLOCK = 6;
 
 export interface RunPlan {
   blocks: number[];
-  /** -1 when the run ended inside a block or at its edge, so no byte was tested on its own. */
+  // -1 when no scalar tail ran.
   tail: number;
   last: number;
 }
@@ -30,14 +29,12 @@ export const stopNames: Record<StringRun["stoppedOn"], string> = {
   chunkEnd: "end of chunk"
 };
 
-/** From the document: the recording does not repeat it for a run that ended on its first byte. */
+// Reads from the document because peeled runs don't record the terminating byte.
 export function stopByte(scene: SceneOf<"stringRun">, context: SceneContext): number | undefined {
   if (scene.origin === undefined || scene.stringRun.stoppedOn === "chunkEnd") return undefined;
   return context.trace.bytes[scene.origin + scene.stringRun.end];
 }
 
-/** The lane the UTF-8 scene works through class by class: one where a class survives the AND if
- *  there is one. */
 export function focusLane(utf8: UTF8): number {
   const surviving = utf8.lanes.findIndex((lane) => lane.live && lane.special !== 0);
   if (surviving !== -1) return surviving;
@@ -45,8 +42,7 @@ export function focusLane(utf8: UTF8): number {
   return Math.max(continuation, 0);
 }
 
-/** Bytes at the end of the scanned run that the validator was not given, because the chunk ended
- *  inside their character. The run itself is the string-run scene recorded over the same step. */
+// Count trailing bytes withheld from UTF-8 validation because the chunk split a character.
 export function heldBytes(scene: SceneOf<"utf8">, siblings: Scene[]): number {
   const u = scene.utf8;
   // A full block says nothing about where the run ends.

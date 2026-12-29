@@ -1,5 +1,4 @@
-/* The site's structure. Nothing here names a colour, a font or a corner radius: those are
- * variables, set in `src/flow/tokens.css`. */
+/* Structure only; colours, fonts and radii live in `src/flow/tokens.css`. */
 
 * { box-sizing: border-box; }
 
@@ -16,9 +15,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* A layer of its own rather than a fixed background, which some browsers draw again on every
-   frame of a scroll. As tall as the screen without its address bar, so that the bar coming and
-   going does not change it. */
+/* Own compositor layer avoids per-frame fixed-background repaints on scroll; `100lvh` ignores
+   mobile address-bar resizes. */
 body::before {
   content: "";
   position: fixed;
@@ -60,8 +58,7 @@ h1, h2, h3 {
 /* `data-s` (`fx/Arrive.tsx`) is what a character shows: p, nothing yet; n, noise in its place. */
 .arrive-word { display: inline-block; white-space: nowrap; }
 .arrive-ch { position: relative; }
-/* Hidden, not transparent: emphasised text is a fill clipped to its glyphs, and an unseen glyph
- * must not be filled. */
+/* `visibility: hidden` prevents `background-clip: text` from painting unrevealed glyphs. */
 .arrive-ch[data-s="p"],
 .arrive-ch[data-s^="n"] { visibility: hidden; }
 .arrive-ch[data-s^="n"]::after {
@@ -186,8 +183,7 @@ th { color: var(--text-muted); font-weight: 500; font-size: 12px; letter-spacing
   html { scroll-behavior: auto; }
 }
 
-/* MARK: - Phones
- * Nothing may make the page wider than the screen: iOS zooms the whole layout out to fit. */
+/* MARK: - Phones */
 
 @media (max-width: 720px) {
   .page { padding: 0 16px 48px; }

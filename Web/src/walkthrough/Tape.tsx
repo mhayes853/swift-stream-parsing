@@ -42,8 +42,7 @@ export function Tape({
           {arrived} of {trace.bytes.length} bytes arrived
         </span>
       </div>
-      {/* A pointer shortcut to a step; the scrubber and the step buttons reach every step from
-          the keyboard. */}
+      {/* Pointer shortcut only; keyboard navigation uses the scrubber and step buttons. */}
       <div className="wt-tape-strip">
         {follow && <span className="wt-byte-labels"><span>Offset</span><span>Byte</span><span>Hex</span></span>}
         <div className="wt-tape-viewport">
@@ -58,7 +57,6 @@ export function Tape({
                   data-offset={offset}
                   data-hex={follow ? hex(byte) : undefined}
                   className={cx("wt-byte", states[offset], tapeKindAt(offset, marks), chunk !== undefined && offset > 0 && "chunk-start")}
-                  // A chunk lands left to right: each arriving byte waits its place in the chunk.
                   style={states[offset] === "arriving" ? ({ "--i": offset - firstArriving } as CSSProperties) : undefined}
                   title={`byte ${offset} · 0x${hex(byte)}${chunk !== undefined ? ` · chunk ${chunk + 1} starts` : ""}`}
                 >

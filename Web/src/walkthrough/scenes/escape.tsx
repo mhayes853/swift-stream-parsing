@@ -9,12 +9,8 @@ import type { Escape, SceneOf } from "../types";
 import { cutAt, digitAt, plural, splitByte } from "./strings";
 import "./strings.css";
 
-// `\u` is four hex digits, or eight for a character past U+FFFF, whose bits are then spread over
-// one to four UTF-8 bytes.
-
 const hex4 = (value: number) => value.toString(16).toUpperCase().padStart(4, "0");
 
-/** The frames before it: the source, its digits, their values and, for a pair, the two combined. */
 const encodeFrame = (escape: Escape) => (escape.form === "surrogatePair" ? 4 : 3);
 
 function frames(scene: SceneOf<"escape">, context: SceneContext): SceneFrame[] {

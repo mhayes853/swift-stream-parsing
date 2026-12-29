@@ -43,7 +43,7 @@ export function useEscape(action: () => void) {
   }, [action]);
 }
 
-/** The script in index.html has set the attribute by the time this runs. */
+// The inline script in index.html sets `data-theme` before React mounts.
 export function useTheme() {
   const [theme, setTheme] = useState(() => parseTheme(document.documentElement.dataset.theme) ?? DEFAULT_THEME);
   useLayoutEffect(() => {
@@ -71,7 +71,6 @@ export function useRoute(): Route {
   return route;
 }
 
-/** The section being read is the one crossing a line two fifths of the way down the screen. */
 export function useSectionInView<Id extends string>(ids: readonly Id[], active: boolean): Id | null {
   const [current, setCurrent] = useState<Id | null>(null);
   useEffect(() => {

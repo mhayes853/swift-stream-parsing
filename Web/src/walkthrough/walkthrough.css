@@ -1,5 +1,3 @@
-/* Scene-specific rules live with their scene group. */
-
 .walkthrough {
   position: relative;
   padding: 18px;
@@ -153,7 +151,6 @@
   transition: background 160ms ease, color 160ms ease, border-color 160ms ease, opacity 220ms ease, box-shadow 160ms ease;
 }
 .wt-byte:hover { border-color: var(--axis); }
-/* A chunk boundary is a gap and a rule, so it reads without counting cells. */
 .wt-byte.chunk-start { margin-left: 6px; box-shadow: -4px 0 0 -1px var(--series-2); }
 .wt-byte.pending { color: var(--text-muted); opacity: 0.4; background: transparent; border: 1px dashed var(--axis); }
 .wt-byte.arriving { animation: byte-arrive 160ms ease-out backwards; animation-delay: calc(var(--i, 0) * 3ms); }
@@ -222,13 +219,10 @@
   box-shadow: var(--glow-2);
 }
 
-/* The old explanation and the new are in the slot together, laid over each other, for as long as
- * the change takes. */
 .wt-swap { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; transition: height var(--wt-swap, 0ms) cubic-bezier(0.3, 0.7, 0.2, 1); }
 .wt-swap-item { grid-area: 1 / 1; min-width: 0; }
 .wt-swap-item.out { pointer-events: none; animation: wt-swap-out calc(var(--wt-swap, 0ms) * 0.42) ease-in both; }
 .wt-swap-item.in { animation: wt-swap-in calc(var(--wt-swap, 0ms) * 0.6) cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--wt-swap, 0ms) * 0.3) both; }
-/* The note follows the title and the drawing follows the note, all inside the one change. */
 .wt-swap-note > .wt-swap-item.in { animation-delay: calc(var(--wt-swap, 0ms) * 0.35); }
 .wt-swap-drawing > .wt-swap-item.in { animation-delay: calc(var(--wt-swap, 0ms) * 0.4); }
 @keyframes wt-swap-out { to { opacity: 0; transform: translateX(calc(var(--wt-way, 1) * -1 * var(--wt-shift, 28px))); } }
@@ -328,7 +322,6 @@
 .wt-feed .wt-icon { width: 30px; height: 30px; }
 .wt-feed.on { color: var(--series-2); filter: drop-shadow(0 0 8px var(--series-2)); }
 
-/* The newest call is always the top row. */
 .wt-calls { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-rows: 44px; grid-auto-rows: 28px; gap: 4px; min-height: 140px; }
 .wt-calls li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 12px; border: 1px solid transparent; border-radius: var(--radius-s); font-size: 13.5px; opacity: calc(1 - var(--age, 0) * 0.17); }
 .wt-calls li:first-child { font-size: 16px; border-color: var(--border); background: var(--surface-1); }
@@ -364,7 +357,7 @@
 .wt-field.chg { border-color: var(--series-3); background: color-mix(in srgb, var(--series-3) 14%, var(--surface-1)); }
 .wt-field-key { display: block; font-size: 13px; color: var(--text-secondary); }
 .wt-field.chg .wt-field-key { color: var(--series-3); font-weight: 700; }
-/* What the member ends as, unseen under what it holds now: the tile's size from the start. */
+/* Hidden final value reserves the tile's final size so nothing reflows. */
 .wt-field-slot { display: grid; }
 .wt-field-slot > *, .wt-field-slot::before { grid-area: 1 / 1; min-width: 0; overflow-wrap: anywhere; }
 .wt-field-slot::before { content: attr(data-final); content: attr(data-final) / ""; visibility: hidden; }
@@ -451,8 +444,7 @@
 .bits i { width: 5px; height: 9px; border-radius: 1px; background: var(--grid); border: 1px solid var(--grid); }
 .bits i.on { background: var(--series-3); border-color: var(--series-3); }
 
-/* A lookup table sits in the stack at the register's lane pitch, so a lane's index can be read
- * straight down into the cell it selects. */
+/* Matches the 28px register lane pitch so indices align directly under lanes. */
 .table-strip { display: flex; align-items: center; gap: 8px; margin: 4px 0; transition: opacity 180ms ease; }
 .table-strip.dim { opacity: 0.42; }
 .table-head { flex: none; width: 96px; display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
@@ -573,8 +565,7 @@
   .wt-body, .wt-output { grid-template-columns: minmax(0, 1fr); }
   .wt-feed { height: 26px; }
   .wt-feed .wt-icon { rotate: 90deg; }
-  /* One height for every step, so the page under the stage never moves. The few drawings taller
-     than their place scroll inside it (`lib/follow.ts`). */
+  /* Fixed stage height prevents reflow below; taller drawings scroll inside (`lib/follow.ts`). */
   .wt-stage { display: grid; grid-template-rows: 70px 98px minmax(0, 1fr); height: 710px; min-height: 0; contain: layout; }
   .wt-stage > .wt-swap { height: auto !important; min-height: 0; transition: none; }
   .wt-stage-head { flex-flow: column; align-items: flex-start; gap: 8px; }

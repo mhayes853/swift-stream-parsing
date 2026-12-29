@@ -8,9 +8,7 @@ import type { SceneOf, UTF8, UTF8Lane } from "../types";
 import { focusLane, heldBytes, plural } from "./strings";
 import "./strings.css";
 
-// Keiser and Lemire's lookup validator. Three nibbles of two adjacent bytes each select the error
-// classes they allow; a class all three name is present. The third and fourth bytes of a character
-// come out of that as "two continuations", which is right exactly where a longer lead asked for one.
+// Keiser-Lemire table lookup validator (three nibble lookups ANDed for error classes).
 
 const AND = 5;
 const MUST = 6;
@@ -122,7 +120,6 @@ function View({ scene, frame }: { scene: SceneOf<"utf8">; frame: number }) {
   const live = (lane: number) => u.lanes[lane].live;
   const bytes = u.lanes.map((lane) => lane.byte);
   const glyphs = utf8Glyphs(bytes.slice(0, u.length)).concat(bytes.slice(u.length).map(() => "0"));
-  // Lane n of a shifted view is lane n - k of the input; the lanes it ran off the start of are zero.
   const shifted = (k: number, of: (lane: UTF8Lane) => number) =>
     characterCells(u.lanes.map(of), u.lanes.map((_, i) => (i < k ? "0" : glyphs[i - k])), live);
   const focus = focusLane(u);

@@ -52,7 +52,6 @@ describe("number run", () => {
   it.each(recorded("numberScan").map((r) => [r.step.index, r] as const))("step %i", (_, { scene, context }) => {
     const n = scene.numberScan;
     const vector = isVectorScan(n);
-    // A register is loaded only when all sixteen lanes had arrived.
     expect(vector).toBe(n.lanes.every((lane) => lane.live));
     const frames = numberScan.frames(scene, context);
     expect(frames).toHaveLength((vector ? 5 : 1) + (n.cut ? 1 : 0));
@@ -85,7 +84,6 @@ describe("short integer", () => {
       { from: end - 8, to: end, kind: "window" },
       { from: end - s.digitCount, to: end, kind: "cursor" }
     ]);
-    // Reading the stages' kept halves as numbers gives the recorded value.
     const step = (label: string) => s.steps.find((each) => each.label === label)!;
     const pairs = lanesOf(step("pairs"), 2).map((lane) => lane & 0xffn);
     const quads = lanesOf(step("quads"), 4).map((lane) => lane & 0xffffn);
@@ -174,8 +172,7 @@ describe("Eisel-Lemire", () => {
     expect(kept.indexOf("one")).toBe(1 - e.upperBit);
   });
 
-  // Constructed by flipping fields of the recording; not a number the parser converted. It covers
-  // the second multiply and the carry, which the recorded number does not take.
+  // Constructed: the recorded document has no second-multiply or rounding-carry case.
   it("adds a frame for the second multiply and draws the carry (constructed)", () => {
     const { scene, context, e } = eisel();
     const altered: EiselLemire = { ...e, secondMultiply: true, carried: true, roundBit: 1, mantissaRounded: "0x0020000000000000" };
