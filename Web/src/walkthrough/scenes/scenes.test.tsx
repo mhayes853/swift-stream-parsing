@@ -5,8 +5,7 @@ import { arrivedEnd } from "../lib/tape";
 import type { SceneKind } from "../types";
 import { framesOf, moduleFor, scenes } from "./index";
 
-// Every scene in the committed recording, held to what the shell assumes of one. These run over
-// the real trace, so a regenerated bundle that a scene cannot draw fails here.
+// Run over the committed recording, so a regenerated bundle that a scene cannot draw fails here.
 
 const all = trace.steps.flatMap((step) => step.scenes.map((scene, index) => ({ step, scene, index })));
 

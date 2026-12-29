@@ -10,11 +10,8 @@ export interface Window {
   content: number;
 }
 
-/** Space kept between what is followed and the window's edge. */
 const MARGIN = 12;
 
-/** How far down the window goes to show the drawing from `top` to `bottom`. It stays where it is
- *  if both are in view; otherwise they are centred, or the top is shown where they do not fit. */
 export function followTo(window: Window, top: number, bottom: number): number {
   const { at, height, content } = window;
   if (top - MARGIN >= at && bottom + MARGIN <= at + height) return at;

@@ -1,8 +1,8 @@
 import type { TapeMark } from "./scene";
 import type { Step, WalkthroughTrace } from "../types";
 
-// What the parser has and has not seen of the document at a step. The tape draws the whole
-// document from the start, so the part that has not arrived yet has to look like it.
+// The tape draws the whole document from the start, so the part that has not arrived yet has to
+// look like it.
 
 /**
  * - `pending`: in a chunk that has not been passed to `parse` yet
@@ -33,16 +33,15 @@ export function byteStates(trace: WalkthroughTrace, step: Step): ByteState[] {
   });
 }
 
-/** Offsets at which a new chunk begins, other than 0. */
 export function chunkStarts(trace: WalkthroughTrace): Map<number, number> {
   return new Map(trace.chunks.map((chunk) => [chunk.offset, chunk.index]));
 }
 
-/** Centre of the bytes being resolved, in cell widths. When a frame doesn't resolve
- *  any bytes, follow its load, the token, or the boundary where a chunk starts. */
+/** In cell widths. When a frame resolves no bytes, this follows its load, the token, or the
+ *  boundary where a chunk starts. */
 export function tapeFocus(step: Step, marks: readonly TapeMark[]): number {
-  // The arrival frame marks the whole packet. Start at its boundary so a long
-  // chunk doesn't send the view forward and back before the first byte is read.
+  // The arrival frame marks the whole packet. Start at its boundary so a long chunk doesn't send
+  // the view forward and back before the first byte is read.
   if (step.kind === "chunk") return step.offset;
   const range = marks.find((mark) => mark.kind === "cursor") ?? marks.find((mark) => mark.kind === "window");
   return range ? (range.from + range.to) / 2 : step.offset + step.length / 2;

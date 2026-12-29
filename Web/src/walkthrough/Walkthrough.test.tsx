@@ -77,13 +77,11 @@ describe("WalkthroughPlayer", () => {
     render(<WalkthroughPlayer trace={trace} />);
     expect(value().getAllByText("nil").length).toBe(trace.model.members.filter((m) => m.kind !== "object").length);
     const scrubber = screen.getByRole("slider", { name: "Position in the parse" });
-    // The last beat: `finish()`.
     fireEvent.change(scrubber, { target: { value: (scrubber as HTMLInputElement).max } });
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("finish()");
     expect(value().queryByText("nil")).toBeNull();
     expect(value().getByText("0.9876543210987654")).toBeInTheDocument();
     expect(screen.getByText(`${trace.bytes.length} of ${trace.bytes.length} bytes arrived`)).toBeInTheDocument();
-    // The last beat prints the value the recording ended on.
     expect(screen.getByRole("status")).toHaveTextContent(trace.result);
   });
 
@@ -128,7 +126,6 @@ describe("WalkthroughPlayer", () => {
     expect(container.querySelector(".wt-swap-note")).toHaveAttribute("aria-live", "polite");
     act(() => void vi.advanceTimersByTime(SWAP_MS));
     expect(container.querySelector(".wt-swap-item.out")).toBeNull();
-    // Going back, it leaves the other way.
     fireEvent.click(screen.getByRole("button", { name: "Previous step" }));
     expect(container.querySelector<HTMLElement>(".wt-stage .wt-swap")!.style.getPropertyValue("--wt-way")).toBe("-1");
   });

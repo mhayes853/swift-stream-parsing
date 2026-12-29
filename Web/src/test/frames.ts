@@ -19,7 +19,6 @@ export function frames() {
       frame(0);
       for (let left = time; left > 0; left -= 50) frame(Math.min(left, 50));
     },
-    /** Whether a loop is waiting for its next frame. */
     get pending() {
       return callback !== null;
     }

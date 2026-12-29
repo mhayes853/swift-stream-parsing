@@ -1,6 +1,3 @@
-// How a byte, a word and a row of lanes are written. Shared by the tape and every scene.
-
-/** One printable character for a byte: the ASCII character, or a stand-in for one that has none. */
 export function glyph(byte: number): string {
   switch (byte) {
     case 0x20: return "␣";
@@ -24,9 +21,8 @@ export function wordHex(bytes: number[]): string {
 }
 
 /**
- * One glyph per byte of UTF-8 text. A multi-byte character is drawn on its lead byte and its
- * continuation bytes are drawn as dots, so the tape shows `é` where the document has it and still
- * has one cell per byte.
+ * A multi-byte character is drawn on its lead byte and dots on the rest, so the tape shows `é`
+ * where the document has it and still has one cell per byte.
  */
 export function utf8Glyphs(bytes: number[]): string[] {
   const out: string[] = [];
@@ -57,14 +53,12 @@ export function utf8Glyphs(bytes: number[]): string[] {
 
 export type Phase = "past" | "now" | "future";
 
-/** A row that is produced at `row` is `future` before it, `now` on it and `past` after. */
 export function phaseOf(row: number, current: number): Phase {
   if (row < current) return "past";
   if (row === current) return "now";
   return "future";
 }
 
-/** One lane of a register row. */
 export interface Cell {
   text: string;
   sub?: string;
@@ -89,7 +83,6 @@ export function maskCells(mask: boolean[], tone?: string): Cell[] {
   return mask.map((on) => ({ text: on ? "FF" : "00", on, tone }));
 }
 
-/** Which lanes differ from the row before; used to pulse a register that is updated in place. */
 export function diff(now: number[], before: number[] | undefined): boolean[] {
   return now.map((value, i) => before !== undefined && before[i] !== value);
 }
@@ -104,9 +97,9 @@ export interface FirstHit {
 }
 
 /**
- * The lane of the first set byte in a sixteen-lane mask, the way the kernels find it without a
- * movemask: count trailing zeros in each 64-bit half and take the high half only when the low
- * one had no hit. Bit 6 of the low count is set exactly when the low word was empty.
+ * The way the kernels find it without a movemask: count trailing zeros in each 64-bit half and take
+ * the high half only when the low one had no hit. Bit 6 of the low count is set exactly when the
+ * low word was empty.
  */
 export function firstHit(hit: boolean[]): FirstHit {
   const bytes = hit.map((on) => (on ? 0xff : 0x00));

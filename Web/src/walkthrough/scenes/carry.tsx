@@ -4,12 +4,10 @@ import { mark } from "../lib/scene";
 import { ContainerBits, Stack, StatePill, VectorRow } from "../parts";
 import type { Carry, SceneOf } from "../types";
 
-// A chunk boundary. Everything the parser knows between two `parse` calls is a handful of fields;
-// this draws the ones that are holding something.
+// Only the parser's fields that hold something between two `parse` calls are drawn.
 
 const LITERALS = ["true", "false", "null"];
 
-/** What the parser is holding across the boundary, as one sentence. */
 export function carried(carry: Carry): string {
   const f = carry.fields;
   if (carry.first) return "A new parser holds no input: one state, a depth and a register of container bits.";

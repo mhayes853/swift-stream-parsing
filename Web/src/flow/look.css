@@ -1,6 +1,5 @@
-/* The river runs through the headline's braces. The panels below it keep the colours of the
- * stream for the bytes and fields in use. Nested under the root so that a rule here outranks the
- * one it adjusts in a component's own sheet, whichever order the two are loaded in. */
+/* Nested under the root so that a rule here outranks the one it adjusts in a component's own
+ * sheet, whichever order the two are loaded in. */
 
 :root {
   /* Bytes come in from outside the page, and may not make it wider. Not on the body: the viewport
@@ -22,7 +21,6 @@
   }
   &[data-theme="light"] .flow-backdrop { opacity: 0.38; }
 
-  /* The canvas extends beyond the braces. Its left bank fades before the heading (`River.tsx`). */
   .flow-art {
     position: relative;
     grid-column: 2;
@@ -79,7 +77,7 @@
     background-clip: text;
     color: transparent;
   }
-  /* A single soft edge travels downstream. Drop the mask entirely once it has passed. */
+  /* The mask is dropped entirely once its edge has passed. */
   @media (prefers-reduced-motion: no-preference) {
     .hero h1 { animation: flow-reveal 720ms cubic-bezier(0.22, 0.68, 0.32, 1); }
   }
@@ -110,7 +108,6 @@
 
   /* MARK: Controls */
 
-  /* Hovering fills the control from below; the surface tilts as it rises. */
   .cta, .wt-controls .wt-play {
     position: relative;
     isolation: isolate;
@@ -155,8 +152,6 @@
   .wt-tape-count { margin-left: auto; }
   .wt-tape-head .wt-switch button { height: 30px; }
 
-  /* Keep one cell per byte in both views. Clamp the translation at the first and last
-     bytes so the reader never overshoots either end, even while resizing. */
   .following .wt-tape-strip { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
   .wt-byte-labels {
     display: grid;
@@ -174,6 +169,8 @@
     flex-wrap: nowrap;
     gap: 4px;
     padding: 8px 0;
+    /* Clamped at the first and last bytes, so the strip never overshoots either end, even while
+       resizing. */
     transform: translateX(clamp(100cqw - 100%, 50cqw - var(--wt-focus) * var(--wt-pitch), 0px));
     transition: transform var(--wt-swap) cubic-bezier(0.22, 0.74, 0.3, 1);
   }

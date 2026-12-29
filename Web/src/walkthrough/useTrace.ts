@@ -7,7 +7,6 @@ export interface LoadedTrace {
   failure: string | null;
 }
 
-/** Fetches the recording once for whoever on the page draws from it. */
 export function useTrace(): LoadedTrace {
   const [state, setState] = useState<LoadedTrace>({ trace: null, failure: null });
   useEffect(() => {

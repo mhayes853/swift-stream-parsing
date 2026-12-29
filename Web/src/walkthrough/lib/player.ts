@@ -11,9 +11,8 @@ export interface Player {
 const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 /**
- * A position in a list of `count` beats that can advance on its own. Under reduced motion "play"
- * advances one beat and stops: the reader still gets every state, without the page moving by
- * itself.
+ * Under reduced motion "play" advances one beat and stops: the reader still gets every state,
+ * without the page moving by itself.
  */
 export function usePlayer(count: number, intervalMs: number, initial = 0): Player {
   const [raw, setRaw] = useState(initial);

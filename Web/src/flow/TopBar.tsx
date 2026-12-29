@@ -17,8 +17,6 @@ export const SECTIONS = [
 export type SectionId = (typeof SECTIONS)[number]["id"];
 const IDS = SECTIONS.map(({ id }) => id);
 
-/** Two pieces of glass over the page: the name on the left, the links on the right. Once the page
- *  is scrolled the name folds into the mark. */
 export function TopBar({
   page,
   repository,
@@ -66,7 +64,6 @@ export function TopBar({
   );
 }
 
-/** A pane whose shine follows the pointer. */
 function Glass({ className, children }: { className: string; children: ReactNode }) {
   const shine = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -80,7 +77,6 @@ function Glass({ className, children }: { className: string; children: ReactNode
   );
 }
 
-/** The sections of the page, with a lens over the one being read. */
 function Sections({ current, onSection }: { current: SectionId | null; onSection: (id: SectionId) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const index = SECTIONS.findIndex(({ id }) => id === current);

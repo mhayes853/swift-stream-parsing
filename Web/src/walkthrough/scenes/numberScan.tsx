@@ -8,9 +8,9 @@ import type { SceneOf } from "../types";
 import { endLane, isVectorScan, plural } from "./numbers";
 import "./numbers.css";
 
-// Finding where a number token ends. A byte can be part of a number when its high nibble's table
-// entry and its low nibble's share a bit; each bit is one class of byte. With fewer than sixteen
-// bytes left in the chunk the same question is asked a byte at a time, with no table.
+// A byte can be part of a number when its high nibble's table entry and its low nibble's share a
+// bit; each bit is one class of byte. With fewer than sixteen bytes left in the chunk they are
+// tested one at a time, with no table.
 
 function frames(scene: SceneOf<"numberScan">): SceneFrame[] {
   const n = scene.numberScan;
@@ -153,7 +153,6 @@ function View({ scene, frame, context }: SceneViewProps<"numberScan">) {
   );
 }
 
-/** The parser's buffer once this step's chunk had been parsed, as recorded. */
 function bufferAfter(context: SceneContext): number[] {
   return context.trace.chunks[context.step.chunk]?.after.buffer ?? [];
 }

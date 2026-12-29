@@ -2,10 +2,9 @@ import { phaseOf } from "../lib/format";
 import type { Phase } from "../lib/format";
 import type { EiselLemire, NumberInfo, NumberScan, NumberWalk, SWARStep } from "../types";
 
-// What the four number scenes decide before anything is drawn. Every 64-bit quantity arrives as a
-// string and is split with `BigInt`; nothing here computes a value the recording does not carry.
+// Every 64-bit quantity arrives as a string and is split with `BigInt`; nothing here computes a
+// value the recording does not carry.
 
-/** A recorded word, `0x…` or decimal. */
 export function parseWord(text: string): bigint {
   return text.startsWith("-") ? -BigInt(text.slice(1)) : BigInt(text);
 }
@@ -15,7 +14,6 @@ export function bitsOf(word: bigint, width = 64): number[] {
   return Array.from({ length: width }, (_, i) => Number((word >> BigInt(width - 1 - i)) & 1n));
 }
 
-/** A recorded hex word without its leading zeros. */
 export function shortHex(text: string): string {
   return `0x${parseWord(text).toString(16).toUpperCase()}`;
 }
@@ -57,18 +55,15 @@ export function tones(of: (bit: number) => Tone): Tone[] {
 
 export const doubleTones = tones((bit) => (bit === 63 ? "sign" : bit >= MANTISSA_BITS ? "exponent" : "mantissa"));
 
-/** The magnitude as it is loaded, and once its leading zeros have been counted. */
 export function magnitudeTones(e: EiselLemire, counted: boolean): Tone[] {
   return tones((bit) => (bit > 63 - e.leadingZeros ? (counted ? "lead" : "off") : "sig"));
 }
 
-/** The number of low product bits the precision mask covers. */
 export function testedBits(e: EiselLemire): number {
   return bitsOf(parseWord(e.precisionMask)).filter((bit) => bit === 1).length;
 }
 
-/** The product's high word: whole, then with the bits under the mask, then with the bits the
- *  shift keeps. The kept bits have the tones they carry down to the finished `Double`. */
+/** The kept bits have the tones they carry down to the finished `Double`. */
 export function productTones(e: EiselLemire, stage: "product" | "tested" | "kept"): Tone[] {
   const tested = testedBits(e);
   return tones((bit) => {
@@ -135,7 +130,6 @@ export function isVectorScan(scan: NumberScan): boolean {
   return scan.from + scan.lanes.length <= scan.to;
 }
 
-/** The lane of the byte that ends the run, or -1 when no recorded lane does. */
 export function endLane(scan: NumberScan): number {
   return scan.lanes.findIndex((lane) => lane.live && !lane.hit);
 }
@@ -158,7 +152,6 @@ export function keptByte(index: number, width: number): boolean {
 
 // MARK: The walk
 
-/** Which segment each character of the token is in. */
 export function segmentOf(walk: NumberWalk): number[] {
   return Array.from({ length: walk.text.length }, (_, i) =>
     walk.segments.findIndex((s) => i >= s.from - walk.segments[0].from && i < s.from - walk.segments[0].from + s.length)
@@ -174,8 +167,8 @@ export function flagsOf(info: NumberInfo): { name: string; on: boolean }[] {
   ];
 }
 
-/** The flags the walk has set once `reached` of its segments have been read. `overflowed` is
- *  decided from the digit count, so it is only known with the finished `NumberInfo`. */
+/** `overflowed` is decided from the digit count, so it is only known with the finished
+ *  `NumberInfo`. */
 export function walkedInfo(walk: NumberWalk, reached: number): NumberInfo {
   if (reached > walk.segments.length) return walk.info;
   const roles = walk.segments.slice(0, reached).map((segment) => segment.role);
@@ -188,7 +181,6 @@ export function walkedInfo(walk: NumberWalk, reached: number): NumberInfo {
   };
 }
 
-/** Why Clinger's exact path passed on this number. */
 export function exactDeclined(info: NumberInfo): "magnitude" | "exponent" {
   return parseWord(info.magnitude) > 1n << 53n ? "magnitude" : "exponent";
 }

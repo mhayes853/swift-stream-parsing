@@ -12,7 +12,6 @@ import { usePour } from "./usePour";
 /** How long a change's line stays after the change has landed, in milliseconds. */
 const BEAM_FADE_MS = 420;
 
-/** A change on its way from the bytes that spelled it to the field it fills. */
 interface Beam {
   step: number;
   path: string;
@@ -21,12 +20,6 @@ interface Beam {
   kind: string;
 }
 
-/**
- * The recording's document, a chunk at a time. A chunk comes in as one packet and is read from
- * left to right; where the value changes, the reading stops and the change travels to the field
- * it fills. The value beside it is the one the parser held once those bytes were in. It runs by
- * itself, over and over; pressing a packet goes to the end of that chunk, and it runs on.
- */
 export function FlowDemo({ trace }: { trace: WalkthroughTrace }) {
   const { ref, arrived, entering, moving, clearing, still, goTo } = usePour<HTMLDivElement>(trace);
   const total = trace.bytes.length;
@@ -44,7 +37,6 @@ export function FlowDemo({ trace }: { trace: WalkthroughTrace }) {
   const edges = useMemo(() => connections(changes, fired), [changes, fired]);
   const beams = useBeams(ref, fired, arrived, still, kinds);
 
-  // The river runs faster while bytes are arriving.
   useEffect(() => {
     setReceiving(moving);
     return () => setReceiving(false);
@@ -124,8 +116,8 @@ export function FlowDemo({ trace }: { trace: WalkthroughTrace }) {
   );
 }
 
-/** The threads left in the gutter after a transfer. Measure at their own SVG origin,
- *  including when a font loads or a row wraps. Stacked panels use the highlights alone. */
+/** Measured from the layer's own origin, again when a font loads or a row wraps. Stacked panels
+ *  use the highlights alone. */
 function Connections({ edges, inspect }: {
   edges: ReturnType<typeof connections>;
   inspect: number | null;
@@ -168,14 +160,9 @@ function Connections({ edges, inspect }: {
   );
 }
 
-/**
- * The changes in flight. One starts when the reading passes the end of a step that changed the
- * value: from the last of the bytes that step consumed to the place in the field where what it
- * added is printed. Nothing flies when the count jumps, runs back, or nothing may move.
- */
 function useBeams(root: React.RefObject<HTMLElement | null>, fired: Link | null, arrived: number, still: boolean, kinds: Map<string, string>) {
   const [list, setList] = useState<Beam[]>([]);
-  // The last step a change set off for, kept after it lands so its mark does not start over.
+  // Kept after the change lands, so its mark does not start over.
   const [carried, setCarried] = useState(-1);
   const before = useRef({ step: fired?.step ?? -1, arrived });
   const timers = useRef(new Set<number>());
@@ -198,7 +185,6 @@ function useBeams(root: React.RefObject<HTMLElement | null>, fired: Link | null,
     if (!source || !target || !stream || !value || frame.width === 0) return;
     const from = source.getBoundingClientRect();
     const to = target.getClientRects()[0] ?? target.getBoundingClientRect();
-    // Where the value sits under the stream the change leaves downwards, and across otherwise.
     const below = value.top >= stream.bottom - 1;
     // Along the foot of the text at both ends, so the line underlines what it passes and what
     // it carries rides on it.
@@ -206,7 +192,6 @@ function useBeams(root: React.RefObject<HTMLElement | null>, fired: Link | null,
     const text = target.textContent ?? "";
     setList((all) => [...all.filter((beam) => beam.step !== fired.step).slice(-2), { step: fired.step, path, text, kind: kinds.get(fired.changes[0].path) ?? "" }]);
     setCarried(fired.step);
-    // It goes once it has landed and its line has faded.
     const { step } = fired;
     const timer = window.setTimeout(() => {
       timers.current.delete(timer);
@@ -217,8 +202,6 @@ function useBeams(root: React.RefObject<HTMLElement | null>, fired: Link | null,
   return { list, carried };
 }
 
-/** One chunk: a place for it from the first frame, then the packet, read up to `read`. Pressing
- *  it goes to the end of the chunk. */
 const Packet = memo(function Packet({ index, length, cells, tone, state, read, head, litFrom, litTo, end, onGo }: {
   index: number;
   length: number;
@@ -268,9 +251,8 @@ const Packet = memo(function Packet({ index, length, cells, tone, state, read, h
   );
 });
 
-/** The value readable once `arrived` bytes are in, each member laid over an unseen copy of what
- *  it ends as, so the panel is its final height from the first frame. What the last change added
- *  is marked, and waits for the change to reach it when one is on its way. */
+/** Each member is laid over an unseen copy of what it ends as, so the panel is its final height
+ *  from the first frame. */
 function Value({ trace, arrived, fired, carried, selected }: { selected: string[]; trace: WalkthroughTrace; arrived: number; fired: Link | null; carried: number }) {
   const { members, typeName } = trace.model;
   const rows = valueRows(members, demoValue(trace, arrived));

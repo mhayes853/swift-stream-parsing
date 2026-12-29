@@ -10,7 +10,6 @@ export type Metric = keyof typeof metrics;
 
 interface Series {
   name: string;
-  /** What this one does in the measurement, beside its colour above the chart. */
   description: string;
   /** The call an application makes to do the same. */
   api?: string;
@@ -56,7 +55,7 @@ export function formatTime(ns: number): string {
   return `${value.toLocaleString("en-US", { maximumSignificantDigits: 3 })} ${unit}`;
 }
 
-/** A dash in the log: this reader was not run on this payload. The row's `omitted` says why. */
+/** A dash in the log. The row's `omitted` says why. */
 export const NOT_RUN = "Not run";
 
 function compactCount(value: number) {
@@ -67,7 +66,6 @@ function compactCount(value: number) {
 const arrivals = { "1-32B": "1–32 bytes", "1400B": "1,400 bytes" };
 
 export function chart(metric: Metric) {
-  // Throughput of a whole document, against the streaming measures.
   const bulk = metric === "decode" || metric === "raw";
   const rows: { name: string; note: string; values: (number | null)[]; omitted?: string }[] = bulk
     ? data.payloads.flatMap(({ name, note, rawNote, ...values }) => {
@@ -80,8 +78,8 @@ export function chart(metric: Metric) {
         note: `${formatValue(updates)} chunks of ${arrivals[chunk as keyof typeof arrivals]}`
       }));
   const readers = columns[metric].map((column) => series[column]);
-  // Streaming spans four orders of magnitude. Use points on a log axis so close
-  // observations are distinguishable without suggesting a length from zero.
+  // Streaming spans four orders of magnitude. Use points on a log axis so close observations are
+  // distinguishable without suggesting a length from zero.
   const ticks = {
     decode: [0, 500, 1000, 1500, 2000, 2500],
     raw: [0, 1000, 2000, 3000, 4000, 5000, 6000],

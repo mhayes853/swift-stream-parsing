@@ -39,7 +39,6 @@ function readInk(): Ink {
   };
 }
 
-/** The river bends around the pointer, runs faster with the scroll and ripples on press. */
 export function River() {
   const ref = useRef<HTMLCanvasElement>(null);
   const lineRef = useRef<HTMLCanvasElement>(null);
@@ -245,7 +244,6 @@ function strokeLines(context: CanvasRenderingContext2D, { width }: World, { step
   });
 }
 
-/** What is in the water: the ripples and the bytes. */
 function paint(context: CanvasRenderingContext2D, world: World, motes: readonly Mote[], ink: Ink, narrow: boolean) {
   const { width } = world;
   for (const ripple of world.ripples) {
@@ -290,7 +288,6 @@ function paint(context: CanvasRenderingContext2D, world: World, motes: readonly 
       // Only a few bytes are close enough to read. The rest are points of light.
       if (!mote.letter && stirred < 0.4) {
         const radius = 0.55 + mote.depth * 1.25;
-        // The light around a point.
         context.globalAlpha = alpha * 0.16;
         dot(context, x, y, radius + 2.2);
         context.globalAlpha = alpha;

@@ -1,8 +1,5 @@
 import type { Call, Frame, Member, Step, Storage, ValueMember, WalkthroughTrace } from "../types";
 
-// The few words the walkthrough does use: what a step is called, and what to say about a step
-// that ran no kernel.
-
 const OPEN: Record<string, string> = { "{": "Object opens", "[": "Array opens" };
 const CLOSE: Record<string, string> = { "}": "Object closes", "]": "Array closes" };
 
@@ -29,11 +26,10 @@ export function stepTitle(step: Step, chunkCount: number): string {
 
 export const isCall = (part: string) => /^\w+\(\)$/.test(part);
 
-/** A title with the calls in it apart from the words, since they are set in the code's typeface: the
- *  two halves of a `()` in the headline's read as a zero. */
+/** Calls are set in the code's typeface: the two halves of a `()` in the headline's read as a
+ *  zero. */
 export const splitCalls = (title: string): string[] => title.split(/(\b\w+\(\))/).filter((part) => part !== "");
 
-/** What happened on a step that has no scene to say it. */
 export function plainNote(step: Step): { op: string; note: string } {
   switch (step.kind) {
     case "stringOpen":
@@ -57,21 +53,18 @@ export function plainNote(step: Step): { op: string; note: string } {
   }
 }
 
-/** A sink call the way it would be written at the call site. */
 export function callText(call: Call): string {
   const argument = call.text === undefined ? "" : JSON.stringify(call.text);
   return `${call.method}(${argument})`;
 }
 
-/** A call in the sink's log: the step that made it, and whether that is the one on screen. */
 export interface LoggedCall {
   step: number;
   call: Call;
   now: boolean;
 }
 
-/** The sink's last `limit` calls, the newest first. `made` is whether the step on screen has made
- *  its own yet. */
+/** `made` is whether the step on screen has made its own calls yet. */
 export function callLog(trace: WalkthroughTrace, step: Step, made: boolean, limit: number): LoggedCall[] {
   const log: LoggedCall[] = [];
   for (let index = made ? step.index : step.index - 1; index >= 0 && log.length < limit; index--) {
@@ -93,8 +86,6 @@ export interface ValueRow {
   streaming: boolean;
 }
 
-/** The value panel's rows: the model's members in declaration order with what the parser has
- *  written into each so far. */
 export function valueRows(members: Member[], value: ValueMember[]): ValueRow[] {
   const byPath = new Map(value.map((v) => [v.path, v]));
   return members.map((member) => {
@@ -112,13 +103,11 @@ export function valueRows(members: Member[], value: ValueMember[]): ValueRow[] {
   });
 }
 
-/** How a member's value is printed: strings quoted, everything else as the parser stored it. */
 export function valueText(row: ValueRow): string | undefined {
   if (row.text === undefined) return undefined;
   return row.kind === "StreamString" ? `"${row.text}` + (row.streaming ? "" : '"') : row.text;
 }
 
-/** What the panels beside the stage show. */
 export interface PanelState {
   state: string;
   /** The state the step moved out of, once it has. */
@@ -133,9 +122,8 @@ export interface PanelState {
 }
 
 /**
- * A step's effects land on its last beat. Until then the panels hold what the step before left,
- * so the value changes when the kernel that produced it finishes and not when its first
- * instruction is drawn.
+ * A step's effects land on its last beat. Until then the panels hold what the step before left, so
+ * the value changes when the kernel that produced it finishes.
  */
 export function panelState(trace: WalkthroughTrace, step: Step, settled: boolean): PanelState {
   if (settled) {

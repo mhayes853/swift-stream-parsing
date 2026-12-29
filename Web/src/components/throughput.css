@@ -53,7 +53,6 @@
   margin: 8px 0 0;
 }
 .chart-legend div { position: relative; padding-left: 22px; line-height: 1.45; }
-/* The mark the chart draws for this series. */
 .chart-legend div::before {
   content: "";
   position: absolute;

@@ -58,7 +58,6 @@ function frames(scene: SceneOf<"utf8">, context: SceneContext): SceneFrame[] {
   ];
 }
 
-/** A row of the bytes, coloured by what each one is to a character: a lead or a continuation. */
 function characterCells(bytes: number[], glyphs: string[], live: (lane: number) => boolean): Cell[] {
   return byteCells(bytes, { live }).map((cell, i) => ({
     ...cell,
@@ -68,7 +67,6 @@ function characterCells(bytes: number[], glyphs: string[], live: (lane: number) 
   }));
 }
 
-/** One lane's AND, a class at a time: a class is present when all three tables name it. */
 function Classes({ lane, labels, phase }: { lane: UTF8Lane; labels: string[]; phase: Phase }) {
   const shown = phase !== "future";
   return (

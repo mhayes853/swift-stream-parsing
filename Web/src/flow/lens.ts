@@ -1,5 +1,3 @@
-// The lens over the current section in the top bar. Pure: where it is and how it gets there.
-
 /** How far the page is scrolled, in pixels, before the name folds away. */
 export const FOLD_AT = 60;
 

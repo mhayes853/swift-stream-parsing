@@ -1,5 +1,4 @@
-/* The number scenes: the token's run, the eight-digit word, the general walk, and the conversions.
- * Everything lines up on the register rows' gutter of 96px plus 8px. */
+/* Everything lines up on the register rows' gutter of 96px plus 8px. */
 
 .wt-num-values { margin: 6px 0 6px 104px; }
 

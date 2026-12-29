@@ -7,10 +7,6 @@ import { tapeKindAt } from "./lib/scene";
 import { byteStates, chunkStarts, tapeFocus } from "./lib/tape";
 import type { Step, WalkthroughTrace } from "./types";
 
-/**
- * The document, one cell per byte, drawn once and kept on screen. What changes from step to step
- * is which bytes have arrived, which have been consumed, and which the current frame is touching.
- */
 export function Tape({
   trace,
   step,

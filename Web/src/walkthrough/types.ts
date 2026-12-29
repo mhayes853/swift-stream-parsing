@@ -8,7 +8,6 @@ export interface WalkthroughTrace {
   chunks: Chunk[];
   model: Model;
   steps: Step[];
-  /** The finished value, printed. */
   result: string;
   verified: Checks;
 }
@@ -29,7 +28,6 @@ export interface Chunk {
   after: ParserFields;
 }
 
-/** What the parser holds between calls, read off the shipped `JSONParser`. */
 export interface ParserFields {
   state: string;
   depth: number;
@@ -106,7 +104,6 @@ export interface Step {
   kind: StepKind;
   /** The chunk ended inside this token; a later step of the same kind finishes it. */
   cut: boolean;
-  /** The bytes of the document this step consumes. */
   offset: number;
   length: number;
   label: string;
@@ -195,7 +192,6 @@ export type Scene =
 export type SceneKind = Scene["kind"];
 export type SceneOf<K extends SceneKind> = Extract<Scene, { kind: K }>;
 
-/** A structural byte: one rung of the ladder. */
 export interface Transition {
   byte: number;
   before: string;

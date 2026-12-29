@@ -101,7 +101,6 @@ function inValue(step: SWARStep, i: number, width: number): boolean {
   return kept(step, width)[Math.floor(i / width)] >> BigInt((i % width) * 8) !== 0n;
 }
 
-/** The numbers a reduced word holds, first lane first. */
 function reading(step: SWARStep): string {
   if (!["pairs", "quads", "value"].includes(step.label)) return "";
   return kept(step, laneWidth(step)).join(" · ");

@@ -8,8 +8,8 @@ import type { NumberInfo, NumberSegment, SceneOf } from "../types";
 import { flagsOf, plural, segmentOf, walkedInfo } from "./numbers";
 import "./numbers.css";
 
-// Every number the short integer kernel does not take. The grammar is the order of the segments,
-// and the integer's and the fraction's digits go into one magnitude with no point in it.
+// Every number the short integer kernel does not take. The integer's and the fraction's digits go
+// into one magnitude with no point in it.
 
 const NAMES: Record<NumberSegment["role"], string> = {
   sign: "sign",
@@ -53,7 +53,6 @@ function frames(scene: SceneOf<"numberWalk">): SceneFrame[] {
   ];
 }
 
-/** `NumberInfo`'s four flags, each drawn whether or not it is set. */
 export function Flags({ info, phase }: { info: NumberInfo; phase: Phase }) {
   return (
     <div className={cx("wt-value", phase)}>

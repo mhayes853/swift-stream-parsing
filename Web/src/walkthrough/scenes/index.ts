@@ -30,8 +30,8 @@ export const scenes: SceneRegistry = {
   skip
 };
 
-/** The module for a scene, with the kind erased: the registry is indexed by the scene's own kind,
- *  so the pairing holds even though the type system cannot follow it through the lookup. */
+/** The kind is erased: the registry is indexed by the scene's own kind, so the pairing holds
+ *  even though the type system cannot follow it through the lookup. */
 export function moduleFor(scene: Scene): SceneModule<SceneKind> {
   return scenes[scene.kind] as unknown as SceneModule<SceneKind>;
 }

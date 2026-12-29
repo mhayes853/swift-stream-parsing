@@ -7,8 +7,7 @@ import { FeedIcon } from "./icons";
 import { ContainerBits } from "./parts";
 import type { Step, Storage, WalkthroughTrace } from "./types";
 
-/** Every state the recording passes through, in the order it first appears. Read off the trace
- *  rather than listed here, so a state the parser gains shows up without an edit. */
+/** Read off the trace, not listed here, so a state the parser gains shows up without an edit. */
 export function statesOf(trace: WalkthroughTrace): string[] {
   const seen: string[] = [];
   for (const step of trace.steps) {
@@ -44,7 +43,6 @@ export function ParserPanel({ trace, shown }: { trace: WalkthroughTrace; shown: 
 /** How many of the sink's calls stay on screen. */
 const LOG = 4;
 
-/** What comes out of the parse: the calls the sink received, and the value they have built. */
 export function Output({ trace, step, shown }: { trace: WalkthroughTrace; step: Step; shown: PanelState }) {
   const wrote = shown.made && step.calls.some((call) => call.wrote !== undefined);
   return (
@@ -105,8 +103,7 @@ function StorageBar({ storage, inlineCapacity }: { storage: Storage; inlineCapac
   );
 }
 
-/** The value as one tile a member. A tile is the size of what its member ends as, so nothing moves
- *  as the value fills in. */
+/** A tile is the size of what its member ends as, so nothing moves as the value fills in. */
 export function ValuePanel({ trace, step, shown }: { trace: WalkthroughTrace; step: Step; shown: PanelState }) {
   const { members, typeName, inlineStringCapacity } = trace.model;
   const rows = valueRows(members, shown.value).filter((row) => !row.container);

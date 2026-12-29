@@ -24,7 +24,6 @@ describe("index.html", () => {
   });
 });
 
-/** The custom properties a rule sets, by name. */
 function properties(css: string, selector: string): string[] {
   const start = css.indexOf(`${selector} {`);
   if (start < 0) throw new Error(`no rule ${selector}`);

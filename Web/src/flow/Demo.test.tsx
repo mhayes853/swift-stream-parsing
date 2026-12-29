@@ -12,8 +12,7 @@ const total = trace.bytes.length;
 const [first, second] = trace.chunks;
 const changes = links(trace);
 
-/** Stands in for the browser's frames and timers. Several loops run at once here, so every
- *  pending callback is called on each frame. */
+/** Several loops run at once here, so every pending callback is called on each frame. */
 function clock() {
   vi.useFakeTimers();
   let due = new Map<number, FrameRequestCallback>();
@@ -34,7 +33,6 @@ function clock() {
   };
   return {
     run,
-    /** Runs until `bytes` are in and the reading has come to rest there. */
     until(bytes: number) {
       for (let spent = 0; spent < 20000; spent += 20) {
         run(20);
@@ -72,7 +70,6 @@ describe("FlowDemo", () => {
     const time = clock();
     render(<FlowDemo trace={trace} />);
     time.run(240 + ENTER_MS / 2);
-    // On its way in: the packet is there and none of it counts yet.
     expect(packet(0)).toHaveClass("now");
     expect(count(0)).toBeInTheDocument();
     expect(document.querySelectorAll(".flow-cell-b.read")).toHaveLength(0);
@@ -171,7 +168,6 @@ describe("FlowDemo", () => {
     expect(carry).toHaveTextContent(change.changes[0].after);
     expect(document.querySelector(".flow-beam")!.getAttribute("d")).toMatch(/^M/);
     expect(document.querySelector(".flow-fresh")).toHaveClass("carried");
-    // It goes when it has landed and its line has faded. The mark it left stays as it is.
     time.run(HOLD_MS + 500);
     expect(document.querySelector(".flow-carry")).toBeNull();
     expect(document.querySelector(".flow-beam")).toBeNull();

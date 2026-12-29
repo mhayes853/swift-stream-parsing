@@ -1,5 +1,3 @@
-/* The three string scenes: the run scanner, the UTF-8 validator, an escape. */
-
 /* A byte row that has not been produced keeps the second line its hex will fill. */
 .wt-strings .vec-lane.ghost .s:empty::before { content: "\00a0"; }
 

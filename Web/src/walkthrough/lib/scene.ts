@@ -1,9 +1,6 @@
 import type { ComponentType } from "react";
 import type { Scene, SceneKind, SceneOf, Step, WalkthroughTrace } from "../types";
 
-// What a scene has to supply. A scene is one kernel running over one stretch of bytes; it is drawn
-// one frame at a time, and each frame names itself and marks the bytes it touches.
-
 export type TapeKind = "window" | "cursor" | "next";
 
 /** A half-open range of *document* offsets. */
@@ -42,8 +39,7 @@ export interface SceneModule<K extends SceneKind> {
 
 export type SceneRegistry = { [K in SceneKind]: SceneModule<K> };
 
-/** Marks a range of a scene's own offsets, which is nothing when the scene ran over the parser's
- *  buffer and so has no place in the document. */
+/** Empty when the scene ran over the parser's buffer, which has no place in the document. */
 export function mark(scene: Scene, from: number, to: number, kind: TapeKind): TapeMark[] {
   if (scene.origin === undefined || to <= from) return [];
   return [{ from: scene.origin + from, to: scene.origin + to, kind }];

@@ -4,16 +4,13 @@ import { bankFade, noise } from "./course";
 // The lines of the river. Each is a ribbon on the graphics card: a canvas's own strokes are masks
 // the size of the page, and fifty of them a frame were the whole cost of the river.
 
-/** The lines drawn along the water, bank to bank. One in eight is bright. */
 export const LANES = Array.from({ length: 51 }, (_, i) => -1.12 + (i * 2.24) / 50);
 const isBright = (lane: number) => lane % 8 === 0;
 /** How far apart a line's points are, in pixels: closer on a narrow page, where it turns tighter. */
 export const stepFor = (width: number) => Math.min(Math.max(width / 100, 4), 12);
 
-/** How a line is drawn: how strong, how wide, how far its light reaches, and whether bytes run
- *  along it. */
+/** `reach` is how far a line's light goes, and `runs` whether bytes run along it. */
 export const lineStyles = LANES.map((at, lane) => {
-  // Less light toward the banks.
   const intensity = 1 - 0.55 * Math.abs(at);
   return isBright(lane)
     ? { alpha: 0.7 * intensity, width: 1.5, reach: 15, runs: true }

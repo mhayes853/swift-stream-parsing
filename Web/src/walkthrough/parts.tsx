@@ -4,12 +4,10 @@ import type { Cell, Phase } from "./lib/format";
 import { hex } from "./lib/format";
 import type { LookupTable } from "./types";
 
-// What scenes are drawn with. A vector kernel is a stack of register rows, one per 128-bit value,
-// lanes aligned in columns so a value only moves down; the operation between two rows is named for
-// the instruction it is.
+// A vector kernel is a stack of register rows, one per 128-bit value, with lanes aligned in columns
+// so a value only moves down.
 
-/** The frame around one scene's drawing. Scrolls sideways on its own, so a sixteen-lane register
- *  never widens the page. */
+/** Scrolls sideways on its own, so a sixteen-lane register never widens the page. */
 export function Stack({ children, label }: { children: ReactNode; label?: string }) {
   return (
     <div className="vec-stack" role="group" aria-label={label}>
@@ -19,10 +17,9 @@ export function Stack({ children, label }: { children: ReactNode; label?: string
 }
 
 /**
- * One register. `future` keeps its box and draws nothing, so the stack does not reflow as the
- * animation runs; `now` deals its lanes in left to right; `past` is already computed. A row that
- * is updated in place rather than produced passes `changed` lanes and a new `epoch`, or React
- * reuses the nodes and the change happens invisibly.
+ * `future` keeps its box and draws nothing, so the stack does not reflow as the animation runs. A
+ * row that is updated in place rather than produced passes `changed` lanes and a new `epoch`, or
+ * React reuses the nodes and the change happens invisibly.
  */
 export function VectorRow({
   op,
@@ -77,7 +74,6 @@ export function VectorRow({
   );
 }
 
-/** The operation between two rows. */
 export function VectorOp({ symbol, label, phase = "past" }: { symbol: string; label: string; phase?: Phase }) {
   return (
     <div className={`vec-op-row ${phase}`}>
@@ -90,7 +86,7 @@ export function VectorOp({ symbol, label, phase = "past" }: { symbol: string; la
   );
 }
 
-/** A byte as its set bits, lowest first, each named in the tooltip. */
+/** Lowest bit first. */
 export function Bits({ value, labels }: { value: number; labels: string[] }) {
   return (
     <span className="bits" title={labels.map((l, i) => ((value >> i) & 1 ? `✓ ${l}` : `· ${l}`)).join("\n")}>
@@ -101,8 +97,8 @@ export function Bits({ value, labels }: { value: number; labels: string[] }) {
   );
 }
 
-/** A sixteen-entry lookup table. `active` is the cell the current lane indexes; `touched` are the
- *  cells any lane of the register has read. */
+/** `active` is the cell the current lane indexes; `touched` are the cells any lane of the
+ *  register has read. */
 export function TableStrip({
   table,
   active,
@@ -137,8 +133,7 @@ export function TableStrip({
   );
 }
 
-/** What the current frame did, in the one place a reader looks for it. The slot it sits in
- *  announces it. */
+/** The slot this sits in announces it. */
 export function StepNote({ op, children }: { op: string; children: ReactNode }) {
   return (
     <p className="step-note">
@@ -148,12 +143,10 @@ export function StepNote({ op, children }: { op: string; children: ReactNode }) 
   );
 }
 
-/** A parser state, drawn the same wherever it appears. */
 export function StatePill({ state, phase = "past" }: { state: string; phase?: Phase }) {
   return <span className={`state-pill ${phase}`}>{state}</span>;
 }
 
-/** The parser's `containers` bits: one cell per open container, outermost first. */
 export function ContainerBits({ containers, changed }: { containers: number[]; changed?: number }) {
   if (containers.length === 0) return <span className="container-bits empty">none open</span>;
   return (
@@ -167,7 +160,6 @@ export function ContainerBits({ containers, changed }: { containers: number[]; c
   );
 }
 
-/** A labelled scalar value that appears when its frame is reached. */
 export function Value({
   label,
   children,

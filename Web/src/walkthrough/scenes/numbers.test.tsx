@@ -109,7 +109,6 @@ describe("number walk", () => {
     expect(w.segments[w.segments.length - 1].magnitudeAfter).toBe(w.info.magnitude);
     const frames = numberWalk.frames(scene, context);
     expect(frames).toHaveLength(w.segments.length + 1);
-    // The flags the segments set add up to the recorded ones.
     expect(walkedInfo(w, w.segments.length)).toEqual({ ...w.info, overflowed: false });
     expect(walkedInfo(w, 1).fraction).toBe(false);
     expect(walkedInfo(w, w.segments.length + 1)).toEqual(w.info);

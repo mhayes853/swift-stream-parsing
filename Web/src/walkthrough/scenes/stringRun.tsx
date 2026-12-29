@@ -7,9 +7,8 @@ import type { SceneOf, StringRun, StringRunBlock } from "../types";
 import { FRAMES_PER_BLOCK, plural, runPlan, stopByte, stopNames } from "./strings";
 import "./strings.css";
 
-// Finding where a run of plain string content ends. Three compares find a quote, a backslash or a
-// control byte; everything before the first of them is content. The bytes passed over are ORed
-// together on the way, which leaves a top bit set if any of them was not ASCII.
+// Everything before the first quote, backslash or control byte is content. The bytes passed over
+// are ORed together on the way, which leaves a top bit set if any of them was not ASCII.
 
 function ending(run: StringRun): string {
   const count = plural(run.end - run.from, "byte");
@@ -64,7 +63,6 @@ function frames(scene: SceneOf<"stringRun">): SceneFrame[] {
   return out.length > 0 ? out : [{ op: "cmp", note: "The chunk has no bytes left to scan.", marks: resolved }];
 }
 
-/** A byte row whose multi-byte characters are drawn on their lead byte. */
 function contentCells(bytes: number[]): Cell[] {
   const glyphs = utf8Glyphs(bytes);
   return byteCells(bytes).map((cell, i) => ({ ...cell, text: glyphs[i] }));

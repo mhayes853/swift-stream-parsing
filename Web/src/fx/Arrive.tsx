@@ -3,9 +3,8 @@ import { prefersReducedMotion, useInView } from "../home/useInView";
 import { arrivalDuration, glyphState, glyphWords } from "./glyphs";
 
 /**
- * A run of heading text that resolves out of noise when it comes into view. The words are on the
- * page from the start and only change state, so nothing reflows as they arrive. A screen reader
- * is given the text once, whole.
+ * The words are on the page from the start and only change state, so nothing reflows as they
+ * arrive. A screen reader is given the text once, whole.
  */
 export function Arrive({ children: text }: { children: string }) {
   return prefersReducedMotion() ? <>{text}</> : <Arriving text={text} />;

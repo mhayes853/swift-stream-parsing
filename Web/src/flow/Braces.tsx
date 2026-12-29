@@ -1,12 +1,11 @@
 import { type Ref, useId } from "react";
 
-// One continuous outline. A second impression behind the face gives the glass its thickness.
+// A second impression behind the face gives the glass its thickness.
 const outline = `M208 67 H180 Q115 67 115 131 V180 Q115 229 68 229
   V271 Q115 271 115 320 V369 Q115 433 180 433 H208 V388 H186
   Q166 388 166 366 V314 Q166 265 127 250 Q166 235 166 186 V134
   Q166 112 186 112 H208 Z`;
 
-/** Two halves of the same glass mould, lit from opposite sides of the stream. */
 export function Braces({ ref }: { ref: Ref<SVGSVGElement> }) {
   const id = useId();
   return (

@@ -7,13 +7,12 @@ import input from "./Person.swift?raw";
 export const MACRO_INPUT = input.trimEnd();
 export const MACRO_EXPANSION = expansion.trimEnd();
 
-// The longest line the expansion is shown with, and the longest a comment in it runs to. Code
-// scrolls sideways on a phone. A comment is prose, so it is kept to what a phone 390 points wide shows.
+// Code scrolls sideways on a phone; a comment is prose and has to fit one 390 points wide.
 export const EXPANSION_COLUMNS = 80;
 export const COMMENT_COLUMNS = 42;
 
-// `source` without its comments. Only a comment on a line of its own is one: the snapshot has
-// none, so a `//` after code stays and fails the comparison.
+// Only a comment on a line of its own is taken out: the snapshot has none, so a `//` after code
+// stays and fails the comparison.
 export function code(source: string): string {
   return source
     .split("\n")
@@ -21,8 +20,8 @@ export function code(source: string): string {
     .join("\n");
 }
 
-// `source` with its layout removed: white space survives only between two words, where it
-// separates them. Two sources with the same result differ in line breaks and indentation alone.
+// White space survives only between two words, where it separates them, so two sources with the
+// same result differ in line breaks and indentation alone.
 export function tokens(source: string): string {
   return source
     .trim()

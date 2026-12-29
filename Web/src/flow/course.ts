@@ -1,19 +1,16 @@
-// The river in the hero, as arithmetic: the course it runs, what disturbs it, and how a
-// thing floating in it answers. No canvas and no DOM here; `River.tsx` draws what this decides.
+// No canvas and no DOM here: `River.tsx` draws what this decides.
 
 export interface Vec {
   x: number;
   y: number;
 }
 
-/** A turn of water shed from behind the rock, carried downstream while it dies away. */
 export interface Eddy extends Vec {
   /** Which way it turns, and how hard. */
   spin: number;
   age: number;
 }
 
-/** A ring spreading from where something was dropped in. */
 export interface Ripple extends Vec {
   age: number;
 }
@@ -61,19 +58,17 @@ export function stillWater(width: number, height: number): World {
   };
 }
 
-/** How fast the river runs: its own pace, more while bytes are arriving, and the page's scroll
- *  on top, so scrolling up runs it backwards. */
+/** The page's scroll is added to the river's own pace, so scrolling up runs it backwards. */
 export function currentFor(scroll: number, receiving: boolean): number {
   const pushed = REST_CURRENT * (receiving ? 3.2 : 1) + scroll * 0.42;
   return Math.min(Math.max(pushed, -MAX_CURRENT), MAX_CURRENT);
 }
 
-/** The height the river runs at, `x` across the page, on lane `lane`: 0 is the middle of the
- *  stream and ±1 its banks. */
+/** `lane` 0 is the middle of the stream and ±1 its banks. */
 export function courseY(world: Pick<World, "width" | "height" | "time" | "bend">, x: number, lane: number): number {
   const { width, height, time, bend } = world;
-  // A fan of filaments either side of the gap between the braces. The extra turn
-  // depends on the lane so the strands cross, but every one goes through the gap.
+  // The turn depends on the lane so the strands cross, but every one goes through the gap between
+  // the braces.
   const u = x / width - 0.5;
   const phase = u * 9 + bend + time * 0.15;
   const middle = 0.5 - 0.13 * Math.sin(u * 7) + u * 0.06 * Math.sin(phase);
@@ -82,12 +77,11 @@ export function courseY(world: Pick<World, "width" | "height" | "time" | "bend">
   return height * (middle + spread * (lane * 0.86 + twist * 0.48));
 }
 
-/** The river's slope there, as an angle: what a mote on it is turned to. */
 export function courseAngle(world: Pick<World, "width" | "height" | "time" | "bend">, x: number, lane: number): number {
   return Math.atan2(courseY(world, x + 12, lane) - courseY(world, x - 12, lane), 24);
 }
 
-/** The push at a point, in pixels a second squared, from everything disturbing the water. */
+/** In pixels a second squared. */
 export function forceAt(world: World, x: number, y: number): Vec {
   let fx = 0;
   let fy = 0;
@@ -131,7 +125,6 @@ export function forceAt(world: World, x: number, y: number): Vec {
   return { x: fx, y: fy };
 }
 
-/** The river `dt` seconds later. `shed` says whether an eddy comes off the rock now. */
 export function stepWorld(world: World, dt: number, target: number): World {
   const current = world.current + (target - world.current) * (1 - Math.exp(-dt * 7));
   const time = world.time + dt;
@@ -156,7 +149,7 @@ export function stepWorld(world: World, dt: number, target: number): World {
   };
 }
 
-/** Moves the rock toward the pointer. It follows a little behind, as a thing in water does. */
+/** It follows a little behind the pointer, as a thing in water does. */
 export function stepRock(rock: World["rock"], pointer: Vec, present: boolean, dt: number): World["rock"] {
   const presence = rock.presence + ((present ? 1 : 0) - rock.presence) * (1 - Math.exp(-dt * (present ? 9 : 4)));
   // Coming back from nowhere it starts where the pointer is, not where it last was.
@@ -167,9 +160,8 @@ export function stepRock(rock: World["rock"], pointer: Vec, present: boolean, dt
   return { x, y, vx: dt > 0 ? (x - rock.x) / dt : 0, vy: dt > 0 ? (y - rock.y) / dt : 0, presence };
 }
 
-/** The square of glass is centred on the wider canvas. Follow the same eased
- *  pointer as the water, fading the tilt outside the square. The halves spread
- *  furthest when the pointer passes through the middle. */
+/** The square of glass is centred on the wider canvas, so both axes are measured against its
+ *  height. The tilt fades outside the square. */
 export function bracePose({ width, height, rock }: Pick<World, "width" | "height" | "rock">) {
   const x = (2 * rock.x - width) / height;
   const y = (2 * rock.y - height) / height;
@@ -192,7 +184,7 @@ export interface Drift {
   vy: number;
 }
 
-/** One step of a damped spring under a push. Velocity first, so it cannot run away. */
+/** A damped spring under a push. Velocity first, so it cannot run away. */
 export function stepDrift(drift: Drift, push: Vec, stiffness: number, damping: number, dt: number): Drift {
   const vx = (drift.vx + (push.x - stiffness * drift.x) * dt) / (1 + damping * dt);
   const vy = (drift.vy + (push.y - stiffness * drift.y) * dt) / (1 + damping * dt);
@@ -260,12 +252,10 @@ const SETTLED: Drift = { x: 0, y: 0, vx: 0, vy: 0 };
 /** Too little to see, and too slow to become more. */
 const isSettled = ({ x, y, vx, vy }: Drift) => Math.abs(x) + Math.abs(y) < 0.05 && Math.abs(vx) + Math.abs(vy) < 0.05;
 
-/** Whether anything is pushing the water: the rock, an eddy, a ripple or the page's scroll. */
 export function isCalm({ rock, eddies, ripples, scroll }: World): boolean {
   return rock.presence === 0 && eddies.length === 0 && ripples.length === 0 && scroll === 0;
 }
 
-/** The mote `dt` seconds later: along its lane by the current, off it by whatever pushes. */
 export function stepMote(world: World, mote: Mote, dt: number): Mote {
   let x = mote.x + moteSpeed(world, mote) * dt;
   let drift = mote.drift;
@@ -282,19 +272,17 @@ export function stepMote(world: World, mote: Mote, dt: number): Mote {
   return { ...mote, x, drift: stepDrift(drift, push, 13, 4.2, dt) };
 }
 
-/** How stirred up it is, 0 to 1: drawn warmer and brighter, so a wake can be seen. */
+/** 0 to 1. What is stirred up is drawn warmer and brighter, so a wake can be seen. */
 export function stir(drift: Drift): number {
   return Math.min(Math.hypot(drift.vx, drift.vy) / 260 + Math.hypot(drift.x, drift.y) / 170, 1);
 }
 
-/** Where a line of the water runs, bent round whatever is in it. A line has no speed of its own,
- *  so it is moved by the push there rather than sprung by it. */
+/** A line has no speed of its own, so it is moved by the push there rather than sprung by it. */
 export function lineY(world: World, x: number, lane: number): number {
   const y = courseY(world, x, lane);
   return y + bendAt(world, x, y);
 }
 
-/** How far a line passing through a point is moved there. */
 function bendAt(world: World, x: number, y: number): number {
   let shift = 0;
   const { rock } = world;
@@ -321,8 +309,7 @@ function bendAt(world: World, x: number, y: number): number {
   return shift;
 }
 
-/** Whether anything in the water could move a line where it crosses `x`, by more than a tenth of
- *  a pixel. */
+/** Whether anything in the water could move a line by more than a tenth of a pixel at `x`. */
 function isBent({ rock, eddies, ripples }: World, x: number): boolean {
   if (rock.presence > 0 && Math.abs(x - rock.x) < 118 * 2.6) return true;
   if (eddies.some((eddy) => Math.abs(x - eddy.x) < (46 + eddy.age * 34) * 2.45)) return true;
@@ -339,9 +326,9 @@ export interface Lines {
 }
 
 /**
- * Every line of the river in one pass. It is what `lineY` gives, but the course's sines depend on
- * the column or on the lane and not on both: worked out once for each, a frame takes a few hundred
- * where a call for each point took twenty thousand. `into` is the last frame's, used again.
+ * The same as `lineY`, but the course's sines depend on the column or on the lane and not on both:
+ * worked out once for each, a frame takes a few hundred where a call for each point took twenty
+ * thousand. `into` is the last frame's, used again.
  */
 export function drawLines(world: World, lanes: readonly number[], step: number, into?: Lines): Lines {
   const { width, height, time, bend } = world;
@@ -368,11 +355,9 @@ export function drawLines(world: World, lanes: readonly number[], step: number, 
   return { step, columns, y };
 }
 
-/** Where the left bank's fade starts and ends, as shares of the river's width. Beside the headline
- *  the water has to be gone before the text. */
+/** Shares of the river's width. Beside the headline the water has to be gone before the text. */
 export const bankFade = (narrow: boolean): [number, number] => (narrow ? [0, 0.1] : [0.19, 0.35]);
 
-/** How much of something at a point is left by the fades at the river's four edges. */
 export function fadeAt({ width, height }: World, x: number, y: number, narrow: boolean): number {
   const [gone, whole] = bankFade(narrow);
   const share = (value: number) => Math.min(Math.max(value, 0), 1);
@@ -381,9 +366,9 @@ export function fadeAt({ width, height }: World, x: number, y: number, narrow: b
   return share((u - gone) / (whole - gone)) * share((1 - u) / 0.1) * share(v / 0.13) * share((1 - v) / 0.13);
 }
 
-/** How the drawing is keeping up: the time between frames, averaged, since it last gave anything
- *  up, and how much it has given up. 0 is everything; 1 loses the top bar's blur and the canvas's
- *  extra resolution; 2 also loses half of what is drawn. */
+/** `average` is the time between frames since the drawing last gave anything up. `given` is how
+ *  much it has: 0 is everything; 1 loses the top bar's blur and the canvas's extra resolution; 2
+ *  also loses half of what is drawn. */
 export interface Effort {
   average: number;
   frames: number;
@@ -394,8 +379,7 @@ export const FULL_EFFORT: Effort = { average: 1000 / 60, frames: 0, given: 0 };
 const WATCHED = 70;
 const TOO_LONG = 27;
 
-/** The same after one more frame, `interval` milliseconds after the last. What is given up stays
- *  given up: taking it back would only lose it again. */
+/** What is given up stays given up: taking it back would only lose it again. */
 export function watch(effort: Effort, interval: number): Effort {
   // A tab that was hidden, or a page that was still loading, says nothing about drawing.
   if (interval <= 0 || interval > 400) return effort;
@@ -407,7 +391,6 @@ export function watch(effort: Effort, interval: number): Effort {
   return { ...effort, average, frames };
 }
 
-/** The least time between two frames of the river, in milliseconds. A screen that refreshes
- *  more than a hundred times a second gets every second frame: at this pace of water the others
- *  cannot be told apart, and each costs as much. */
+/** In milliseconds. A screen that refreshes more than a hundred times a second gets every second
+ *  frame: at this pace of water the others cannot be told apart, and each costs as much. */
 export const SHORTEST_FRAME = 9.5;

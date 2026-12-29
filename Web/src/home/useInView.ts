@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
 /**
- * Whether an element has scrolled into view. `once` latches it, for an entrance that should not
- * replay. Where there is no IntersectionObserver the element counts as in view.
+ * `once` latches, for an entrance that should not replay. Where there is no IntersectionObserver
+ * the element counts as in view.
  */
 export function useInView<T extends Element>(options: { once?: boolean; margin?: string } = {}) {
   const { once = false, margin = "0px" } = options;

@@ -1,6 +1,4 @@
-/* The walkthrough: an instrument. Controls along the top, the document as a tape with a read
- * head, the sink's calls and the value under it, then the stage a kernel is drawn on.
- * Scene-specific rules live with their scene group. */
+/* Scene-specific rules live with their scene group. */
 
 .walkthrough {
   position: relative;
@@ -31,7 +29,7 @@
   color: var(--text-primary);
 }
 .wt-move:hover { background: var(--surface-3); border-color: var(--text-primary); }
-/* At either end of the parse. It stays focusable, so the keyboard keeps its place. */
+/* It stays focusable, so the keyboard keeps its place. */
 .wt-move[aria-disabled="true"] { opacity: 0.38; cursor: default; }
 .wt-controls .wt-play {
   display: inline-flex;
@@ -67,7 +65,6 @@
 .wt-switch button:hover { background: var(--surface-3); }
 .wt-switch button[aria-pressed="true"] { background: var(--series-1); color: var(--on-accent); font-weight: 700; box-shadow: var(--glow-1); }
 
-/* The scrubber: one LED per parse call, with the range input laid over them. */
 .wt-scrub { position: relative; margin: 22px 0 0; }
 .wt-scrub-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 14px; font-weight: 500; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .wt-position b { color: var(--text-primary); font-weight: 700; }
@@ -159,9 +156,7 @@
 /* A chunk boundary is a gap and a rule, so it reads without counting cells. */
 .wt-byte.chunk-start { margin-left: 6px; box-shadow: -4px 0 0 -1px var(--series-2); }
 .wt-byte.pending { color: var(--text-muted); opacity: 0.4; background: transparent; border: 1px dashed var(--axis); }
-/* A chunk fades in left to right, quickly: the whole of it is there in a third of a second. */
 .wt-byte.arriving { animation: byte-arrive 160ms ease-out backwards; animation-delay: calc(var(--i, 0) * 3ms); }
-/* Behind the read head: the trail it leaves. */
 .wt-byte.done { color: color-mix(in srgb, var(--series-1) 55%, var(--text-muted)); background: color-mix(in srgb, var(--series-1) 7%, var(--surface-1)); }
 .wt-byte.now {
   background: color-mix(in srgb, var(--series-2) 30%, var(--surface-1));
@@ -227,9 +222,8 @@
   box-shadow: var(--glow-2);
 }
 
-/* One explanation giving way to the next. Both are in the slot for as long as the change takes,
- * laid over each other: the old one leaves the way the walkthrough is moving and the new one comes
- * in behind it. The slot is as tall as what it holds now, and gets there over the same time. */
+/* The old explanation and the new are in the slot together, laid over each other, for as long as
+ * the change takes. */
 .wt-swap { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; transition: height var(--wt-swap, 0ms) cubic-bezier(0.3, 0.7, 0.2, 1); }
 .wt-swap-item { grid-area: 1 / 1; min-width: 0; }
 .wt-swap-item.out { pointer-events: none; animation: wt-swap-out calc(var(--wt-swap, 0ms) * 0.42) ease-in both; }
@@ -246,7 +240,6 @@
 .wt-frames-dots .wt-step-in { margin-left: 10px; padding: 7px 15px; font-size: 14px; font-weight: 500; color: var(--series-1); border-color: color-mix(in srgb, var(--series-1) 50%, transparent); border-radius: var(--radius-pill); }
 .wt-frames-dots .wt-step-in:hover { box-shadow: var(--glow-1); }
 
-/* The last beat: the value the parse ended on. */
 .wt-finish {
   margin-top: 6px;
   padding: 16px 18px;
@@ -331,12 +324,11 @@
 }
 .wt-output h3::before { align-self: center; width: 9px; height: 9px; }
 .wt-output h3 span { margin-left: auto; }
-/* The step's write on its way from one to the other. */
 .wt-feed { display: grid; place-items: center; color: var(--axis); transition: color 220ms ease; }
 .wt-feed .wt-icon { width: 30px; height: 30px; }
 .wt-feed.on { color: var(--series-2); filter: drop-shadow(0 0 8px var(--series-2)); }
 
-/* The newest call is always the top row; it is lit on the step that made it. */
+/* The newest call is always the top row. */
 .wt-calls { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-rows: 44px; grid-auto-rows: 28px; gap: 4px; min-height: 140px; }
 .wt-calls li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 12px; border: 1px solid transparent; border-radius: var(--radius-s); font-size: 13.5px; opacity: calc(1 - var(--age, 0) * 0.17); }
 .wt-calls li:first-child { font-size: 16px; border-color: var(--border); background: var(--surface-1); }
@@ -484,7 +476,6 @@
 .table-cell.touched { border-color: var(--series-3); background: color-mix(in srgb, var(--series-3) 14%, var(--surface-1)); }
 .table-cell.active { border-color: var(--series-1); background: color-mix(in srgb, var(--series-1) 20%, var(--surface-1)); box-shadow: var(--glow-1); }
 
-/* A named scalar that appears when its frame is reached. */
 .wt-values { display: flex; flex-wrap: wrap; gap: 6px; }
 .wt-value { display: flex; flex-direction: column; gap: 1px; padding: 5px 9px; border: 1px solid var(--grid); border-radius: var(--radius-cell); background: var(--surface-1); min-width: 88px; }
 .wt-value.wide { flex-basis: 100%; }
@@ -582,9 +573,8 @@
   .wt-body, .wt-output { grid-template-columns: minmax(0, 1fr); }
   .wt-feed { height: 26px; }
   .wt-feed .wt-icon { rotate: 90deg; }
-  /* One height for every step, so the page under the stage never moves. The title and its tabs, the
-     note and the drawing each have a place of their own in it. A drawing sits in the middle of its
-     place, and the few that are taller scroll inside it (`lib/follow.ts`). */
+  /* One height for every step, so the page under the stage never moves. The few drawings taller
+     than their place scroll inside it (`lib/follow.ts`). */
   .wt-stage { display: grid; grid-template-rows: 70px 98px minmax(0, 1fr); height: 710px; min-height: 0; contain: layout; }
   .wt-stage > .wt-swap { height: auto !important; min-height: 0; transition: none; }
   .wt-stage-head { flex-flow: column; align-items: flex-start; gap: 8px; }
@@ -610,7 +600,6 @@
   .walkthrough { padding: 12px; margin-left: -8px; margin-right: -8px; }
   .walkthrough.loading { min-height: 2190px; }
   .wt-byte { width: 12px; height: 18px; font-size: 10px; }
-  /* Play has a row of its own; the groups wrap under it with their controls lined up. */
   .wt-controls { gap: 12px 18px; }
   .wt-controls .wt-play { width: 100%; }
   .wt-scrub-head, .wt-label { font-size: 13px; }

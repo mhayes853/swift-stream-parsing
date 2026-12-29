@@ -10,20 +10,13 @@ export interface Pour<T extends Element> {
   arrived: number;
   /** The chunk on its way in, before its first byte counts. */
   entering: number | null;
-  /** A chunk is coming in or being read. */
   moving: boolean;
-  /** The finished document is fading out, before the next pass starts. */
   clearing: boolean;
   still: boolean;
-  /** Runs on, or empties back, to a byte count. The pass goes on from there. */
   goTo(bytes: number): void;
 }
 
-/**
- * The demo's transport, a chunk at a time: a packet comes in, is read through at a pace the eye
- * can follow, and the pass rests. Once the document is in it stays for a while, clears, and the
- * next pass starts. Where nothing may move, it opens finished and only a press changes it.
- */
+/** Where nothing may move, the demo opens finished and only a press changes it. */
 export function usePour<T extends Element>(trace: WalkthroughTrace): Pour<T> {
   const [ref, inView] = useInView<T>();
   const still = prefersReducedMotion();
@@ -39,7 +32,6 @@ export function usePour<T extends Element>(trace: WalkthroughTrace): Pour<T> {
   at.current = bytes;
   const changes = useMemo(() => links(trace), [trace]);
 
-  // One run: the packet comes in, then is read to the target.
   useEffect(() => {
     if (target === null) return;
     const from = at.current;
@@ -85,7 +77,6 @@ export function usePour<T extends Element>(trace: WalkthroughTrace): Pour<T> {
     };
   }, [target, trace, changes, still]);
 
-  // By itself: the next chunk after a rest, or, with the document in, the next pass.
   useEffect(() => {
     if (still || !inView || target !== null) return;
     const [wait, next] = clearing

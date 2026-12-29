@@ -11,13 +11,8 @@ interface Leaving {
 }
 
 /**
- * One slot whose content is replaced. When `id` changes, what was there stays for `ms` and leaves
- * the way the walkthrough is moving while the new content comes in after it, and the slot's
- * height runs from the old content's to the new. With `ms` at zero, or under reduced motion, the
- * content is replaced at once.
- *
- * Content that changes under the same `id` is updated in place: a scene stepping through its
- * frames is one drawing, not a row of them.
+ * The content is replaced only when `id` changes. What changes under the same `id` is updated in
+ * place: a scene stepping through its frames is one drawing, not a row of them.
  */
 export function Swap({
   id,

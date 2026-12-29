@@ -8,7 +8,6 @@ function checkChart(container: HTMLElement, metric: Metric, limit?: number) {
   const { bulk, series, rows } = chart(metric);
   const table = within(screen.getByRole("table"));
   expect(table.getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Payload", ...series.map((s) => s.name)]);
-  // What each reader does stands above the numbers.
   const legend = [...container.querySelectorAll(".chart-legend dd")].map((d) => d.textContent);
   expect(legend).toEqual(series.length > 1 ? series.map((s) => s.description) : []);
   const groups = container.querySelectorAll(".throughput-group");

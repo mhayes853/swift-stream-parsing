@@ -4,9 +4,8 @@ import { mark } from "../lib/scene";
 import { Stack, TableStrip, VectorOp, VectorRow } from "../parts";
 import type { SceneOf } from "../types";
 
-// Finding the end of a run of whitespace. Each byte's low nibble indexes a sixteen-entry table
-// holding the one whitespace byte with that nibble; the byte is whitespace exactly when the table
-// gives it back.
+// Each byte's low nibble indexes a sixteen-entry table holding the one whitespace byte with that
+// nibble; the byte is whitespace exactly when the table gives it back.
 
 function frames(scene: SceneOf<"whitespace">): SceneFrame[] {
   const w = scene.whitespace;
