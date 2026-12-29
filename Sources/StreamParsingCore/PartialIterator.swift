@@ -1,5 +1,5 @@
-/// An observed value and whether EOF validation has succeeded.
-/// Completion is emitted separately even when the value has not changed.
+/// An observed partial value paired with whether EOF validation has succeeded.
+/// The final completed update is emitted separately even when `value` has not changed.
 public struct PartialUpdate<Value> {
   public var value: Value
   public var isComplete: Bool
@@ -13,10 +13,8 @@ public struct PartialUpdate<Value> {
 extension PartialUpdate: Equatable where Value: Equatable {}
 extension PartialUpdate: Sendable where Value: Sendable {}
 
-/// A single-pass, noncopyable throwing iterator over synchronous input.
-/// Consumes one input element per request, then emits one completed update at EOF.
-/// After completion or any error, `next()` returns nil without consuming more input.
-/// Empty chunks still produce an update. No initial update is emitted.
+/// Single-pass, noncopyable iterator emitting an owned ``PartialUpdate`` per input element (including empty chunks) and one completed update at EOF.
+/// Emits no initial update; after completion or any error, `next()` returns `nil` without reading further input.
 public struct PartialIterator<
   Parseable: StreamParseable,
   Base: IteratorProtocol,
@@ -60,14 +58,7 @@ public struct PartialIterator<
 }
 
 extension Sequence where Element == UInt8 {
-  /// Lazily parses input; call the throwing `next()` until it returns nil.
-  ///
-  /// ```swift
-  /// var updates = bytes.partialIterator(of: BlogPost.self, from: .json())
-  /// while let update = try updates.next() {
-  ///   print(update.value, update.isComplete)
-  /// }
-  /// ```
+  /// Returns a lazy ``PartialIterator`` that parses one byte per `next()` call.
   public func partialIterator<Parseable: StreamParseable>(
     of type: Parseable.Type,
     from format: JSONStreamFormat
@@ -80,7 +71,7 @@ extension Sequence where Element == UInt8 {
     )
   }
 
-  /// Lazily parses input from a seeded partial; call the throwing `next()` until it returns nil.
+  /// Returns a lazy ``PartialIterator`` seeded with `initialValue` that parses one byte per `next()` call.
   public func partialIterator<Value: StreamParseable>(
     initialValue: Value,
     from format: JSONStreamFormat
@@ -94,21 +85,9 @@ extension Sequence where Element == UInt8 {
     )
   }
 
-  /// Lends a view to `update` after each input element, then to `completed` once after
-  /// successful EOF validation.
-  ///
-  /// ```swift
-  /// try bytes.withPartialViews(of: BlogPost.self, from: .json()) { view in
-  ///   render(view)
-  /// } completed: { view in
-  ///   commit(view)
-  /// }
-  /// ```
-  ///
-  /// `completed` runs even when the value did not change at EOF. It is the only callback that
-  /// sees a root number's last digits: until EOF, more digits may follow. Lifetime views cannot
-  /// escape the callbacks; default views are unsafe and must not be retained or used across
-  /// parser mutation. A parser or callback error stops consumption immediately and is rethrown.
+  /// Lends a borrowed view to `update` after each byte and to `completed` once at validated EOF (including final root-number digits).
+  /// Under `LifetimeView`, views cannot escape; otherwise views are `@unsafe` and must not be retained across callbacks or parser mutations.
+  /// Any parser or callback error stops iteration immediately and is rethrown.
 #if !LifetimeView
   @unsafe
 #endif
@@ -126,8 +105,7 @@ extension Sequence where Element == UInt8 {
     try stream.finishWithView(completed)
   }
 
-  /// Lends a view of a seeded partial to `update` after each input element, then to `completed`
-  /// once after successful EOF validation. See ``withPartialViews(of:from:update:completed:)``.
+  /// Seeded variant of ``withPartialViews(of:from:update:completed:)`` starting from `initialValue`.
 #if !LifetimeView
   @unsafe
 #endif
@@ -147,7 +125,7 @@ extension Sequence where Element == UInt8 {
 }
 
 extension Sequence where Element: Sequence<UInt8> {
-  /// Lazily parses chunks of input; call the throwing `next()` until it returns nil.
+  /// Returns a lazy ``PartialIterator`` that parses one chunk per `next()` call.
   public func partialIterator<Parseable: StreamParseable>(
     of type: Parseable.Type,
     from format: JSONStreamFormat
@@ -160,8 +138,7 @@ extension Sequence where Element: Sequence<UInt8> {
     )
   }
 
-  /// Lazily parses chunks of input from a seeded partial; call the throwing `next()` until it
-  /// returns nil.
+  /// Returns a lazy ``PartialIterator`` seeded with `initialValue` that parses one chunk per `next()` call.
   public func partialIterator<Value: StreamParseable>(
     initialValue: Value,
     from format: JSONStreamFormat
@@ -174,21 +151,9 @@ extension Sequence where Element: Sequence<UInt8> {
     )
   }
 
-  /// Lends a view to `update` after each input element, then to `completed` once after
-  /// successful EOF validation.
-  ///
-  /// ```swift
-  /// try bytes.withPartialViews(of: BlogPost.self, from: .json()) { view in
-  ///   render(view)
-  /// } completed: { view in
-  ///   commit(view)
-  /// }
-  /// ```
-  ///
-  /// `completed` runs even when the value did not change at EOF. It is the only callback that
-  /// sees a root number's last digits: until EOF, more digits may follow. Lifetime views cannot
-  /// escape the callbacks; default views are unsafe and must not be retained or used across
-  /// parser mutation. A parser or callback error stops consumption immediately and is rethrown.
+  /// Lends a borrowed view to `update` after each chunk and to `completed` once at validated EOF (including final root-number digits).
+  /// Under `LifetimeView`, views cannot escape; otherwise views are `@unsafe` and must not be retained across callbacks or parser mutations.
+  /// Any parser or callback error stops iteration immediately and is rethrown.
 #if !LifetimeView
   @unsafe
 #endif
@@ -206,8 +171,7 @@ extension Sequence where Element: Sequence<UInt8> {
     try stream.finishWithView(completed)
   }
 
-  /// Lends a view of a seeded partial to `update` after each input element, then to `completed`
-  /// once after successful EOF validation. See ``withPartialViews(of:from:update:completed:)``.
+  /// Seeded variant of ``withPartialViews(of:from:update:completed:)`` starting from `initialValue`.
 #if !LifetimeView
   @unsafe
 #endif

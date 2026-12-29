@@ -4,21 +4,12 @@
 
   // MARK: - URL
 
-  /// Reads a URL from its string, as `JSONDecoder` does: `URL(string:)` on the whole text, once
-  /// the closing quote arrives.
-  ///
-  /// `URL`'s partial is `ConvertedPartial<StreamURLConversion>`, so while the string streams in, its
-  /// text so far is readable from `source`, and `value` holds the URL once it is complete. A
-  /// string `URL(string:)` rejects fails the parse with
+  /// Parses a `URL` via `URL(string:)` once the string completes; invalid strings fail with
   /// ``StreamSinkFailure/Reason/conversionFailed``.
-  ///
-  /// Public so a stricter or looser reading can be written as its own strategy and named with
-  /// `@StreamParseableMember(completedConversion:)` in its place.
   public enum StreamURLConversion: StreamCompletedValueConversion {
     public typealias Source = StreamString
     public typealias Value = URL
 
-    /// The string is not one `URL(string:)` accepts.
     public struct ConversionError: Error, Hashable, Sendable {
       public init() {}
     }
@@ -47,7 +38,6 @@
       ConvertedPartial(value: self)
     }
 
-    /// The URL a partial holds once its string completed, or `nil` while it is streaming.
     public init?(streamPartial: ConvertedPartial<StreamURLConversion>) {
       guard let url = streamPartial.value else { return nil }
       self = url
@@ -56,14 +46,8 @@
 
   // MARK: - UUID
 
-  /// The partial state of a `UUID` being read from its string, `E621E1F8-C36C-495A-93FC-0C247A3E6E5F`.
-  ///
-  /// Each hexadecimal digit is decoded as it arrives, so the value holds sixteen bytes and a count
-  /// and never allocates. Hex digits of either case are accepted and the hyphens must sit where
-  /// `uuidString` writes them (8-4-4-4-12): the RFC 9562 form. That is stricter than
-  /// `UUID(uuidString:)` on Linux, which also takes whitespace or a sign inside a group. A
-  /// character out of place fails the parse as soon as it arrives, and a string that closes short
-  /// of 36 characters fails it at the closing quote, both with
+  /// Incremental, zero-allocation partial state for a strict RFC 9562 UUID (`8-4-4-4-12` hex).
+  /// Invalid characters fail immediately and short strings fail at the closing quote, both with
   /// ``StreamSinkFailure/Reason/conversionFailed``.
   public struct StreamUUIDPartial: Hashable, Sendable {
     // Most significant nibbles first: first 16 in `high`, rest in `low`.
@@ -73,10 +57,8 @@
     // Latches failure because the sink still delivers remaining chunks before the closing quote.
     private var rejected = false
 
-    /// Creates an empty partial.
     public init() {}
 
-    /// Creates a complete partial holding `uuid`.
     public init(_ uuid: UUID) {
       var bytes = uuid.uuid
       withUnsafeBytes(of: &bytes) { raw in
@@ -86,7 +68,7 @@
       self.length = 36
     }
 
-    /// The UUID, once all 32 digits have arrived; `nil` before.
+    /// The completed UUID, or `nil` until all 36 characters have arrived validly.
     public var uuid: UUID? {
       guard self.length == 36, !self.rejected else { return nil }
       var bytes: uuid_t = (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)

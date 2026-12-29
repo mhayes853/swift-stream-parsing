@@ -1,18 +1,7 @@
 // Embedded Swift has no AsyncSequence in the 6.3 SDK.
 #if !hasFeature(Embedded)
 extension AsyncSequence where Element == UInt8 {
-  /// Incrementally parses bytes as a value in an async sequence.
-  ///
-  /// ```swift
-  /// for try await partial in sequence.partials(of: MyModel.self, from: .json()) {
-  ///   print(partial)
-  /// }
-  /// ```
-  ///
-  /// - Parameters:
-  ///   - type: The value type describing each partial state.
-  ///   - format: The format describing the parser to drive from the async bytes.
-  /// - Returns: An ``AsyncPartialsSequence``.
+  /// Returns an ``AsyncPartialsSequence`` emitting a partial snapshot after each byte and at EOF.
   public func partials<Parseable: StreamParseable>(
     of type: Parseable.Type,
     from format: JSONStreamFormat
@@ -25,12 +14,7 @@ extension AsyncSequence where Element == UInt8 {
     )
   }
 
-  /// Incrementally parses bytes as a value in an async sequence.
-  ///
-  /// - Parameters:
-  ///   - initialValue: The partial to resume parsing from.
-  ///   - format: The format describing the parser that consumes the incoming bytes.
-  /// - Returns: An ``AsyncPartialsSequence``.
+  /// Returns an ``AsyncPartialsSequence`` seeded with `initialValue`, emitting a snapshot after each byte and at EOF.
   public func partials<Value: StreamParseable>(
     initialValue: Value,
     from format: JSONStreamFormat
@@ -45,12 +29,7 @@ extension AsyncSequence where Element == UInt8 {
 }
 
 extension AsyncSequence where Element: Sequence<UInt8> & Sendable {
-  /// Incrementally parses chunks of bytes as a value in an async sequence.
-  ///
-  /// - Parameters:
-  ///   - type: The value type describing each partial state.
-  ///   - format: The format describing the parser that processes the collected sequences.
-  /// - Returns: An ``AsyncPartialsSequence``.
+  /// Returns an ``AsyncPartialsSequence`` emitting a partial snapshot after each chunk and at EOF.
   public func partials<Parseable: StreamParseable>(
     of type: Parseable.Type,
     from format: JSONStreamFormat
@@ -63,12 +42,7 @@ extension AsyncSequence where Element: Sequence<UInt8> & Sendable {
     )
   }
 
-  /// Incrementally parses chunks of bytes as a value in an async sequence.
-  ///
-  /// - Parameters:
-  ///   - initialValue: The partial to parse from.
-  ///   - format: The format describing the parser that consumes each chunk of bytes.
-  /// - Returns: An ``AsyncPartialsSequence``.
+  /// Returns an ``AsyncPartialsSequence`` seeded with `initialValue`, emitting a snapshot after each chunk and at EOF.
   public func partials<Value: StreamParseable>(
     initialValue: Value,
     from format: JSONStreamFormat
@@ -92,13 +66,9 @@ actor AsyncPartialsSubscription {
   }
 }
 
-/// A single-subscriber `AsyncSequence` that emits a partial after each input element and one
-/// finalized value when the input ends.
-///
-/// The first iterator to request an element owns the sequence. A different iterator throws
-/// ``StreamParsingError/multipleSubscribers`` when it requests an element. Copies of the owning
-/// iterator share its position and remain part of the same subscription.
-/// After an iterator throws, subsequent requests through it or its copies return `nil`.
+/// Single-subscriber `AsyncSequence` emitting a partial snapshot per input element and a final value at EOF.
+/// A second iterator throws ``StreamParsingError/multipleSubscribers``; copies of the owning iterator share state.
+/// Errors terminate iteration, after which subsequent `next()` calls return `nil`.
 public struct AsyncPartialsSequence<
   Parseable: StreamParseable,
   Base: AsyncSequence,

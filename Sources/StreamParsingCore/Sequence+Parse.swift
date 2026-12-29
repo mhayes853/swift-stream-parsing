@@ -2,28 +2,9 @@
 // Synchronous forms stay `@inlinable` for the same reason as `PartialsStream.init`.
 
 extension Sequence where Element == UInt8 {
-  /// Parses a complete document into a value.
-  ///
-  /// ```swift
-  /// let profile = try data.parse(Profile.self, from: .json())
-  /// ```
-  ///
-  /// The conversion is strict: a document that leaves a member out throws
-  /// ``StreamParsingError/incompleteValue``. A partial type is itself parseable and always
-  /// converts, so parse into the partial to keep the gaps, and fill them with
-  /// ``StreamParseable/init(orInitial:)``:
-  ///
-  /// ```swift
-  /// let partial = try data.parse(Profile.Partial.self, from: .json())
-  /// let profile = Profile(orInitial: partial)
-  /// ```
-  ///
-  /// - Parameters:
-  ///   - type: The type to parse. Inferred from the result when omitted.
-  ///   - format: The format describing the parser that consumes the bytes.
-  /// - Returns: The parsed value.
-  /// - Throws: The parser's error when the bytes are not one complete document, and
-  ///   ``StreamParsingError/incompleteValue`` when the document does not describe a whole value.
+  /// Parses a complete document from bytes into `Value`.
+  /// Throws a parser error if the input is not a complete document, or ``StreamParsingError/incompleteValue``
+  /// if required members are missing (parse `Value.Partial.self` and use ``StreamParseable/init(orInitial:)`` to allow gaps).
   @inlinable
   public func parse<Value: StreamParseable>(
     _ type: Value.Type = Value.self,
@@ -36,20 +17,8 @@ extension Sequence where Element == UInt8 {
 }
 
 extension Sequence where Element: Sequence<UInt8> {
-  /// Parses a complete document, delivered in chunks, into a value.
-  ///
-  /// ```swift
-  /// let profile = try chunks.parse(Profile.self, from: .json())
-  /// ```
-  ///
-  /// A chunk may end anywhere, including inside a token or a multibyte scalar.
-  ///
-  /// - Parameters:
-  ///   - type: The type to parse. Inferred from the result when omitted.
-  ///   - format: The format describing the parser that consumes the chunks.
-  /// - Returns: The parsed value.
-  /// - Throws: The parser's error when the chunks are not one complete document, and
-  ///   ``StreamParsingError/incompleteValue`` when the document does not describe a whole value.
+  /// Parses a complete document delivered in byte chunks into `Value`; chunks may split tokens or UTF-8 scalars.
+  /// Throws a parser error on invalid input or EOF, or ``StreamParsingError/incompleteValue`` if required members are missing.
   @inlinable
   public func parse<Value: StreamParseable>(
     _ type: Value.Type = Value.self,
@@ -66,24 +35,9 @@ extension Sequence where Element: Sequence<UInt8> {
 // No AsyncSequence under Embedded Swift.
 #if !hasFeature(Embedded)
   extension AsyncSequence where Element == UInt8 {
-    /// Parses a complete document from an async sequence of bytes into a value.
-    ///
-    /// ```swift
-    /// let profile = try await bytes.parse(Profile.self, from: .json())
-    /// ```
-    ///
-    /// The bytes are parsed as they arrive, so malformed input throws without waiting for the
-    /// sequence to end.
-    ///
-    /// - Parameters:
-    ///   - type: The type to parse. Inferred from the result when omitted.
-    ///   - format: The format describing the parser that consumes the bytes.
-    ///   - isolation: The actor the sequence is iterated on. Defaults to the caller's, so a
-    ///     sequence that is not `Sendable` can be parsed.
-    /// - Returns: The parsed value.
-    /// - Throws: The sequence's error, the parser's error when the bytes are not one complete
-    ///   document, and ``StreamParsingError/incompleteValue`` when the document does not describe
-    ///   a whole value.
+    /// Parses a complete document from an async byte sequence into `Value`, failing as soon as malformed input arrives.
+    /// Defaults `isolation` to the caller's actor so non-`Sendable` sequences can be parsed.
+    /// Throws upstream, parser, or ``StreamParsingError/incompleteValue`` errors.
     @inlinable
     public func parse<Value: StreamParseable>(
       _ type: Value.Type = Value.self,
@@ -99,24 +53,9 @@ extension Sequence where Element: Sequence<UInt8> {
   }
 
   extension AsyncSequence where Element: Sequence<UInt8> {
-    /// Parses a complete document from an async sequence of byte chunks into a value.
-    ///
-    /// ```swift
-    /// let profile = try await chunks.parse(Profile.self, from: .json())
-    /// ```
-    ///
-    /// A chunk may end anywhere, including inside a token or a multibyte scalar. Each chunk is
-    /// parsed as it arrives, so malformed input throws without waiting for the sequence to end.
-    ///
-    /// - Parameters:
-    ///   - type: The type to parse. Inferred from the result when omitted.
-    ///   - format: The format describing the parser that consumes the chunks.
-    ///   - isolation: The actor the sequence is iterated on. Defaults to the caller's, so a
-    ///     sequence that is not `Sendable` can be parsed.
-    /// - Returns: The parsed value.
-    /// - Throws: The sequence's error, the parser's error when the chunks are not one complete
-    ///   document, and ``StreamParsingError/incompleteValue`` when the document does not describe
-    ///   a whole value.
+    /// Parses a complete document from an async sequence of byte chunks into `Value`, failing as soon as malformed input arrives.
+    /// Chunks may split tokens or UTF-8 scalars; `isolation` defaults to the caller's actor.
+    /// Throws upstream, parser, or ``StreamParsingError/incompleteValue`` errors.
     @inlinable
     public func parse<Value: StreamParseable>(
       _ type: Value.Type = Value.self,

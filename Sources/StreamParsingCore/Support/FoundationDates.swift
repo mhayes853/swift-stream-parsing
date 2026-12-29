@@ -6,38 +6,17 @@
   // `Date` has no default conformance because JSON has no single date format; members name a
   // strategy.
 
-  /// Reads a date written as an RFC 3339 timestamp, the profile of ISO 8601 that JSON APIs use.
+  /// Parses RFC 3339 timestamps (`YYYY-MM-DDTHH:MM:SS[.fff](Z|±HH:MM)`) in the proleptic Gregorian
+  /// calendar (years 0000–9999, nanosecond precision, no leap seconds).
   ///
-  /// ```swift
-  /// @StreamParseable
-  /// struct Event {
-  ///   // "2013-01-10T07:58:30Z"
-  ///   @StreamParseableMember(key: "created_at", completedConversion: ISO8601Date.self)
-  ///   var createdAt: Date = .distantPast
-  /// }
-  /// ```
-  ///
-  /// Accepts `YYYY-MM-DDTHH:MM:SS`, then optional fractional seconds of any length, then `Z` or a
-  /// `±HH:MM` offset. `T` and `Z` may be lowercase, as RFC 3339 allows. Fractional seconds are kept
-  /// to the nanosecond, then rounded to what `Date` holds. Anything else -- a date without a time,
-  /// a missing offset, ISO 8601's basic, week or ordinal forms, a leap second -- fails the parse
-  /// with ``StreamSinkFailure/Reason/conversionFailed`` and leaves the reason in the partial's
-  /// `conversionError`.
-  ///
-  /// Dates count in the proleptic Gregorian calendar, as RFC 3339 specifies. Foundation's
-  /// `ISO8601FormatStyle` uses the Julian calendar before 1582-10-15, so the two read earlier
-  /// dates days apart.
-  ///
-  /// `convertFromValue(_:)` writes UTC with `Z`, with as many fractional digits as the value needs.
-  /// It covers the years 0000 through 9999, which is what four digits can spell.
+  /// Malformed inputs fail with ``StreamSinkFailure/Reason/conversionFailed`` and store the
+  /// offending byte offset in `conversionError`.
   public enum ISO8601Date: StreamCompletedValueConversion {
     public typealias Source = StreamString
     public typealias Value = Date
 
-    /// Why a timestamp was rejected: the offset of the first byte that does not fit the format,
-    /// or of the field whose value is out of range.
+    /// Reports the first invalid byte or out-of-range field offset in the timestamp.
     public struct ConversionError: Error, Hashable, Sendable {
-      /// The byte offset into the timestamp.
       public var byteOffset: Int
 
       public init(byteOffset: Int) {
@@ -70,9 +49,7 @@
     }
   }
 
-  /// Reads a date written as seconds since 1970, fractional or not: `1357804710`, `1357804710.5`.
-  ///
-  /// The same reading as `JSONDecoder.DateDecodingStrategy.secondsSince1970`.
+  /// Parses a `Date` from seconds since 1970 (matching `JSONDecoder.DateDecodingStrategy.secondsSince1970`).
   public enum UnixSecondsDate: StreamCompletedValueConversion {
     public typealias Source = Double
     public typealias Value = Date
@@ -86,10 +63,7 @@
     }
   }
 
-  /// Reads a date written as milliseconds since 1970: `1372701600000`.
-  ///
-  /// The same reading as `JSONDecoder.DateDecodingStrategy.millisecondsSince1970`, including a
-  /// fractional part.
+  /// Parses a `Date` from milliseconds since 1970 (matching `JSONDecoder.DateDecodingStrategy.millisecondsSince1970`).
   public enum UnixMillisecondsDate: StreamCompletedValueConversion {
     public typealias Source = Double
     public typealias Value = Date

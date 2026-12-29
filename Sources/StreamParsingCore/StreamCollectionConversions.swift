@@ -3,18 +3,7 @@
 // Strategies for `Array`/`Dictionary`/`Optional` so element conversions compose without macro type
 // inspection; `@inlinable` so clients specialize element loops.
 
-/// Converts each element of a JSON array with `Element`, as an array of the converted values.
-///
-/// Usually spelled through the alias on the element's strategy:
-///
-/// ```swift
-/// @StreamParseableMember(completedConversion: ISO8601Date.Array.self)
-/// var history: [Date] = []
-/// ```
-///
-/// Each element converts when it closes, so while the array streams in, the completed elements'
-/// values are already readable from the partial's `source`; the array's own `value` is cached when
-/// the array closes.
+/// Applies `Element` to each JSON array element as it closes (usually spelled `Element.Array`).
 public enum StreamArrayConversion<Element: StreamCompletedValueConversion>:
   StreamCompletedValueConversion
 {
@@ -41,17 +30,7 @@ public enum StreamArrayConversion<Element: StreamCompletedValueConversion>:
   }
 }
 
-/// Converts each value of a JSON object with `Element`, as a dictionary of the converted values.
-///
-/// Usually spelled through the alias on the value's strategy:
-///
-/// ```swift
-/// @StreamParseableMember(completedConversion: UnixSecondsDate.Dictionary.self)
-/// var lastSeen: [String: Date] = [:]
-/// ```
-///
-/// Each value converts when it closes; the dictionary's own `value` is cached when the object
-/// closes.
+/// Applies `Element` to each JSON object value as it closes (usually spelled `Element.Dictionary`).
 public enum StreamDictionaryConversion<Element: StreamCompletedValueConversion>:
   StreamCompletedValueConversion
 {
@@ -82,17 +61,7 @@ public enum StreamDictionaryConversion<Element: StreamCompletedValueConversion>:
   }
 }
 
-/// Converts a JSON value with `Wrapped`, or a `null` to `nil`.
-///
-/// A converted member declared optional already takes a `null` as `nil`, so this is for a
-/// position the macro does not see, an element:
-///
-/// ```swift
-/// @StreamParseableMember(completedConversion: ISO8601Date.Optional.Array.self)
-/// var checkpoints: [Date?] = []
-/// ```
-///
-/// On an optional member it would describe `Date??`, and the member's type rejects it.
+/// Applies `Wrapped` or converts `null` to `nil`, for nested collection elements (e.g. `Element.Optional.Array`).
 public enum StreamOptionalConversion<Wrapped: StreamCompletedValueConversion>:
   StreamCompletedValueConversion
 {
@@ -119,13 +88,13 @@ public enum StreamOptionalConversion<Wrapped: StreamCompletedValueConversion>:
 // Inside conforming types, bare `Array`/`Dictionary`/`Optional` resolve to these aliases; use
 // `[T]`, `T?`, `Array<T>`, or `Swift.Array`.
 extension StreamCompletedValueConversion {
-  /// This strategy applied to each element of an array: ``StreamArrayConversion``.
+  /// Shorthand for ``StreamArrayConversion``.
   public typealias Array = StreamArrayConversion<Self>
 
-  /// This strategy applied to each value of an object: ``StreamDictionaryConversion``.
+  /// Shorthand for ``StreamDictionaryConversion``.
   public typealias Dictionary = StreamDictionaryConversion<Self>
 
-  /// This strategy, or `nil` for a `null`: ``StreamOptionalConversion``.
+  /// Shorthand for ``StreamOptionalConversion``.
   public typealias Optional = StreamOptionalConversion<Self>
 }
 

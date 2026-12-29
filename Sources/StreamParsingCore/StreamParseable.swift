@@ -1,30 +1,15 @@
-/// A value that can expose the partial parsing state consumed from a stream.
-///
-/// You typically do not conform to ``StreamParseable`` directly; instead add the
-/// `@StreamParseable` macro to your struct and let it synthesize the conformance.
+/// A type that can be parsed incrementally via its ``Partial`` state (typically synthesized by
+/// `@StreamParseable`).
 public protocol StreamParseable {
-  /// The partial representation exposed during parsing.
-  ///
-  /// Defaults to `Self`, for scalars whose partial is the value itself; the `where Partial == Self`
-  /// extension below supplies all three members.
+  /// Incremental state exposed during parsing (defaults to `Self` for scalars).
   associatedtype Partial: StreamPartial = Self
 
-  /// The partial state that corresponds to the type’s incremental parsing representation.
   var streamPartialValue: Partial { get }
 
-  /// The strict inverse of ``streamPartialValue``: `nil` when the partial is not complete
-  /// enough to describe a whole value.
-  ///
-  /// A member the stream never produced fails, as does one the type cannot represent (a raw value
-  /// outside an enum's cases). A member the type declares optional converts to `nil`.
+  /// Strict conversion from a partial; returns `nil` if any required member is missing or unrepresentable.
   init?(streamPartial: Partial)
 
-  /// The total inverse of ``streamPartialValue``: members the stream never produced fall back
-  /// to their initial values, recursively.
-  ///
-  /// Only absent members default, so a partial carrying just an `id` converts to a value with that
-  /// `id`. A type with members implements this member-wise; the blanket default below discards the
-  /// whole value when any part is missing.
+  /// Total conversion from a partial, recursively filling missing members with their initial values.
   init(orInitial partial: Partial)
 }
 

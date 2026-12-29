@@ -1,4 +1,4 @@
-/// A throwing, single-pass source of owned partial updates.
+/// A throwing, single-pass iterator yielding owned `PartialUpdate` values.
 public protocol PartialUpdateIteratorProtocol: ~Copyable {
   associatedtype Value
   mutating func next() throws -> PartialUpdate<Value>?
@@ -7,8 +7,8 @@ public protocol PartialUpdateIteratorProtocol: ~Copyable {
 extension PartialIterator: PartialUpdateIteratorProtocol {}
 
 extension PartialUpdateIteratorProtocol where Self: ~Copyable {
-  /// Suppresses equal consecutive values, always preserving the completed update.
-  /// Equality must include any field-state information the consumer needs to observe.
+  /// Suppresses equal consecutive values while always preserving the final completed update.
+  /// `equivalent` must compare any field-state distinctions the caller cares about.
   @inlinable
   public consuming func removeDuplicateUpdates(
     by equivalent: @escaping (Value, Value) -> Bool
@@ -23,7 +23,7 @@ extension PartialUpdateIteratorProtocol where Self: ~Copyable {
   }
 }
 
-/// Retains only the last emitted update for comparison. Errors terminate iteration.
+/// Deduplicating iterator retaining only the last emitted update; errors terminate iteration.
 public struct DistinctPartialIterator<Base: PartialUpdateIteratorProtocol & ~Copyable>:
   ~Copyable, PartialUpdateIteratorProtocol
 {
@@ -65,10 +65,8 @@ public struct DistinctPartialIterator<Base: PartialUpdateIteratorProtocol & ~Cop
 }
 
 extension PartialIterator {
-  /// Selects an owned value through a borrowed view before taking a whole-root snapshot.
-  /// The closure may copy a field or compute a value; its borrowed view cannot escape.
-  /// Projection preserves the selected representation, including optional values. It does
-  /// not infer field presence, JSON null, or token completion unavailable in that representation.
+  /// Projects an owned output from the borrowed view without snapshotting the whole root.
+  /// Without `LifetimeView`, the view is `@unsafe` and must not escape `transform`; presence/null/completion are only as rich as the projected value.
   @inlinable
 #if !LifetimeView
   @unsafe
@@ -100,7 +98,7 @@ extension PartialIterator {
   }
 }
 
-/// A lazy projection that owns its source iterator and snapshots only its selected output.
+/// Lazy iterator owning its source and snapshotting only the projected output per update.
 public struct ProjectedPartialIterator<
   Parseable: StreamParseable,
   Base: IteratorProtocol,

@@ -1,8 +1,7 @@
 #if !hasFeature(Embedded)
   extension PartialIterator {
-    /// Observes a direct stored field, including missing/null and token completion.
-    /// Install before consuming input. The field's state follows this document's tokens;
-    /// a seeded initial value alone does not make the field present in the input.
+    /// Observes a direct stored field's value and token state (`missing`/`null`/incomplete/complete); a seeded initial value still starts as `missing`.
+    /// Must be called before consuming input; throws `FieldObservationError.unsupportedField` or `.alreadyStarted`.
     public consuming func observeField<Field: StreamPartial>(
       _ path: KeyPath<Parseable.Partial, Field?>
     ) throws -> FieldObservationIterator<Parseable, Base, Bytes, Field> {
@@ -16,8 +15,8 @@
       try self.observeField(ObservedFieldPath<Parseable, Field>(path))
     }
 
-    /// Observes the field a validated path selects. The path may be rooted at any spelling of
-    /// this iterator's partial: the model type or the partial itself.
+    /// Observes the field selected by a pre-validated path (rooted at the model or partial type).
+    /// Throws `FieldObservationError.alreadyStarted` if the iterator has already started, finished, or failed.
     public consuming func observeField<Path: StreamParseable, Field: StreamPartial>(
       _ path: ObservedFieldPath<Path, Field>
     ) throws -> FieldObservationIterator<Parseable, Base, Bytes, Field>

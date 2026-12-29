@@ -1,21 +1,15 @@
 // MARK: - JSONStreamFormat
 
-/// Describes the parser a stream should drive.
-///
-/// A parser owns a buffer and is `~Copyable`, so this carries the buffer capacity instead and each
-/// stream makes its own parser from it.
+/// Configuration for the JSON parser driven by a stream.
 public struct JSONStreamFormat: Hashable, Sendable {
-  /// The capacity of the buffer the parser allocates for keys, numbers and escapes.
+  /// Capacity of the parser's scratch buffer for keys, numbers, and escapes.
   public var bufferCapacity: Int
 
   public init(bufferCapacity: Int = 4096) {
     self.bufferCapacity = bufferCapacity
   }
 
-  /// Parses JSON.
-  ///
-  /// - Parameter bufferCapacity: The capacity of the parser's buffer.
-  /// - Returns: A format describing a JSON parser.
+  /// A JSON stream format with the given parser scratch-buffer capacity.
   public static func json(bufferCapacity: Int = 4096) -> Self {
     Self(bufferCapacity: bufferCapacity)
   }
@@ -23,25 +17,13 @@ public struct JSONStreamFormat: Hashable, Sendable {
 
 // MARK: - PartialsStream
 
-/// Drives a parser and exposes each incremental value state.
-///
-/// The stream is generic over the type being parsed, and holds that type's
-/// ``StreamParseable/Partial``: the value you read from it, and write back to it, is always a
-/// partial.
+/// Incrementally parses bytes into `Value`'s ``StreamParseable/Partial`` state.
 ///
 /// ```swift
-/// @StreamParseable struct BlogPost { var title: String = "" }
-///
 /// var stream = PartialsStream<BlogPost>(from: .json())
-/// for byte in #"{"title":"DocC"}"#.utf8 {
-///   try stream.next(byte)
-/// }
+/// try stream.next(chunk)
 /// let post: BlogPost = try stream.finish()
 /// ```
-///
-/// A partial type is itself parseable, with `Partial == Self`, so
-/// `PartialsStream<BlogPost.Partial>` names the same storage and behaves identically. Prefer the
-/// model type: it is the one you wrote.
 public struct PartialsStream<Value: StreamParseable>: ~Copyable {
   // Heap-allocated so sink frames' interior pointers survive moves.
   @usableFromInline let storage: UnsafeMutablePointer<Value.Partial>
@@ -59,27 +41,14 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
   // Set by consuming finishes so `deinit` skips deinitializing the moved-out slot.
   @usableFromInline var hasTakenStorage = false
 
-  /// The most recent value state emitted by the stream.
-  ///
-  /// A snapshot: it stays as it was while more bytes arrive, since a copy shares only sealed
-  /// storage that is never written again. Reading it still copies the open element at each depth;
-  /// ``withView(_:)`` reads without copying.
+  /// An immutable snapshot of the current partial state.
+  /// Copies the open element at each depth; use ``withView(_:)`` to read in place without copying.
   @inlinable
   public var current: Value.Partial { self.storage.pointee }
 
-  /// Reads the value in place, without copying it.
-  ///
-  /// With the `LifetimeView` trait, the view borrows the stream's storage and cannot outlive
-  /// `body`. Without the trait this API is unsafe: the view itself is escapable, and callers must
-  /// not preserve it or any pointer-backed projection after the callback or across parser mutation.
-  /// Reading a member copies that member and nothing else; use ``current`` to keep a whole state.
-  ///
-  /// ```swift
-  /// try stream.next(byte)
-  /// stream.withView { post in
-  ///   render(post.title)
-  /// }
-  /// ```
+  /// Reads the current partial in place without copying the root value; use ``current`` to retain a whole snapshot.
+  /// With `LifetimeView`, the view cannot outlive `body`; without it, callers must not let the
+  /// view or pointer-backed projections escape `body` or cross parser mutations.
 #if !LifetimeView
   @unsafe
 #endif
@@ -87,17 +56,7 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
     try body(Value.Partial.streamView(UnsafeMutableRawPointer(self.storage)))
   }
 
-  /// Installs a parser for the supplied format and optional initial value state.
-  ///
-  /// ```swift
-  /// var stream = PartialsStream<BlogPost>(from: .json())
-  /// var inferred = PartialsStream(of: BlogPost.self, from: .json())
-  /// ```
-  ///
-  /// - Parameters:
-  ///   - type: The type being parsed. Only there to infer `Value`; defaults to it.
-  ///   - initialValue: The partial to start parsing from.
-  ///   - format: The format describing the parser that will consume bytes.
+  /// Creates a stream for `format`, optionally seeded with `initialValue`.
   // Must stay `@inlinable` so client-built schemas specialize `_openElement`/`_openValue` (~2.9%
   // of a parse). See PROGRESSION.md, "`PartialsStream`'s entry points must stay `@inlinable`".
   @inlinable
@@ -123,12 +82,8 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
     self.storage.deallocate()
   }
 
-  /// Sends a single byte into the parser.
-  ///
-  /// Nothing is returned: returning a value costs a snapshot. Read ``current`` or ``withView(_:)``
-  /// when a state is needed.
-  ///
-  /// - Parameter byte: Byte to feed into the parser.
+  /// Feeds a single byte into the parser; read ``current`` or ``withView(_:)`` to inspect state.
+  /// Throws on malformed input or if the stream already finished or failed (recover with ``reset(to:)``).
   // Must stay `@inlinable` so `JSONParser.parse` specializes into callers (opaque cost half the
   // wall clock of byte-fed rows).
   @inlinable
@@ -143,9 +98,8 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
     }
   }
 
-  /// Feeds multiple bytes to the parser.
-  ///
-  /// - Parameter bytes: The byte sequence to parse.
+  /// Feeds a sequence of bytes into the parser; read ``current`` or ``withView(_:)`` to inspect state.
+  /// Throws on malformed input or if the stream already finished or failed.
   @inlinable
   public mutating func next(_ bytes: some Sequence<UInt8>) throws {
     guard !self.hasParserFailed else { throw StreamParsingError.parserFailed }
@@ -169,24 +123,9 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
     }
   }
 
-  /// Completes parsing and returns the final value, consuming the stream.
-  ///
-  /// The final partial is moved out of the stream, not copied, and converted with
-  /// ``StreamParseable/init(streamPartial:)``. A type that is its own partial, such as a generated
-  /// `Partial` or a scalar, always converts.
-  ///
-  /// ```swift
-  /// var stream = PartialsStream<BlogPost>(from: .json())
-  /// try stream.next(bytes)
-  /// let post = try stream.finish()
-  /// ```
-  ///
-  /// To keep a document that left members out, finish with ``finishPartial()`` and convert with
-  /// ``StreamParseable/init(orInitial:)``.
-  ///
-  /// - Returns: The final value.
-  /// - Throws: The parser's error when the input does not end a document, and
-  ///   ``StreamParsingError/incompleteValue`` when the document does not describe a whole value.
+  /// Finishes parsing, consumes the stream, and converts the moved-out partial via ``StreamParseable/init(streamPartial:)``.
+  /// Throws a parser error on invalid EOF or ``StreamParsingError/incompleteValue`` if required members are missing;
+  /// use ``finishPartial()`` and ``StreamParseable/init(orInitial:)`` to accept partial documents.
   @inlinable
   @discardableResult
   public consuming func finish() throws -> Value {
@@ -207,12 +146,8 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
     return value
   }
 
-  /// Completes parsing and returns the final partial, consuming the stream.
-  ///
-  /// The partial is moved out of the stream, not copied: on a small payload (a tool call) a copy
-  /// is a measurable share of the parse.
-  ///
-  /// - Returns: The final partial.
+  /// Finishes parsing, consumes the stream, and moves out the final partial without copying.
+  /// Throws on invalid EOF or if the stream already finished or failed.
   @inlinable
   public consuming func finishPartial() throws -> Value.Partial {
     guard !self.hasParserFailed else { throw StreamParsingError.parserFailed }
@@ -228,7 +163,8 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
     return value
   }
 
-  /// Completes parsing and lends the final partial without copying it, consuming the stream.
+  /// Finishes parsing, consumes the stream, and lends the final partial in place without copying.
+  /// Follows the same borrowing and non-escaping rules as ``withView(_:)``.
 #if !LifetimeView
   @unsafe
 #endif
@@ -239,14 +175,8 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
     return try self.withView(body)
   }
 
-  /// Completes parsing, returns the final partial, and re-arms the stream for the next document.
-  ///
-  /// The one finish that keeps the stream: it keeps the parser's buffer, the sink's frame storage
-  /// and the value's slot, rewinding their state, so a loop over many small documents of one schema
-  /// (a stream of tool calls) pays setup once. The partial is still moved out, not copied.
-  ///
-  /// - Parameter initialValue: The partial the next document starts parsing from.
-  /// - Returns: The final partial of the document just completed.
+  /// Finishes parsing, moves out the final partial without copying, and re-arms the stream for the next document.
+  /// Reuses existing parser, sink, and storage allocations; throws on invalid EOF or prior failure.
   @inlinable
   public mutating func finishAndReset(
     to initialValue: Value.Partial = Value.Partial.streamInitialValue()
@@ -294,12 +224,8 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
     return try self.withView(body)
   }
 
-  /// Discards whatever state the stream holds and re-arms it for a new document.
-  ///
-  /// Legal in any state, including after the parser has thrown: a malformed document is recovered
-  /// from by resetting and parsing the next one, keeping every allocation.
-  ///
-  /// - Parameter initialValue: The value state the next document starts parsing from.
+  /// Discards the current parse state and re-arms the stream for a new document, reusing allocations.
+  /// Valid in any state, including after a parser error or completion.
   @inlinable
   public mutating func reset(to initialValue: Value.Partial = Value.Partial.streamInitialValue()) {
     self.storage.pointee = initialValue
@@ -311,19 +237,8 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
 }
 
 extension PartialsStream where Value.Partial == Value {
-  /// Installs a parser that starts from `initialValue`, inferring the stream's type from it.
-  ///
-  /// ```swift
-  /// var stream = PartialsStream(initialValue: BlogPost.Partial(), from: .json())
-  /// ```
-  ///
-  /// Only a partial can be inferred this way, because a partial is the one type whose own
-  /// partial is itself. Write `PartialsStream<BlogPost>(initialValue:from:)` to seed the stream of
-  /// a model type.
-  ///
-  /// - Parameters:
-  ///   - initialValue: The partial to start parsing from.
-  ///   - format: The format describing the parser that will consume bytes.
+  /// Creates a stream seeded with `initialValue`, inferring `Value` from a partial type.
+  /// To seed a model type whose `Partial != Self`, spell `PartialsStream<Model>(initialValue:from:)`.
   @_disfavoredOverload
   @inlinable
   public init(initialValue: Value, from format: JSONStreamFormat) {

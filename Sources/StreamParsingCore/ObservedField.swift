@@ -1,6 +1,5 @@
-/// A selected field's state in the input document, independently of document completion.
-/// `incomplete(nil)` means a token has started without a representable partial value yet.
-/// Container completion means the closing delimiter arrived, not that every model member exists.
+/// A selected field's state in the input; `incomplete(nil)` means a token started without a
+/// partial value yet, and `complete` means its closing delimiter arrived.
 public enum ObservedField<Value> {
   case missing
   case null
@@ -13,27 +12,19 @@ extension ObservedField: Sendable where Value: Sendable {}
 
 /// Failures configuring or reading a field observation.
 public enum FieldObservationError: Error, Equatable, Sendable {
-  /// Select a direct stored member registered in an object root's field table.
+  /// The path is not a direct stored member in an object root's field table.
   case unsupportedField
-  /// Observation must be installed before any input has been parsed.
+  /// Observation must be installed before any input is parsed.
   case alreadyStarted
-  /// A custom schema accepted a non-null token but did not populate the selected member.
+  /// A custom schema accepted a non-null token without populating the member.
   case unavailableValue
 }
 
 // Key paths are not supported by Embedded Swift.
 #if !hasFeature(Embedded)
-  /// A validated, reusable selection of one direct stored object field.
-  ///
-  /// The path is rooted at the parseable type's partial, whichever spelling names the type:
-  ///
-  /// ```swift
-  /// let title = try ObservedFieldPath<Response, StreamString>(\.title)
-  /// ```
-  ///
-  /// Key aliases are resolved by the schema, not the Swift property name. Computed/nested paths,
-  /// ignored members, and roots without a field table throw `unsupportedField`.
-  /// Validation uses `Parseable.Partial.streamObservationFields`; reuse a path across documents.
+  /// Validated, reusable selection of a direct stored object field on `Parseable.Partial`.
+  /// Resolves aliases through the schema; throws `unsupportedField` for computed/nested/ignored
+  /// paths or roots without a field table.
   public struct ObservedFieldPath<Parseable: StreamParseable, Field: StreamPartial>: Sendable {
     let offset: Int
     let optional: Bool
@@ -49,8 +40,7 @@ public enum FieldObservationError: Error, Equatable, Sendable {
       self.optional = false
     }
 
-    /// Re-roots a validated path at another spelling of the same partial, such as the model type
-    /// for a path validated against its `Partial`. The selection is the same field either way.
+    /// Re-roots a validated path at another spelling of the same `Partial` type.
     public init<Other: StreamParseable>(_ path: ObservedFieldPath<Other, Field>)
     where Other.Partial == Parseable.Partial {
       self.offset = path.offset

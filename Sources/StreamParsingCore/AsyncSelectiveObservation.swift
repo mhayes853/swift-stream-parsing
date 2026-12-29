@@ -1,8 +1,7 @@
 #if !hasFeature(Embedded)
   extension AsyncPartialsSequence {
-    /// Projects directly from the parser's borrowed view, without a whole-root snapshot.
-    /// Shares the source's single-subscriber contract. Field state is only as rich as the
-    /// selected representation; document completion is carried separately in `PartialUpdate`.
+    /// Projects an owned output from the borrowed view per element and at EOF, without snapshotting the whole root.
+    /// Shares the source's single-subscriber contract; without `LifetimeView`, the view is `@unsafe` and must not escape `transform`.
 #if !LifetimeView
     @unsafe
 #endif
@@ -14,12 +13,12 @@
   }
 
   extension AsyncPartialsSequence {
-    /// Adds explicit document completion to the source's owned snapshots.
+    /// Wraps each emitted partial snapshot in a `PartialUpdate` carrying explicit document completion.
     public func updates() -> AsyncPartialUpdatesSequence<Parseable, Base, Seq> {
       AsyncPartialUpdatesSequence(source: self)
     }
 
-    /// Filters whole snapshots, retaining the explicit final document update.
+    /// Emits `PartialUpdate` snapshots while suppressing equal consecutive values, always keeping the final EOF update.
     public func removeDuplicateUpdates(
       by equivalent: @escaping @Sendable (Element, Element) -> Bool
     ) -> AsyncDistinctPartialUpdates<AsyncPartialUpdatesSequence<Parseable, Base, Seq>, Element> {
@@ -33,7 +32,7 @@
     }
   }
 
-  /// Owned snapshots with an explicit final update; shares the source's subscription.
+  /// Owned partial snapshots paired with explicit document completion, sharing the source's subscription.
   public struct AsyncPartialUpdatesSequence<
     Parseable: StreamParseable,
     Base: AsyncSequence,
@@ -88,7 +87,7 @@
     }
   }
 
-  /// An async projection that retains the parser's original subscription and error semantics.
+  /// Async sequence of projected `PartialUpdate` values sharing the source's single-subscriber and error semantics.
   public struct AsyncProjectedPartialsSequence<
     Parseable: StreamParseable,
     Base: AsyncSequence,
@@ -120,7 +119,7 @@
   where Parseable.Partial: Sendable, Base: Sendable, Bytes: Sendable {}
 
   extension AsyncSequence {
-    /// Suppresses equal consecutive values but never suppresses document completion.
+    /// Suppresses equal consecutive update values while always emitting the final completed update.
     public func removeDuplicateUpdates<Value>(
       by equivalent: @escaping @Sendable (Value, Value) -> Bool
     ) -> AsyncDistinctPartialUpdates<Self, Value> where Element == PartialUpdate<Value> {
@@ -136,7 +135,7 @@
     }
   }
 
-  /// Keeps one previously emitted value; iterator copies share comparison and consumption state.
+  /// Deduplicating `AsyncSequence` that retains only the last emitted update; iterator copies share state.
   public struct AsyncDistinctPartialUpdates<Base: AsyncSequence, Value>: AsyncSequence
   where Base.Element == PartialUpdate<Value> {
     public typealias Element = PartialUpdate<Value>

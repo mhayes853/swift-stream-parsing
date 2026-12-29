@@ -31,51 +31,27 @@ struct _StreamPendingCompletedValue {
   }
 }
 
-/// Converts a completed source representation to a model value, and a model value back to
-/// its source representation. Unlike `StreamStringConvertible`, conversion is not incremental.
-///
-/// Use `@StreamParseableMember(completedConversion: Strategy.self)` on a model member.
-/// `convertToValue` runs once per completed occurrence; later snapshots and document EOF
-/// reuse the cached result. `convertFromValue` is used by the model's `streamPartialValue`.
+/// Two-way conversion run once a member's JSON source value completes, via
+/// `@StreamParseableMember(completedConversion:)`.
 public protocol StreamCompletedValueConversion: SendableMetatype {
   associatedtype Source: StreamPartial & Sendable
   associatedtype Value: Sendable
 
-  /// The concrete conversion failure type, inferred as `Never` for nonthrowing strategies.
   associatedtype ConversionError: Error
 
-  /// Validates and converts a completed, non-null source value.
-  /// - Parameter source: A view of the parsed source. With `LifetimeView` it cannot escape this
-  ///   call; otherwise it is an unsafe pointer projection that must not be retained.
-  /// - Returns: The value cached in the partial and used when constructing the model.
-  /// - Throws: A strategy-defined error if the completed source is invalid. Parsing reports
-  ///   `StreamSinkFailure.Reason.conversionFailed`; the partial retains `conversionError`.
+  /// Converts a completed, non-null `source` view (do not escape `source` without `LifetimeView`).
+  /// Throwing reports `StreamSinkFailure.Reason.conversionFailed` and stores the error in `conversionError`.
 #if !LifetimeView
   @unsafe
 #endif
   static func convertToValue(_ source: borrowing Source.View) throws(ConversionError) -> Value
 
-  /// Reconstructs a source representation without invoking `convertToValue`.
-  /// - Parameter value: A model value being converted into its partial representation.
-  /// - Returns: A valid, completed source that converts back to a semantically equivalent value.
-  ///   Its spelling need not match the original input. This operation must not fail.
+  /// Reconstructs a semantically equivalent `Source` from `value` without calling `convertToValue`.
   static func convertFromValue(_ value: Value) -> Source
 }
 
 extension StreamCompletedValueConversion {
-  /// Converts a source as though the parser had just completed it.
-  ///
-  /// `Source` is a partial type, so nothing in `source` records whether it finished. Calling this
-  /// asserts that it did: that the value's closing token was seen. It does not assert that every
-  /// member is present; a completed object source can still be missing members, exactly as one
-  /// the parser completes on `{"a": 1}`.
-  ///
-  /// The result is the value `ConvertedPartial` would cache for the same source. Use it to decode
-  /// a model member when no partial is needed.
-  ///
-  /// - Parameter source: A source, such as one rebuilt from a stored snapshot. A snapshot of an
-  ///   unfinished source converts (or fails) as if it had finished.
-  /// - Throws: The strategy's conversion error.
+  /// Runs `convertToValue` on `source`, assuming its closing JSON token has arrived.
   @inlinable
   public static func value(
     fromCompletedSource source: consuming Source
@@ -87,17 +63,8 @@ extension StreamCompletedValueConversion {
   }
 }
 
-/// Incremental source storage and a cached completed conversion.
-///
-/// A converted partial is its own partial, so it can be streamed directly:
-/// `PartialsStream<ConvertedPartial<Strategy>>`.
-///
-/// ```swift
-/// // For a member annotated with completedConversion:
-/// let received = partial.createdAt?.source
-/// let converted = partial.createdAt?.value // nil until its source value completes
-/// ```
-/// Missing/null remain outside this wrapper. A repeated key resets both source and result.
+/// Incremental `source` storage paired with the cached `value` or `conversionError` produced on completion.
+/// A repeated key resets all three.
 public struct ConvertedPartial<Strategy: StreamCompletedValueConversion>:
   StreamPartial, StreamContainerPartial, Sendable
 {
@@ -106,32 +73,23 @@ public struct ConvertedPartial<Strategy: StreamCompletedValueConversion>:
   @usableFromInline var _value: Strategy.Value?
   @usableFromInline var _conversionError: Strategy.ConversionError?
 
-  /// The source as received so far.
   @inlinable public var source: Strategy.Source { self._source }
 
-  /// The converted value, cached once the source completed; `nil` before and after a failure.
   @inlinable public var value: Strategy.Value? { self._value }
 
-  /// The original conversion error, or `nil` before conversion and after success.
   @inlinable public var conversionError: Strategy.ConversionError? { self._conversionError }
 
   public init() {
     self._source = Strategy.Source.streamInitialValue()
   }
 
-  /// Builds a completed partial from a model value, calling only `convertFromValue`.
+  /// Creates a completed partial from `value` using only `convertFromValue`.
   public init(value: Strategy.Value) {
     self._source = Strategy.convertFromValue(value)
     self._value = value
   }
 
-  /// A partial in the state parsing leaves once `source` is completed.
-  ///
-  /// As with ``StreamCompletedValueConversion/value(fromCompletedSource:)``, this asserts that the
-  /// source's closing token was seen, not that every member is present. The conversion runs once:
-  /// on success `value` is cached; on failure `conversionError` is set and `source` is kept.
-  ///
-  /// Unlike ``init(value:)``, the source is kept as given, not rebuilt by `convertFromValue`.
+  /// Creates a partial by keeping `source` as given and running `convertToValue` once.
   public init(completedSource source: consuming Strategy.Source) {
     self._source = source
     _ = self.complete()

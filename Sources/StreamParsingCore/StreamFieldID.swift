@@ -1,8 +1,5 @@
-/// The identity of a declared field within one stream schema.
-///
-/// All aliases for a field have the same identity. Obtain identifiers from generated
-/// references or recognition callbacks. They are not array positions, table indices,
-/// or persistent identifiers, and must only be compared within the same schema.
+/// Schema-local identity for a declared field (shared across its key aliases; compare only within
+/// the same schema).
 public struct StreamFieldID: Hashable, Sendable {
   fileprivate let value: Int32
 }
