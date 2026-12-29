@@ -5,15 +5,10 @@ import StreamParsingCore
 import Testing
 
 // MARK: - 7. Lifecycle, resources, and the raw layer
-//
-// What holds up a long-running consumer: streams that are reused, misused, run concurrently, or
-// given the smallest buffer, and the raw sink interface for callers who skip the typed layer.
 
 @Suite
 struct `Lifecycle and resources` {
   // LC-1
-  // `finish()` is the strict end of a stream: it hands back the whole model, or says the document
-  // did not describe one. A stream that has failed refuses everything after.
   @Test
   func `A stream finishes with the whole model or says why it cannot, and refuses input after failing`()
     throws
@@ -24,8 +19,8 @@ struct `Lifecycle and resources` {
 
     var incomplete = PartialsStream<StreamProfile>(from: .json())
     try incomplete.next(Array(#"{"id":1}"#.utf8))
-    // A noncopyable stream that is consumed cannot be captured by a closure at all, so these are
-    // caught by hand rather than with `#expect(throws:)`.
+    // A closure cannot capture a noncopyable stream that is consumed, so these are caught by hand
+    // rather than with `#expect(throws:)`.
     do {
       _ = try incomplete.finish()
       Issue.record("an incomplete document finished")
@@ -55,8 +50,6 @@ struct `Lifecycle and resources` {
   }
 
   // LC-2
-  // `reset` returns a stream to a clean slate, after success and after failure: nothing from the
-  // previous document -- parser state, half-built containers, an error -- leaks into the next.
   @Test
   func `A reset stream parses the next document as if it were new`() throws {
     let expected = try foundationValue(.twitter, as: CorpusTwitterFull.self)
@@ -65,12 +58,10 @@ struct `Lifecycle and resources` {
     try stream.next(try Corpus.twitterEscaped.bytes)
     _ = try stream.finishAndReset()
 
-    // Abandon a document halfway through a string, then reset.
     let bytes = try Corpus.twitter.bytes
     try stream.next(bytes[..<(bytes.count / 2)])
     stream.reset()
 
-    // Fail a document, then reset.
     do {
       try stream.next(Array(#"{"statuses":[}"#.utf8))
       Issue.record("a malformed document was accepted")
@@ -86,8 +77,8 @@ struct `Lifecycle and resources` {
   }
 
   // LC-3
-  // Strings stream rather than buffer, so only keys, numbers, and literals cut by a chunk boundary
-  // need the parser's buffer -- which makes the 64-byte minimum enough for every real corpus.
+  // Only keys, numbers and literals cut by a chunk boundary need the parser's buffer, because
+  // strings stream. That is what makes the 64-byte minimum enough.
   @Test(arguments: Corpus.allCases)
   func `Real documents parse with the minimum buffer under hostile chunking`(corpus: Corpus) throws {
     try expectCorpusMatchesFoundation(
@@ -96,8 +87,8 @@ struct `Lifecycle and resources` {
   }
 
   // LC-4
-  // A token longer than the buffer that arrives in pieces cannot be reassembled; the parser must
-  // say so rather than misparse it. The same token arriving whole needs no buffer at all.
+  // Such a token arriving in pieces cannot be reassembled; arriving whole, it needs no buffer at
+  // all.
   @Test
   func `A token longer than the buffer is reported, never misparsed`() throws {
     let key = String(repeating: "k", count: 100)
@@ -112,8 +103,7 @@ struct `Lifecycle and resources` {
   }
 
   // LC-5
-  // Independent streams share schema caches and nothing else; parsing in parallel must give each
-  // the answer it would have had alone.
+  // Independent streams share schema caches and nothing else.
   @Test
   func `Concurrent streams over real documents each get the right answer`() async throws {
     let twitter = try foundationValue(.twitter, as: CorpusTwitterFull.self)
@@ -138,9 +128,6 @@ struct `Lifecycle and resources` {
   }
 
   // LC-6
-  // The raw interface on its own: a sink that keeps only the top level and answers `.skip` for
-  // everything below it sees each top-level entry exactly once, and nothing of the skipped
-  // interiors -- the SAX-style use the library also supports.
   @Test(arguments: [Corpus.twitter, .citmCatalog, .githubEvents, .gsoc2018, .canada])
   func `A sink that skips subtrees sees exactly the top level of a real document`(
     corpus: Corpus
@@ -160,9 +147,8 @@ struct `Lifecycle and resources` {
   }
 }
 
-/// Counts top-level entries and skips every container below the root. Anything delivered from
-/// inside a skipped container is a violation -- except its matching end call, which the parser
-/// always delivers.
+// Anything delivered from inside a skipped container is a violation, except its matching end call,
+// which the parser always delivers.
 struct TopLevelSink: StreamParseSink {
   var depth = 0
   var topLevelEntries = 0

@@ -5,9 +5,9 @@ import StreamParsingCore
 import Testing
 
 // MARK: - 6. Grammar and errors
-//
-// The parser accepts exactly RFC 8259 JSON. Being lenient is not a kindness here: a structured
-// output consumer that accepts a malformed document acts on data that was never valid.
+
+// The parser accepts exactly RFC 8259 JSON: a structured output consumer that accepts a malformed
+// document acts on data that was never valid.
 
 @Suite
 struct `Grammar and errors` {
@@ -26,8 +26,8 @@ struct `Grammar and errors` {
     #expect(rawParsingError(bytes, chunking: .fixed(1)) == nil)
   }
 
-  // Duplicate keys are legal JSON (RFC 8259 leaves their meaning to the receiver), so the parser
-  // delivers both members and leaves the policy to the sink.
+  // RFC 8259 leaves the meaning of duplicate keys to the receiver, so the parser leaves the policy
+  // to the sink.
   @Test
   func `Duplicate keys are accepted and both members are delivered`() throws {
     var sink = KeyCountingSink()
@@ -58,8 +58,7 @@ struct `Grammar and errors` {
   }
 
   // GR-3
-  // A stream that ends early is the normal failure of a network or an LLM: every proper prefix of
-  // a real document is accepted by `next` (it could still be completed) and refused by `finish`.
+  // A stream that ends early is the normal failure of a network or an LLM.
   @Test
   func `Every truncation of a real document is accepted mid-stream and refused at finish`() throws {
     let bytes = try firstGitHubEvent()
@@ -76,9 +75,8 @@ struct `Grammar and errors` {
         Issue.record("prefix of \(end) bytes finished successfully")
         return
       } catch let error as JSONParsingError {
-        // The reason varies with where the cut fell (`.unterminatedString` inside a string,
-        // `.invalidLiteral` inside `tru`, `.unexpectedToken` after a comma or colon), but it is
-        // always a grammar error within the bytes actually given.
+        // The reason varies with where the cut fell, but it is always a grammar error within the
+        // bytes actually given.
         #expect(error.byteOffset <= end, "prefix \(end): \(error)")
         #expect(
           [.unterminatedContainer, .unterminatedString, .invalidLiteral, .invalidNumber,
@@ -90,8 +88,6 @@ struct `Grammar and errors` {
   }
 
   // GR-4
-  // Nesting is capped at 64 levels in every container kind, whatever the chunking -- and an
-  // attacker's 100 000 open brackets fail cleanly instead of exhausting the stack.
   @Test(arguments: [Chunking.whole, .fixed(1), .fixed(3)])
   func `Nesting is capped at 64 levels and deep input fails cleanly`(chunking: Chunking) {
     func arrays(_ depth: Int) -> [UInt8] {
@@ -110,9 +106,8 @@ struct `Grammar and errors` {
   }
 
   // GR-5
-  // An error's byte offset is absolute in the document -- counted across every chunk fed so far --
-  // and identifies the offending byte (for a number, the delimiter that completed the bad token),
-  // so a consumer can point at it.
+  // The offset is counted across every chunk fed so far. For a number the offending byte is the
+  // delimiter that completed the bad token.
   @Test(arguments: [
     (#"{"a":[1,2,x]}"#, 10, JSONParsingError.Reason.unexpectedToken),
     (#"{"a":tru}"#, 8, .invalidLiteral),  // the byte that cannot continue the literal
@@ -132,7 +127,6 @@ struct `Grammar and errors` {
   }
 }
 
-/// Records the keys it is given, in order.
 struct KeyCountingSink: StreamParseSink {
   var keys = [String]()
   var streamFailure: StreamSinkFailure?

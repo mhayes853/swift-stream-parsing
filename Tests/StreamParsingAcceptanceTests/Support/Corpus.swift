@@ -1,10 +1,9 @@
 import Foundation
 import Testing
 
-// The real-world corpora live in the benchmark package, which the library's test targets do not
-// depend on, so they are read by path from the package root rather than bundled as resources.
-// Each is loaded once per process through a `static let` (lazy, `swift_once`-guarded, so safe from
-// the parallel runner); `canada.json` alone is 2.2 MB and several suites read it.
+// The corpora live in the benchmark package, which the test targets do not depend on, so they are
+// read by path from the package root. Each is loaded once per process, because several suites read
+// them.
 //
 // A checkout without the benchmark resources fails loudly at `Corpus.bytes` rather than letting a
 // row pass having parsed nothing.

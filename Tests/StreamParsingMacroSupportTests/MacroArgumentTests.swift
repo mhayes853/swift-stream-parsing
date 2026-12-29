@@ -8,7 +8,6 @@ private func arguments(_ source: String) -> StreamMacroArguments {
   return StreamMacroArguments(parsing: AttributeSyntax.parse(from: &parser))
 }
 
-// Each error's message and the source of the node it is diagnosed at.
 private func errors(_ source: String) -> [[String]] {
   arguments(source).errors.map { [$0.message, $0.node.trimmedDescription] }
 }

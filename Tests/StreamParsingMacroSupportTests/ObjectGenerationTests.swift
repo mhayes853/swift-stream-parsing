@@ -28,8 +28,7 @@ struct `StreamObjectGeneration tests` {
     )
   }
 
-  // The full expansion is pinned in `StreamParseableMacroTests` ("Generic Struct"); this checks the
-  // properties a generic context forces, through the public configuration alone.
+  // The full expansion is pinned in `StreamParseableMacroTests` ("Generic Struct").
   @Test
   func `Generic Parameters Select The Static Free Lowering`() throws {
     let fields = [

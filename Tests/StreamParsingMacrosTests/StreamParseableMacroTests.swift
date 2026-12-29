@@ -5464,7 +5464,6 @@ extension BaseTestSuite {
       }
     }
 
-    // The attribute is read once per declaration, not once per case it declares.
     @Test
     func `Case Attribute Diagnosed Once For A Multi Case Declaration`() {
       assertStreamParsingMacro {

@@ -5,10 +5,6 @@ import StreamParsingCore
 import Testing
 
 // MARK: - 3. Streaming semantics
-//
-// What a consumer sees *before* the document ends -- the reason the library exists. A partial must
-// be a faithful, monotone picture of the bytes so far: nothing invented, nothing retracted, and
-// nothing a later byte can reach back and change in a snapshot already handed out.
 
 @StreamParseable
 struct StreamProfile: Equatable {
@@ -22,9 +18,6 @@ extension StreamProfile.Partial: Equatable {}
 @Suite
 struct `Streaming semantics` {
   // SS-1
-  // The headline behaviour from the README, pinned exactly: one partial per byte, a string visible
-  // from its opening quote and extended on every content byte, a number and a literal only once
-  // their token is whole, and a final completion partial.
   @Test
   func `A small object streams the documented partial after every byte`() throws {
     let json = #"{"id":4,"name":"Blob","isActive":true}"#
@@ -43,9 +36,8 @@ struct `Streaming semantics` {
   }
 
   // SS-2
-  // Snapshots are values: taking one mid-stream and then parsing on must not alter it, and what
-  // it holds must be exactly what a fresh stream given the same prefix holds -- the state is a
-  // function of the bytes so far, not of how they were chunked or what came after.
+  // The state must be a function of the bytes so far, not of how they were chunked or what came
+  // after.
   @Test(arguments: [Corpus.twitter, .citmCatalog, .githubEvents])
   func `A mid-stream snapshot equals a fresh parse of the same prefix and never changes`(
     corpus: Corpus
@@ -82,9 +74,8 @@ struct `Streaming semantics` {
   }
 
   // SS-3
-  // A streamed string only ever grows by appending, an array only ever grows by appending, and a
-  // number is either absent or final: the rules that let a UI render a partial without flicker or
-  // show a value that later gets taken back. On a real assistant message with 636 content blocks.
+  // These rules let a UI render a partial without flicker and without showing a value that is later
+  // taken back.
   @Test
   func `Streamed strings and arrays only grow, and numbers appear only once final`() throws {
     let bytes = try Corpus.llmMessage.bytes
@@ -121,8 +112,6 @@ struct `Streaming semantics` {
   }
 
   // SS-4
-  // Byte by byte through every token kind, including an escape and a multi-byte scalar: nothing
-  // half-formed is ever visible.
   @Test
   func `Nothing half-formed is ever visible`() throws {
     let json = #"{"id":-1234,"name":"Blöb 😀 café","isActive":false}"#
@@ -144,9 +133,7 @@ struct `Streaming semantics` {
   }
 
   // SS-5
-  // Field observation on a real document: the member sits `missing` through a megabyte of content
-  // that precedes it, then moves forward through its states and never back, and the final update
-  // is the only one that claims document completion.
+  // The observed member follows a megabyte of content in the document.
   @Test
   func `Field observation moves forward only, from missing to complete`() throws {
     let bytes = try Corpus.llmMessage.bytes
@@ -172,8 +159,6 @@ struct `Streaming semantics` {
   }
 
   // SS-6
-  // A view reads the stream's storage in place; it must agree with the copying snapshot at every
-  // point, not only at the end.
   @Test
   func `A zero-copy view agrees with the snapshot at every point`() throws {
     let bytes = try Corpus.llmMessage.bytes
@@ -185,9 +170,9 @@ struct `Streaming semantics` {
       stream.withView { view in
         #expect(view.id?.value == snapshot.id)
         #expect(view.model?.value == snapshot.model)
-        // Bind the nested view before reading through it: `view.usage?.input_tokens?.value`
-        // borrows a temporary `usage` view that optional chaining ends before the leaf is read,
-        // which the compiler rejects as a lifetime-dependent value escaping its scope.
+        // Bind the nested view before reading through it: `view.usage?.input_tokens?.value` borrows
+        // a temporary `usage` view that optional chaining ends before the leaf is read, which the
+        // compiler rejects as a lifetime-dependent value escaping its scope.
         switch view.usage {
         case .some(let usage):
           #expect(usage.input_tokens?.value == snapshot.usage?.input_tokens)

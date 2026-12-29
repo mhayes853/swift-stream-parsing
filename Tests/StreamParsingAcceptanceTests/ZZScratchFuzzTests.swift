@@ -175,7 +175,7 @@ private struct Gen {
     case 6, 7: number(&out)
     case 8: out += Array(["true", "false", "null"][int(3)].utf8)
     default:
-      // number arrays, the fused path
+      // Number arrays, which take the fused path.
       out.append(0x5B)
       let n = int(30)
       let indent = chance(0.5)
@@ -229,7 +229,6 @@ private func randomRanges(_ count: Int, _ g: inout Gen) -> [Range<Int>] {
   return out
 }
 
-// Canonical tree text from our log, for oracle comparison.
 private func oracleAccepts(_ bytes: [UInt8]) -> Bool {
   (try? JSONSerialization.jsonObject(with: Data(bytes), options: [.fragmentsAllowed])) != nil
 }
@@ -298,7 +297,6 @@ struct ZZScratchFuzz {
           if skipIssues < 15 { print("SKIPREJ it=\(it) sd=\(sd)\n  doc=\(String(decoding: doc, as: UTF8.self).debugDescription)\n  whole=\(a)") }
         }
       }
-      // Small buffer: when neither run exhausts, results must match.
       do {
         let a = run(doc, ranges: [0..<doc.count], cap: 64)
         let rs = randomRanges(doc.count, &g)

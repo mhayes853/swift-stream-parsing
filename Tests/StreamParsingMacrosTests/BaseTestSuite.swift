@@ -4,9 +4,9 @@ import SnapshotTesting
 import StreamParsingMacros
 import Testing
 
-/// Keeps the existing lifetime-view snapshots authoritative while checking the unsafe expansion
-/// selected by the default package traits. This transformation is intentionally limited to the
-/// generated view surface; all parsing/schema output is compared byte-for-byte as before.
+// Snapshots are recorded under `LifetimeView`; this rewrites them into the unsafe expansion the
+// default package traits select. Limited to the generated view surface, so everything else is still
+// compared byte for byte.
 private func expectedViewExpansion(_ source: String) -> String {
 #if LifetimeView
   source

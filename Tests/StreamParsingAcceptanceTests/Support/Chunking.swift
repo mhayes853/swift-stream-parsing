@@ -3,16 +3,11 @@ import StreamParsing
 import StreamParsingCore
 import Testing
 
-// How a document is cut into the chunks a stream receives. Real transports do not hand over
-// documents whole: an LLM emits a few bytes per token, a socket hands over whatever the kernel had,
-// a file reader hands over pages. The parser's answer must not depend on which.
 enum Chunking: Hashable, Sendable, CustomTestStringConvertible {
-  /// The whole document in one call.
   case whole
-  /// Every chunk `size` bytes, the last one shorter.
   case fixed(Int)
-  /// Chunk lengths drawn log-uniformly from `1...maximum` by a seeded generator, so one parse
-  /// mixes single bytes, SIMD-block-sized runs, and long spans the way a real stream does.
+  // Lengths are drawn log-uniformly from `1...maximum` by a seeded generator, so one parse mixes
+  // single bytes, SIMD-block-sized runs and long spans the way a real stream does.
   case variable(seed: UInt64, maximum: Int)
 
   var testDescription: String {
@@ -23,7 +18,6 @@ enum Chunking: Hashable, Sendable, CustomTestStringConvertible {
     }
   }
 
-  /// The chunk boundaries for a document of `count` bytes, as half-open ranges covering it.
   func ranges(count: Int) -> [Range<Int>] {
     guard count > 0 else { return [] }
     switch self {
@@ -39,8 +33,8 @@ enum Chunking: Hashable, Sendable, CustomTestStringConvertible {
       var start = 0
       let logMaximum = log(Double(maximum))
       while start < count {
-        // Log-uniform: a chunk is as likely to be 1-8 bytes as 512-4096, so the median chunk is
-        // about sqrt(maximum) and every scale in between gets exercised in a single parse.
+        // Log-uniform: the median chunk is about sqrt(maximum), and every scale is exercised in one
+        // parse.
         let unit = Double(generator.next() >> 11) / Double(1 << 53)
         let length = max(1, min(maximum, Int(exp(unit * logMaximum).rounded())))
         let end = min(start + length, count)
@@ -52,9 +46,8 @@ enum Chunking: Hashable, Sendable, CustomTestStringConvertible {
   }
 }
 
-/// The chunkings every whole-corpus acceptance row runs: single bytes, sizes either side of the
-/// 16- and 64-byte SIMD blocks, a typical page, a chunk bigger than any corpus, and three seeded
-/// variable schedules.
+// Single bytes, sizes either side of the 16- and 64-byte SIMD blocks, a typical page, a chunk
+// bigger than any corpus, and three seeded variable schedules.
 let acceptanceChunkings: [Chunking] = [
   .fixed(1), .fixed(2), .fixed(3), .fixed(7), .fixed(15), .fixed(16), .fixed(17),
   .fixed(63), .fixed(64), .fixed(65), .fixed(127), .fixed(4096), .fixed(65_536),
@@ -63,7 +56,6 @@ let acceptanceChunkings: [Chunking] = [
   .variable(seed: 3, maximum: 1 << 20),
 ]
 
-/// Feeds `bytes` to a fresh `Model` stream in the given chunking and returns the finished partial.
 func parse<Model: StreamParseable>(
   _ bytes: [UInt8],
   as type: Model.Type,
@@ -77,7 +69,7 @@ func parse<Model: StreamParseable>(
   return try stream.finishPartial()
 }
 
-/// The `JSONParsingError` a parse throws, or `nil` if it succeeds or throws something else.
+// `nil` if the parse succeeds or throws something other than a `JSONParsingError`.
 func parsingError<Value: StreamParseable>(
   _ bytes: [UInt8],
   as type: Value.Type,
@@ -93,7 +85,7 @@ func parsingError<Value: StreamParseable>(
   }
 }
 
-/// A small, fast, seedable generator, so a failing variable schedule reproduces exactly.
+// Seedable, so a failing variable schedule reproduces exactly.
 struct SplitMix64: RandomNumberGenerator {
   private var state: UInt64
 

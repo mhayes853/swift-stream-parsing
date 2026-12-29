@@ -1,10 +1,9 @@
 import Foundation
 import StreamParsingCore
 
-// A document as a plain tree, built two independent ways: by `JSONDecoder` (the oracle) and by
-// the raw parser driving `TreeSink` (the subject). Numbers are compared as the correctly rounded
-// `Double` each side produces -- integers past 2^53 round identically on both, and exact 64-bit
-// integers are pinned separately through the typed layer.
+// Built two independent ways: by `JSONDecoder` (the oracle) and by the raw parser driving
+// `TreeSink` (the subject). Numbers are compared as the correctly rounded `Double` each side
+// produces, so integers past 2^53 are pinned separately through the typed layer.
 indirect enum JSONValue: Equatable, Decodable {
   case object([String: JSONValue])
   case array([JSONValue])
@@ -34,7 +33,7 @@ indirect enum JSONValue: Equatable, Decodable {
     try JSONDecoder().decode(JSONValue.self, from: Data(bytes))
   }
 
-  /// Counts of each token kind in the tree, used where a sink only counts.
+  // For comparison with a sink that only counts tokens.
   var census: Census {
     var census = Census()
     func walk(_ value: JSONValue) {
@@ -62,9 +61,8 @@ indirect enum JSONValue: Equatable, Decodable {
 }
 
 extension JSONValue {
-  /// A `StreamValue` as the plain tree, for comparison with `JSONDecoder`'s. Both of its number
-  /// cases become the `Double` the oracle holds; an object's members lose their order, which the
-  /// oracle never had.
+  // Both number cases become the `Double` the oracle holds, and an object's members lose their
+  // order, which the oracle never had.
   init(_ value: StreamValue) {
     switch value {
     case .null: self = .null
@@ -81,9 +79,8 @@ extension JSONValue {
   }
 }
 
-/// Rebuilds a `JSONValue` from raw parse events. Strings are accumulated as bytes and decoded
-/// once at `stringEnd`, so a chunk boundary inside a UTF-8 sequence cannot be papered over by a
-/// per-chunk repairing decode: the parser must hand over exactly the right bytes.
+// Strings are accumulated as bytes and decoded once at `stringEnd`, so that a per-chunk repairing
+// decode cannot hide a chunk boundary inside a UTF-8 sequence.
 struct TreeSink: StreamParseSink {
   private enum Frame {
     case object([String: JSONValue], key: String?)
@@ -155,7 +152,6 @@ struct TreeSink: StreamParseSink {
   }
 }
 
-/// Drives the raw parser over `bytes` in the given chunking, without the typed layer.
 func parseRaw<Sink: StreamParseSink>(
   _ bytes: [UInt8],
   into sink: inout Sink,
@@ -171,7 +167,6 @@ func parseRaw<Sink: StreamParseSink>(
   try parser.finish(into: &sink)
 }
 
-/// The `JSONParsingError` the raw parser reports for `bytes`, or `nil` if it accepts them.
 func rawParsingError(
   _ bytes: [UInt8], chunking: Chunking = .whole, bufferCapacity: Int = 4096
 ) -> JSONParsingError? {

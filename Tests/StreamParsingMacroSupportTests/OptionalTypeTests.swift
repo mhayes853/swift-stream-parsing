@@ -6,8 +6,8 @@ import Testing
 
 @Suite
 struct `Optional Type Syntax tests` {
-  // One layer, the one a partial member flattens; what remains is spelled so `.Partial` can
-  // follow it.
+  // One layer, because that is what a partial member flattens; what remains is spelled so
+  // `.Partial` can follow it.
   @Test(arguments: [
     ("Int?", "Int"), ("Optional<Int>", "Int"), ("Int??", "Optional<Int>"),
     ("Swift.Optional<Int?>", "Optional<Int>"), ("Optional<Optional<Int>>", "Optional<Int>"),

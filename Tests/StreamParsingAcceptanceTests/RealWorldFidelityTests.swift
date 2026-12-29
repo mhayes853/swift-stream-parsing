@@ -5,9 +5,6 @@ import StreamParsingCore
 import Testing
 
 // MARK: - 1. Real-world fidelity
-//
-// The library's first promise: whatever it hands back for a real document is what `JSONDecoder`
-// would have produced for the same declaration. Every row here runs on a real corpus.
 
 @Suite
 struct `Real-world fidelity` {
@@ -40,8 +37,8 @@ struct `Real-world fidelity` {
   }
 
   // RW-4
-  // `==` on `Double` cannot tell 0.0 from -0.0; a bit pattern can. canada holds 111 126
-  // coordinates, nearly all with 15-17 significant digits -- the hard cases for decimal-to-binary.
+  // `==` on `Double` cannot tell 0.0 from -0.0; a bit pattern can. Nearly all of canada's 111 126
+  // coordinates have 15-17 significant digits, the hard cases for decimal-to-binary.
   @Test
   func `Every canada coordinate is bit-identical to Foundation's`() throws {
     let expected = try foundationValue(.canada, as: CorpusCanada.self)
@@ -56,9 +53,8 @@ struct `Real-world fidelity` {
 
   // RW-5
   // 378 of the integer literals in twitter.json have no exact `Double`, so any trip through
-  // floating point -- a parser that accumulates every number as a double -- changes them.
-  // (The corpus's `id_str` fields cannot serve as the oracle: upstream already rounded the numeric
-  // `id`s, so the two disagree in the file itself.)
+  // floating point changes them. The corpus's `id_str` fields cannot serve as the oracle: upstream
+  // already rounded the numeric `id`s, so the two disagree in the file itself.
   @Test
   func `Integers past 2^53 survive exactly`() throws {
     let expected = try foundationValue(.twitter, as: CorpusTwitterFull.self)
@@ -70,8 +66,6 @@ struct `Real-world fidelity` {
   }
 
   // RW-6
-  // A model that names three fields of a 631 KB document: everything else -- nested objects,
-  // arrays of objects, retweets -- must be skipped without disturbing what is read.
   @Test(arguments: [Corpus.twitter, .twitterEscaped, .twitterSpaced])
   func `A model that reads a few fields skips the rest of a real document`(corpus: Corpus) throws {
     let expected = try foundationValue(corpus, as: CorpusTwitterMatched.self)
@@ -92,7 +86,6 @@ struct `Real-world fidelity` {
   }
 
   // RW-8
-  // No model at all: the document's own shape decides every value's case.
   @Test(arguments: Corpus.allCases)
   func `A StreamValue parse of every corpus equals JSONDecoder's tree`(corpus: Corpus) throws {
     let actual = JSONValue(try streamValue(try corpus.bytes, as: StreamValue.self))
@@ -103,8 +96,7 @@ struct `Real-world fidelity` {
   }
 
   // RW-9
-  // The same ids RW-5 reads through a model, read through `StreamValue`: an integer that fits
-  // `Int` is `.int`, so it never passes through a `Double` either.
+  // An integer that fits `Int` is `.int`, so it never passes through a `Double`.
   @Test
   func `Integers past 2^53 survive exactly in a StreamValue`() throws {
     let expected = try foundationValue(.twitter, as: CorpusTwitterFull.self)
@@ -118,7 +110,7 @@ struct `Real-world fidelity` {
 
   // RW-10
   // An open container is written back into its value at the end of every parse call, so the
-  // chunking decides how often that happens: after every byte, mid-token, or once.
+  // chunking decides how often that happens.
   @Test(
     arguments: [Corpus.twitter, .llmMessage, .citmCatalog],
     [Chunking.fixed(1), .fixed(17), .variable(seed: 2, maximum: 4096)]
@@ -126,7 +118,7 @@ struct `Real-world fidelity` {
   func `A StreamValue parse does not depend on chunking`(corpus: Corpus, chunking: Chunking) throws {
     let whole = try streamValue(try corpus.bytes, as: StreamValue.self)
     let chunked = try streamValue(try corpus.bytes, as: StreamValue.self, chunking: chunking)
-    // Equality first, as in `expectCorpusMatchesFoundation`.
+    // Equality first: diffing is only worth paying for on failure.
     if chunked != whole {
       Issue.record("\(corpus) at \(chunking):\n\(diff(chunked, whole) ?? "")")
     }
