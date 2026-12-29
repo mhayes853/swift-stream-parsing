@@ -1,71 +1,28 @@
 internal import StreamParsingKeyDecoding
 
-/// How `@StreamParseable` derives the JSON key of each property that does not name its own.
+/// How `@StreamParseable` derives expected JSON keys from declared property, case, and label names.
 ///
-/// ```swift
-/// @StreamParseable(keyDecodingStrategy: .convertFromSnakeCase)
-/// struct Tweet {
-///   var createdAt: String          // "created_at"
-///   var inReplyToStatusID: Int?    // "in_reply_to_status_id"
-///   @StreamParseableMember(key: "full_text")
-///   var text: String               // "full_text": a key the property names is never converted
-/// }
-/// ```
-///
-/// The strategy is the type's own: a member whose type is itself `@StreamParseable` follows the
-/// strategy that type declares. It also applies to an enum without a raw type, to its case names
-/// and associated value labels, which are the object keys `Codable` reads it from.
-///
-/// Where `JSONDecoder` converts each key it reads and compares the result with the declared names,
-/// a stream converts each declared name into the key it expects, once -- as the macro expands for
-/// a built-in strategy, when the type's schema is built for any other -- and matches keys exactly
-/// while parsing. So a strategy costs nothing per key, and the conversions differ from
-/// `JSONDecoder`'s at the edges:
-///
-/// - `userID` is read from `user_id`, where `JSONDecoder` converts `user_id` to `userId` and
-///   misses.
-/// - A property already named in snake case, `user_id`, is still read from `user_id`.
-/// - Only the conventional spelling of a key matches: `user_ID` does not reach `userID`.
-///
-/// The snake, screaming snake and kebab cases split a name into words as `JSONEncoder`'s
-/// `convertToSnakeCase` does: at an uppercase letter that follows anything else, and one letter
-/// before the lowercase letter that ends a run of capitals (`myURLValue` is `my_url_value`).
-/// Digits stay with the word they follow (`line2Text` is `line2_text`). A leading run of capitals
-/// is one word (`URLValue` is `url_value`), an underscore in the name separates words, and leading
-/// and trailing underscores are kept. The Pascal case uppercases the first letter and keeps the
-/// rest as declared (`userID` is `UserID`).
+/// Applies only to the annotated type's own keys without an explicit `@StreamParseableMember(key:)`.
+/// Declared names are converted once (at macro expansion for built-in cases, at schema build for
+/// `.custom`) and matched exactly, following `JSONEncoder.KeyEncodingStrategy.convertToSnakeCase`
+/// word splitting (e.g., `userID` -> `user_id`, `myURLValue` -> `my_url_value`).
 @nonexhaustive
 public enum StreamKeyDecodingStrategy: Sendable {
-  /// Keys are the property and case names as declared.
   case useDefaultKeys
-  /// `createdAt` is read from `created_at`.
+  /// `createdAt` -> `created_at`.
   case convertFromSnakeCase
-  /// `createdAt` is read from `CREATED_AT`.
+  /// `createdAt` -> `CREATED_AT`.
   case convertFromScreamingSnakeCase
-  /// `createdAt` is read from `created-at`.
+  /// `createdAt` -> `created-at`.
   case convertFromKebabCase
-  /// `createdAt` is read from `CreatedAt`.
+  /// `createdAt` -> `CreatedAt`.
   case convertFromPascalCase
-  /// Returns the key a declared name is read from.
-  ///
-  /// The closure receives the bare name (no backticks) of each property, case and associated
-  /// value label that does not name its own key, and runs when the schema is built, never while
-  /// parsing. It may run more than once for the same name -- the schema is rebuilt after its cache
-  /// is emptied -- so it must return the same key each time. Two names converted to the same key
-  /// stop the program when the schema is built.
-  ///
-  /// The macro evaluates the strategy inside the generated `Partial`, where `Self` names the
-  /// `Partial`, so qualify what the closure refers to. A public generic type's schema is built in
-  /// its clients, so what it refers to must be `public` or `@usableFromInline`.
+  /// Maps bare declared names to JSON keys when the schema is built. Must be deterministic and
+  /// produce unique keys (collisions trap); evaluated inside `Partial` (public generics need
+  /// `public` or `@usableFromInline` references).
   case custom(@Sendable (String) -> String)
 
-  /// The key `name` is read from under this strategy.
-  ///
-  /// A custom strategy can build on a built-in one with it:
-  ///
-  /// ```swift
-  /// .custom { "x_" + StreamKeyDecodingStrategy.convertFromSnakeCase.key(for: $0) }
-  /// ```
+  /// Returns the JSON key for `name` under this strategy.
   public func key(for name: String) -> String {
     let conversion: StreamDefaultKeyConversion
     switch self {
