@@ -1,4 +1,4 @@
-// Not in `include/`, because `immintrin.h` must not be reachable from the umbrella header (AVX2.c).
+// Outside `include/` so `immintrin.h` stays out of the modular umbrella header (see AVX2.c).
 #ifndef STREAM_PARSING_UTF8_H
 #define STREAM_PARSING_UTF8_H
 
@@ -6,9 +6,7 @@
 
 #include <stddef.h>
 
-// Copies of the Swift tables in StreamScanners.swift, held to them by `EscapedTailBlockTests`. Not
-// passed in: the Swift ones are computed getters that out-of-module sink specialisations call
-// rather than inline, three calls and three vector spills on every kernel entry.
+// Mirrored from StreamScanners.swift (checked by `EscapedTailBlockTests`) to avoid out-of-module getter calls.
 #define STREAM_UTF8_TOO_SHORT (1 << 0)
 #define STREAM_UTF8_TOO_LONG (1 << 1)
 #define STREAM_UTF8_OVERLONG_3 (1 << 2)
@@ -22,8 +20,8 @@
   (STREAM_UTF8_TOO_SHORT | STREAM_UTF8_TOO_LONG | STREAM_UTF8_TWO_CONTINUATIONS)
 #define STREAM_UTF8_HIGH_LOW (STREAM_UTF8_CARRY | STREAM_UTF8_TOO_LARGE | STREAM_UTF8_TOO_LARGE_1000)
 
+// [0] prev high nibble, [1] prev low nibble, [2] current high nibble.
 static const uint8_t stream_parsing_utf8_tables[3][16] = {
-  // Indexed by the high nibble of the previous byte.
   {
     STREAM_UTF8_TOO_LONG, STREAM_UTF8_TOO_LONG, STREAM_UTF8_TOO_LONG, STREAM_UTF8_TOO_LONG,
     STREAM_UTF8_TOO_LONG, STREAM_UTF8_TOO_LONG, STREAM_UTF8_TOO_LONG, STREAM_UTF8_TOO_LONG,
@@ -35,7 +33,6 @@ static const uint8_t stream_parsing_utf8_tables[3][16] = {
     STREAM_UTF8_TOO_SHORT | STREAM_UTF8_TOO_LARGE | STREAM_UTF8_TOO_LARGE_1000
       | STREAM_UTF8_OVERLONG_4,
   },
-  // Indexed by the low nibble of the previous byte.
   {
     STREAM_UTF8_CARRY | STREAM_UTF8_OVERLONG_3 | STREAM_UTF8_OVERLONG_2 | STREAM_UTF8_OVERLONG_4,
     STREAM_UTF8_CARRY | STREAM_UTF8_OVERLONG_2,
@@ -47,7 +44,6 @@ static const uint8_t stream_parsing_utf8_tables[3][16] = {
     STREAM_UTF8_HIGH_LOW | STREAM_UTF8_SURROGATE,
     STREAM_UTF8_HIGH_LOW, STREAM_UTF8_HIGH_LOW,
   },
-  // Indexed by the high nibble of the current byte.
   {
     STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT,
     STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT, STREAM_UTF8_TOO_SHORT,
@@ -63,7 +59,7 @@ static const uint8_t stream_parsing_utf8_tables[3][16] = {
   },
 };
 
-// How many bytes in front of `end` begin a sequence that `end` cuts short. Reads three bytes back.
+// Length (0..3) of an incomplete UTF-8 sequence ending at `end`; reads 3 bytes before `end`.
 static inline __attribute__((always_inline)) ptrdiff_t
 stream_parsing_utf8_cut(const uint8_t *end) {
   if (end[-1] >= 0xC0) return 1;
@@ -76,23 +72,20 @@ stream_parsing_utf8_cut(const uint8_t *end) {
 
 #include <immintrin.h>
 
-// `always_inline` is safe only because every caller is itself an AVX2 function: forcing one of these
-// into a baseline caller is a hard LLVM `report_fatal_error`.
+// Callers must be `target("avx2")`; inlining into baseline x86-64 triggers an LLVM fatal error.
 #define STREAM_PARSING_AVX2_INLINE static inline __attribute__((target("avx2"), always_inline))
 
-// From a `static const` array, so that it is one `vbroadcasti128` from read-only data rather than a
-// 32-byte literal.
+// Broadcasts a 16B `.rodata` table instead of materializing a 32B literal.
 #define STREAM_PARSING_BLOCK_TABLE(table) \
   _mm256_broadcastsi128_si256(_mm_loadu_si128((const __m128i *)(table)))
 
-// One bit per byte of the 64-byte block, ascending.
 STREAM_PARSING_AVX2_INLINE uint64_t
 stream_parsing_block_mask(__m256i low, __m256i high) {
   return (uint64_t)(uint32_t)_mm256_movemask_epi8(low)
       | ((uint64_t)(uint32_t)_mm256_movemask_epi8(high) << 32);
 }
 
-// Keiser and Lemire's lookup kernel; nonzero lanes are errors.
+// Keiser-Lemire UTF-8 block check; nonzero lanes are errors.
 STREAM_PARSING_AVX2_INLINE __m256i
 stream_parsing_utf8_errors(__m256i current, __m256i previous1, __m256i previous2,
                            __m256i previous3, __m256i ph, __m256i pl, __m256i ch) {
@@ -109,9 +102,7 @@ stream_parsing_utf8_errors(__m256i current, __m256i previous1, __m256i previous2
   return _mm256_xor_si256(special, must_continue);
 }
 
-// Overlapping unaligned loads rather than lane shifts off a carried block: they issue on the load
-// ports, where a shift would compete with the lookups for the one shuffle port. Expects the tables
-// as `ph`, `pl` and `ch` in the caller.
+// Unaligned lookback loads use load ports instead of competing on the shuffle port. Expects `ph`, `pl`, `ch`.
 #define STREAM_PARSING_UTF8_BLOCK(q)                                         \
   stream_parsing_utf8_errors(_mm256_loadu_si256((const __m256i *)(q)),       \
                              _mm256_loadu_si256((const __m256i *)((q) - 1)), \

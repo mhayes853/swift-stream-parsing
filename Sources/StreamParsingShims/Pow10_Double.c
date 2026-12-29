@@ -1,6 +1,4 @@
-// Generated: the exact `Double` values 10^0 ... 10^22, the powers of ten whose odd factor 5^q fits
-// Double's 53-bit significand. 10^23 and above are rounded and cannot be an exact scale. In C for
-// the reason `Pow10_128.c` is.
+// Exact Double powers 10^0...10^22 (5^q fits 53 bits); in C for `.rodata` (see Pow10_128.c).
 #include "StreamParsingShims.h"
 
 const double stream_parsing_pow10_double_storage[] = {

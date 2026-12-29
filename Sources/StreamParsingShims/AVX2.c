@@ -1,17 +1,14 @@
-// Out of the umbrella header because `immintrin.h` in a modular header forces
-// `_Builtin_intrinsics`, which some x86-64 SDKs cannot build. Nothing is lost: `target("avx2")`
-// already bars inlining into a baseline caller.
+// Kept out of the modular umbrella header because `immintrin.h` pulls in `_Builtin_intrinsics`,
+// which breaks some x86-64 SDKs; `target("avx2")` prevents inlining into baseline callers anyway.
 #include "UTF8.h"
 
 // MARK: - x86: the UTF-8 validator
-//
-// Keiser and Lemire's lookup kernel (UTF8.h) at 32 bytes a block; AVX2 or nothing.
+
 #if defined(__x86_64__)
 
 #include <string.h>
 
-// A toolchain without C11 atomics gets a plain `int` for the feature cache: that race is benign in
-// practice on x86, and losing the tier over a missing header would not be.
+// Fall back to plain `int` when C11 atomics are absent (benign race on x86).
 #if defined(__STDC_NO_ATOMICS__)
 #define STREAM_PARSING_ATOMIC_INT int
 #define STREAM_PARSING_RELAXED_LOAD(p) (*(p))
@@ -25,15 +22,14 @@
 
 #define STREAM_PARSING_AVX2_FN static __attribute__((target("avx2")))
 
-// A window on it keeps the last lanes of a register.
+// Mask window keeping the trailing lanes of a short run.
 static const uint8_t stream_parsing_utf8_run_mask[35 + 32] = {
   [35] = 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
   0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
   0xFF
 };
 
-// The 32 bytes ending `back` before `end`, the end of a run `count` bytes long. Bytes ahead of the
-// run read as zero, which is ASCII.
+// 32 bytes ending `back` before `end`, with bytes ahead of the `count`-byte run zeroed.
 STREAM_PARSING_AVX2_FN __m256i
 stream_parsing_utf8_short_run(const unsigned char *end, ptrdiff_t count, ptrdiff_t back) {
   return _mm256_and_si256(
@@ -41,10 +37,9 @@ stream_parsing_utf8_short_run(const unsigned char *end, ptrdiff_t count, ptrdiff
       _mm256_loadu_si256((const __m256i *)(stream_parsing_utf8_run_mask + 3 + count - back)));
 }
 
-// Nothing outside `[0, to)` is read. The tail block overlaps bytes already checked rather than
-// going through a zeroed stack scratch, whose variable-length `memcpy`s and unforwardable reloads
-// cost 6-30 byte runs 13.5 against 5.9 ns. PROGRESSION.md, "Landed: the x86-64 UTF-8 validator
-// keeps every byte in registers".
+// Validates `[from, to)` without reading outside `[0, to)`. Overlapping tail avoids a stack
+// scratch (5.9 vs 13.5 ns on 6-30B runs).
+// PROGRESSION.md, "Landed: the x86-64 UTF-8 validator keeps every byte in registers".
 STREAM_PARSING_AVX2_FN int
 stream_parsing_utf8_validate_avx2(const unsigned char *p, ptrdiff_t from, ptrdiff_t to) {
   const ptrdiff_t count = to - from;
@@ -56,7 +51,6 @@ stream_parsing_utf8_validate_avx2(const unsigned char *p, ptrdiff_t from, ptrdif
     unsigned char scratch[35 + 32];
     const unsigned char *end = p + to;
     if (__builtin_expect(to < 35, 0)) {
-      // There are not 35 bytes behind `to` to load.
       memset(scratch, 0, 35);
       memcpy(scratch + 35, p + from, (size_t)count);
       end = scratch + 35 + count;
@@ -69,7 +63,6 @@ stream_parsing_utf8_validate_avx2(const unsigned char *p, ptrdiff_t from, ptrdif
   }
 
   const __m256i first = _mm256_loadu_si256((const __m256i *)(p + from));
-  // Zero in the low half, `first`'s low half in the high one: what `vpalignr` shifts in from.
   const __m256i before = _mm256_permute2x128_si256(first, first, 0x08);
   const __m256i first1 = _mm256_alignr_epi8(first, before, 15);
   const __m256i first2 = _mm256_alignr_epi8(first, before, 14);
@@ -91,8 +84,7 @@ stream_parsing_utf8_validate_avx2(const unsigned char *p, ptrdiff_t from, ptrdif
     if (__builtin_expect(count >= 35, 1)) {
       errors = _mm256_or_si256(errors, STREAM_PARSING_UTF8_BLOCK(q));
     } else {
-      // 33 or 34 bytes: the views two and three back would reach ahead of `from`; what belongs
-      // there is `first`'s own views.
+      // 33-34B runs would look ahead of `from`; reuse `first`'s views instead.
       errors = _mm256_or_si256(
           errors,
           stream_parsing_utf8_errors(
@@ -104,8 +96,7 @@ stream_parsing_utf8_validate_avx2(const unsigned char *p, ptrdiff_t from, ptrdif
 }
 
 // MARK: - x86: the string run scanner, wide tier
-//
-// `containsNonASCII` must stay exact: an ASCII run skips validation.
+
 __attribute__((target("avx2"))) ptrdiff_t
 stream_parsing_string_run_avx2(const void *base, ptrdiff_t from, ptrdiff_t to,
                                int *out_non_ascii) {
@@ -120,7 +111,7 @@ stream_parsing_string_run_avx2(const void *base, ptrdiff_t from, ptrdiff_t to,
     __m256i c = _mm256_loadu_si256((const __m256i *)(p + i));
     __m256i hit = _mm256_or_si256(
         _mm256_or_si256(_mm256_cmpeq_epi8(c, quote), _mm256_cmpeq_epi8(c, escape)),
-        _mm256_cmpeq_epi8(_mm256_min_epu8(c, control), c));  // c <= 0x1F
+        _mm256_cmpeq_epi8(_mm256_min_epu8(c, control), c));
     unsigned m = (unsigned)_mm256_movemask_epi8(hit);
     if (m) {
       unsigned lane = (unsigned)__builtin_ctz(m);
@@ -142,12 +133,10 @@ stream_parsing_string_run_avx2(const void *base, ptrdiff_t from, ptrdiff_t to,
 }
 
 // MARK: - x86: the 64-byte block classifiers
-//
-// The NEON kernels in StreamParsingShims.h restated for AVX2. `vpshufb` zeroes any lane whose index
-// byte has its high bit set, so the low-nibble tables take the raw byte.
+
+// `vpshufb` zeroes lanes with bit 7 set, so low-nibble lookups take raw bytes directly.
 #define STREAM_PARSING_BLOCK_FN __attribute__((target("avx2,bmi,bmi2,pclmul")))
 
-// Bit i becomes the XOR of bits 0...i: one carryless multiply by all ones.
 STREAM_PARSING_BLOCK_FN static inline uint64_t
 stream_parsing_block_prefix_xor(uint64_t bitmask) {
   __m128i product = _mm_clmulepi64_si128(
@@ -155,8 +144,7 @@ stream_parsing_block_prefix_xor(uint64_t bitmask) {
   return (uint64_t)_mm_cvtsi128_si64(product);
 }
 
-// Not `vpcmpgtb`: it is signed and would count every byte >= 0x80, valid inside a string, as below
-// 0x20.
+// Unsigned `< 0x20`; `vpcmpgtb` is signed and would flag UTF-8 bytes >= 0x80.
 STREAM_PARSING_BLOCK_FN static inline __m256i
 stream_parsing_block_control(__m256i v) {
   return _mm256_cmpeq_epi8(_mm256_min_epu8(v, _mm256_set1_epi8(0x1F)), v);
@@ -167,7 +155,6 @@ stream_parsing_block_any_control(__m256i v0, __m256i v1) {
   return _mm256_movemask_epi8(stream_parsing_block_control(_mm256_min_epu8(v0, v1))) != 0;
 }
 
-// Byte for byte the NEON kernel's, which documents the encoding.
 static const uint8_t stream_parsing_skip_lo_table[16] = {
   0x46, 0x64, 0x66, 0x64, 0x64, 0x6C, 0x64, 0x64,
   0x64, 0x65, 0x65, 0xF2, 0x22, 0xF3, 0x22, 0x20
@@ -198,7 +185,6 @@ stream_parsing_skip_block_classes(
   out.ends_odd = ends_odd_carry;
   out.non_ascii = _mm256_movemask_epi8(_mm256_or_si256(v0, v1)) != 0;
 
-  // Edge to edge inside a string there are no brackets by construction.
   if (quote == 0 && in_string == ~(uint64_t)0) {
     out.brackets = 0;
     out.needs_scalar = stream_parsing_block_any_control(v0, v1);
@@ -221,7 +207,6 @@ stream_parsing_skip_block_classes(
   uint64_t unaccepted = stream_parsing_block_mask(
       _mm256_cmpeq_epi8(_mm256_and_si256(c0, accepted_bits), zero),
       _mm256_cmpeq_epi8(_mm256_and_si256(c1, accepted_bits), zero));
-  // The bracket class is bit 7, which is the bit `vpmovmskb` reads.
   uint64_t brackets = stream_parsing_block_mask(c0, c1);
   uint64_t control = stream_parsing_block_mask(
       stream_parsing_block_control(v0), stream_parsing_block_control(v1));
@@ -231,7 +216,6 @@ stream_parsing_skip_block_classes(
   return out;
 }
 
-// One block on its own, for the tests; the parser takes the loop below.
 STREAM_PARSING_BLOCK_FN stream_parsing_skip_classes
 stream_parsing_classify_skip_block(
   const uint8_t *p, uint64_t in_string_carry, uint64_t ends_odd_carry
@@ -239,11 +223,8 @@ stream_parsing_classify_skip_block(
   return stream_parsing_skip_block_classes(p, in_string_carry, ends_odd_carry);
 }
 
-// In C because the Swift loop called the kernel per block, rebuilding its ten constants and
-// returning through memory each time. PROGRESSION.md, "Landed: the skip loop in C on x86-64".
-//
-// A block that fails UTF-8 goes to the scalar loop from its first byte, as every block the
-// classifier will not judge does, so whichever fault or close comes first is found there, in order.
+// Kept in C to hoist the vector constants out of the block loop.
+// PROGRESSION.md, "Landed: the skip loop in C on x86-64".
 STREAM_PARSING_BLOCK_FN int
 stream_parsing_skip_blocks_avx2(const uint8_t *base, ptrdiff_t to, ptrdiff_t end_depth,
                                 stream_parsing_skip_state *state) {
@@ -255,7 +236,6 @@ stream_parsing_skip_blocks_avx2(const uint8_t *base, ptrdiff_t to, ptrdiff_t end
   uint64_t containers = state->containers;
   uint64_t in_string = 0;
   uint64_t ends_odd = 0;
-  // Whether the block before `p` held a non-ASCII byte, so that `p` may cut a sequence.
   uint32_t previous_non_ascii = 0;
   int at_bracket = 0;
 
@@ -264,11 +244,9 @@ stream_parsing_skip_blocks_avx2(const uint8_t *base, ptrdiff_t to, ptrdiff_t end
         stream_parsing_skip_block_classes(base + p, in_string, ends_odd);
     if (__builtin_expect(classes.needs_scalar != 0, 0)) break;
 
-    // Unlikely only so that the vectors it needs are the ones that spill.
+    // Marked unlikely so its vectors spill instead of the hot loop's.
     if (__builtin_expect((classes.non_ascii | previous_non_ascii) != 0, 0)) {
       if (classes.non_ascii != 0) {
-        // The bytes in front of the first block end no sequence, but there may not be three of them
-        // to load.
         uint8_t lead[3 + 32];
         const uint8_t *first = base + p;
         if (__builtin_expect(p < 3, 0)) {
@@ -287,7 +265,7 @@ stream_parsing_skip_blocks_avx2(const uint8_t *base, ptrdiff_t to, ptrdiff_t end
     for (uint64_t brackets = classes.brackets; brackets != 0; brackets &= brackets - 1) {
       const ptrdiff_t at = p + (ptrdiff_t)__builtin_ctzll(brackets);
       const uint8_t byte = base[at];
-      // Openers carry bit 1, braces bit 5.
+      // Openers have bit 1 set; `{`/`}` have bit 5 set.
       const uint64_t object = (byte >> 5) & 1;
       if (byte & 0x02) {
         if (__builtin_expect(depth >= 64, 0)) {
@@ -317,13 +295,8 @@ done:
   return at_bracket;
 }
 
-// Each table names, for a low nibble, the one byte of its class a lane could be, so a lookup and
-// one compare answer the class (simdjson's spelling). Fillers must differ from every byte that
-// indexes them.
-//
-// Separators are compared with bit 5 set, which folds `[` and `]` onto `{` and `}`. `:`, form feed
-// and 0x1A come along; a number in front of any of them ends there and the walk rejects the byte
-// after it, at the offset and for the reason the scalar ladder does.
+// simdjson low-nibble byte matchers; separators set bit 5 to fold `[`/`]` onto `{`/`}`
+// (also matching `:`, `\f`, 0x1A, which the walk rejects after a number).
 static const uint8_t stream_parsing_structural_ws_table[16] = {
   0x20, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
   0xFF, 0x09, 0x0A, 0xFF, 0xFF, 0x0D, 0xFF, 0x00
@@ -332,10 +305,8 @@ static const uint8_t stream_parsing_structural_separator_table[16] = {
   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ':', '{', ',', '}', 0, 0
 };
 
-// Unlike the NEON kernel, this leaves a byte no token starts with in `starts`, where the walk
-// rejects it as the ladder would. That saves two lookups a lane and a movemask pair; the movemasks
-// and the compares in front of them share the two ports that bound the kernel. PROGRESSION.md,
-// "Landed: a cheaper structural classifier on x86-64".
+// Leaves invalid outer bytes in `starts` for the walk to reject, saving two lookups and a movemask
+// pair on port-bound x86-64. PROGRESSION.md, "Landed: a cheaper structural classifier on x86-64".
 STREAM_PARSING_BLOCK_FN stream_parsing_structural_classes
 stream_parsing_classify_structural_block(
   const uint8_t *p, uint64_t in_string_carry, uint64_t ends_odd_carry
@@ -381,22 +352,14 @@ stream_parsing_classify_structural_block(
 }
 
 // MARK: - x86: base64 decoding
-//
-// Muła and Lemire's decoder ("Faster Base64 Encoding and Decoding Using AVX2 Instructions", 2018),
-// as aklomp/base64 spells it: 32 characters, eight groups, a block. `lut_lo & lut_hi` is zero
-// exactly for the alphabet's bytes, and `lut_roll` holds one offset per high nibble. `/` shares row
-// 2 with `+`, so the compare's 0xFF moves its index down to row 1's offset.
-//
-// The mask is 0x2F, not 0x0F: `vpshufb` ignores bit 5 of an index, and the same constant is then
-// `/` for the compare.
-//
-// One block an iteration: four with one validity branch were 8% faster on 1 MiB but 6-7% slower
-// within L2, where every chunk of a streamed string lands. PROGRESSION.md, "`StreamBase64Data`".
+
+// Muła-Lemire AVX2 decoder (8 groups/block); `mask_2f` doubles as low-nibble mask (`vpshufb`
+// ignores bit 5) and `'/'`. One block per iteration beats 4x unrolled in L2 (6-7% faster).
+// PROGRESSION.md, "`StreamBase64Data`".
 typedef struct {
   __m256i lut_lo, lut_hi, lut_roll, mask_2f, pack_bytes, pack_lanes;
 } stream_parsing_base64_avx2_constants;
 
-// Returns 0, writing nothing, if any character is outside the alphabet. Stores 32 bytes for its 24.
 static inline __attribute__((target("avx2"), always_inline)) int
 stream_parsing_base64_block_avx2(const uint8_t *text_bytes, uint8_t *decoded,
                                  const stream_parsing_base64_avx2_constants *k) {
@@ -428,7 +391,6 @@ stream_parsing_base64_decode_avx2(const void *source, ptrdiff_t groups, void *ou
   k.lut_hi = _mm256_setr_epi8(
       0x10, 0x10, 0x01, 0x02, 0x04, 0x08, 0x04, 0x08, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10,
       0x10, 0x10, 0x01, 0x02, 0x04, 0x08, 0x04, 0x08, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10);
-  // '/' + 16, '+' + 19, '0' + 4, 'A' - 65, 'P' - 65, 'a' - 71, 'p' - 71.
   k.lut_roll = _mm256_setr_epi8(
       0, 16, 19, 4, -65, -65, -71, -71, 0, 0, 0, 0, 0, 0, 0, 0,
       0, 16, 19, 4, -65, -65, -71, -71, 0, 0, 0, 0, 0, 0, 0, 0);
@@ -436,9 +398,7 @@ stream_parsing_base64_decode_avx2(const void *source, ptrdiff_t groups, void *ou
   k.pack_bytes = _mm256_setr_epi8(
       2, 1, 0, 6, 5, 4, 10, 9, 8, 14, 13, 12, -1, -1, -1, -1,
       2, 1, 0, 6, 5, 4, 10, 9, 8, 14, 13, 12, -1, -1, -1, -1);
-  // The last two dwords land past the block's 24 bytes and are overwritten. They repeat dword 6
-  // because naming the zeros `pack_bytes` left (dwords 3 and 7) made Clang blend in a zero vector,
-  // 7-9% slower at L1 sizes.
+  // Repeat dword 6 instead of 3/7 so Clang does not blend in a zero vector (-7-9% in L1).
   k.pack_lanes = _mm256_setr_epi32(0, 1, 2, 4, 5, 6, 6, 6);
 
   ptrdiff_t group = 0;
@@ -447,8 +407,6 @@ stream_parsing_base64_decode_avx2(const void *source, ptrdiff_t groups, void *ou
       return group;
     }
   }
-  // One more block ending at the last group rewrites groups already decoded with the same bytes.
-  // Its eight bytes past the 24 land inside the slack the contract asks for.
   if (group < groups && groups >= 8 &&
       stream_parsing_base64_block_avx2(text_bytes + (groups - 8) * 4, decoded + (groups - 8) * 3,
                                        &k)) {
@@ -458,34 +416,27 @@ stream_parsing_base64_decode_avx2(const void *source, ptrdiff_t groups, void *ou
 }
 
 // MARK: - x86: UUID decoding
-//
-// Adapted from swift-uuidv7's `uuidv7_decode`. One 32-byte load holds every digit but the last
-// four, which replace the four hyphens once those are checked: broadcast as a 32-bit word, the
-// tail's byte `p % 4` lands on hyphen `p` (8, 13, 18, 23). Digits are validated by nibble class
-// (Muła's), where a zero AND is a character outside `0-9A-Fa-f`.
+
+// Adapted from swift-uuidv7 (Muła nibble classes): checks hyphens at 8/13/18/23, blends the 4 tail
+// bytes into those lanes, then validates and packs in one 32B vector.
 
 static const uint8_t stream_parsing_uuid_hyphen_mask[32] = {
   0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0, 0, 0, 0, 0xFF, 0, 0,
   0, 0, 0xFF, 0, 0, 0, 0, 0xFF, 0, 0, 0, 0, 0, 0, 0, 0
 };
 
-// Indexed by the high nibble: the offset from a character to its value ('0'-'9' 0xD0, 'A'-'F' 0xC9,
-// 'a'-'f' 0xA9). Each is also its class bit set: 0x10 for digits, 0x80 for letters.
+// High nibble -> hex offset, with class bits embedded (0x10 = digit, 0x80 = letter).
 static const uint8_t stream_parsing_uuid_high_classes[16] = {0, 0, 0, 0xD0, 0xC9, 0, 0xA9};
 
-// Indexed by the low nibble: 0 and 7-9 only digits, 1-6 digits or letters, 10-15 neither.
 static const uint8_t stream_parsing_uuid_low_classes[16] = {
   0x10, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x10, 0x10, 0x10
 };
 
-// Lane 0 to digits 0-13 then 28-29 (string positions 8 and 13 hold them after the blend); lane 1 to
-// digits 14-27 then 30-31.
 static const uint8_t stream_parsing_uuid_gather[32] = {
   0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 8, 13,
   0, 1, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 2, 7
 };
 
-// The packed bytes come out as 0-6, 14, 7-13, 15.
 static const uint8_t stream_parsing_uuid_reorder[16] = {
   0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 7, 15
 };
@@ -509,7 +460,6 @@ stream_parsing_uuid_decode_avx2(const void *source) {
   const __m256i high_nibbles =
       _mm256_and_si256(_mm256_srli_epi16(digits, 4), _mm256_set1_epi8(0x0F));
   const __m256i offsets = _mm256_shuffle_epi8(high_classes, high_nibbles);
-  // A byte with bit 7 set reads class 0 from the low table as well: `pshufb` zeroes that lane.
   const __m256i classes = _mm256_and_si256(offsets, _mm256_shuffle_epi8(low_classes, digits));
   invalid = _mm256_or_si256(invalid, _mm256_cmpeq_epi8(classes, _mm256_setzero_si256()));
 
@@ -531,9 +481,8 @@ stream_parsing_uuid_decode_avx2(const void *source) {
 }
 
 // MARK: - x86: feature detection
-//
-// `cpuid` by hand, not `__builtin_cpu_supports`: that builtin needs compiler-runtime symbols the
-// Windows toolchain does not link into a Swift package. `cpuid` needs no runtime.
+
+// Manual `cpuid` avoids `__builtin_cpu_supports` runtime symbols missing on Windows Swift builds.
 #if defined(_MSC_VER) || defined(_WIN32)
 #include <intrin.h>
 static void stream_parsing_cpuid(int regs[4], int leaf, int subleaf) {
@@ -546,10 +495,7 @@ static void stream_parsing_cpuid(int regs[4], int leaf, int subleaf) {
 }
 #endif
 
-// `xgetbv` reports which register state the OS saves across a context switch: without XMM and YMM
-// in XCR0 a register would lose its upper half at the first preemption. The target attribute makes
-// the builtin legal to call; `cpuid` having reported OSXSAVE makes the instruction legal to
-// execute.
+// Check OS XCR0 YMM state saving via `xgetbv` (legal once `cpuid` reports OSXSAVE).
 #if __has_builtin(__builtin_ia32_xgetbv)
 __attribute__((target("xsave"))) static unsigned long long stream_parsing_xcr0(void) {
   return (unsigned long long)__builtin_ia32_xgetbv(0);
@@ -557,15 +503,13 @@ __attribute__((target("xsave"))) static unsigned long long stream_parsing_xcr0(v
 #define STREAM_PARSING_HAS_XCR0 1
 #endif
 
-// `PROBED` tells a resolved cache with no tier from an unresolved one.
 enum {
   STREAM_X86_PROBED = 1 << 0,
   STREAM_X86_AVX2 = 1 << 1,
   STREAM_X86_BLOCK_KERNELS = 1 << 2
 };
 
-// Racing threads all compute the same value, so no ordering is needed, but a plain `int` written
-// from several threads would be a C11 data race. Relaxed costs nothing on x86.
+// Benign race on first probe; relaxed atomic avoids C11 UB at zero cost on x86.
 static int stream_parsing_x86_features(void) {
   static STREAM_PARSING_ATOMIC_INT features = 0;
   int cached = STREAM_PARSING_RELAXED_LOAD(&features);
@@ -575,7 +519,7 @@ static int stream_parsing_x86_features(void) {
     int bmi = 0;
     int regs[4] = { 0, 0, 0, 0 };
     stream_parsing_cpuid(regs, 0, 0);
-    if (regs[0] >= 7) {  // the AVX2 bit is in leaf 7, which has to exist
+    if (regs[0] >= 7) {
       stream_parsing_cpuid(regs, 1, 0);
       clmul = (regs[2] >> 1) & 1;    // ECX bit 1 = PCLMULQDQ
       const int osxsave = (regs[2] >> 27) & 1;
@@ -583,7 +527,6 @@ static int stream_parsing_x86_features(void) {
 #if defined(STREAM_PARSING_HAS_XCR0)
       const int os_saves_ymm = osxsave && (stream_parsing_xcr0() & 0x6) == 0x6;
 #else
-      // No way to ask; OSXSAVE alone is the best available answer.
       const int os_saves_ymm = osxsave;
 #endif
       if (avx && os_saves_ymm) {
@@ -607,15 +550,12 @@ int stream_parsing_has_avx2_block_kernels(void) {
   return (stream_parsing_x86_features() & STREAM_X86_BLOCK_KERNELS) != 0;
 }
 
-// Contract in StreamParsingShims.h.
 int stream_parsing_utf8_validate(const void *base, ptrdiff_t from, ptrdiff_t to) {
   const unsigned char *p = (const unsigned char *)base;
   ptrdiff_t count = to - from;
   if (count <= 0) return 1;
 
-  // The block test sees a lead cut by the end of the run but never its missing continuation, so the
-  // last three bytes are checked here. 0xC0, not 0x80: a run may legally end on a continuation
-  // byte.
+  // Reject sequences truncated at `to` (continuations at `to - 1` are valid).
   if (p[to - 1] >= 0xC0) return 0;
   if (count >= 2 && p[to - 2] >= 0xE0) return 0;
   if (count >= 3 && p[to - 3] >= 0xF0) return 0;
