@@ -4,8 +4,7 @@ import StreamParsing
 import StreamParsingCore
 import Testing
 
-// Shared across every row that checks against it: `JSONDecoder` on canada takes about as long as
-// the parse under test, and the chunking matrix asks for it eighteen times.
+// Caches `JSONDecoder` results across the 18-chunking matrix.
 final class OracleCache: @unchecked Sendable {
   static let shared = OracleCache()
 
@@ -45,8 +44,6 @@ func foundationTree(_ corpus: Corpus) throws -> JSONValue {
   }
 }
 
-// Members the document never mentions take their initial values, the same default-on-missing rule
-// the Codable models spell out.
 func streamValue<Model: StreamParseable>(
   _ bytes: [UInt8],
   as type: Model.Type,
@@ -66,7 +63,6 @@ func expectCorpusMatchesFoundation(
   func check<Model: StreamParseable & Decodable & Equatable>(_ type: Model.Type) throws {
     let expected = try foundationValue(corpus, as: Model.self)
     let actual = try streamValue(try corpus.bytes, as: Model.self, chunking: chunking, format: format)
-    // Equality first: diffing two multi-megabyte values is only worth paying for on failure.
     if actual != expected {
       Issue.record(
         "\(corpus) at \(chunking) differs from JSONDecoder:\n\(diff(actual, expected) ?? "")",
@@ -85,9 +81,8 @@ func expectCorpusMatchesFoundation(
   }
 }
 
-// The compiler-derived `==` on a large macro `Partial` copies its members into its frame in debug
-// builds, which overflows the 512 KB stacks of the Swift Concurrency pool threads that the test
-// runner uses. The overflow is the test's, not the library's.
+// Compiler-derived `==` on large macro `Partial`s overflows Swift Concurrency's 512 KB thread stack
+// in debug builds, so run on a 64 MB thread.
 func onLargeStack<T>(_ body: @escaping () throws -> T) throws -> T {
   let box = LargeStackResult<T>(body: body)
   let done = DispatchSemaphore(value: 0)
@@ -101,8 +96,7 @@ func onLargeStack<T>(_ body: @escaping () throws -> T) throws -> T {
   return try box.result!.get()
 }
 
-// `Thread`'s block is `@Sendable` and `body` is not; the caller blocks on the semaphore until the
-// thread is done, so nothing runs concurrently with it.
+// Safe: caller blocks on semaphore until thread exits, so `body` never runs concurrently.
 private final class LargeStackResult<T>: @unchecked Sendable {
   let body: () throws -> T
   var result: Result<T, any Error>?

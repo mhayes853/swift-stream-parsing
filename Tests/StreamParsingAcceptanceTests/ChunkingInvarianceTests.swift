@@ -6,14 +6,9 @@ import Testing
 
 // MARK: - 2. Chunking invariance
 
-// Every row compares results across chunkings; the real-world fidelity suite pins the
-// whole-document result to `JSONDecoder`.
-
 @Suite
 struct `Chunking invariance` {
   // CH-1
-  // The sizes include either side of the 16- and 64-byte SIMD blocks, and seeded schedules that mix
-  // every scale within one parse.
   @Test(arguments: Corpus.allCases, acceptanceChunkings)
   func `Every corpus parses identically at every chunk size from one byte to all of it`(
     corpus: Corpus, chunking: Chunking
@@ -22,7 +17,6 @@ struct `Chunking invariance` {
   }
 
   // CH-2
-  // The raw layer has its own chunk-boundary state: string chunks, buffered keys and numbers.
   @Test(
     arguments: Corpus.allCases,
     [Chunking.fixed(1), .fixed(63), .variable(seed: 7, maximum: 4096)]
@@ -57,11 +51,9 @@ struct `Chunking invariance` {
   }
 
   // CH-4
-  // A diagnostic whose position moves with the chunking cannot be trusted.
   @Test(arguments: [
     Corruption(corpus: .twitter, needle: #""text": "#, offset: 9, byte: 0x01),
-    // Number grammar is not checked inside a skipped subtree (the documented `.skip` contract), so
-    // this one is held to chunking invariance on the streaming path only.
+    // Number grammar is unchecked inside skipped subtrees (the `.skip` contract).
     Corruption(
       corpus: .canada, needle: "[-65.6", offset: 4, byte: UInt8(ascii: "x"), checkedWhenSkipped: false
     ),
@@ -109,7 +101,6 @@ struct `Chunking invariance` {
   }
 }
 
-// The byte at `offset` past the first occurrence of `needle` is overwritten.
 struct Corruption: Sendable, CustomTestStringConvertible {
   var corpus: Corpus
   var needle: String
@@ -131,13 +122,9 @@ struct Corruption: Sendable, CustomTestStringConvertible {
   }
 }
 
-// Names no members, so the typed layer skips the whole document: the skipping path must reject a
-// corruption exactly as the streaming path does.
 @StreamParseable
 struct JSONValueSkipper: Equatable {}
 
-// Sliced from the original bytes so its formatting and escapes are the corpus's own. The file is
-// pretty-printed with two-space top-level indentation.
 func firstGitHubEvent() throws -> [UInt8] {
   let bytes = try Corpus.githubEvents.bytes
   let open = Array("\n  {".utf8)

@@ -6,8 +6,6 @@ import Testing
 
 // MARK: - 5. Text fidelity
 
-// Synthetic on purpose: each row is one precise byte-level edge, cut by a chunk boundary.
-
 @StreamParseable
 struct TextHolder: Equatable {
   var text: String
@@ -44,7 +42,6 @@ struct `Text fidelity` {
   }
 
   // TX-2
-  // The cases a per-chunk validator misses are the ones split across chunks.
   @Test(arguments: [
     ([0xC0, 0xAF], "overlong two-byte"),
     ([0xE0, 0x80, 0xAF], "overlong three-byte"),
@@ -78,7 +75,6 @@ struct `Text fidelity` {
   }
 
   // TX-3
-  // A lone half of a surrogate pair is not text.
   @Test(arguments: [
     #"\ud83d"#, #"\ude00"#, #"\ud83dA"#, #"\ud83dx"#, #"\ud83d\ud83d"#, #"\ude00\ud83d"#,
   ])
@@ -89,7 +85,6 @@ struct `Text fidelity` {
   }
 
   // TX-4
-  // RFC 8259 requires control characters to be escaped inside strings.
   @Test(arguments: Array(UInt8(0x00)...UInt8(0x1F)))
   func `Unescaped control characters in strings are rejected`(byte: UInt8) {
     let inValue = Array(#"{"text":"a"#.utf8) + [byte] + Array(#"b"}"#.utf8)

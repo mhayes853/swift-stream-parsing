@@ -1,9 +1,7 @@
 import Foundation
 import StreamParsingCore
 
-// Built two independent ways: by `JSONDecoder` (the oracle) and by the raw parser driving
-// `TreeSink` (the subject). Numbers are compared as the correctly rounded `Double` each side
-// produces, so integers past 2^53 are pinned separately through the typed layer.
+// Numbers compare as rounded `Double`; integers past 2^53 are pinned via typed models.
 indirect enum JSONValue: Equatable, Decodable {
   case object([String: JSONValue])
   case array([JSONValue])
@@ -33,7 +31,6 @@ indirect enum JSONValue: Equatable, Decodable {
     try JSONDecoder().decode(JSONValue.self, from: Data(bytes))
   }
 
-  // For comparison with a sink that only counts tokens.
   var census: Census {
     var census = Census()
     func walk(_ value: JSONValue) {
@@ -61,8 +58,6 @@ indirect enum JSONValue: Equatable, Decodable {
 }
 
 extension JSONValue {
-  // Both number cases become the `Double` the oracle holds, and an object's members lose their
-  // order, which the oracle never had.
   init(_ value: StreamValue) {
     switch value {
     case .null: self = .null
@@ -79,8 +74,7 @@ extension JSONValue {
   }
 }
 
-// Strings are accumulated as bytes and decoded once at `stringEnd`, so that a per-chunk repairing
-// decode cannot hide a chunk boundary inside a UTF-8 sequence.
+// Accumulates raw bytes until `stringEnd` so per-chunk decoding cannot hide split UTF-8 errors.
 struct TreeSink: StreamParseSink {
   private enum Frame {
     case object([String: JSONValue], key: String?)

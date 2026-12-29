@@ -73,7 +73,6 @@ struct `Typed layer` {
     throws
   {
     let bytes = try Corpus.llmMessage.bytes
-    // `usage` is the last member; nothing before its key can satisfy the conversion.
     let usageKey = Array(#""usage""#.utf8)
     let cutoff = try #require(
       bytes.indices.reversed().first { bytes[$0...].starts(with: usageKey) }
@@ -103,8 +102,6 @@ struct `Typed layer` {
   }
 
   // TL-3
-  // A `null` for a member that cannot be null leaves it absent, so the strict conversion declines.
-  // It is rejected outright when the partial's members are initial values rather than optionals.
   @Test
   func `Null and absence are distinct, and null never fills a non-optional member`() throws {
     let explicitNull = try parse(
@@ -171,8 +168,6 @@ struct `Typed layer` {
   }
 
   // TL-6
-  // The corner cases that broke real parsers, against the standard library's correctly rounded
-  // `Double(String)`, compared by bit pattern so the sign of zero counts.
   @Test(arguments: [
     "0", "-0", "-0.0", "0e10", "1", "-1", "0.1", "0.30000000000000004",
     "9007199254740993",  // 2^53 + 1: rounds to even
@@ -190,7 +185,6 @@ struct `Typed layer` {
     #expect(partial.value?.bitPattern == expected.bitPattern, "\(literal)")
   }
 
-  // RFC 8259 numbers have no infinities.
   @Test
   func `A double that overflows to infinity is rejected`() {
     #expect(parsingError(Array(#"{"value":1e400}"#.utf8), as: TypedFloats.self) != nil)
@@ -214,14 +208,12 @@ struct `Typed layer` {
       try stream.next(byte)
       seen.append(TypedStage(streamPartial: stream.current))
     }
-    // The opening quote resolves nothing; "l" through "live" are `.live`; "lives" supersedes it.
     expectNoDifference(
       seen, [nil] + Array(repeating: .live, count: 4) + Array(repeating: .livestream, count: 7)
     )
   }
 
   // TL-8
-  // Unlabeled payloads are `_0`, `_1`, ... counted over every parameter, labeled ones included.
   @Test(arguments: [
     TypedBlock.text(TypedTextBlock(body: "hello")),
     .image(url: "https://example.com/a.png", width: 640),
@@ -248,7 +240,7 @@ struct `Typed layer` {
       let partial = try parse(Array(json.utf8), as: TypedKeys.self, chunking: chunking)
       expectNoDifference(TypedKeys(streamPartial: partial), TypedKeys(text: "hi", color: color, cafe: 1))
     }
-    // The Swift name is not a key once a key is named; NFD "café" is a different key from NFC.
+    // Explicit keys replace the Swift name; NFD and NFC are distinct keys.
     let partial = try parse(
       Array(#"{"text":"no","cafe\#u{301}":2,"full_text":"hi","color":"c","café":1}"#.utf8),
       as: TypedKeys.self, chunking: chunking

@@ -6,9 +6,6 @@ import Testing
 
 // MARK: - 6. Grammar and errors
 
-// The parser accepts exactly RFC 8259 JSON: a structured output consumer that accepts a malformed
-// document acts on data that was never valid.
-
 @Suite
 struct `Grammar and errors` {
   // GR-1
@@ -26,8 +23,6 @@ struct `Grammar and errors` {
     #expect(rawParsingError(bytes, chunking: .fixed(1)) == nil)
   }
 
-  // RFC 8259 leaves the meaning of duplicate keys to the receiver, so the parser leaves the policy
-  // to the sink.
   @Test
   func `Duplicate keys are accepted and both members are delivered`() throws {
     var sink = KeyCountingSink()
@@ -37,18 +32,12 @@ struct `Grammar and errors` {
 
   // GR-2
   @Test(arguments: [
-    // Structure
     "", " ", "[", "]", "{", "}", "[1,]", "[,1]", "[1,,2]", #"{"a":1,}"#, #"{,"a":1}"#, "[1 2]",
     #"{"a" 1}"#, #"{"a":}"#, #"{"a"}"#, #"{1:1}"#, "{a:1}", "[1}", #"{"a":1]"#, "[1]]",
-    // Content after the root value
     "1 2", "[] []", "{}x", "null,", #""a" "b""#,
-    // Numbers
     "01", "-", "+1", ".5", "1.", "1.e1", "1e", "1e+", "0x10", "NaN", "Infinity", "-Infinity", "1_000",
-    // Literals
     "tru", "nul", "True", "NULL", "falsey",
-    // Strings
     "'a'", #""a"#, #""\x""#, #""\u12""#, #""\u12G4""#, #""\"#,
-    // Things other formats allow
     "// c\n1", "/* c */1", "[1] // c",
   ])
   func `Malformed documents are rejected, in bulk and byte by byte`(json: String) {
@@ -58,7 +47,6 @@ struct `Grammar and errors` {
   }
 
   // GR-3
-  // A stream that ends early is the normal failure of a network or an LLM.
   @Test
   func `Every truncation of a real document is accepted mid-stream and refused at finish`() throws {
     let bytes = try firstGitHubEvent()
@@ -75,8 +63,6 @@ struct `Grammar and errors` {
         Issue.record("prefix of \(end) bytes finished successfully")
         return
       } catch let error as JSONParsingError {
-        // The reason varies with where the cut fell, but it is always a grammar error within the
-        // bytes actually given.
         #expect(error.byteOffset <= end, "prefix \(end): \(error)")
         #expect(
           [.unterminatedContainer, .unterminatedString, .invalidLiteral, .invalidNumber,
@@ -106,14 +92,12 @@ struct `Grammar and errors` {
   }
 
   // GR-5
-  // The offset is counted across every chunk fed so far. For a number the offending byte is the
-  // delimiter that completed the bad token.
   @Test(arguments: [
     (#"{"a":[1,2,x]}"#, 10, JSONParsingError.Reason.unexpectedToken),
-    (#"{"a":tru}"#, 8, .invalidLiteral),  // the byte that cannot continue the literal
+    (#"{"a":tru}"#, 8, .invalidLiteral),
     (#"{"a":"\q"}"#, 7, .invalidEscape),
     (#"[1,2]   ,"#, 8, .trailingContent),
-    (#"[01]"#, 3, .invalidNumber),  // a number is judged whole, at the delimiter that ends it
+    (#"[01]"#, 3, .invalidNumber),  // numbers are validated at their closing delimiter
   ])
   func `An error reports the absolute offset of the offending byte under every chunking`(
     json: String, offset: Int, reason: JSONParsingError.Reason

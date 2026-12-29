@@ -1,12 +1,7 @@
 import Foundation
 import Testing
 
-// The corpora live in the benchmark package, which the test targets do not depend on, so they are
-// read by path from the package root. Each is loaded once per process, because several suites read
-// them.
-//
-// A checkout without the benchmark resources fails loudly at `Corpus.bytes` rather than letting a
-// row pass having parsed nothing.
+// Read by path from Benchmarks/StreamParsingBenchmarks/Resources since test targets don't depend on Benchmarks.
 enum Corpus: String, CaseIterable, CustomTestStringConvertible, Sendable {
   case canada = "canada.json"
   case citmCatalog = "citm_catalog.json"

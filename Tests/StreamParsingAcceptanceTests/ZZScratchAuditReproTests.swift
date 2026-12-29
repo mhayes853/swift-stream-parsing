@@ -3,9 +3,7 @@ import StreamParsing
 import StreamParsingCore
 import Testing
 
-// Every test asserts JSONDecoder's answer for the same Codable declaration. `withKnownIssue` keeps
-// the suite green while the bug stands and fails it the day a fix makes the issue go away; remove
-// the wrapper in the commit that fixes it.
+// Asserts `JSONDecoder`'s answer; `withKnownIssue` fails once a bug is fixed.
 
 @StreamParseable
 enum ReproColor: String, Equatable, Codable {

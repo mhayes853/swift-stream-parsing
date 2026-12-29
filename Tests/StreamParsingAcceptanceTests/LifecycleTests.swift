@@ -19,8 +19,7 @@ struct `Lifecycle and resources` {
 
     var incomplete = PartialsStream<StreamProfile>(from: .json())
     try incomplete.next(Array(#"{"id":1}"#.utf8))
-    // A closure cannot capture a noncopyable stream that is consumed, so these are caught by hand
-    // rather than with `#expect(throws:)`.
+    // Caught by hand: `#expect(throws:)` closures cannot capture a consumed noncopyable stream.
     do {
       _ = try incomplete.finish()
       Issue.record("an incomplete document finished")
@@ -77,8 +76,6 @@ struct `Lifecycle and resources` {
   }
 
   // LC-3
-  // Only keys, numbers and literals cut by a chunk boundary need the parser's buffer, because
-  // strings stream. That is what makes the 64-byte minimum enough.
   @Test(arguments: Corpus.allCases)
   func `Real documents parse with the minimum buffer under hostile chunking`(corpus: Corpus) throws {
     try expectCorpusMatchesFoundation(
@@ -87,8 +84,6 @@ struct `Lifecycle and resources` {
   }
 
   // LC-4
-  // Such a token arriving in pieces cannot be reassembled; arriving whole, it needs no buffer at
-  // all.
   @Test
   func `A token longer than the buffer is reported, never misparsed`() throws {
     let key = String(repeating: "k", count: 100)
@@ -103,7 +98,6 @@ struct `Lifecycle and resources` {
   }
 
   // LC-5
-  // Independent streams share schema caches and nothing else.
   @Test
   func `Concurrent streams over real documents each get the right answer`() async throws {
     let twitter = try foundationValue(.twitter, as: CorpusTwitterFull.self)
@@ -147,8 +141,6 @@ struct `Lifecycle and resources` {
   }
 }
 
-// Anything delivered from inside a skipped container is a violation, except its matching end call,
-// which the parser always delivers.
 struct TopLevelSink: StreamParseSink {
   var depth = 0
   var topLevelEntries = 0

@@ -37,8 +37,7 @@ struct `Real-world fidelity` {
   }
 
   // RW-4
-  // `==` on `Double` cannot tell 0.0 from -0.0; a bit pattern can. Nearly all of canada's 111 126
-  // coordinates have 15-17 significant digits, the hard cases for decimal-to-binary.
+  // Bit patterns distinguish 0.0 from -0.0.
   @Test
   func `Every canada coordinate is bit-identical to Foundation's`() throws {
     let expected = try foundationValue(.canada, as: CorpusCanada.self)
@@ -52,9 +51,7 @@ struct `Real-world fidelity` {
   }
 
   // RW-5
-  // 378 of the integer literals in twitter.json have no exact `Double`, so any trip through
-  // floating point changes them. The corpus's `id_str` fields cannot serve as the oracle: upstream
-  // already rounded the numeric `id`s, so the two disagree in the file itself.
+  // `id_str` cannot serve as oracle: upstream twitter.json already rounded its numeric `id`s.
   @Test
   func `Integers past 2^53 survive exactly`() throws {
     let expected = try foundationValue(.twitter, as: CorpusTwitterFull.self)
@@ -96,7 +93,6 @@ struct `Real-world fidelity` {
   }
 
   // RW-9
-  // An integer that fits `Int` is `.int`, so it never passes through a `Double`.
   @Test
   func `Integers past 2^53 survive exactly in a StreamValue`() throws {
     let expected = try foundationValue(.twitter, as: CorpusTwitterFull.self)
@@ -109,8 +105,6 @@ struct `Real-world fidelity` {
   }
 
   // RW-10
-  // An open container is written back into its value at the end of every parse call, so the
-  // chunking decides how often that happens.
   @Test(
     arguments: [Corpus.twitter, .llmMessage, .citmCatalog],
     [Chunking.fixed(1), .fixed(17), .variable(seed: 2, maximum: 4096)]
@@ -118,7 +112,6 @@ struct `Real-world fidelity` {
   func `A StreamValue parse does not depend on chunking`(corpus: Corpus, chunking: Chunking) throws {
     let whole = try streamValue(try corpus.bytes, as: StreamValue.self)
     let chunked = try streamValue(try corpus.bytes, as: StreamValue.self, chunking: chunking)
-    // Equality first: diffing is only worth paying for on failure.
     if chunked != whole {
       Issue.record("\(corpus) at \(chunking):\n\(diff(chunked, whole) ?? "")")
     }

@@ -36,8 +36,6 @@ struct `Streaming semantics` {
   }
 
   // SS-2
-  // The state must be a function of the bytes so far, not of how they were chunked or what came
-  // after.
   @Test(arguments: [Corpus.twitter, .citmCatalog, .githubEvents])
   func `A mid-stream snapshot equals a fresh parse of the same prefix and never changes`(
     corpus: Corpus
@@ -74,8 +72,6 @@ struct `Streaming semantics` {
   }
 
   // SS-3
-  // These rules let a UI render a partial without flicker and without showing a value that is later
-  // taken back.
   @Test
   func `Streamed strings and arrays only grow, and numbers appear only once final`() throws {
     let bytes = try Corpus.llmMessage.bytes
@@ -89,7 +85,6 @@ struct `Streaming semantics` {
       let partial = stream.current
       let content = partial.content ?? StreamArray()
       #expect(content.count >= previous.count, "the content array lost elements")
-      // Blocks before the last one seen are closed; the last one and any new ones may have moved.
       var texts = previous
       for index in max(0, previous.count - 1)..<content.count {
         let text = content[index].text.map(String.init) ?? ""
@@ -133,7 +128,6 @@ struct `Streaming semantics` {
   }
 
   // SS-5
-  // The observed member follows a megabyte of content in the document.
   @Test
   func `Field observation moves forward only, from missing to complete`() throws {
     let bytes = try Corpus.llmMessage.bytes
@@ -170,9 +164,7 @@ struct `Streaming semantics` {
       stream.withView { view in
         #expect(view.id?.value == snapshot.id)
         #expect(view.model?.value == snapshot.model)
-        // Bind the nested view before reading through it: `view.usage?.input_tokens?.value` borrows
-        // a temporary `usage` view that optional chaining ends before the leaf is read, which the
-        // compiler rejects as a lifetime-dependent value escaping its scope.
+        // Bind `usage` explicitly: optional chaining would end its borrow before reading the leaf.
         switch view.usage {
         case .some(let usage):
           #expect(usage.input_tokens?.value == snapshot.usage?.input_tokens)

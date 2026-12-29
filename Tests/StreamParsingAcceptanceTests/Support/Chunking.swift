@@ -6,8 +6,7 @@ import Testing
 enum Chunking: Hashable, Sendable, CustomTestStringConvertible {
   case whole
   case fixed(Int)
-  // Lengths are drawn log-uniformly from `1...maximum` by a seeded generator, so one parse mixes
-  // single bytes, SIMD-block-sized runs and long spans the way a real stream does.
+  // Log-uniform lengths in `1...maximum` so one parse mixes single bytes, SIMD blocks, and long spans.
   case variable(seed: UInt64, maximum: Int)
 
   var testDescription: String {
@@ -33,8 +32,6 @@ enum Chunking: Hashable, Sendable, CustomTestStringConvertible {
       var start = 0
       let logMaximum = log(Double(maximum))
       while start < count {
-        // Log-uniform: the median chunk is about sqrt(maximum), and every scale is exercised in one
-        // parse.
         let unit = Double(generator.next() >> 11) / Double(1 << 53)
         let length = max(1, min(maximum, Int(exp(unit * logMaximum).rounded())))
         let end = min(start + length, count)
@@ -46,8 +43,6 @@ enum Chunking: Hashable, Sendable, CustomTestStringConvertible {
   }
 }
 
-// Single bytes, sizes either side of the 16- and 64-byte SIMD blocks, a typical page, a chunk
-// bigger than any corpus, and three seeded variable schedules.
 let acceptanceChunkings: [Chunking] = [
   .fixed(1), .fixed(2), .fixed(3), .fixed(7), .fixed(15), .fixed(16), .fixed(17),
   .fixed(63), .fixed(64), .fixed(65), .fixed(127), .fixed(4096), .fixed(65_536),
@@ -69,7 +64,6 @@ func parse<Model: StreamParseable>(
   return try stream.finishPartial()
 }
 
-// `nil` if the parse succeeds or throws something other than a `JSONParsingError`.
 func parsingError<Value: StreamParseable>(
   _ bytes: [UInt8],
   as type: Value.Type,
@@ -85,7 +79,6 @@ func parsingError<Value: StreamParseable>(
   }
 }
 
-// Seedable, so a failing variable schedule reproduces exactly.
 struct SplitMix64: RandomNumberGenerator {
   private var state: UInt64
 
