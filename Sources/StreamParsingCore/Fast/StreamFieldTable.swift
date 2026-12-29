@@ -1,0 +1,551 @@
+// Each object member as data, so the sink writes every kind with a known layout as a typed store at
+// `storage + offset`, with no call; closures remain only for `custom` and container entry.
+// PROGRESSION.md, "The field table".
+
+// MARK: - StreamFieldKind
+
+/// Storage and routing kind for a declared ``StreamField``.
+public enum StreamFieldKind: UInt8, Sendable {
+  /// Routed through the schema's apply closures using `index`.
+  case custom = 0
+  case int
+  case int8
+  case int16
+  case int32
+  case int64
+  case uint
+  case uint8
+  case uint16
+  case uint32
+  case uint64
+  case double
+  case float
+  case bool
+  /// `StreamString` written in place, reserving `capacity` if nonzero.
+  case streamString
+  /// Nested container entered via `schema` (after `prepare`) or `enterField`; rejects scalars.
+  case container
+  /// Generic scalar routed through the field's own `schema` with `wholeValueField`.
+  // Last so `isNumber`'s range is untouched.
+  case delegated
+
+  @inlinable
+  public var isNumber: Bool {
+    self.rawValue >= StreamFieldKind.int.rawValue && self.rawValue <= StreamFieldKind.float.rawValue
+  }
+}
+
+// MARK: - StreamField
+
+/// Hook run on a container member's storage before pushing its frame, receiving `(storage, capacity)`.
+public typealias StreamFieldPrepare = @Sendable (UnsafeMutableRawPointer, Int32) -> Void
+
+/// Declares one key mapping for an object ``StreamSchema``; configure ``schema`` and ``prepare``
+/// after initialization as needed.
+public struct StreamField: Sendable {
+  // Set only by `init`: a `keyLength` longer than the key sends the long-key match past the key's
+  // bytes in the schema's blob, and the last key's past the blob itself.
+  /// First 8 UTF-8 key bytes, little-endian and zero-padded.
+  public private(set) var keyWord: UInt64
+  public private(set) var keyLength: UInt16
+  public var kind: StreamFieldKind
+  public private(set) var flags: Flags
+  /// Byte offset of the member within the object's storage.
+  public var offset: UInt32
+  /// Field identifier passed to schema closures; aliased keys share an index.
+  public var index: Int32
+  /// Optional kind-specific capacity hint (e.g., string byte reservation).
+  public var capacity: Int32
+  // Read only for keys longer than a word.
+  @usableFromInline var keyStart: UInt32
+
+  public struct Flags: OptionSet, Sendable {
+    public var rawValue: UInt8
+    public init(rawValue: UInt8) { self.rawValue = rawValue }
+    /// Member is `Optional`; writes materialize it and `null` clears it.
+    @inlinable public static var optional: Flags { Flags(rawValue: 1) }
+    // Set when the table packs a field that has a `prepare` closure, never on a `StreamField`: a
+    // flag without a closure would call a nil one. Internal rather than private because the sink's
+    // inlinable `hasPrepare` reads it.
+    @inlinable static var prepare: Flags { Flags(rawValue: 2) }
+  }
+
+  // Kept until the schema packs every entry's key into one blob.
+  @usableFromInline var key: [UInt8]
+
+  /// Child schema for `.container` or `.delegated` members.
+  public var schema: StreamSchema?
+
+  /// Optional ``StreamFieldPrepare`` hook for `.container` members.
+  public var prepare: StreamFieldPrepare?
+
+  public init(
+    key: String,
+    index: Int32,
+    kind: StreamFieldKind,
+    optional: Bool,
+    offset: Int,
+    capacity: Int = 0
+  ) {
+    let bytes = Array(key.utf8)
+    precondition(bytes.count <= Int(UInt16.max), "stream field key exceeds 65535 bytes")
+    // Unsigned: `Int(UInt32.max)` overflows wherever `Int` is 32 bits (wasm32, embedded targets).
+    precondition(offset >= 0 && UInt(offset) <= UInt(UInt32.max), "stream field offset out of range")
+    precondition(capacity <= Int(Int32.max), "stream field capacity exceeds Int32")
+    self.key = bytes
+    self.keyWord = bytes.withUnsafeBufferPointer { buffer in
+      guard let base = buffer.baseAddress, !buffer.isEmpty else { return 0 }
+      return streamPaddedWord(base: UnsafeRawPointer(base), from: 0, to: buffer.count)
+    }
+    self.keyLength = UInt16(bytes.count)
+    self.kind = kind
+    self.flags = optional ? .optional : []
+    self.offset = UInt32(offset)
+    self.index = index
+    self.capacity = Int32(capacity)
+    self.keyStart = 0
+    self.schema = nil
+    self.prepare = nil
+  }
+
+  @inlinable public var isOptional: Bool { self.flags.contains(.optional) }
+
+  // Macro entry point; a route's own capacity overrides the declared hint. Hidden from docs in
+  // favour of `init(key:index:kind:optional:offset:capacity:)`.
+  @_documentation(visibility: private)
+  public init(
+    key: String, index: Int32, route: _StreamFieldRoute, offset: Int, capacity: Int = 0
+  ) {
+    self.init(
+      key: key, index: index, kind: route.kind, optional: route.optional, offset: offset,
+      capacity: route.capacity != 0 ? route.capacity : capacity
+    )
+    self.schema = route.schema
+    self.prepare = route.prepare
+  }
+}
+
+// Packed 40-byte entry (matching reads only the first 16). `schemaBits` is raw unowned bits
+// (owned by `StreamFieldTable.declared`) because binding even `unowned(unsafe)` adds a
+// retain/release per open.
+@usableFromInline
+struct StreamFieldEntry {
+  @usableFromInline var keyWord: UInt64
+  @usableFromInline var keyLength: UInt16
+  @usableFromInline var kind: StreamFieldKind
+  @usableFromInline var flags: StreamField.Flags
+  @usableFromInline var offset: UInt32
+  @usableFromInline var index: Int32
+  @usableFromInline var capacity: Int32
+  @usableFromInline var keyStart: UInt32
+  // Padding the layout already had; a later kind may claim it.
+  @usableFromInline var reserved: UInt32
+  @usableFromInline var schemaBits: UnsafeRawPointer?
+
+  @inlinable var isOptional: Bool { self.flags.contains(.optional) }
+  @inlinable var hasPrepare: Bool { self.flags.contains(.prepare) }
+
+  @usableFromInline
+  init(_ field: StreamField, keyStart: Int) {
+    self.keyWord = field.keyWord
+    self.keyLength = field.keyLength
+    self.kind = field.kind
+    self.flags = field.flags.subtracting(.prepare)
+    if field.prepare != nil { self.flags.insert(.prepare) }
+    self.offset = field.offset
+    self.index = field.index
+    self.capacity = field.capacity
+    self.keyStart = UInt32(keyStart)
+    self.reserved = 0
+    self.schemaBits = field.schema.map { UnsafeRawPointer(Unmanaged.passUnretained($0).toOpaque()) }
+  }
+}
+
+// Produced by the overloads in `StreamParsing`, which see the member's concrete type; the macro
+// only sees its spelling. Public only because those overloads return it into generated code.
+public struct _StreamFieldRoute: Sendable {
+  public var kind: StreamFieldKind
+  public var optional: Bool
+  public var capacity: Int
+  public var schema: StreamSchema?
+  public var prepare: StreamFieldPrepare?
+
+  public init(
+    _ kind: StreamFieldKind,
+    optional: Bool,
+    capacity: Int = 0,
+    schema: StreamSchema? = nil,
+    prepare: StreamFieldPrepare? = nil
+  ) {
+    self.kind = kind
+    self.optional = optional
+    self.capacity = capacity
+    self.schema = schema
+    self.prepare = prepare
+  }
+}
+
+// MARK: - Kinds for the types the library knows
+
+// Metatype compare chains on a concrete type: one constant after specialisation.
+
+@inlinable
+public func _streamNumberFieldKind<T: StreamNumberConvertible>(_ type: T.Type) -> StreamFieldKind {
+  if T.self == Int.self { return .int }
+  if T.self == Double.self { return .double }
+  if T.self == Int64.self { return .int64 }
+  if T.self == UInt64.self { return .uint64 }
+  if T.self == UInt.self { return .uint }
+  if T.self == Int32.self { return .int32 }
+  if T.self == UInt32.self { return .uint32 }
+  if T.self == Int16.self { return .int16 }
+  if T.self == UInt16.self { return .uint16 }
+  if T.self == Int8.self { return .int8 }
+  if T.self == UInt8.self { return .uint8 }
+  if T.self == Float.self { return .float }
+  return .custom
+}
+
+@inlinable
+public func _streamStringFieldRoute<T: StreamStringConvertible>(
+  _ type: T.Type, optional: Bool
+) -> _StreamFieldRoute {
+  T.self == StreamString.self
+    ? _StreamFieldRoute(.streamString, optional: optional)
+    : _StreamFieldRoute(.custom, optional: optional)
+}
+
+@inlinable
+public func _streamBooleanFieldKind<T: StreamBooleanConvertible>(_ type: T.Type) -> StreamFieldKind {
+  T.self == Bool.self ? .bool : .custom
+}
+
+// MARK: - Routes classified from a schema
+
+// Classifies generic-parameter `Partial` members from `T.streamSchema` at table build time,
+// since overload resolution at the generic definition only sees the unconstrained overload.
+
+@inlinable
+public func _streamDelegatedFieldRoute<T: StreamPartial>(
+  _ value: inout T?
+) -> _StreamFieldRoute {
+  let schema = T.streamSchema
+  switch schema.shape {
+  case .scalar where schema.scalarKind != .custom:
+    return _StreamFieldRoute(schema.scalarKind, optional: true)
+  case .scalar:
+    return _StreamFieldRoute(
+      .delegated, optional: true, schema: _streamDelegatedMemberSchema(T.self)
+    )
+  default:
+    return _StreamFieldRoute(
+      .container, optional: true, schema: schema,
+      prepare: _streamOptionalPrepare(T.self, then: { storage, _ in schema.prepareRoot(storage) })
+    )
+  }
+}
+
+@inlinable
+public func _streamDelegatedFieldRoute<T: StreamPartial>(
+  _ value: inout T
+) -> _StreamFieldRoute {
+  let schema = T.streamSchema
+  switch schema.shape {
+  case .scalar where schema.scalarKind != .custom:
+    return _StreamFieldRoute(schema.scalarKind, optional: false)
+  case .scalar:
+    return _StreamFieldRoute(.delegated, optional: false, schema: schema)
+  default:
+    // An `Optional` root materialises itself here, as `_streamObjectMemberPrepare` would.
+    return _StreamFieldRoute(
+      .container, optional: false, schema: schema,
+      prepare: { storage, _ in schema.prepareRoot(storage) }
+    )
+  }
+}
+
+// Wraps `T.streamSchema` over `T?`'s offset-zero payload, materialising before writes and
+// delegating whole-value nulls to `T._streamNullValue` so nullable `T` distinguishes present null
+// from absent. Preserves `isDynamicValue` so `StreamValue` containers enter after `prepareRoot`.
+@inlinable
+public func _streamDelegatedMemberSchema<T: StreamPartial>(_ type: T.Type) -> StreamSchema {
+  let base = T.streamSchema
+  return StreamSchema(
+    shape: .scalar,
+    prepareRoot: { storage in _streamMaterializeOptional(storage, as: T.self) },
+    applyString: { storage, field, bytes, info in
+      _streamMaterializeOptional(storage, as: T.self)
+      return base.applyString(storage, field, bytes, info)
+    },
+    applyNumber: { storage, field, bytes, info in
+      _streamMaterializeOptional(storage, as: T.self)
+      return base.applyNumber(storage, field, bytes, info)
+    },
+    applyBoolean: { storage, field, value in
+      _streamMaterializeOptional(storage, as: T.self)
+      return base.applyBoolean(storage, field, value)
+    },
+    applyNull: { storage, _ in
+      _streamDelegatedApplyNull(&storage.assumingMemoryBound(to: T?.self).pointee)
+    },
+    dynamicValue: base.isDynamicValue
+  )
+}
+
+@inlinable
+public func _streamDelegatedApplyNull<T: StreamPartial>(_ value: inout T?) -> StreamApplyResult {
+  value = T._streamNullValue
+  return .applied
+}
+
+@inlinable
+public func _streamDelegatedApplyNull<T: StreamPartial>(_ value: inout T) -> StreamApplyResult {
+  guard let null = T._streamNullValue else { return .unsupported }
+  value = null
+  return .applied
+}
+
+// Materialises an optional member then runs `inner`; resolves the template once per schema
+// (per-occurrence resolution cost 39.6% on CITM; PROGRESSION.md, "Initial-value templates for
+// generic containers").
+@inlinable
+public func _streamOptionalPrepare<T: StreamPartial>(
+  _ type: T.Type, then inner: StreamFieldPrepare?
+) -> StreamFieldPrepare {
+  let owner = _streamOwnedTemplate(T?.some(T.streamInitialValue()))
+  nonisolated(unsafe) let template = owner.address(as: T?.self)
+  return { [owner] storage, _ in
+    // Named so the capture is real: the box must die with the closure, not before it.
+    _ = owner
+    let pointer = storage.assumingMemoryBound(to: T?.self)
+    if pointer.pointee == nil {
+      if T._streamOpensByConstruction {
+        pointer.initialize(to: T.streamInitialValue())
+      } else {
+        _streamCopyInitializeSome(pointer, from: template)
+      }
+    }
+    inner?(storage, 0)
+  }
+}
+
+// MARK: - The packed table
+
+// A class so the entries pointer the sink holds outlives every frame the schema outlives, as
+// `BorrowedFrame` already requires of the schema.
+@usableFromInline
+final class StreamFieldTable: @unchecked Sendable {
+  @usableFromInline let entries: UnsafeMutablePointer<StreamFieldEntry>
+  @usableFromInline let count: Int
+  @usableFromInline let keyBytes: UnsafeMutablePointer<UInt8>
+  // Off the entry so the match's stride stays forty bytes. Each is a +1 `_StreamFieldPrepareBox`
+  // address, or nil.
+  @usableFromInline let prepares: UnsafeMutablePointer<UnsafeRawPointer?>
+  // Owns every schema an entry points at unowned.
+  @usableFromInline let declared: [StreamField]
+
+  // Open-addressed, -1 where empty. `nil` at or below `indexThreshold`, where a scan measures the
+  // same as a probe.
+  @usableFromInline let index: UnsafeMutablePointer<Int32>?
+  @usableFromInline let indexMask: Int
+
+  @usableFromInline static var indexThreshold: Int { 16 }
+
+  @usableFromInline
+  init(_ fields: [StreamField]) {
+    Self.requireDistinctKeys(fields)
+    self.count = fields.count
+    self.entries = .allocate(capacity: Swift.max(fields.count, 1))
+    self.prepares = .allocate(capacity: Swift.max(fields.count, 1))
+    self.declared = fields
+    if fields.count > Self.indexThreshold {
+      // Half load, same as `StreamDictionary`'s table: linear probing degrades sharply past it.
+      var capacity = 16
+      while capacity < fields.count &* 2 { capacity <<= 1 }
+      let table = UnsafeMutablePointer<Int32>.allocate(capacity: capacity)
+      table.initialize(repeating: -1, count: capacity)
+      let mask = capacity - 1
+      for (entryIndex, field) in fields.enumerated() {
+        let hash = streamFieldHash(word: field.keyWord, length: field.keyLength)
+        var probe = Int(truncatingIfNeeded: hash) & mask
+        while table[probe] >= 0 { probe = (probe &+ 1) & mask }
+        table[probe] = Int32(entryIndex)
+      }
+      self.index = table
+      self.indexMask = mask
+    } else {
+      self.index = nil
+      self.indexMask = 0
+    }
+
+    let keyByteCount = fields.reduce(0) { $0 + $1.key.count }
+    self.keyBytes = .allocate(capacity: Swift.max(keyByteCount, 1))
+    var keyStart = 0
+    for (index, field) in fields.enumerated() {
+      field.key.withUnsafeBufferPointer { buffer in
+        guard let base = buffer.baseAddress else { return }
+        (self.keyBytes + keyStart).update(from: base, count: buffer.count)
+      }
+      (self.entries + index).initialize(to: StreamFieldEntry(field, keyStart: keyStart))
+      (self.prepares + index).initialize(to: field.prepare.map(_StreamFieldPrepareBox.retained))
+      keyStart &+= field.key.count
+    }
+  }
+
+  // Traps on duplicate keys (custom key strategies can collide at runtime); quadratic once per
+  // schema build.
+  private static func requireDistinctKeys(_ fields: [StreamField]) {
+    for later in fields.indices {
+      for earlier in 0..<later where fields[earlier].key == fields[later].key {
+        #if hasFeature(Embedded)
+          preconditionFailure("stream field key is claimed by more than one field")
+        #else
+          let key = String(decoding: fields[later].key, as: UTF8.self)
+          preconditionFailure("stream field key '\(key)' is claimed by more than one field")
+        #endif
+      }
+    }
+  }
+
+  @usableFromInline
+  func fieldIdentifier(for key: Span<UInt8>) -> Int32 {
+    let entry =
+      if let index = self.index {
+        streamMatchFieldIndexed(
+          self.entries, index: index, mask: self.indexMask, keyBytes: self.keyBytes, key
+        )
+      } else {
+        streamMatchField(self.entries, count: self.count, keyBytes: self.keyBytes, key)
+      }
+    return entry < 0 ? -1 : self.entries[Int(entry)].index
+  }
+
+  deinit {
+    self.entries.deinitialize(count: self.count)
+    self.entries.deallocate()
+    for index in 0..<self.count {
+      if let box = self.prepares[index] { _StreamFieldPrepareBox.release(box) }
+    }
+    self.prepares.deallocate()
+    self.keyBytes.deallocate()
+    self.index?.deallocate()
+  }
+}
+
+// Takes raw views rather than the table so nothing is retained on the way in.
+@inlinable
+@inline(__always)
+func streamMatchField(
+  _ entries: UnsafePointer<StreamFieldEntry>,
+  count: Int,
+  keyBytes: UnsafePointer<UInt8>,
+  _ key: Span<UInt8>
+) -> Int32 {
+  let length = key.count
+  guard length <= Int(UInt16.max) else { return -1 }
+  let word = key._streamPaddedLeadingWord()
+  let keyLength = UInt16(truncatingIfNeeded: length)
+  var index = 0
+  while index < count {
+    let entry = entries + index
+    if entry.pointee.keyWord == word && entry.pointee.keyLength == keyLength {
+      if length <= 8 || streamFieldTailMatches(entry, keyBytes: keyBytes, key) {
+        return Int32(truncatingIfNeeded: index)
+      }
+    }
+    index &+= 1
+  }
+  return -1
+}
+
+// Murmur3 `fmix64` avalanche over the already-dense key word and length.
+@inlinable
+@inline(__always)
+func streamFieldHash(word: UInt64, length: UInt16) -> UInt64 {
+  var z = word ^ (UInt64(length) &<< 56)
+  z = (z ^ (z >> 33)) &* 0xff51afd7ed558ccd
+  z = (z ^ (z >> 33)) &* 0xc4ceb9fe1a85ec53
+  z = z ^ (z >> 33)
+  return z
+}
+
+@inlinable
+@inline(__always)
+func streamMatchFieldIndexed(
+  _ entries: UnsafePointer<StreamFieldEntry>,
+  index: UnsafePointer<Int32>,
+  mask: Int,
+  keyBytes: UnsafePointer<UInt8>,
+  _ key: Span<UInt8>
+) -> Int32 {
+  let length = key.count
+  guard length <= Int(UInt16.max) else { return -1 }
+  let word = key._streamPaddedLeadingWord()
+  let keyLength = UInt16(truncatingIfNeeded: length)
+  let hash = streamFieldHash(word: word, length: keyLength)
+  var probe = Int(truncatingIfNeeded: hash) & mask
+  while true {
+    let slot = index[probe]
+    guard slot >= 0 else { return -1 }
+    let entry = entries + Int(slot)
+    if entry.pointee.keyWord == word && entry.pointee.keyLength == keyLength {
+      if length <= 8 || streamFieldTailMatches(entry, keyBytes: keyBytes, key) {
+        return slot
+      }
+    }
+    probe = (probe &+ 1) & mask
+  }
+}
+
+// Outlined on purpose: with `@inline(__always)` the linear scan stayed out of line as a call to
+// `streamMatchField`, and typed Twitter / Twitter escaped lost 5-6%. PROGRESSION.md, "Rejected:
+// `streamFieldTailMatches` inlined".
+@usableFromInline
+@inline(never)
+func streamFieldTailMatches(
+  _ entry: UnsafePointer<StreamFieldEntry>, keyBytes: UnsafePointer<UInt8>, _ key: Span<UInt8>
+) -> Bool {
+  key.withUnsafeBufferPointer { buffer in
+    // Overlapping final 8-byte load at `count - 8` stays in bounds because length > 8.
+    let stored = UnsafeRawPointer(keyBytes + Int(entry.pointee.keyStart))
+    let given = UnsafeRawPointer(buffer.baseAddress.unsafelyUnwrapped)
+    let last = buffer.count &- 8
+    var offset = 8
+    while offset < last {
+      if stored.loadUnaligned(fromByteOffset: offset, as: UInt64.self)
+        != given.loadUnaligned(fromByteOffset: offset, as: UInt64.self)
+      {
+        return false
+      }
+      offset &+= 8
+    }
+    return stored.loadUnaligned(fromByteOffset: last, as: UInt64.self)
+      == given.loadUnaligned(fromByteOffset: last, as: UInt64.self)
+  }
+}
+
+// MARK: - Offsets
+
+// Uses pointer arithmetic instead of `MemoryLayout.offset(of:)` (key paths are unavailable in
+// Embedded Swift); pinned against it in `StreamFieldTableTests`.
+@inlinable
+@inline(__always)
+public func _streamFieldOffset<Root, Member>(
+  _ member: inout Member,
+  in base: UnsafeMutablePointer<Root>
+) -> Int {
+  withUnsafeMutablePointer(to: &member) { pointer in
+    UnsafeRawPointer(pointer) - UnsafeRawPointer(base)
+  }
+}
+
+// Runs `build` over a live prototype so `_streamFieldOffset` can take field addresses.
+@inlinable
+public func _streamFields<Root>(
+  of type: Root.Type,
+  prototype: Root,
+  _ build: (UnsafeMutablePointer<Root>) -> [StreamField]
+) -> [StreamField] {
+  var prototype = prototype
+  return withUnsafeMutablePointer(to: &prototype) { build($0) }
+}

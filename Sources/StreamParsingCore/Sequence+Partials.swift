@@ -1,132 +1,74 @@
 extension Sequence where Element == UInt8 {
-  /// Incrementally parses bytes as a value.
+  /// Parses bytes incrementally, returning a snapshot after each byte and a final snapshot at EOF.
   ///
   /// ```swift
-  /// @StreamParseable
-  /// struct MyModel {
-  ///   // ...
-  /// }
-  ///
   /// let partials = try bytes.partials(of: MyModel.self, from: .json())
   /// print(partials.last)
   /// ```
   ///
-  /// - Parameters:
-  ///   - type: The value type to collect partials for.
-  ///   - parser: The parser that produces the value states.
-  /// - Returns: The values observed after each byte and at completion.
-  public func partials<Value: StreamParseable, Parser: StreamParser<Value.Partial>>(
-    of type: Value.Type,
-    from parser: Parser
-  ) throws -> [Value.Partial] {
-    try self.partials(initialValue: type.Partial.initialParseableValue(), from: parser)
+  /// Throws if parsing or EOF validation fails.
+  public func partials<Parseable: StreamParseable>(
+    of type: Parseable.Type,
+    from format: JSONStreamFormat
+  ) throws -> [Parseable.Partial] {
+    try self.collectPartials(from: PartialsStream<Parseable>(from: format))
   }
 
-  /// Incrementally parses bytes as a value.
-  ///
-  /// ```swift
-  /// @StreamParseable
-  /// struct MyModel {
-  ///   // ...
-  /// }
-  ///
-  /// let partials = try bytes.partials(of: MyModel.Partial.self, from: .json())
-  /// print(partials.last)
-  /// ```
-  ///
-  /// - Parameters:
-  ///   - type: The value type to collect partials for.
-  ///   - parser: The parser that produces the value states.
-  /// - Returns: The values observed after each byte and at completion.
-  public func partials<Value: StreamParseableValue, Parser: StreamParser<Value>>(
-    of type: Value.Type,
-    from parser: Parser
-  ) throws -> [Value] {
-    try self.partials(initialValue: type.initialParseableValue(), from: parser)
-  }
-
-  /// Incrementally parses bytes as a value.
-  ///
-  /// - Parameters:
-  ///   - initialValue: The value state to begin parsing from.
-  ///   - parser: The parser that feeds the bytes.
-  /// - Returns: The values observed after each byte and at completion.
-  public func partials<Value: StreamParseableValue, Parser: StreamParser<Value>>(
+  /// Parses bytes incrementally from `initialValue`, returning a snapshot after each byte and at EOF.
+  /// Throws if parsing or EOF validation fails.
+  public func partials<Value: StreamParseable>(
     initialValue: Value,
-    from parser: Parser
-  ) throws -> [Value] {
-    var partials = [Value]()
-    var stream = PartialsStream(initialValue: initialValue, from: parser)
+    from format: JSONStreamFormat
+  ) throws -> [Value] where Value.Partial == Value {
+    try self.collectPartials(from: PartialsStream(initialValue: initialValue, from: format))
+  }
+
+  private func collectPartials<Value: StreamParseable>(
+    from stream: consuming PartialsStream<Value>
+  ) throws -> [Value.Partial] {
+    var partials = [Value.Partial]()
     for byte in self {
-      try partials.append(stream.next(byte))
+      try stream.next(byte)
+      partials.append(stream.current)
     }
-    try partials.append(stream.finish())
+    try partials.append(stream.finishPartial())
     return partials
   }
 }
 
 extension Sequence where Element: Sequence<UInt8> {
-  /// Incrementally parses bytes as a value.
+  /// Parses byte chunks incrementally, returning a snapshot after each chunk and a final snapshot at EOF.
   ///
   /// ```swift
-  /// @StreamParseable
-  /// struct MyModel {
-  ///   // ...
-  /// }
-  ///
-  /// let partials = try bytes.partials(of: MyModel.self, from: .json())
-  /// print(partials.last)
+  /// let partials = try batches.partials(of: MyModel.self, from: .json())
   /// ```
   ///
-  /// - Parameters:
-  ///   - type: The value type to collect partials for.
-  ///   - parser: The parser that produces the value states.
-  /// - Returns: The values observed after each byte and at completion.
-  public func partials<Value: StreamParseable, Parser: StreamParser<Value.Partial>>(
-    of type: Value.Type,
-    from parser: Parser
-  ) throws -> [Value.Partial] {
-    try self.partials(initialValue: type.Partial.initialParseableValue(), from: parser)
+  /// Throws if parsing or EOF validation fails.
+  public func partials<Parseable: StreamParseable>(
+    of type: Parseable.Type,
+    from format: JSONStreamFormat
+  ) throws -> [Parseable.Partial] {
+    try self.collectPartials(from: PartialsStream<Parseable>(from: format))
   }
 
-  /// Incrementally parses chunks of bytes as a value.
-  ///
-  /// ```swift
-  /// @StreamParseable
-  /// struct MyModel {
-  ///   // ...
-  /// }
-  ///
-  /// let partials = try batches.partials(of: MyModel.Partial.self, from: .json())
-  /// ```
-  ///
-  /// - Parameters:
-  ///   - type: The value type being parsed.
-  ///   - parser: The parser that consumes the nested sequences.
-  /// - Returns: The values states observed after each collection and at completion.
-  public func partials<Value: StreamParseableValue, Parser: StreamParser<Value>>(
-    of type: Value.Type,
-    from parser: Parser
-  ) throws -> [Value] {
-    try self.partials(initialValue: type.initialParseableValue(), from: parser)
-  }
-
-  /// Incrementally parses chunks of bytes as a value.
-  ///
-  /// - Parameters:
-  ///   - initialValue: The value state to resume parsing from.
-  ///   - parser: The parser that consumes each collection.
-  /// - Returns: The values states observed after each collection and at completion.
-  public func partials<Value: StreamParseableValue, Parser: StreamParser<Value>>(
+  /// Parses byte chunks incrementally from `initialValue`, returning a snapshot after each chunk and at EOF.
+  /// Throws if parsing or EOF validation fails.
+  public func partials<Value: StreamParseable>(
     initialValue: Value,
-    from parser: Parser
-  ) throws -> [Value] {
-    var partials = [Value]()
-    var stream = PartialsStream(initialValue: initialValue, from: parser)
+    from format: JSONStreamFormat
+  ) throws -> [Value] where Value.Partial == Value {
+    try self.collectPartials(from: PartialsStream(initialValue: initialValue, from: format))
+  }
+
+  private func collectPartials<Value: StreamParseable>(
+    from stream: consuming PartialsStream<Value>
+  ) throws -> [Value.Partial] {
+    var partials = [Value.Partial]()
     for bytes in self {
-      try partials.append(stream.next(bytes))
+      try stream.next(bytes)
+      partials.append(stream.current)
     }
-    try partials.append(stream.finish())
+    try partials.append(stream.finishPartial())
     return partials
   }
 }

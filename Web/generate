@@ -1,0 +1,7 @@
+#!/bin/bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+
+swift build --package-path "$ROOT" --product StreamParsingSiteTool
+"$ROOT/.build/debug/StreamParsingSiteTool" "$ROOT"

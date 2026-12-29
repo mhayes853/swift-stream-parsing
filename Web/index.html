@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/src/flow/upstream.svg?no-inline" />
+    <title>swift-stream-parsing — incremental JSON parsing for Swift</title>
+    <meta
+      name="description"
+      content="A Swift library that parses JSON that has not finished arriving, with the value being built readable between chunks."
+    />
+    <script>
+      // Before first paint: the colour scheme a link names, else the one chosen last time, else
+      // the one the site is designed in, which the document already has.
+      (function () {
+        var stored = null;
+        try {
+          stored = localStorage.getItem("theme");
+        } catch (error) {
+          // Storage can be unavailable.
+        }
+        var theme = [new URLSearchParams(location.search).get("theme"), stored].filter(function (scheme) {
+          return scheme === "light" || scheme === "dark";
+        })[0];
+        if (theme) document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

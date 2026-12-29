@@ -1,0 +1,107 @@
+import CustomDump
+import Foundation
+import StreamParsing
+import StreamParsingCore
+import Testing
+
+// Caches `JSONDecoder` results across the 18-chunking matrix.
+final class OracleCache: @unchecked Sendable {
+  static let shared = OracleCache()
+
+  private let lock = NSLock()
+  private var values = [String: Any]()
+
+  func value<T>(_ key: String, _ make: () throws -> T) rethrows -> T {
+    self.lock.lock()
+    if let cached = self.values[key] as? T {
+      self.lock.unlock()
+      return cached
+    }
+    self.lock.unlock()
+    let made = try make()
+    self.lock.lock()
+    self.values[key] = made
+    self.lock.unlock()
+    return made
+  }
+}
+
+func foundationValue<Model: Decodable>(
+  _ corpus: Corpus,
+  as type: Model.Type,
+  keyDecodingStrategy: JSONDecoder.KeyDecodingStrategy = .useDefaultKeys
+) throws -> Model {
+  try OracleCache.shared.value("\(corpus.rawValue) as \(Model.self)") {
+    let decoder = JSONDecoder()
+    decoder.keyDecodingStrategy = keyDecodingStrategy
+    return try decoder.decode(Model.self, from: try corpus.data)
+  }
+}
+
+func foundationTree(_ corpus: Corpus) throws -> JSONValue {
+  try OracleCache.shared.value("\(corpus.rawValue) as tree") {
+    try JSONValue.foundation(try corpus.bytes)
+  }
+}
+
+func streamValue<Model: StreamParseable>(
+  _ bytes: [UInt8],
+  as type: Model.Type,
+  chunking: Chunking = .whole,
+  format: JSONStreamFormat = .json()
+) throws -> Model {
+  let partial = try parse(bytes, as: Model.self, chunking: chunking, format: format)
+  return Model(orInitial: partial)
+}
+
+func expectCorpusMatchesFoundation(
+  _ corpus: Corpus,
+  chunking: Chunking,
+  format: JSONStreamFormat = .json(),
+  sourceLocation: SourceLocation = #_sourceLocation
+) throws {
+  func check<Model: StreamParseable & Decodable & Equatable>(_ type: Model.Type) throws {
+    let expected = try foundationValue(corpus, as: Model.self)
+    let actual = try streamValue(try corpus.bytes, as: Model.self, chunking: chunking, format: format)
+    if actual != expected {
+      Issue.record(
+        "\(corpus) at \(chunking) differs from JSONDecoder:\n\(diff(actual, expected) ?? "")",
+        sourceLocation: sourceLocation
+      )
+    }
+  }
+  switch corpus {
+  case .canada: try check(CorpusCanada.self)
+  case .citmCatalog: try check(CorpusCITM.self)
+  case .githubEvents: try check([CorpusGitHubEvent].self)
+  case .gsoc2018: try check([String: CorpusGSoCProject].self)
+  case .llmMessage: try check(CorpusLLMMessage.self)
+  case .mesh: try check(CorpusMesh.self)
+  case .twitter, .twitterEscaped, .twitterSpaced: try check(CorpusTwitterFull.self)
+  }
+}
+
+// Compiler-derived `==` on large macro `Partial`s overflows Swift Concurrency's 512 KB thread stack
+// in debug builds, so run on a 64 MB thread.
+func onLargeStack<T>(_ body: @escaping () throws -> T) throws -> T {
+  let box = LargeStackResult<T>(body: body)
+  let done = DispatchSemaphore(value: 0)
+  let thread = Thread {
+    box.result = Result { try box.body() }
+    done.signal()
+  }
+  thread.stackSize = 64 << 20
+  thread.start()
+  done.wait()
+  return try box.result!.get()
+}
+
+// Safe: caller blocks on semaphore until thread exits, so `body` never runs concurrently.
+private final class LargeStackResult<T>: @unchecked Sendable {
+  let body: () throws -> T
+  var result: Result<T, any Error>?
+
+  init(body: @escaping () throws -> T) {
+    self.body = body
+  }
+}

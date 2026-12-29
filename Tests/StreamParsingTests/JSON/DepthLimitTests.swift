@@ -1,0 +1,77 @@
+import CustomDump
+import Testing
+
+import StreamParsingCore
+
+@Suite
+struct `Depth limit tests` {
+  private static func parse(_ json: String, chunk: Int = .max) throws {
+    var sink = CountingConformanceSink()
+    try feed(Array(json.utf8), chunk: chunk, into: &sink)
+  }
+
+  private static func failure(_ json: String, chunk: Int = .max) -> JSONParsingError? {
+    do {
+      try Self.parse(json, chunk: chunk)
+      return nil
+    } catch let error as JSONParsingError {
+      return error
+    } catch {
+      return nil
+    }
+  }
+
+  private static func objects(_ depth: Int) -> String {
+    String(repeating: #"{"a":"#, count: depth) + "1" + String(repeating: "}", count: depth)
+  }
+
+  private static func arrays(_ depth: Int) -> String {
+    String(repeating: "[", count: depth) + "1" + String(repeating: "]", count: depth)
+  }
+
+  @Test(arguments: [1, 2, 32, 63, 64])
+  func `Nesting up to the cap is accepted`(depth: Int) throws {
+    try Self.parse(Self.objects(depth))
+    try Self.parse(Self.arrays(depth))
+  }
+
+  @Test(arguments: [65, 66, 128])
+  func `Nesting past the cap is rejected`(depth: Int) {
+    expectNoDifference(Self.failure(Self.objects(depth))?.reason, .depthExceeded)
+    expectNoDifference(Self.failure(Self.arrays(depth))?.reason, .depthExceeded)
+  }
+
+  @Test(arguments: [1, 3, .max])
+  func `The cap does not depend on chunking`(chunk: Int) throws {
+    try Self.parse(Self.objects(64), chunk: chunk)
+    expectNoDifference(Self.failure(Self.objects(65), chunk: chunk)?.reason, .depthExceeded)
+    try Self.parse(Self.arrays(64), chunk: chunk)
+    expectNoDifference(Self.failure(Self.arrays(65), chunk: chunk)?.reason, .depthExceeded)
+  }
+
+  // Alternating kinds test every bit of the 64-bit container mask; a uniform nest masks shift bugs.
+  @Test
+  func `Alternating containers nest to the cap`() throws {
+    var json = ""
+    var close = ""
+    for level in 0..<64 {
+      if level.isMultiple(of: 2) {
+        json += #"{"a":"#
+        close = "}" + close
+      } else {
+        json += "["
+        close = "]" + close
+      }
+    }
+    try Self.parse(json + "1" + close)
+  }
+
+  @Test
+  func `A container closed by the wrong kind is rejected at the shallowest and deepest level`() {
+    expectNoDifference(Self.failure(#"{"a":[1}"#)?.reason, .unexpectedToken)
+    expectNoDifference(Self.failure(#"[{"a":1]"#)?.reason, .unexpectedToken)
+
+    let deep = String(repeating: #"{"a":"#, count: 63)
+    expectNoDifference(Self.failure(deep + "[1}" + String(repeating: "}", count: 63))?.reason, .unexpectedToken)
+  }
+}

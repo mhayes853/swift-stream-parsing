@@ -1,0 +1,234 @@
+#if Foundation && canImport(Foundation)
+  import Foundation
+  import StreamParsingShims
+
+  // MARK: - URL
+
+  /// Parses a `URL` via `URL(string:)` once the string completes; invalid strings fail with
+  /// ``StreamSinkFailure/Reason/conversionFailed``.
+  public enum StreamURLConversion: StreamCompletedValueConversion {
+    public typealias Source = StreamString
+    public typealias Value = URL
+
+    public struct ConversionError: Error, Hashable, Sendable {
+      public init() {}
+    }
+
+    public static func convertToValue(_ source: borrowing Source.View) throws(ConversionError)
+      -> URL
+    {
+      guard let url = URL(string: String(source.value)) else { throw ConversionError() }
+      return url
+    }
+
+    public static func convertFromValue(_ value: URL) -> StreamString {
+      StreamString(value.absoluteString)
+    }
+  }
+
+  // RFC 6694 "no content" sentinel, since `URL` has no empty value.
+  extension URL: StreamInitializable {
+    public static func streamInitialValue() -> URL { URL(string: "about:blank")! }
+  }
+
+  extension URL: StreamParseable {
+    public typealias Partial = ConvertedPartial<StreamURLConversion>
+
+    public var streamPartialValue: ConvertedPartial<StreamURLConversion> {
+      ConvertedPartial(value: self)
+    }
+
+    public init?(streamPartial: ConvertedPartial<StreamURLConversion>) {
+      guard let url = streamPartial.value else { return nil }
+      self = url
+    }
+  }
+
+  // MARK: - UUID
+
+  /// Incremental, zero-allocation partial state for a strict RFC 9562 UUID (`8-4-4-4-12` hex).
+  /// Invalid characters fail immediately and short strings fail at the closing quote, both with
+  /// ``StreamSinkFailure/Reason/conversionFailed``.
+  public struct StreamUUIDPartial: Hashable, Sendable {
+    // Most significant nibbles first: first 16 in `high`, rest in `low`.
+    private var high: UInt64 = 0
+    private var low: UInt64 = 0
+    private var length: UInt8 = 0
+    // Latches failure because the sink still delivers remaining chunks before the closing quote.
+    private var rejected = false
+
+    public init() {}
+
+    public init(_ uuid: UUID) {
+      var bytes = uuid.uuid
+      withUnsafeBytes(of: &bytes) { raw in
+        self.high = UInt64(bigEndian: raw.loadUnaligned(fromByteOffset: 0, as: UInt64.self))
+        self.low = UInt64(bigEndian: raw.loadUnaligned(fromByteOffset: 8, as: UInt64.self))
+      }
+      self.length = 36
+    }
+
+    /// The completed UUID, or `nil` until all 36 characters have arrived validly.
+    public var uuid: UUID? {
+      guard self.length == 36, !self.rejected else { return nil }
+      var bytes: uuid_t = (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+      withUnsafeMutableBytes(of: &bytes) { raw in
+        raw.storeBytes(of: self.high.bigEndian, toByteOffset: 0, as: UInt64.self)
+        raw.storeBytes(of: self.low.bigEndian, toByteOffset: 8, as: UInt64.self)
+      }
+      return UUID(uuid: bytes)
+    }
+
+    // Whole-UUID fast path (NEON/AVX2 from swift-uuidv7, or 8-byte SWAR) avoids a dependent shift
+    // per digit; failures fall back to `take(_:)`.
+    @inline(__always)
+    mutating func takeWhole(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {
+      let base = UnsafeRawPointer(bytes.baseAddress.unsafelyUnwrapped)
+      #if arch(arm64)
+        return self.takeDecoded(stream_parsing_uuid_decode_neon(base))
+      #elseif arch(x86_64)
+        guard streamHasAVX2 else { return self.takeWords(bytes) }
+        return self.takeDecoded(stream_parsing_uuid_decode_avx2(base))
+      #else
+        return self.takeWords(bytes)
+      #endif
+    }
+
+    // Kernels return bytes in string order as two little-endian words.
+    @inline(__always)
+    mutating func takeDecoded(_ words: stream_parsing_uuid_words) -> Bool {
+      guard words.valid != 0 else { return false }
+      self.high = UInt64(bigEndian: words.first)
+      self.low = UInt64(bigEndian: words.second)
+      self.length = 36
+      return true
+    }
+
+    // 8-byte SWAR decode; 4-char groups are padded with leading '0's.
+    @inline(__always)
+    mutating func takeWords(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {
+      let base = UnsafeRawPointer(bytes.baseAddress.unsafelyUnwrapped)
+      guard bytes[8] == UInt8(ascii: "-"), bytes[13] == UInt8(ascii: "-"),
+        bytes[18] == UInt8(ascii: "-"), bytes[23] == UInt8(ascii: "-")
+      else { return false }
+      @inline(__always) func word8(_ offset: Int) -> UInt64 {
+        UInt64(bigEndian: base.loadUnaligned(fromByteOffset: offset, as: UInt64.self))
+      }
+      @inline(__always) func word4(_ offset: Int) -> UInt64 {
+        0x3030_3030_0000_0000
+          | UInt64(UInt32(bigEndian: base.loadUnaligned(fromByteOffset: offset, as: UInt32.self)))
+      }
+      let words = (
+        word8(0), word4(9), word4(14), word4(19), word8(24), word4(32)
+      )
+      var valid = true
+      @inline(__always) func decode(_ word: UInt64) -> UInt64 {
+        // Spelled out because `&` and `&*` share precedence.
+        let high: UInt64 = 0x8080_8080_8080_8080
+        let ones: UInt64 = 0x0101_0101_0101_0101
+        let nibbles: UInt64 = 0x0F0F_0F0F_0F0F_0F0F
+        // ASCII check ensures biased additions below cannot carry across lanes.
+        let ascii = word & high == 0
+        // Biased range checks: bit 7 set for '0'...'9' and case-folded 'a'...'f'.
+        let digit = (word &+ 0x5050_5050_5050_5050) & ~(word &+ 0x4646_4646_4646_4646) & high
+        let folded = word | 0x2020_2020_2020_2020
+        let letter = (folded &+ 0x1F1F_1F1F_1F1F_1F1F) & ~(folded &+ 0x1919_1919_1919_1919) & high
+        valid = valid && ascii && (digit | letter) == high
+        // Letters have bit 6 set, digits do not: `(b & 0xF) + 9 * bit6`.
+        var value = (word & nibbles) &+ ((word &>> 6) & ones) &* 9
+        value = (value | (value &>> 4)) & 0x00FF_00FF_00FF_00FF
+        value = (value | (value &>> 8)) & 0x0000_FFFF_0000_FFFF
+        return (value | (value &>> 16)) & 0xFFFF_FFFF
+      }
+      let high =
+        decode(words.0) &<< 32 | (decode(words.1) & 0xFFFF) &<< 16 | (decode(words.2) & 0xFFFF)
+      let low =
+        (decode(words.3) & 0xFFFF) &<< 48 | decode(words.4) &<< 16 | (decode(words.5) & 0xFFFF)
+      guard valid else { return false }
+      self.high = high
+      self.low = low
+      self.length = 36
+      return true
+    }
+
+    private mutating func take(_ byte: UInt8) -> Bool {
+      let position = self.length
+      guard position < 36 else { return false }
+      switch position {
+      case 8, 13, 18, 23:
+        guard byte == UInt8(ascii: "-") else { return false }
+      default:
+        let digit: UInt8
+        let decimal = byte &- UInt8(ascii: "0")
+        if decimal < 10 {
+          digit = decimal
+        } else {
+          // `| 0x20` maps only `A`-`F` onto `a`-`f`.
+          let letter = (byte | 0x20) &- UInt8(ascii: "a")
+          guard letter < 6 else { return false }
+          digit = letter &+ 10
+        }
+        if position < 19 {
+          self.high = self.high &<< 4 | UInt64(digit)
+        } else {
+          self.low = self.low &<< 4 | UInt64(digit)
+        }
+      }
+      self.length = position &+ 1
+      return true
+    }
+  }
+
+  extension StreamUUIDPartial: StreamStringConvertible {
+    public static func streamInitialValue() -> Self { Self() }
+
+    @discardableResult
+    public mutating func streamAppend(utf8 bytes: Span<UInt8>, info: StringInfo) -> StreamApplyResult {
+      // A string reopened under a repeated key starts over.
+      if info.flags.contains(.begin) { self = Self() }
+      guard !self.rejected else { return .conversionFailed }
+      // Not gated on `.end`: the closing quote arrives as an empty call, and extra bytes fail in
+      // `take(_:)`.
+      if self.length == 0, bytes.count == 36,
+        bytes.withUnsafeBufferPointer({ self.takeWhole($0) })
+      {
+        return .applied
+      }
+      for index in bytes.indices where !self.take(bytes[index]) {
+        self.rejected = true
+        return .conversionFailed
+      }
+      if info.flags.contains(.end), self.length != 36 {
+        self.rejected = true
+        return .conversionFailed
+      }
+      return .applied
+    }
+  }
+
+  extension StreamUUIDPartial: StreamPartial {}
+
+  extension StreamUUIDPartial: StreamParseable {
+    public typealias Partial = Self
+  }
+
+  extension UUID: StreamInitializable {
+    public static func streamInitialValue() -> UUID {
+      UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+    }
+  }
+
+  extension UUID: StreamParseable {
+    public typealias Partial = StreamUUIDPartial
+
+    public var streamPartialValue: StreamUUIDPartial {
+      StreamUUIDPartial(self)
+    }
+
+    /// The UUID a partial holds once all 32 digits have arrived, or `nil` before.
+    public init?(streamPartial: StreamUUIDPartial) {
+      guard let uuid = streamPartial.uuid else { return nil }
+      self = uuid
+    }
+  }
+#endif

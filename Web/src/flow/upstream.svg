@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <title>Upstream</title>
+  <!-- As an image the scheme comes from the page. As a favicon it comes from the browser. -->
+  <style>
+    @media (prefers-color-scheme: dark) {
+      #back stop:first-child { stop-color: #d3edff; }
+      #back stop:nth-child(2) { stop-color: #90b9ff; }
+      #back stop:last-child { stop-color: #637bf1; }
+      #belly stop:first-child { stop-color: #ffbc83; }
+      #belly stop:last-child { stop-color: #ff714e; }
+    }
+  </style>
+  <defs>
+    <linearGradient id="back" x1=".25" y1="0" x2=".7" y2="1">
+      <stop stop-color="#6381fa" />
+      <stop offset=".51" stop-color="#375be9" />
+      <stop offset="1" stop-color="#20238f" />
+    </linearGradient>
+    <linearGradient id="belly" x1=".32" y1="0" x2=".68" y2="1">
+      <stop stop-color="#ff8141" />
+      <stop offset="1" stop-color="#d33018" />
+    </linearGradient>
+  </defs>
+  <path fill="url(#back)" d="M1 30Q21 30 35 44C52 24 76 12 99 29C76 23 65 40 52 56C39 73 24 80 1 80L19 55Z" />
+  <path fill="url(#belly)" d="M98 38C92 61 72 72 46 72C65 58 68 33 98 38Z" />
+</svg>

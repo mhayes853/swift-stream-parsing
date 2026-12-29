@@ -1,0 +1,48 @@
+import Foundation
+import Testing
+
+// Read by path from Benchmarks/StreamParsingBenchmarks/Resources since test targets don't depend on Benchmarks.
+enum Corpus: String, CaseIterable, CustomTestStringConvertible, Sendable {
+  case canada = "canada.json"
+  case citmCatalog = "citm_catalog.json"
+  case githubEvents = "github_events.json"
+  case gsoc2018 = "gsoc-2018.json"
+  case llmMessage = "llm_message.json"
+  case mesh = "mesh.json"
+  case twitter = "twitter.json"
+  case twitterEscaped = "twitterescaped.json"
+  case twitterSpaced = "twitterspaced.json"
+
+  var testDescription: String { self.rawValue }
+
+  var bytes: [UInt8] {
+    get throws {
+      try #require(Loaded.table[self], "\(self.rawValue) is missing from the benchmark resources")
+    }
+  }
+
+  var data: Data {
+    get throws { Data(try self.bytes) }
+  }
+
+  private enum Loaded {
+    static let table: [Corpus: [UInt8]] = {
+      var table = [Corpus: [UInt8]]()
+      for corpus in Corpus.allCases {
+        if let bytes = read(corpus.rawValue) { table[corpus] = bytes }
+      }
+      return table
+    }()
+  }
+}
+
+private func read(_ file: String) -> [UInt8]? {
+  let root = URL(fileURLWithPath: #filePath)
+    .deletingLastPathComponent()  // Support
+    .deletingLastPathComponent()  // StreamParsingAcceptanceTests
+    .deletingLastPathComponent()  // Tests
+    .deletingLastPathComponent()  // package root
+  let url = root.appendingPathComponent("Benchmarks/StreamParsingBenchmarks/Resources/\(file)")
+  guard let data = try? Data(contentsOf: url) else { return nil }
+  return [UInt8](data)
+}

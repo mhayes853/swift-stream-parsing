@@ -1,0 +1,4 @@
+# Git for Windows checks out CRLF by default. Swift treats "\r\n" as one grapheme cluster, so a CRLF
+# file collapses into one "line" in swift-snapshot-testing's line-based `.json` diff, and a
+# byte-identical snapshot fails on Windows only.
+* text=auto eol=lf

@@ -1,0 +1,181 @@
+#!/bin/bash
+# Drives BenchmarkTool directly to avoid ~60-85s of SwiftPM overhead per `swift package benchmark run`.
+# Filters are whole-name regexes; suffix `.*`. Env: BENCH_BIN, BENCH_RETRIES (default 2).
+set -euo pipefail
+
+PKG="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+# Separate scratch dir: SwiftPM leaves the interposer visible to canImport after a trait switch.
+scratch="$PKG/.build"
+if [ "${BENCH_ALLOCATIONS:-0}" = 1 ]; then scratch="$PKG/.build-allocations"; fi
+PRODUCTS="$scratch/out/Products/Release"
+TOOL="$PRODUCTS/BenchmarkTool"
+BIN="${BENCH_BIN:-$PRODUCTS/StreamParsingBenchmarks}"
+RETRIES="${BENCH_RETRIES:-2}"
+
+cmd="${1:-run}"; shift || true
+
+# Common subset of bash ERE and Swift Regex: matched by `selected_names` here and BenchmarkTool there.
+selection=""
+case "$cmd" in
+  routine|compare|all) selection="$cmd"; cmd=run ;;
+  list) selection="${1:-all}"; shift || true ;;
+esac
+if [ -n "$selection" ]; then
+  if [ $# -ne 0 ]; then echo "use 'bench run' for custom filters" >&2; exit 2; fi
+  case "$selection" in
+    routine)
+      set -- \
+        'Real (Twitter|Twitter escaped|Canada|CITM catalog|GSoC 2018|GitHub events|LLM message|Mesh|Qwen 3 search tool call) - bulk( discarding)?' \
+        'Real Twitter full - bulk discarding' \
+        'Real Twitter - 16KB chunks( discarding)?' \
+        'Real (Twitter escaped|LLM message) - byte by byte( discarding)?' \
+        'Boundary (unicode escaped|non-ASCII|large integers) - 3B chunks' \
+        'E2E decode .* - StreamParsing' \
+        'E2E stream (LLM message|Qwen 3 workspace edit tool call|Qwen 3 structured response), .* - (view|snapshot)'
+      ;;
+    compare)
+      set -- \
+        'E2E decode .*' \
+        'E2E stream Qwen 3 .*, 1-32B chunks - (view|snapshot|PartialJSONDecoder)( every 16 chunks)?' \
+        'E2E stream (Twitter|Twitter escaped|Canada|CITM catalog|GSoC 2018|GitHub events|LLM message|Mesh), 1400B chunks - (view|snapshot|PartialJSONDecoder)'
+      ;;
+    all) ;;
+    *) echo "unknown selection: $selection" >&2; exit 2 ;;
+  esac
+fi
+
+# Fixed time units prevent BenchmarkTool from auto-scaling per row and corrupting A/Bs.
+tool_args() {
+  printf '%s\0' --benchmark-executable-paths "$BIN" \
+                --command "$1" \
+                --format markdown \
+                --baseline-storage-path "$PKG/.benchmarkBaselines" \
+                --grouping benchmark \
+                --no-progress \
+                --time-units nanoseconds
+  shift
+  local f
+  for f in "$@"; do printf '%s\0' --filter "$f"; done
+}
+
+# Non-zero exit can still emit rows to refill; `tee` streams long sweeps live.
+run_tool() {
+  local mode="$1" out="$2" command="$3"; shift 3
+  local args=()
+  while IFS= read -r -d '' a; do args+=("$a"); done < <(tool_args "$command" "$@")
+  if [ "$command" = list ]; then
+    "$TOOL" "${args[@]}" > "$out"
+  elif [ "$mode" = tee ]; then
+    "$TOOL" "${args[@]}" 2>&1 | tee "$out" || true
+  else
+    "$TOOL" "${args[@]}" > "$out" 2>&1 || true
+  fi
+}
+
+# BenchmarkTool lists everything even with filters. Derive the expected names locally.
+selected_names() {
+  local input="$1" name filter
+  shift
+  while IFS= read -r name; do
+    case "$name" in ""|"Target '"*) continue ;; esac
+    if [ $# -eq 0 ]; then
+      printf '%s\n' "$name"
+    else
+      for filter in "$@"; do
+        if [[ "$name" =~ ^($filter)$ ]]; then printf '%s\n' "$name"; break; fi
+      done
+    fi
+  done < "$input"
+}
+
+case "$cmd" in
+  build)
+    if [ "${BENCH_ALLOCATIONS:-0}" = 1 ]; then
+      set -- --traits AllocationCounts "$@"
+    fi
+    # A clean build of the executable alone omits the command plugin's driver.
+    for product in StreamParsingBenchmarks BenchmarkTool; do
+      swift build --package-path "$PKG" --scratch-path "$scratch" -c release --product "$product" "$@"
+    done
+    test -x "$TOOL" && test -x "$BIN" || { echo "build failed: missing tool or $BIN" >&2; exit 1; }
+    echo "built: $BIN"
+    ;;
+  list)
+    test -x "$TOOL" && test -x "$BIN" || { echo "run './bench build' first" >&2; exit 1; }
+    names="$(mktemp)"
+    trap 'rm -f "$names"' EXIT
+    run_tool quiet "$names" list
+    selected_names "$names" "$@"
+    ;;
+  baseline|thresholds)
+    test -x "$TOOL" && test -x "$BIN" || { echo "run './bench build' first" >&2; exit 1; }
+    args=()
+    while IFS= read -r -d '' a; do args+=("$a"); done < <(tool_args "$cmd" "$@")
+    "$TOOL" "${args[@]}"
+    ;;
+  run)
+    test -x "$TOOL" && test -x "$BIN" || { echo "run './bench build' first" >&2; exit 1; }
+    # Serialize runs with a machine-wide lock; reclaim locks older than 90 minutes.
+    BLOCK="${BENCH_LOCK:-$HOME/.cache/sspab/.bench.lock}"
+    mkdir -p "$(dirname "$BLOCK")"
+    waited=0
+    until mkdir "$BLOCK" 2>/dev/null; do
+      if [ -d "$BLOCK" ] && [ "$(( $(date +%s) - $(stat -f %m "$BLOCK") ))" -gt 5400 ]; then rmdir "$BLOCK" 2>/dev/null; continue; fi
+      [ "$waited" -eq 0 ] && echo "bench: waiting for lock $BLOCK" >&2
+      sleep 5; waited=$((waited + 5))
+      [ "$waited" -gt 3600 ] && { echo "bench: gave up waiting for lock" >&2; exit 1; }
+    done
+    trap 'rmdir "$BLOCK" 2>/dev/null' EXIT
+    work="$(mktemp -d)"
+    trap 'rm -rf "$work"; rmdir "$BLOCK" 2>/dev/null' EXIT
+
+    run_tool quiet "$work/list" list
+    selected_names "$work/list" "$@" > "$work/expected"
+    if [ ! -s "$work/expected" ] && [ -n "$selection" ]; then
+      echo "bench: no registered benchmarks in $selection" >&2
+      exit 1
+    fi
+
+    # Refill only rows lost to a crashed child rather than restarting the whole sweep.
+    run_tool tee "$work/pass" run "$@"
+    cp "$work/pass" "$work/all"
+
+    if ! grep -q '^### ' "$work/all" && [ ! -s "$work/expected" ]; then
+      echo "bench: no benchmark results" >&2
+      exit 1
+    fi
+
+    attempt=0
+    while [ "$attempt" -lt "$RETRIES" ]; do
+      sed -n 's/^### //p' "$work/all" | sort -u > "$work/got"
+      sort -u "$work/expected" > "$work/want"
+      comm -13 "$work/got" "$work/want" > "$work/missing" || true
+      [ -s "$work/missing" ] || break
+
+      attempt=$((attempt + 1))
+      count=$(grep -c . < "$work/missing" || true)
+      echo "bench: $count row(s) lost to a crashed child; refilling (attempt $attempt/$RETRIES)" >&2
+      sed 's/^/bench:   /' "$work/missing" >&2
+
+      missing=()
+      while IFS= read -r name; do missing+=("$name"); done < <(
+        sed 's/[][().*+?^$|{}\]/\\&/g' "$work/missing"
+      )
+      run_tool quiet "$work/pass" run "${missing[@]}"
+
+      # Print only the row sections, so the refill does not repeat the baseline/host header.
+      sed -n '/^### /,$p' "$work/pass"
+      cat "$work/pass" >> "$work/all"
+    done
+
+    sed -n 's/^### //p' "$work/all" | sort -u > "$work/got"
+    sort -u "$work/expected" > "$work/want"
+    comm -13 "$work/got" "$work/want" > "$work/missing" || true
+    if [ -s "$work/missing" ]; then
+      echo "bench: still missing after $RETRIES refill attempt(s):" >&2
+      sed 's/^/bench:   /' "$work/missing" >&2
+      exit 1
+    fi
+    ;;
+  *) echo "usage: bench {build|routine|compare|all|run|list} [filter-regex ...]" >&2; exit 2 ;;
+esac
