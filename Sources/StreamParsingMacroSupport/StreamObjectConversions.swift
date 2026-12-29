@@ -59,7 +59,7 @@ extension StreamObjectGeneration {
         + "\n\n"
         + self.initializersSource(unparsedMembers: unparsedMembers)
     )
-    // The list ends where its last declaration does, so a host controls the spacing around it.
+    // Strip trailing trivia so callers control spacing around emitted members.
     members[members.index(before: members.endIndex)].trailingTrivia = []
     return members
   }
@@ -73,7 +73,7 @@ extension StreamObjectGeneration {
         field: Self.bareName(field.name)
       )
     }
-    // A repeated name still compiles: its later assignment silently replaces the parsed value.
+    // Repeated names would compile and silently overwrite parsed values.
     var names = Set(self.fields.map { Self.bareName($0.name) })
     for member in unparsedMembers {
       let name = Self.bareName(member.name)
@@ -109,11 +109,9 @@ extension StreamObjectGeneration {
     if Self.storesStrings(field) {
       return Self.stringStoredPartial(of: field.type, value: member)
     }
-    // Only the `[K: V]` spelling: `Dictionary<K, V>` goes through `Dictionary.streamPartialValue`,
-    // which inserts keys sorted where `mapValues` keeps hash order. Kept distinct so existing
-    // expansions keep their key order.
+    // Keep `[K: V]` on `mapValues` (hash order) rather than `Dictionary.streamPartialValue`
+    // (sorted) to preserve existing expansions.
     if field.type.streamUnwrappedOptionalType.is(DictionaryTypeSyntax.self) {
-      // An optional member maps through the optional; `mapValues` on it does not compile.
       let converted = "StreamParsingCore.StreamDictionary($0.mapValues(\\.streamPartialValue))"
       return isOptional
         ? "\(member).map { \(converted) }"
@@ -123,10 +121,7 @@ extension StreamObjectGeneration {
   }
 
   // MARK: - String storage
-  //
-  // `String` leaves are whole at every byte, and the containers around them only hold leaves, so
-  // nothing here can be incomplete: both directions are plain rewraps, and strict and total differ
-  // only in what an absent member becomes.
+  // `String` leaves are complete at every byte, so both directions just rewrap containers.
 
   static func stringStoredPartial(of type: TypeSyntax, value: String) -> String {
     if type.streamIsOptional {
@@ -149,7 +144,6 @@ extension StreamObjectGeneration {
     }
   }
 
-  // The inverse of `stringStoredPartial(of:value:)`. Never fails.
   static func stringStoredValue(of type: TypeSyntax, storage: String) -> String {
     if type.streamIsOptional {
       let wrapped = Self.stringStoredValue(of: type.streamUnwrappedOptionalType, storage: "$0")
@@ -169,8 +163,7 @@ extension StreamObjectGeneration {
     }
   }
 
-  // A required member of an optional partial is mapped through the partial's optional, so an absent
-  // one stays `nil` for the caller to fail or default.
+  // Maps through the optional partial for required members so absence stays `nil`.
   private func stringStoredMemberValue(_ field: StreamParseableField) -> String {
     let storage = "partial.\(Self.memberName(field.name))"
     guard self.partialMembers == .optional, !field.type.streamIsOptional else {
@@ -180,7 +173,6 @@ extension StreamObjectGeneration {
     return converted == "$0" ? storage : "\(storage).map { \(converted) }"
   }
 
-  // The type's empty value, which is also the leaf's and each container's stream initial value.
   private static func stringStoredInitialValue(of type: TypeSyntax) -> String {
     if type.streamIsOptional { return "nil" }
     switch Self.fieldShape(type) {
@@ -192,17 +184,14 @@ extension StreamObjectGeneration {
 
   // MARK: - Partial to whole
 
-  // Nothing here spells a member's type: `_streamValue`/`_streamValueOrInitial` bind it from the
-  // property itself, so the type used to derive the partial member is checked, not trusted.
-  // Only the delegating members can be `@inlinable`: under library evolution an inlinable
-  // initializer that assigns stored properties does not compile.
+  // `_streamValue`/`_streamValueOrInitial` bind member types from properties to type-check partial
+  // spellings. Initializers cannot be `@inlinable` under library evolution.
   private func initializersSource(unparsedMembers: [StreamUnparsedMember]) -> String {
     let unparsedLines = unparsedMembers.map {
       "self.\(Self.memberName($0.name)) = \($0.value.trimmedDescription)"
     }
 
-    // The guard binds prefixed locals rather than the members' own names: a member named
-    // `partial` would otherwise shadow the parameter every later condition reads from.
+    // Prefixed locals avoid shadowing the `partial` parameter when a member is named `partial`.
     var strictLines = unparsedLines
     if !self.fields.isEmpty {
       let bindings = self.fields
@@ -257,7 +246,6 @@ extension StreamObjectGeneration {
     .joined(separator: "\n\n")
   }
 
-  // The prefix keeps a member's local from being named `partial`, the initializer's parameter.
   private static func streamValueLocal(_ name: TokenSyntax) -> String {
     Self.memberName(.identifier("streamValue_\(Self.bareName(name))"))
   }

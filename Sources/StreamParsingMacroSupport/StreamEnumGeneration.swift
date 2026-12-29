@@ -31,7 +31,6 @@ public struct StreamParseableEnumCase: Sendable {
   /// Ignored for a case without associated values.
   public var payloadTypeName: TokenSyntax?
 
-  /// Creates a case description.
   public init(
     name: TokenSyntax,
     explicitKeys: [String]? = nil,
@@ -98,15 +97,13 @@ public enum StreamEnumPayloadCustomization {
 public struct StreamEnumGeneration: Sendable {
   /// The cases in stable generated order.
   public let cases: [StreamParseableEnumCase]
-  /// The wire representation.
   public let representation: StreamEnumRepresentation
   /// The case `init(orInitial:)` falls back to. Without one, the host must adopt
   /// `TypeSyntax.streamInitializable` to supply `init(orInitial:)`.
   public let defaultCase: TokenSyntax?
-  /// Options shared by every generated component.
   public let configuration: StreamGenerationConfiguration
 
-  // The top-level partial of `.caseKeyedObject`; `nil` for a raw-value representation.
+  // Top-level partial for `.caseKeyedObject`; `nil` for raw-value enums.
   private let object: StreamObjectGeneration?
   private let entries: [Entry]
 
@@ -115,7 +112,6 @@ public struct StreamEnumGeneration: Sendable {
     let name: String
     // Empty under `.caseKeyedObject`, whose keys are the object's.
     let rawValues: [String]
-    // `nil` for a case without associated values or under a raw-value representation.
     let payload: Payload?
   }
 
@@ -189,9 +185,8 @@ public struct StreamEnumGeneration: Sendable {
     }
 
     guard case .caseKeyedObject = representation else {
-      // A raw value is never converted.
+      // Raw values are never converted; validate them using object-generation key checks.
       let rawValues = cases.map { $0.explicitKeys ?? [StreamObjectGeneration.bareName($0.name)] }
-      // A raw-value enum validates like an object keyed by its raw values, without keeping it.
       if case .stringRawValue = representation {
         _ = try generation(
           zip(cases, rawValues).map {
@@ -211,7 +206,7 @@ public struct StreamEnumGeneration: Sendable {
     self.entries = try cases.map { enumCase in
       var payload: Payload?
       if !enumCase.associatedValues.isEmpty {
-        // An unlabelled value is `_<position>`, counting every associated value, as `Codable` does.
+        // Unlabelled associated values use `_<position>` across all parameters, matching `Codable`.
         let fields = enumCase.associatedValues.enumerated().map { index, value in
           var field = value
           if value.name.tokenKind == .wildcard {
@@ -232,7 +227,7 @@ public struct StreamEnumGeneration: Sendable {
       }
       return Entry(name: StreamObjectGeneration.memberName(enumCase.name), rawValues: [], payload: payload)
     }
-    // A case without a payload holds the empty object its `{}` is.
+    // Payload-less cases match `{}` via `StreamEmptyObject`.
     self.object = try generation(
       zip(cases, self.entries).map { enumCase, entry in
         StreamParseableField(
@@ -336,8 +331,7 @@ public struct StreamEnumGeneration: Sendable {
       let stored = generation.fields
         .map { "\(self.access)var \(StreamObjectGeneration.memberName($0.name)): \($0.type.trimmedDescription)" }
         .joined(separator: "\n")
-      // `Value` has one stored property per associated value, so a struct's conversions also
-      // rebuild the payload a case is constructed from. Validated in `init`, so they cannot throw.
+      // `Value` mirrors the payload fields so object conversions rebuild the case payload.
       sources.append(
         """
         \(self.access)enum \(payload.typeName) {
@@ -359,10 +353,8 @@ public struct StreamEnumGeneration: Sendable {
     return streamParsedMembers(sources.joined(separator: "\n\n"))
   }
 
-  // Multi-pattern `case` labels are not implemented for a `~Copyable` match on Swift 6.3/6.4, so
-  // every arm is single-pattern. It lives on `View`, reaching through the view's storage: a
-  // `Partial` value's own address via `withUnsafePointer(to:)` would dangle once the getter
-  // returns.
+  // Single-pattern cases because Swift 6.3/6.4 lacks multi-pattern `~Copyable` switches. Lives on
+  // `View` so interior pointers borrow storage instead of dangling.
   private func resolvedViewSource() -> String {
     guard !self.entries.isEmpty else { return "" }
     let mode = self.configuration.viewMode
@@ -413,7 +405,7 @@ public struct StreamEnumGeneration: Sendable {
       """
   }
 
-  // Exactly one member must be present, which is what `JSONDecoder` accepts for the same document.
+  // Exactly one member must be present, matching `JSONDecoder`.
   private func countArms(storage: String) -> String {
     let arms = self.entries.enumerated().map { index, entry in
       """
@@ -496,10 +488,8 @@ public struct StreamEnumGeneration: Sendable {
     }
   }
 
-  // The exact match a complete value hits comes first, as a word switch the compiler turns into a
-  // jump table; only a miss reaches the prefix chain. A partial carries no end-of-string signal, so
-  // that chain is sorted by length: a mid-flight read assumes the shortest case still consistent
-  // with the bytes in hand.
+  // Exact word switch first (jump table); misses fall through to length-sorted prefix checks so
+  // partial reads pick the shortest matching case.
   private func stringMatchBody() -> String {
     let candidates = self.entries.flatMap { entry in entry.rawValues.map { (key: $0, name: entry.name) } }
     let exactArms = candidates.map { candidate in
@@ -510,7 +500,7 @@ public struct StreamEnumGeneration: Sendable {
       )
       return "\(label):\n  self = .\(candidate.name)\n  return"
     }
-    // Stable within a length, so declaration order breaks ties.
+    // Declaration order breaks equal-length ties.
     let prefixArms = candidates.enumerated()
       .sorted {
         let left = $0.element.key.utf8.count
@@ -526,9 +516,7 @@ public struct StreamEnumGeneration: Sendable {
         """
       }
 
-    // An empty accumulation is a prefix of every case, so shortest-wins would resolve it the
-    // instant the opening quote arrived and then change as the real bytes land. The guard is
-    // omitted when a case spells `""`, where zero bytes are a value rather than an absence.
+    // Reject empty strings unless a case spells `""`, so an opening quote doesn't match early.
     var lines = [String]()
     if !exactArms.isEmpty { lines.append("let streamCount = partial.utf8Count") }
     if !candidates.contains(where: { $0.key.isEmpty }) {
@@ -545,8 +533,7 @@ public struct StreamEnumGeneration: Sendable {
     return lines.joined(separator: "\n")
   }
 
-  // The first pass only counts, because a payload-bearing case can also fail by having arrived
-  // incomplete.
+  // Count first, because a payload case can still fail if incomplete.
   private func objectResolveBody() -> String {
     let arms = self.entries.enumerated()
       .map { index, entry in
@@ -575,8 +562,7 @@ public struct StreamEnumGeneration: Sendable {
       """
   }
 
-  // A default case with associated values fills its payload the way a struct fills absent members,
-  // through the payload `Value`'s total conversion.
+  // Payload-bearing defaults fill missing fields via `Value(orInitial:)`.
   private func fallbackBody(_ defaultCase: TokenSyntax) -> String {
     let name = StreamObjectGeneration.memberName(defaultCase)
     guard let payload = self.entries.first(where: { $0.name == name })?.payload else {
@@ -603,7 +589,7 @@ public struct StreamEnumGeneration: Sendable {
       .joined(separator: ", ")
   }
 
-  /// `text` becomes `TextPayload`. The suffix keeps it clear of Swift keywords.
+  // `text` -> `TextPayload`; the suffix avoids Swift keywords.
   package static func defaultPayloadTypeName(forCaseNamed bareName: String) -> String {
     guard let first = bareName.first else { return "Payload" }
     return first.uppercased() + bareName.dropFirst() + "Payload"

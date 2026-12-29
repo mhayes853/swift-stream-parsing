@@ -3,9 +3,7 @@ import SwiftSyntax
 import SwiftSyntaxBuilder
 import SwiftSyntaxMacros
 
-// The declarations produced by this module refer to public symbols vended by `StreamParsing`.
-// A source file that inserts them must import `StreamParsing`, which reexports
-// `StreamParsingCore`.
+// Generated declarations reference `StreamParsing` symbols; host files must `import StreamParsing`.
 
 extension TokenSyntax {
   /// The conventional nested stream view type name.
@@ -89,7 +87,6 @@ public struct StreamGeneratedNames: Sendable {
   /// The generated view type name.
   public var viewType: TokenSyntax
 
-  /// Creates a set of coordinated generated names.
   public init(partialType: TokenSyntax = .streamPartial, viewType: TokenSyntax = .streamView) {
     self.partialType = partialType
     self.viewType = viewType
@@ -149,7 +146,6 @@ public struct StreamGenerationConfiguration: Sendable {
   /// it.
   public var keyDecodingStrategy: ExprSyntax?
 
-  /// Creates a generation configuration.
   public init(
     viewMode: StreamViewMode = .packageDefault,
     accessLevel: StreamGeneratedAccessLevel = .internal,
@@ -231,7 +227,6 @@ public struct StreamParseableField: Sendable {
   /// field with a `completedConversion`, which has no stream initial value to use instead.
   public var defaultValue: ExprSyntax?
 
-  /// Creates a field description from general SwiftSyntax nodes.
   public init(
     name: TokenSyntax,
     type: some TypeSyntaxProtocol,
@@ -262,7 +257,6 @@ public struct StreamPartialFieldDescriptor: Sendable {
   /// The keys that route to this member, in their supplied order. Emit the first.
   public let keys: [StreamDecodedKey]
 
-  /// Creates a descriptor for a stored field in a generated `Partial`.
   public init(
     memberName: TokenSyntax,
     unescapedName: String,
@@ -326,7 +320,6 @@ public enum StreamObjectGenerationError: Error, Equatable, Sendable, CustomStrin
   /// library type.
   case hooksRequireObjectRepresentation
 
-  /// A human-readable explanation of the invalid description.
   public var description: String {
     switch self {
     case .incompatibleInliningAccess:
@@ -371,10 +364,9 @@ public struct StreamObjectGeneration: Sendable {
 
   /// The representation used for required partial members.
   public let partialMembers: StreamPartialMembers
-  /// Options shared by every generated component.
   public let configuration: StreamGenerationConfiguration
   private var schemaPlan: SchemaPlan
-  // Recovery plans skip the checks `conversionsSyntax` would otherwise throw for.
+  // Recovery plans skip `conversionsSyntax` validation.
   let isValidated: Bool
 
   /// Creates and validates an object generation plan.
@@ -406,7 +398,7 @@ public struct StreamObjectGeneration: Sendable {
       if field.completedConversion != nil, field.partialStrings == .string {
         throw StreamObjectGenerationError.partialStringsWithCompletedConversion(field: name)
       }
-      // A key converted when the schema is built is unknown here; the built table checks it.
+      // Runtime-converted keys are checked when the schema table is built.
       for key in configuration.decodedKeys(for: field).compactMap(\.knownKey) {
         guard keys.insert(Array(key.utf8)).inserted else {
           throw StreamObjectGenerationError.duplicateKey(key)
@@ -453,8 +445,7 @@ public struct StreamObjectGeneration: Sendable {
     self.schemaPlan = self.buildPlan()
   }
 
-  // Non-nil when some key is converted only when the schema is built, which leaves no word switch
-  // to generate: the schema matches through its field table alone.
+  // Non-nil when any key converts at runtime, bypassing the generated word switch.
   private var keyDecodingAtSchemaBuild: ExprSyntax? {
     self.keys.joined().contains { $0.knownKey == nil } ? self.configuration.keyDecodingStrategy : nil
   }
@@ -494,8 +485,7 @@ public struct StreamObjectGeneration: Sendable {
 
   private func initialValueMembers() -> MemberBlockItemListSyntax {
     if self.isGeneric {
-      // No stored template in a generic context, and a container should not copy one either: a
-      // bound generic struct's copy goes through its metadata (`_streamOpensByConstruction`).
+      // Generic contexts disallow stored statics and avoid generic value-witness template copies.
       return self.members(
         """
         \(self.inline)\(self.access)static func streamInitialValue() -> Self {
@@ -593,7 +583,7 @@ public struct StreamObjectGeneration: Sendable {
   private func fieldIdentifierDeclaration() -> EnumDeclSyntax {
     let constants = self.fields.enumerated()
       .map { index, field in
-        // A type nested in a generic context is generic too, so it has no stored statics either.
+        // Generic contexts disallow `static let`.
         self.inlinable || self.isGeneric
           ? "  \(self.inline)static var \(Self.memberName(field.name)): Int32 { \(index) }"
           : "  static let \(Self.memberName(field.name)): Int32 = \(index)"
@@ -652,9 +642,8 @@ public struct StreamObjectGeneration: Sendable {
     )
   }
 
-  // A concrete `Partial` reads through a cache entry it keeps in a `static let`, which skips the
-  // lookup by type. A generic one cannot declare a stored static, so it reads by type, and its
-  // property is `@inlinable` so the build specialises in the client.
+  // Concrete `Partial` caches an entry in `static let` to skip type lookup; generic `Partial`
+  // looks up by type inside an `@inlinable` getter.
   private func schemaProperty(recognitionHandler: TokenSyntax?) -> VariableDeclSyntax {
     if self.isGeneric {
       return self.declaration(
@@ -681,7 +670,7 @@ public struct StreamObjectGeneration: Sendable {
       "  onFieldRecognized: { storage, field in storage.assumingMemoryBound(to: Self.self).pointee.\($0.text)(field) },\n"
     } ?? ""
     var locals = self.schemaPlan.containerSchemas.map { $0 + "\n" }.joined()
-    // Converted keys have no word switch; the schema derives its matcher from the table.
+    // Runtime-converted keys omit `matchField` so the schema derives its matcher from `fields`.
     var matcher = "  matchField: Self.streamMatchField,\n"
     if let strategy = self.keyDecodingAtSchemaBuild {
       let type = "StreamParsing.StreamKeyDecodingStrategy"
@@ -706,7 +695,7 @@ public struct StreamObjectGeneration: Sendable {
       """
   }
 
-  // Coerced so a leading-dot member resolves inside the `Partial`.
+  // Coerced so leading-dot members resolve inside `Partial`.
   private var schemaCache: String {
     self.configuration.schemaCache.map {
       "(\($0.trimmedDescription) as StreamParsingCore.StreamSchemaCache)"
@@ -813,9 +802,8 @@ public struct StreamObjectGeneration: Sendable {
     if let lastIndex = members.indices.last {
       members[lastIndex].trailingTrivia = .newline
     }
-    // Not `Sendable` in a generic context: a member's partial is not known to be, a conditional
-    // conformance can only be declared in an extension, and neither macro role can add one to a
-    // nested type. The host declares it (`extension Page.Partial: Sendable where ...`).
+    // Omitted on generic `Partial`: macros cannot emit conditional `Sendable` extensions on nested
+    // types.
     let sendable = self.isGeneric ? "" : ", Sendable"
     var declaration = self.declaration(
       """
@@ -886,10 +874,8 @@ extension StreamObjectGeneration {
     }
   }
 
-  // Routed from its schema at build time (`_streamDelegatedFieldRoute`) rather than by the
-  // overloads: a converted member, which `ConvertedPartial`'s own schema applies, and a scalar or
-  // object member of a generic parameter's type, whose overloads resolve before the parameter is
-  // known.
+  // Delegated at build time (`_streamDelegatedFieldRoute`): converted members use
+  // `ConvertedPartial`'s schema, and generic-parameter fields can't resolve via syntax overloads.
   func isDelegated(_ field: StreamParseableField) -> Bool {
     if field.completedConversion != nil { return true }
     guard case .scalarOrObject = self.fieldShape(field.type) else { return false }
@@ -910,8 +896,7 @@ extension StreamObjectGeneration {
       let capacity =
         field.initialCapacity.map { ", initialCapacity: \($0.trimmedDescription)" } ?? ""
       let delegated = self.isDelegated(field)
-      // A delegated route classifies from the schema, so a capacity hint rides on the entry,
-      // where the table reads it for a string kind and nothing else does.
+      // Delegated routes carry capacity hints on `StreamField` instead of `_streamFieldRoute`.
       let route =
         delegated
         ? "StreamParsingCore._streamDelegatedFieldRoute(&\(target))"
@@ -919,7 +904,7 @@ extension StreamObjectGeneration {
       let entryCapacity =
         delegated ? field.initialCapacity.map { ", capacity: \($0.trimmedDescription)" } ?? "" : ""
       for key in keys {
-        // A converted name reads the strategy from the schema build's own local, evaluated once.
+        // Runtime-converted keys reuse the schema build's local strategy.
         let keyExpression =
           key.convertedName.map {
             "streamKeyDecodingStrategy.key(for: \(StringLiteralExprSyntax(content: $0).trimmedDescription))"
@@ -935,8 +920,7 @@ extension StreamObjectGeneration {
         )
       }
       if delegated {
-        // Resolved from the member's type at run time: `_streamApplyNull`'s overloads cannot see
-        // through a generic parameter's partial.
+        // Generic parameters cannot resolve through `_streamApplyNull` overloads.
         result.apply[.null, default: []]
           .append("  case \(fieldID): return StreamParsingCore._streamDelegatedApplyNull(&\(target))")
         continue
@@ -1026,9 +1010,7 @@ extension StreamObjectGeneration {
     case .dictionary(let value):
       self.containerSchemaExpression("Dictionary", element: value, label: "value", strings: strings)
     case .scalarOrObject:
-      // A generic parameter's partial is only known as a `StreamPartial`, so every
-      // `_streamSchema(for:)` overload but the placeholder is inapplicable; its own requirement
-      // is exact.
+      // Generic parameters only conform to `StreamPartial`, so read `streamSchema` directly.
       self.mentionsGenericParameter(type)
         ? "\(type.streamUnwrappedOptionalType.trimmedDescription).Partial.streamSchema"
         : "_streamSchema(for: \(Self.partialSpelling(type.streamUnwrappedOptionalType, strings: strings)).self)"
@@ -1050,7 +1032,7 @@ extension StreamObjectGeneration {
 
   // MARK: - String storage
 
-  // By spelling: a macro cannot see through an alias.
+  // Syntactic match only; macros cannot see through type aliases.
   static func isStringLeaf(_ type: TypeSyntax) -> Bool {
     if let identifier = type.as(IdentifierTypeSyntax.self) {
       return identifier.name.text == "String" && identifier.genericArgumentClause == nil
@@ -1062,9 +1044,7 @@ extension StreamObjectGeneration {
     return false
   }
 
-  /// Whether `type` reaches a `String` leaf through optionals, array elements and dictionary
-  /// values: the types whose storage `partialStrings: .string` changes. A dictionary's key is not
-  /// a leaf; it is always stored as `String`.
+  // True if `type` reaches a `String` leaf through optionals/arrays/dictionaries (keys excluded).
   package static func containsStringLeaf(_ type: TypeSyntax) -> Bool {
     if type.streamIsOptional { return Self.containsStringLeaf(type.streamUnwrappedOptionalType) }
     switch Self.fieldShape(type) {
@@ -1074,7 +1054,7 @@ extension StreamObjectGeneration {
     }
   }
 
-  // A type with no `String` leaf keeps its usual expansion, byte for byte.
+  // Types without `String` leaves keep the standard expansion.
   static func storesStrings(_ field: StreamParseableField) -> Bool {
     field.completedConversion == nil && field.partialStrings == .string
       && Self.containsStringLeaf(field.type)
@@ -1085,7 +1065,7 @@ extension StreamObjectGeneration {
       ? Self.stringStoragePartialType(type) : "\(type.trimmedDescription).Partial"
   }
 
-  // What `T.Partial` would be if `String.Partial` were `String`.
+  // `T.Partial` with `String` leaves kept as `String`.
   static func stringStoragePartialType(_ type: TypeSyntax) -> String {
     if type.streamIsOptional {
       return "\(Self.stringStoragePartialType(type.streamUnwrappedOptionalType))?"
@@ -1100,7 +1080,6 @@ extension StreamObjectGeneration {
     }
   }
 
-  /// The name without enclosing backticks.
   package static func bareName(_ token: TokenSyntax) -> String {
     let text = token.text
     return text.count > 2 && text.hasPrefix("`") && text.hasSuffix("`")

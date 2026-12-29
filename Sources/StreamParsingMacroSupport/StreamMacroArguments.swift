@@ -13,7 +13,6 @@ public struct StreamMacroArgumentError: Error, Sendable, CustomStringConvertible
   /// The explanation, naming the argument as it is written at the use site.
   public let message: String
 
-  /// Creates an error diagnosed at `node`.
   public init(node: some SyntaxProtocol, message: String) {
     self.node = Syntax(node)
     self.message = message
@@ -184,8 +183,7 @@ extension StreamMacroArguments {
     return TypeSyntax(stringLiteral: base.trimmedDescription)
   }
 
-  // A negative number is a prefix operator applied to a literal, not a literal, so it is an
-  // error, as is a literal too large for `Int`.
+  // Negative numbers are prefix operator expressions, not literals, so they are rejected here.
   private static func initialCapacity(
     _ expression: ExprSyntax,
     label: String
@@ -235,7 +233,7 @@ extension StreamMacroArguments {
     return keys
   }
 
-  // With or without a base: `.string` and `StreamPartialStrings.string` both read as `string`.
+  // Accepts bare or qualified member spellings (`.string`, `StreamPartialStrings.string`).
   private static func memberName(_ expression: ExprSyntax) -> String? {
     guard let member = expression.as(MemberAccessExprSyntax.self),
       member.declName.argumentNames == nil

@@ -1,19 +1,11 @@
-/// A built-in `StreamKeyDecodingStrategy`'s conversion from a declared Swift name to the JSON key
-/// it is read from; see that type for the rules.
-///
-/// `@StreamParseable` applies it as it expands and `StreamKeyDecodingStrategy.key(for:)` when a
-/// schema is built, and the two must agree on every key, so both link this one implementation.
+// Shared by `@StreamParseable` (macro expansion) and `StreamKeyDecodingStrategy` (runtime schema
+// build) so both always agree on built-in key conversions.
 public enum StreamDefaultKeyConversion: Hashable, Sendable {
-  /// `createdAt` is read from `created_at`.
   case snakeCase
-  /// `createdAt` is read from `CREATED_AT`.
   case screamingSnakeCase
-  /// `createdAt` is read from `created-at`.
   case kebabCase
-  /// `createdAt` is read from `CreatedAt`.
   case pascalCase
 
-  /// The key `name` is read from.
   public func key(for name: String) -> String {
     switch self {
     case .snakeCase: Self.joinedWords(of: name, separator: "_", uppercased: false)

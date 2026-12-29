@@ -53,7 +53,7 @@ func streamDeclarationSource(_ signature: String, body: String) -> String {
   "\(signature) {\n\(streamIndented(body, by: 2))\n}"
 }
 
-// `byteCount` is `input`'s length, which tells a decoded NUL in a key from the word's zero padding.
+// `byteCount` distinguishes decoded NUL bytes from zero padding.
 func streamWordCaseLabel(
   _ key: String,
   input: String,

@@ -9,7 +9,6 @@ public struct StreamUTF8Match: Hashable, Sendable {
   /// The string whose UTF-8 encoding is matched.
   public let value: String
 
-  /// Creates a byte-exact UTF-8 match.
   public init(_ value: String) {
     self.value = value
   }
@@ -29,8 +28,7 @@ public struct StreamUTF8Match: Hashable, Sendable {
   public func condition(matching bytes: some ExprSyntaxProtocol) -> ExprSyntax {
     guard !self.value.isEmpty else { return "(\(bytes)).count == 0" }
     let remaining = streamRemainingUTF8Condition(self, matching: bytes)
-    // Count comes first so an empty span short-circuits before its nil base address
-    // reaches `_streamPaddedLeadingWord()`.
+    // Count check short-circuits empty spans before `_streamPaddedLeadingWord()` sees a nil base.
     let leading = streamUTF8WordLiteral(self.value, at: 0)
     return "\(remaining) && (\(bytes))._streamPaddedLeadingWord() == \(leading)"
   }
@@ -41,7 +39,6 @@ public struct StreamUTF8MatchSet: Hashable, Sendable {
   /// The accepted strings, in their original order.
   public let values: [String]
 
-  /// Creates a set of accepted UTF-8 strings.
   public init(_ values: some Sequence<String>) {
     self.values = Array(values)
   }
