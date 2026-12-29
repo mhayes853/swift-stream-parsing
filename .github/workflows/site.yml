@@ -13,8 +13,7 @@ permissions:
   contents: read
 
 jobs:
-  # Enforces the rule in AGENTS.md: a change to the parser and the walkthrough's recording of it
-  # land together. Re-recording also re-runs the recorder's checks against the shipped parser.
+  # Enforces the AGENTS.md rule that parser changes and Web/generated/walkthrough.json land together.
   freshness:
     name: The walkthrough recording is current
     # Xcode 26.5 is only installed on the macOS 26 image.
@@ -34,7 +33,6 @@ jobs:
             exit 1
           fi
 
-  # Both suites read the committed recording, so a re-recorded bundle that breaks a view fails here.
   test:
     name: Test the site
     runs-on: ubuntu-latest

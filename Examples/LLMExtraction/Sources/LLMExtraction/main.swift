@@ -1,8 +1,3 @@
-// swift run LLMExtraction ["a message to extract calendar events from"]
-//
-// A local LLM writes JSON one token at a time, and every token is parsed into a typed
-// `Extraction.Partial` as it arrives. The partial is logged after each token.
-
 import Foundation
 import StreamParsing
 
@@ -30,9 +25,7 @@ struct Event {
   var attendees: [String]
 }
 
-// `Extraction`'s JSON shape as a llama.cpp grammar. Sampling is constrained to it, which is what
-// lets a 230M parameter model be trusted to write well-formed JSON; what goes in the strings is
-// still up to the model.
+// Constrains the 230M model's sampling to valid `Extraction` JSON.
 let grammar = #"""
   root ::= "{" ws "\"events\"" ws ":" ws "[" ws (event (ws "," ws event)*)? ws "]" ws "}"
   event ::= "{" ws "\"title\"" ws ":" ws string ws "," ws "\"date\"" ws ":" ws string ws "," ws "\"attendees\"" ws ":" ws "[" ws (string (ws "," ws string)*)? ws "]" ws "}"
@@ -127,13 +120,11 @@ do {
     let bytes = piece[..<Int(length)].map { UInt8(bitPattern: $0) }
     try stream.next(bytes)
 
-    // `current` is an owned snapshot of everything parsed so far.
     print(String(reflecting: String(decoding: bytes, as: UTF8.self)), "→", stream.current)
 
     guard llama_decode(context, llama_batch_get_one(&token, 1)) == 0 else { fatalError("llama_decode failed") }
   }
 
-  // Finishing validates that the input was one complete JSON document.
   let partial = try stream.finish()
   print()
   if let extraction = Extraction(streamPartial: partial) {

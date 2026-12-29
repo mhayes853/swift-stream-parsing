@@ -1,8 +1,4 @@
 #!/bin/bash
-# Records Web/generated/walkthrough.json by running the shipped parser over the walkthrough's
-# document. The file is committed, so the site builds without a Swift toolchain.
-#
-# The run fails if any step of the recording disagrees with the parser.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"

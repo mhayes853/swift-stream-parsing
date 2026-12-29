@@ -4,7 +4,6 @@ import SwiftSyntax
 import SwiftSyntaxBuilder
 import SwiftSyntaxMacros
 
-// A downstream macro supplies its own field model and adds its own view API.
 struct SupportPartialMacro: MemberMacro {
   static func expansion(
     of node: AttributeSyntax,

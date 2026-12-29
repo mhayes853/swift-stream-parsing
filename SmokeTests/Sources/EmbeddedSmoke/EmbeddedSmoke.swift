@@ -1,16 +1,11 @@
 import StreamParsingCore
 
-// Embedded Swift smoke test. Linking is the point: existentials, dynamic casts, metatypes, key
-// paths, untyped throws and unspecialized generics all compile fine on Darwin and only fail when
-// the embedded compiler has to lower them, or when the linker cannot find a symbol.
-//
-// The parser is given a caller supplied buffer rather than the allocating initializer, which is how
-// it is meant to be used where there is no heap to speak of.
+// Links under Embedded Swift to catch existentials, metatypes, key paths, and untyped throws
+// that compile on Darwin but fail lowering or linking here.
 
 // MARK: - Sinks
 
-// Counters and a checksum, so the whole path from bytes to values is exercised without a String, an
-// Array, or anything else that allocates in the sink.
+// Allocation-free sink so the token path lowers without String or Array.
 struct SmokeSink: StreamParseSink {
   var streamFailure: StreamSinkFailure?
 
@@ -43,7 +38,6 @@ struct SmokeSink: StreamParseSink {
     self.keyWordChecksum = self.keyWordChecksum &+ bytes._streamPaddedLeadingWord()
   }
 
-  // A string arrives whole, or as begin, chunks and end. Counting in both keeps the tally the same.
   mutating func string(_ bytes: Span<UInt8>) {
     self.strings &+= 1
     self.stringChunk(bytes)
@@ -64,7 +58,6 @@ struct SmokeSink: StreamParseSink {
   mutating func number(_ bytes: Span<UInt8>, info: NumberInfo) {
     self.numbers &+= 1
     self.magnitudeSum = self.magnitudeSum &+ info.magnitude
-    // Exercises the conversion path too, not just the scan.
     if let value = Int(streamParsing: bytes, info: info) {
       self.magnitudeSum = self.magnitudeSum &+ UInt64(value.magnitude)
     }
@@ -98,10 +91,7 @@ func parse(
 
 // MARK: - Partial to whole
 
-// `_streamValue` and `_streamValueOrInitial` take a closure whose only job is to bind the
-// destination type. A `KeyPath` would have done the same and compiled fine on Darwin, then failed
-// to lower here. These two types are written the way the macro writes them, with `Optional`,
-// already a `StreamPartial`, saving a hand written schema.
+// Closure rather than KeyPath: key paths compile on Darwin but fail to lower in Embedded Swift.
 
 struct Reading {
   var meters: Int
@@ -122,9 +112,6 @@ extension Reading: StreamParseable {
   }
 }
 
-// One level of nesting, so the recursion through `Optional`'s conformance is lowered, and the
-// promotion that lets one signature serve a member the mode wrapped and one the user declared
-// optional.
 struct Nested {
   var inner: Reading?
 }
@@ -161,7 +148,6 @@ enum NonnegativeConversion: StreamCompletedValueConversion {
 enum BooleanConversion: StreamCompletedValueConversion {
   typealias Source = Bool
 
-  // The associated error type is inferred as Never.
   static func convertToValue(_ source: borrowing Source.View) -> Int {
     source.value ? 1 : 0
   }
@@ -189,8 +175,6 @@ struct ConversionSmokeSink: StreamParseSink {
   mutating func beginArray() -> StreamContainerDisposition { preconditionFailure() }
   mutating func endArray() { preconditionFailure() }
   mutating func key(_ bytes: Span<UInt8>) { preconditionFailure() }
-  // As `PartialSink` delivers a string: an empty span opening it, the chunks, an empty span
-  // closing it.
   mutating func stringBegin() {
     record(schema.applyString(root, StreamSchema.wholeValueField, Span(), StringInfo(flags: .begin)))
   }
@@ -257,14 +241,11 @@ func checkCompletedConversions() {
 
 // MARK: - Delegated routes
 
-// A member typed by a generic `Partial`'s parameter is classified from its schema when the table is
-// built. That only lowers here if nothing in it reaches for a metatype at runtime.
+// Must classify without runtime metatypes to lower in Embedded Swift.
 func checkDelegatedRoutes() {
-  // A kind the table writes stays on the table.
   var count: Int? = nil
   precondition(_streamDelegatedFieldRoute(&count).kind == .int)
 
-  // Anything else is applied through the member's own schema, which materialises the optional.
   var converted: ConvertedPartial<NonnegativeConversion>? = nil
   let route = _streamDelegatedFieldRoute(&converted)
   precondition(route.kind == .delegated)
@@ -280,7 +261,6 @@ func checkDelegatedRoutes() {
   }
   precondition(converted?.value == 42)
 
-  // A null is the member type's own where it has one, and a clear where it does not.
   var nullable: Int?? = .some(5)
   precondition(_streamDelegatedApplyNull(&nullable) == .applied)
   precondition(nullable == .some(nil))
@@ -291,9 +271,7 @@ func checkDelegatedRoutes() {
 
 // MARK: - Dynamic values
 
-// The type, its literals and its readers must lower here. Parsing into one is left to the host
-// tests: its number route ends in the same `strtod` fallback `ConversionSmokeSink` avoids, and its
-// containers are `PartialSink`'s.
+// Parsing into StreamValue is left to host tests: its number route pulls in `strtod`.
 func checkStreamValue() {
   let elements: StreamValue = [1, 2.5, true, nil, [7]]
   precondition(elements[0]?.intValue == 1)
@@ -307,8 +285,6 @@ func checkStreamValue() {
 
 // MARK: - Base64
 
-// The decoder reads its table from C `.rodata` and appends through a stack block, neither of which
-// may reach for anything outside the Embedded subset.
 func parseBase64(_ payload: StaticString, chunk: Int) -> (StreamBase64Data, StreamSinkFailure?) {
   var value = StreamBase64Data()
   let failure = withUnsafeMutablePointer(to: &value) { storage in
@@ -317,7 +293,6 @@ func parseBase64(_ payload: StaticString, chunk: Int) -> (StreamBase64Data, Stre
       schema: StreamBase64Data.streamSchema
     )
     var parser = JSONParser()
-    // A rejection throws `sinkRejectedToken`; the reason is read off the sink.
     payload.withUTF8Buffer { input in
       do throws(JSONParsingError) {
         var index = 0
@@ -362,8 +337,7 @@ func checkSchemaCache() {
   precondition(StreamSchemaCache.shared.count == 0)
 }
 
-// Must specialize and link without dynamic casts or a String fallback. Comparing encodings also
-// distinguishes positive and negative zero.
+// Must specialize without dynamic casts or String fallback; compares bit patterns for -0.0.
 @inline(never)
 func checkFastFloat<T: StreamFastFloatConvertible>(
   _ type: T.Type, magnitude: UInt64, exponent: Int, negative: Bool, expected: T
@@ -419,8 +393,6 @@ struct EmbeddedSmoke {
       precondition(whole.booleans == 1)
       precondition(whole.nulls == 1)
 
-      // Resumability is where a streaming parser breaks, and it breaks the same way on a
-      // microcontroller as anywhere else.
       for chunk in [7, 3, 1] {
         let split = parse(payload, chunk: chunk, buffer: buffer)
         precondition(split.objects == whole.objects)
@@ -435,9 +407,7 @@ struct EmbeddedSmoke {
         precondition(split.magnitudeSum == whole.magnitudeSum)
       }
 
-      // The type and its empty storage must still link. `_openValue` for a new key is left to the
-      // host tests: the embedded Swift runtime does not provide the Unicode normalization symbols
-      // needed to materialize a String from an arbitrary key span.
+      // `_openValue` for a new key is left to host tests: Embedded Swift lacks Unicode normalization symbols.
       let dictionary = StreamDictionary<Int>()
       precondition(dictionary.isEmpty)
 
@@ -446,7 +416,6 @@ struct EmbeddedSmoke {
       precondition(Reading(orInitial: nil).meters == 0)
       precondition(Reading(orInitial: 12).meters == 12)
 
-      // Absent nests to nil and converts; present but undescribable declines; or-initial fills.
       precondition(Nested(streamPartial: .some(nil))?.inner?.meters == nil)
       precondition(Nested(streamPartial: .some(.some(3)))?.inner?.meters == 3)
       precondition(Nested(streamPartial: .some(.none))?.inner?.meters == nil)
@@ -457,8 +426,7 @@ struct EmbeddedSmoke {
         var parser = JSONParser(buffer: scratch)
         var sink = SmokeSink()
         let bad: StaticString = #"{"a":1,}"#
-        // `try?` rather than a catch: an untyped catch binds `any Error`, which embedded Swift
-        // rejects outright. The parser's throws are typed, so nothing is lost.
+        // `try?` rather than `catch`: an untyped catch binds `any Error`, which Embedded Swift rejects.
         bad.withUTF8Buffer { input in
           if (try? parser.parse(input, into: &sink)) == nil {
             rejected = true
