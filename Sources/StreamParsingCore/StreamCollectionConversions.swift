@@ -1,17 +1,10 @@
 // MARK: - Collection conversions
 //
-// A completed-value strategy is attached to a member, but `Array`, `Dictionary` and `Optional` ask
-// only their element *type* how to parse, so a strategy cannot reach through them on its own.
-// These three are strategies themselves, which is what lets one be written for `[Date]` without a
-// second protocol and without the macro reading the member's type: the attribute names the shape.
+// `Array`, `Dictionary` and `Optional` ask only their element *type* how to parse, so a member's
+// strategy cannot reach through them. These three are strategies themselves, which lets one be
+// written for `[Date]` without a second protocol and without the macro reading the member's type.
 //
-// Each stores its elements as `ConvertedPartial<Element>`, whose schema converts an element when
-// that element's closing token arrives. The collection's own conversion, when the collection
-// closes, then only collects the cached values, and an element that fails to convert fails the
-// parse at that element rather than at the collection's end.
-//
-// The members are inlinable so a client's concrete `Element` specialises the collecting loop,
-// which runs once per completed collection.
+// The members are inlinable so a client's concrete `Element` specialises the collecting loop.
 
 /// Converts each element of a JSON array with `Element`, as an array of the converted values.
 ///
@@ -126,12 +119,9 @@ public enum StreamOptionalConversion<Wrapped: StreamCompletedValueConversion>:
 
 // MARK: - Spelling a collection on its element's strategy
 
-// `ISO8601Date.Optional.Array` reads left to right as the member's type is built, `[Date?]`.
-//
 // The cost of the names: inside a conforming type's own body, a bare `Array`, `Dictionary` or
-// `Optional` with no generic arguments now names the alias (`Array(repeating:count:)` fails to
-// construct `StreamArrayConversion`). Sugar (`[T]`, `T?`) and spelled arguments (`Array<T>`) still
-// mean the standard library's, and `Swift.Array` always does.
+// `Optional` with no generic arguments names the alias, so `Array(repeating:count:)` does not
+// compile. `[T]`, `T?`, `Array<T>` and `Swift.Array` still mean the standard library's.
 extension StreamCompletedValueConversion {
   /// This strategy applied to each element of an array: ``StreamArrayConversion``.
   public typealias Array = StreamArrayConversion<Self>
@@ -146,9 +136,9 @@ extension StreamCompletedValueConversion {
 // MARK: - Collecting an element
 
 extension ConvertedPartial {
-  // The cached value of an element the parser completed. One without a value was not completed by
-  // the parser -- a source rebuilt by hand -- so it converts here, as `value(fromCompletedSource:)`
-  // would; one whose conversion already failed rethrows that failure rather than repeating it.
+  // An element without a value was not completed by the parser (a source rebuilt by hand), so it
+  // converts here. One whose conversion already failed rethrows that failure rather than repeating
+  // it.
   @inlinable
   func _streamCompletedValue() throws(Strategy.ConversionError) -> Strategy.Value {
     if let value = self.value { return value }

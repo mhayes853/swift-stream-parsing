@@ -1,13 +1,6 @@
 // MARK: - One-shot parsing
 //
-// The drivers for a caller who wants the finished value and none of the states before it. Each is
-// a `PartialsStream` fed the whole input and finished with the consuming `finish()`, so nothing is
-// snapshotted along the way and the final partial is moved, not copied, into the conversion.
-//
-// The synchronous forms must stay `@inlinable` for the reason `PartialsStream.init` must: the
-// schema has to be built in the client with `Value` concrete. The contiguous form then reaches the
-// parser as one bulk `withContiguousStorageIfAvailable` call, the same path as a hand-written
-// `next(bytes)` + `finish()`.
+// The synchronous forms must stay `@inlinable` for the reason `PartialsStream.init` must.
 
 extension Sequence where Element == UInt8 {
   /// Parses a complete document into a value.

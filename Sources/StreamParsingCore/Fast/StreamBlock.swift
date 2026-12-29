@@ -4,17 +4,13 @@
 // unspecialized. See PROGRESSION.md, "The open element moves into the storage".
 @usableFromInline
 struct StreamBlockHeader {
-  // The number of initialised slots and the count `deinit` destroys. The owning array makes the
-  // block unique before changing either the elements or this header.
+  // The number of initialised slots, which `deinit` destroys.
   @usableFromInline var count: Int
-  // Stored rather than read back from `malloc_size` the way `ManagedBuffer.capacity` does.
-  // `Int32` fits every block capacity (`maximumBlockShift` is 9, 512 slots) and leaves four bytes
-  // in the 16-byte header for `allTrivial` with zero object-size growth.
+  // Stored because `ManagedBuffer.capacity` reads it back through `malloc_size`. `Int32` leaves
+  // room for `allTrivial` in a 16-byte header.
   @usableFromInline let capacity: Int32
-  // Nonzero only when every initialised slot in this block is known to hold a trivial value
-  // (e.g., `.int`, `.double`, `.bool`, `.null` in `StreamBlock<StreamValue>`), so `deinit` can
-  // return without calling `ManagedBuffer.firstElementAddress` or `swift_arrayDestroy`. Any path
-  // that can store a non-trivial value clears this to 0.
+  // Nonzero only when every initialised slot holds a trivial value (a scalar `StreamValue` case),
+  // so `deinit` can skip the destroy. Any path that can store a non-trivial value must clear it.
   @usableFromInline var allTrivial: UInt32
 
   @usableFromInline
@@ -38,11 +34,9 @@ final class StreamBlock<Element>: ManagedBuffer<StreamBlockHeader, Element> {
   }
 
   deinit {
-    // Exit ahead of `withUnsafeMutablePointers`: calling it (or `headerPointer`, which lowers
-    // through `withUnsafeMutablePointers`) invokes `ManagedBuffer.firstElementAddress`, while
-    // `self.header` pays `swift_beginAccess`. Reading `allTrivial` directly from the header slot
-    // immediately after the 16-byte HeapObject header takes one load and zero runtime calls on
-    // every all-trivial `StreamValue` block.
+    // `allTrivial` is loaded straight from the object, right after its 16-byte header:
+    // `headerPointer` calls `ManagedBuffer.firstElementAddress` and `self.header` pays
+    // `swift_beginAccess`.
     guard !_isPOD(Element.self) else { return }
     #if arch(arm64) || arch(x86_64)
       assert(
@@ -61,10 +55,9 @@ final class StreamBlock<Element>: ManagedBuffer<StreamBlockHeader, Element> {
     }
   }
 
-  // Destroys the elements in place. A generic class's `deinit` is emitted once, generically, so
-  // this runs through value witnesses however it is written. Measured: a `move()` loop lowered to
-  // an alloca + take + destroy per element, 1.19 MB of memmove per Twitter full parse; keep the
-  // counted form (one `swift_arrayDestroy`). See PROGRESSION.md.
+  // One counted `swift_arrayDestroy`: a generic class's `deinit` runs through value witnesses, and
+  // a `move()` loop memmoved 1.19 MB per Twitter full parse. See PROGRESSION.md, "Block teardown:
+  // `deinitialize(count:)`, not a `move()` loop".
   @inlinable
   static func destroy(_ elements: UnsafeMutablePointer<Element>, count: Int) {
     // Measured: destroying unconditionally cost the homogeneous double array 10%.
@@ -79,8 +72,7 @@ final class StreamBlock<Element>: ManagedBuffer<StreamBlockHeader, Element> {
   }
 
   // Through the pointer, not `ManagedBuffer.header`: a stored class property read from outside its
-  // module pays a dynamic `swift_beginAccess` even in release. The closure folds to the same fixed
-  // offset arithmetic as `base`.
+  // module pays a dynamic `swift_beginAccess` even in release.
   @inlinable
   var headerPointer: UnsafeMutablePointer<StreamBlockHeader> {
     self.withUnsafeMutablePointerToHeader { $0 }
@@ -96,8 +88,6 @@ final class StreamBlock<Element>: ManagedBuffer<StreamBlockHeader, Element> {
   @inlinable
   var slotCapacity: Int { Int(self.headerPointer.pointee.capacity) }
 
-  /// A block holding copies of this block's first `count` elements, with room for `capacity`: the
-  /// path a write into a shared block takes. The caller supplies its initialized element count.
   @inlinable
   func copy(count: Int, capacity: Int) -> StreamBlock<Element> {
     let trivial = !_isPOD(Element.self) && self.headerPointer.pointee.allTrivial != 0
@@ -113,8 +103,7 @@ final class StreamBlock<Element>: ManagedBuffer<StreamBlockHeader, Element> {
     return copied
   }
 
-  /// A block holding this block's first `count` elements, moved: this one is left empty. Only
-  /// for a block nothing else references.
+  // Only for a block nothing else references: this one is left empty.
   @inlinable
   func moved(count: Int, capacity: Int) -> StreamBlock<Element> {
     let trivial = !_isPOD(Element.self) && self.headerPointer.pointee.allTrivial != 0

@@ -1,5 +1,4 @@
-// Completion records are used only by converted containers. Source frames retain their usual
-// layout and routes; the source schema is owned by these hooks and by the wrapper schema.
+// Used only by converted containers. Owns the source schema, as the wrapper schema does.
 @usableFromInline
 struct _StreamCompletedValueHooks: Sendable {
   @usableFromInline let source: StreamSchema
@@ -188,10 +187,10 @@ public struct ConvertedPartial<Strategy: StreamCompletedValueConversion>:
   public static func streamView(_ storage: UnsafeMutableRawPointer) -> View { View(storage) }
 #endif
 
-  // Everything the schema's closures call is inlinable, as `StreamArray.streamSchema` is, so the
-  // closures are built in the client with `Strategy` concrete. Built in this module they ran as
-  // unspecialised generic code: `complete()` and a collection strategy's collecting loop fetched
-  // generic metadata per element, half the time of a `[Date]` (see PROGRESSION.md).
+  // Inlinable, as `StreamArray.streamSchema` is, so the schema's closures are built in the client
+  // with `Strategy` concrete: built in this module they fetched generic metadata per element, half
+  // the time of a `[Date]`. See PROGRESSION.md, "Landed: `ConvertedPartial`'s schema is built in
+  // the client".
 
   @inlinable
   static func sourceAddress(_ storage: UnsafeMutableRawPointer) -> UnsafeMutableRawPointer {
@@ -230,8 +229,6 @@ public struct ConvertedPartial<Strategy: StreamCompletedValueConversion>:
       let source = Strategy.Source.streamSchema
       return StreamSchema(
         shape: source.shape,
-        // A string resets the source at its opening call and converts at its closing one, which
-        // for a whole string are the same call.
         applyString: { storage, _, bytes, info in
           guard source.shape == .scalar else { return .unsupported }
           let p = storage.assumingMemoryBound(to: Self.self)
@@ -267,10 +264,9 @@ public struct ConvertedPartial<Strategy: StreamCompletedValueConversion>:
           )
           return result == .applied ? p.pointee.complete() : result
         },
-        // A whole-value null is the source's to accept, so a strategy whose `Source` is optional
-        // (`StreamOptionalConversion`) converts it like any other token. A source with no null of
-        // its own answers `.unsupported`, which is what this schema answered before it forwarded.
-        // A converted *member* never gets here on a null: its optional slot is cleared first.
+        // The source decides, so a strategy whose `Source` is optional (`StreamOptionalConversion`)
+        // converts a null like any other token. A converted *member* never gets here on a null: its
+        // optional slot is cleared first.
         applyNull: { storage, field in
           guard field == StreamSchema.wholeValueField else { return .unsupported }
           let p = storage.assumingMemoryBound(to: Self.self)

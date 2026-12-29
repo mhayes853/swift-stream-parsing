@@ -21,8 +21,7 @@ public enum FieldObservationError: Error, Equatable, Sendable {
   case unavailableValue
 }
 
-// Key paths are not supported by Embedded Swift. The event tracker below has
-// no such dependency; only the typed selection and its public drivers need this gate.
+// Key paths are not supported by Embedded Swift.
 #if !hasFeature(Embedded)
   /// A validated, reusable selection of one direct stored object field.
   ///
@@ -62,8 +61,8 @@ public enum FieldObservationError: Error, Equatable, Sendable {
       _ path: PartialKeyPath<Parseable.Partial>,
       optional: Bool
     ) throws -> Int {
-      // An offset alone is insufficient: a nested stored key path can have the same offset as
-      // its containing field. Check identity against the root's direct stored paths first.
+      // An offset alone is insufficient: a nested stored key path can have the same offset as its
+      // containing field.
       let schema = Parseable.Partial.streamSchema
       guard let offset = MemoryLayout<Parseable.Partial>.offset(of: path),
         schema.shape == .object, let entries = schema.fieldEntries
@@ -110,7 +109,6 @@ public enum FieldObservationError: Error, Equatable, Sendable {
   }
 #endif
 
-// Constant-size state for one root member. Ordinary partials/sinks carry none of this state.
 struct FieldObservationState {
   enum Phase { case missing, null, incompleteScalar, incompleteValue, complete }
   let offset: Int
@@ -153,9 +151,8 @@ struct FieldObservationState {
   }
 }
 
-// The base pointer is borrowed only for one parse/finish call. Never retained by the driver.
-// Forward skip dispositions and failure polling exactly as PartialSink does; skipped subtrees
-// still deliver their closing event, so depth remains balanced without observing their interior.
+// `base` is borrowed for one parse or finish call and must not be retained. Skipped subtrees still
+// deliver their closing event, so depth stays balanced without observing their interior.
 struct FieldObservationSink: ~Copyable, StreamParseSink {
   let base: UnsafeMutablePointer<PartialSink>
   var observation: FieldObservationState

@@ -1,13 +1,8 @@
 import StreamParsingCore
 
-// Bridging shims for macro generated code. A macro sees only a property type's syntax, so the
-// constrained overload does the work, the unconstrained one nothing, and generated code emits
-// every field into every apply switch. Dead combinations optimize away: a 100-field struct
-// compiled byte-identical to one emitting only the matching fields.
-
-// Each reports what it did: the unconstrained `.unsupported` turns "cannot hold a string" into a
-// type mismatch, and a constrained overload forwards its destination's answer, so an inline
-// string's overflow reaches the sink as a capacity failure.
+// A macro sees only a property type's syntax, so generated code emits every field into every apply
+// switch and overloads sort it out: the constrained one applies, and the unconstrained one's
+// `.unsupported` reaches the sink as a type mismatch. Dead combinations optimize away.
 
 @inlinable
 @inline(__always)
@@ -26,9 +21,8 @@ public func _streamApply(
   return value.streamAppend(utf8: bytes, info: info)
 }
 
-// A `String` member (`partialStrings: .string`) sits on the closure route, where the opening quote
-// arrives as the call carrying `.begin`: that call reserves, as the table does for a
-// `StreamString` entry.
+// A `String` member (`partialStrings: .string`) sits on the closure route, with no table entry to
+// reserve for it, so the call carrying `.begin` does.
 @inlinable
 @inline(__always)
 public func _streamApply(

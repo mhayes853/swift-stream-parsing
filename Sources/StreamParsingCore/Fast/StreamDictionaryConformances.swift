@@ -17,8 +17,6 @@ extension StreamDictionary: Hashable where Value: Hashable {
     }
   }
 
-  // A keyed container with `String` keys, encoding as the object it stands in for, in insertion
-  // order. Outside the Embedded subset.
   extension StreamDictionary: Encodable where Value: Encodable {
     public func encode(to encoder: any Encoder) throws {
       var container = encoder.container(keyedBy: StreamDictionaryCodingKey.self)

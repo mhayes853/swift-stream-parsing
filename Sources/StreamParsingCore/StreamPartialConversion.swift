@@ -1,9 +1,8 @@
 // MARK: - Generated conversion helpers
 //
-// What a macro-generated initializer is written out of, so the type checker supplies the target
-// type. `typeOf` is never called but must stay: binding `T` to the declared type makes a wrong
-// `partialTypeName` a compile error, not a silent misparse (the `[String?]` double-optional bug).
-// A closure, not a `KeyPath`, for Embedded; an unwrapped member's argument promotes to `.some`.
+// Called by macro-generated initializers. `typeOf` is never called but must stay: binding `T` to
+// the declared type makes a wrong `partialTypeName` a compile error, not a silent misparse (the
+// `[String?]` double-optional bug). A closure, not a `KeyPath`, for Embedded.
 extension StreamParseable {
   /// Strict: an absent member fails the whole conversion.
   @inlinable @inline(__always)

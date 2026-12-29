@@ -10,9 +10,9 @@ public struct StreamParsingError: Error, Hashable {
   /// Thrown when more than one iterator attempts to consume an async partials sequence.
   public static let multipleSubscribers = StreamParsingError(.multipleSubscribers)
 
-  // Thrown when a finished stream receives more bytes or is finished again. Not public: every public
-  // way to finish a stream consumes it or re-arms it, so only the library's own iterators, which
-  // finish a stream they store, can reach a finished one, and they stop before they would.
+  // Thrown when a finished stream is used again. Not public: every public way to finish a stream
+  // consumes it or re-arms it, so only the library's own iterators can hold a finished one, and
+  // they stop before they would reach this.
   @usableFromInline static let parserFinished = StreamParsingError(.parserFinished)
 
   /// Thrown when a stream is used again after its parser failed.

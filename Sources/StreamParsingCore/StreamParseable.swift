@@ -46,10 +46,8 @@ extension StreamParseable where Partial == Self {
   }
 }
 
-// The fallback for a partial with nothing worth preserving piecewise (a scalar, or an enum with a
-// default case). A type with members must not take this: it discards every member that arrived.
-// These defaults are `@inlinable` so a conformance in another module specializes them rather than
-// calling the generic entry point with witness tables.
+// A type with members must not take this: it discards every member that arrived. `@inlinable` so a
+// conformance in another module specializes it rather than calling through witness tables.
 extension StreamParseable where Self: StreamInitializable {
   @inlinable @_disfavoredOverload
   public init(orInitial partial: Partial) {
@@ -64,8 +62,8 @@ where Self: RawRepresentable, RawValue: StreamParseable, Partial == RawValue.Par
     self.rawValue.streamPartialValue
   }
 
-  // An uncovered raw value is exactly the failure the strict conversion reports. An enum that would
-  // rather default conforms to `StreamInitializable`, picking up the fallback above.
+  // An enum that would rather default than fail on an uncovered raw value conforms to
+  // `StreamInitializable`, picking up the fallback above.
   @inlinable
   public init?(streamPartial: Partial) {
     guard let rawValue = RawValue(streamPartial: streamPartial),

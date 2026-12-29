@@ -1,5 +1,4 @@
-// Embedded Swift has no AsyncSequence in the 6.3 SDK, and a target with no scheduler has no
-// async byte stream to consume. Gated so the rest of the core stays Embedded clean.
+// Embedded Swift has no AsyncSequence in the 6.3 SDK.
 #if !hasFeature(Embedded)
 extension AsyncSequence where Element == UInt8 {
   /// Incrementally parses bytes as a value in an async sequence.
@@ -129,10 +128,9 @@ public struct AsyncPartialsSequence<
       self.stream = stream
     }
 
-    // Every async driver (partials, selective and field observation) reads the base through
-    // here, and each finishes the document on `nil`. A base that answers cancellation with `nil`
-    // -- `AsyncStream` does -- has not reached the end of its input, so a cancelled task throws
-    // instead: finishing reported a truncated document as complete, or as a syntax error.
+    // Every async driver finishes the document on `nil`, but a base that answers cancellation with
+    // `nil`, as `AsyncStream` does, has not reached the end of its input. A cancelled task
+    // therefore throws: finishing would report a truncated document as complete.
     func nextBaseElement() async throws -> Base.Element? {
       if self.baseIterator == nil {
         self.baseIterator = self.base.makeAsyncIterator()
@@ -167,8 +165,8 @@ public struct AsyncPartialsSequence<
         try self.box.stream.next(self.bytes(nextValue))
         return self.box.stream.current
       } catch {
-        // AsyncIteratorProtocol requires nil after any error, including an upstream error or
-        // a refused subscription. Keep this in the box so iterator copies terminate together.
+        // AsyncIteratorProtocol requires nil after any error. Kept in the box so iterator copies
+        // terminate together.
         self.box.hasTerminated = true
         throw error
       }

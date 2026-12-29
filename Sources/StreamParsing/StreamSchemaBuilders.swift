@@ -3,10 +3,9 @@
 // modules must reach it, underscored because nothing else should.
 import StreamParsingCore
 
-// Schema construction for macro generated code. A macro sees only a property type's syntax, so
-// overload pairs resolve the rest: the constrained overload works, the unconstrained one degrades
-// harmlessly. Overloads resolve where a generic is *written*, so element and value schemas are
-// built by `_streamSchema(for:)` at the call site, where the macro wrote a concrete type.
+// A macro sees only a property type's syntax, so overload pairs resolve the rest. Overloads resolve
+// where a generic is *written*, so element and value schemas are built by `_streamSchema(for:)` at
+// the call site, where the macro wrote a concrete type.
 
 // MARK: - Schema for a concrete type
 
@@ -42,9 +41,8 @@ public func _streamSchema<T: StreamBooleanConvertible>(for type: T.Type) -> Stre
 }
 
 // An element one optional deeper than the optional container builders unwrap: the macro peels a
-// single layer, so `[T??]` reaches here with `Optional<T>`. None of the typed overloads above take
-// an `Optional`, so no member that type-checked before resolves differently. The optional root
-// schema materialises before each write, which is the correct path for the deeper layer.
+// single layer, so `[T??]` reaches here with `Optional<T>`, whose root schema materialises before
+// each write.
 @inlinable
 public func _streamSchema<T: StreamPartial>(for type: Optional<T>.Type) -> StreamSchema {
   Optional<T>.streamSchema
@@ -56,15 +54,11 @@ public func _streamSchema<T>(for type: T.Type) -> StreamSchema {
   StreamSchema(shape: .scalar)
 }
 
-// The container schema builders live in the core, beside the frame entry helpers they call.
-
 // MARK: - Hoisted container schemas
 
-// The schema a field's container entry installs, or nil for non-container storage. The macro
-// calls this once per field per schema build, and the field table owns the result, so it outlives
-// every frame that borrows it; reading `T.streamSchema` in the entry allocated one per container
-// occurrence. The overload
-// pair mirrors `_streamEnterField`'s, so nil here means the entry answers nil too.
+// Called once per field per schema build, and the field table owns the result, so it outlives every
+// frame that borrows it. Reading `T.streamSchema` in the entry allocated one per container
+// occurrence.
 @inlinable
 public func _streamObjectMemberSchema<T: StreamContainerPartial>(for type: T.Type) -> StreamSchema? {
   T.streamObjectMemberSchema
@@ -122,11 +116,9 @@ public func _streamApply<T: StreamBooleanConvertible>(
   return .applied
 }
 
-// A member two optionals deep: the partial is `T??`, one layer past what the overloads above
-// unwrap, so without these it fell to the disfavoured catch-alls and every value was a mismatch.
-// The pattern only matches a double optional, so no `T?` member resolves differently. The slow path
-// on purpose: it applies through `Optional<T>`'s root schema, which materialises before it writes,
-// at the inner optional's address -- the offset-zero payload the frame entry helpers rely on.
+// A member two optionals deep: without these it fell to the disfavoured catch-alls and every value
+// was a mismatch. Applied through `Optional<T>`'s root schema, which materialises before it writes,
+// at the inner optional's address: the offset-zero payload the frame entry helpers rely on.
 @inlinable
 func _streamApplyThroughOptional<T: StreamPartial>(
   _ value: inout T??,
@@ -172,10 +164,8 @@ public func _streamApply<T: StreamPartial>(
 
 // MARK: - Field routes
 
-// What a member's type resolves to for the field table, by `_streamApply`'s overload structure, so
-// classification matches application. Two overloads per protocol (optional and initialised
-// modes), all taking the hoisted container schema so the macro emits one call shape. The
-// `prepare` closures capture nothing; the capacity arrives from the entry.
+// Mirrors `_streamApply`'s overload structure, so classification matches application. The `prepare`
+// closures capture nothing; the capacity arrives from the entry.
 
 @inlinable
 public func _streamFieldRoute<T: StreamStringConvertible>(
@@ -260,10 +250,8 @@ public func _streamFieldRoute<T: StreamContainerPartial>(
 }
 
 // A converted partial is a container to the type system, since its source may be one, but a scalar
-// source is applied through the partial's own schema, which only that schema's shape tells apart:
-// the container route above would reject the string a `URL` member receives. This is the
-// classification a `completedConversion:` member gets from `_streamDelegatedFieldRoute`, for a type
-// whose `Partial` *is* a `ConvertedPartial` and which the macro routes by these overloads.
+// source is applied through the partial's own schema: the container route above would reject the
+// string a `URL` member receives.
 @inlinable
 public func _streamFieldRoute<Strategy>(
   _ value: inout ConvertedPartial<Strategy>?, schema: StreamSchema?
@@ -278,10 +266,10 @@ public func _streamFieldRoute<Strategy>(
   StreamParsingCore._streamDelegatedFieldRoute(&value)
 }
 
-// A `StreamValue` member takes every token kind. Its scalars are applied through its own schema at
-// the member's address, which is what `delegated` means, and the sink enters its containers from
-// the same entry. An optional member goes through `Optional`'s root schema, so a whole-value null
-// clears it to `nil` rather than writing `.null`.
+// Scalars are applied through the value's own schema at the member's address, which is what
+// `delegated` means, and the sink enters its containers from the same entry. An optional member
+// goes through `Optional`'s root schema, so a whole-value null clears it to `nil` rather than
+// writing `.null`.
 @inlinable
 public func _streamFieldRoute(
   _ value: inout StreamValue?, schema: StreamSchema?
@@ -310,9 +298,6 @@ public func _streamFieldRoute<T>(_ value: inout T, schema: StreamSchema?) -> _St
 }
 
 // MARK: - Field routes with a capacity
-
-// Capacity-aware forms are container-specific: each container maps the hint onto its own storage.
-// The capacity travels on the entry, so the closure has no context.
 
 @inlinable
 public func _streamFieldRoute(
@@ -404,9 +389,8 @@ public func _streamFieldRoute(
   _StreamFieldRoute(.custom, optional: false)
 }
 
-// Overload resolution sees through aliases the macro cannot: an alias of a `StreamArray` or
-// `StreamDictionary` partial selects a concrete overload above. These fallbacks keep an annotation
-// on a scalar or object from silently becoming a no-op.
+// Overload resolution sees through aliases the macro cannot, so these, not the macro, keep an
+// annotation on a scalar or object from silently becoming a no-op.
 @available(
   *, unavailable,
   message: "@StreamParseableMember(initialCapacity:) is only supported on array, dictionary, and string properties."

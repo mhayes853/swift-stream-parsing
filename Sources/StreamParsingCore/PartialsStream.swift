@@ -102,7 +102,7 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
   //
   // Must stay `@inlinable`: the schema has to be built in the client module with `Value` concrete,
   // or container roots reach `_openElement`/`_openValue` through value witnesses (~2.9% of a
-  // `StreamDictionary<GSoCProject.Partial>` parse).
+  // parse). See PROGRESSION.md, "`PartialsStream`'s entry points must stay `@inlinable`".
   @inlinable
   public init(
     of type: Value.Type = Value.self,
@@ -134,8 +134,8 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
   ///
   /// - Parameter byte: Byte to feed into the parser.
   //
-  // Must stay `@inlinable` so `JSONParser.parse` specializes into the caller. Measured: opaque, it
-  // was half the wall clock of every byte-fed row and 3% of the bulk rows.
+  // Must stay `@inlinable` so `JSONParser.parse` specializes into the caller: opaque, it was half
+  // the wall clock of every byte-fed row.
   @inlinable
   public mutating func next(_ byte: UInt8) throws {
     guard !self.hasParserFailed else { throw StreamParsingError.parserFailed }
@@ -272,9 +272,7 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
     return value
   }
 
-  // Validates EOF and leaves the final partial in place, for the library's own iterators: they
-  // store their stream, so they cannot consume it, and read the final state through `current` or
-  // `withView(_:)` afterwards.
+  // For the library's own iterators: they store their stream, so they cannot consume it.
   @inlinable
   mutating func finishInPlace() throws {
     guard !self.hasParserFailed else { throw StreamParsingError.parserFailed }
@@ -288,11 +286,9 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
     }
   }
 
-  // `finishInPlace()` and then `withView(_:)`, kept out of line for the observation iterators,
-  // which run it once at EOF. Inlined into an iterator's `next`, the parser's `finish(into:)` grew
-  // the specialized caller and cost every call, not just the last: AsyncProjected +7%, and, since
-  // cross-module optimization inlines even a non-inlinable body, a synchronous `.project(_:)`
-  // +12% until `@inline(never)`.
+  // Out of line because it runs once, at EOF: inlined into an iterator's `next`, the parser's
+  // `finish(into:)` grew the caller and cost every call (AsyncProjected +7%). `@inline(never)`
+  // because cross-module optimization inlines even a non-inlinable body.
 #if !LifetimeView
   @unsafe
 #endif
