@@ -128,9 +128,8 @@ public struct AsyncPartialsSequence<
       self.stream = stream
     }
 
-    // Every async driver finishes the document on `nil`, but a base that answers cancellation with
-    // `nil`, as `AsyncStream` does, has not reached the end of its input. A cancelled task
-    // therefore throws: finishing would report a truncated document as complete.
+    // `AsyncStream` returns `nil` on cancellation; re-check cancellation so a truncated stream
+    // throws instead of finishing.
     func nextBaseElement() async throws -> Base.Element? {
       if self.baseIterator == nil {
         self.baseIterator = self.base.makeAsyncIterator()
@@ -165,7 +164,7 @@ public struct AsyncPartialsSequence<
         try self.box.stream.next(self.bytes(nextValue))
         return self.box.stream.current
       } catch {
-        // AsyncIteratorProtocol requires nil after any error. Kept in the box so iterator copies
+        // AsyncIteratorProtocol requires `nil` after throwing; stored in the box so copies
         // terminate together.
         self.box.hasTerminated = true
         throw error

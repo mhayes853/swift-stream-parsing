@@ -1,6 +1,5 @@
 // MARK: - One-shot parsing
-//
-// The synchronous forms must stay `@inlinable` for the reason `PartialsStream.init` must.
+// Synchronous forms stay `@inlinable` for the same reason as `PartialsStream.init`.
 
 extension Sequence where Element == UInt8 {
   /// Parses a complete document into a value.
@@ -64,7 +63,7 @@ extension Sequence where Element: Sequence<UInt8> {
   }
 }
 
-// Gated for the same reason as `AsyncSequence+Partials.swift`: no AsyncSequence under Embedded.
+// No AsyncSequence under Embedded Swift.
 #if !hasFeature(Embedded)
   extension AsyncSequence where Element == UInt8 {
     /// Parses a complete document from an async sequence of bytes into a value.

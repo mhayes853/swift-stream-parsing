@@ -1,7 +1,6 @@
-// The string and container cases are `indirect` because both containers hold their open element
-// inline, so the type would otherwise contain itself. A boxed payload has no address to parse into:
-// a string is taken out of its box, appended to and put back per call, and a container is built
-// beside the value (`PartialSink`, "Dynamic values").
+// String and container cases are `indirect` to break the recursive inline `pending` layout. Boxed
+// payloads have no stable address, so strings are moved out to append and containers build in
+// `PartialSink`.
 
 /// A value of any JSON shape, readable while it is still arriving.
 ///
@@ -150,8 +149,7 @@ extension StreamValue: ExpressibleByDictionaryLiteral {
 }
 
 #if !hasFeature(Embedded)
-  // For reading in a log or a debugger. It follows JSON's layout, but strings are quoted by
-  // `String.debugDescription`, whose escapes are Swift's, so the text is not promised to be JSON.
+  // Debug display only; string quoting uses Swift's `debugDescription`, so output is not valid JSON.
   extension StreamValue: CustomStringConvertible {
     public var description: String {
       switch self {
@@ -171,7 +169,6 @@ extension StreamValue: ExpressibleByDictionaryLiteral {
     }
   }
 
-  // The value it stands for, with no case names: `.int(1)` encodes as `1`.
   extension StreamValue: Encodable {
     public func encode(to encoder: any Encoder) throws {
       var container = encoder.singleValueContainer()
@@ -187,8 +184,7 @@ extension StreamValue: ExpressibleByDictionaryLiteral {
     }
   }
 
-  // Tried in the order that keeps a decoder from widening: `Bool` before the numbers, `Int` before
-  // `Double`. Object members insert sorted, as `StreamDictionary` decodes them.
+  // Decode order prevents widening (`Bool` before `Int` before `Double`).
   extension StreamValue: Decodable {
     public init(from decoder: any Decoder) throws {
       let container = try decoder.singleValueContainer()
@@ -236,9 +232,8 @@ extension StreamValue: StreamParseable {
 }
 
 extension StreamValue {
-  // Returning is what ends the old value's lifetime: its box is released before the caller appends,
-  // so the string's tail is unique again and the append is in place, unless a snapshot still holds
-  // the box.
+  // Outlined so the old `indirect` box releases on return, restoring tail uniqueness for in-place
+  // appends.
   @inline(never)
   static func takeString(_ value: UnsafeMutablePointer<StreamValue>) -> StreamString {
     let taken = value.move()
@@ -291,8 +286,6 @@ extension StreamValue {
   }
 }
 
-// `.scalar`, so the scalar tokens arrive through the closures like any scalar's; `dynamicValue` is
-// what lets a container in.
 @usableFromInline
 let _streamValueSchema = StreamSchema(
   shape: .scalar,

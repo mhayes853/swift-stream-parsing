@@ -1,7 +1,6 @@
-// A block of elements a `StreamArray` fills and seals. A `ManagedBuffer`, so one allocation, not
-// two; a reference type, so copying the array is one retain per block; and a non-generic header,
-// which would otherwise make the element offset a metadata lookup wherever the block is reached
-// unspecialized. See PROGRESSION.md, "The open element moves into the storage".
+// Non-generic header avoids a metadata lookup for the element offset when accessed unspecialised;
+// `ManagedBuffer` keeps header and elements in one refcounted allocation. See PROGRESSION.md,
+// "The open element moves into the storage".
 @usableFromInline
 struct StreamBlockHeader {
   // The number of initialised slots, which `deinit` destroys.
@@ -121,6 +120,5 @@ final class StreamBlock<Element>: ManagedBuffer<StreamBlockHeader, Element> {
   }
 }
 
-// A shared block is immutable: `StreamArray` makes it unique before writing elements or header.
-// `StreamArray` asserts `Sendable` on the same grounds.
+// Shared blocks are immutable: `StreamArray` ensures uniqueness before writing elements or header.
 extension StreamBlock: @unchecked Sendable where Element: Sendable {}

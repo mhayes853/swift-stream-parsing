@@ -61,8 +61,7 @@ public enum FieldObservationError: Error, Equatable, Sendable {
       _ path: PartialKeyPath<Parseable.Partial>,
       optional: Bool
     ) throws -> Int {
-      // An offset alone is insufficient: a nested stored key path can have the same offset as its
-      // containing field.
+      // Offset alone is insufficient: a nested stored key path can share its containing field's.
       let schema = Parseable.Partial.streamSchema
       guard let offset = MemoryLayout<Parseable.Partial>.offset(of: path),
         schema.shape == .object, let entries = schema.fieldEntries
@@ -73,8 +72,7 @@ public enum FieldObservationError: Error, Equatable, Sendable {
       guard fields.contains(path),
         fields.lazy.filter({ MemoryLayout<Parseable.Partial>.offset(of: $0) == offset }).count == 1
       else {
-        // Zero-sized members can have equal offsets and even equal key paths. The schema
-        // cannot distinguish these overlapping members, so reject them during setup.
+        // Reject zero-sized overlapping members that share an offset.
         throw FieldObservationError.unsupportedField
       }
       for index in 0..<schema.fieldCount {
@@ -94,8 +92,7 @@ public enum FieldObservationError: Error, Equatable, Sendable {
       case .null: return .null
       case .incompleteScalar: return .incomplete(nil)
       case .incompleteValue, .complete:
-        // The key path validated this exact stored type/offset. Reading only its slot avoids
-        // copying the root and preserves nested Optional payloads rather than flattening them.
+        // Validated slot read avoids copying the root and preserves nested `Optional` payloads.
         let address = UnsafeRawPointer(root).advanced(by: self.offset)
         let value: Field? =
           self.optional
@@ -143,8 +140,7 @@ struct FieldObservationState {
   }
 
   mutating func settle(parserState: JSONParser.State) {
-    // Number/literal starts have no sink event. At a successful chunk boundary the parser's
-    // actual lexical state distinguishes a token in progress from a key awaiting ':'/a value.
+    // Numbers/literals have no start event; check parser state at chunk boundaries.
     if self.depth == 1, self.pending, parserState == .number || parserState == .literal {
       self.phase = .incompleteScalar
     }

@@ -51,9 +51,8 @@ public protocol StreamNullable: SendableMetatype {
 // MARK: - Integers
 
 extension FixedWidthInteger {
-  // A fraction or an exponent part is rejected rather than scaled, even when it scales by nothing:
-  // `1e0` is written as a float, as `1.0` is. Inlinable because through the protocol witness alone
-  // it paid a metadata lookup per number, Mesh at half speed.
+  // Rejects fractions and exponents even when integral (`1e0`, `1.0`). `@inlinable` avoids a
+  // protocol-witness metadata lookup per number (half speed on Mesh).
   @inlinable
   public init?(streamParsing bytes: Span<UInt8>, info: NumberInfo) {
     // The parser only sets a nonzero `exponent` alongside one of the two flags; the compare keeps a
@@ -117,7 +116,6 @@ func streamParseFloatingPoint<T: BinaryFloatingPoint & LosslessStringConvertible
 ) -> T? {
   let flags = info.flags.rawValue
   guard flags & NumberInfo.Flags.overflowed.rawValue == 0 else {
-    // More than nineteen digits: magnitude may have wrapped and must not be used.
     return streamParseFloatingPointFallback(bytes, as: T.self)
   }
 
@@ -147,9 +145,8 @@ func streamParseFloatingPoint<T: BinaryFloatingPoint & LosslessStringConvertible
   return streamParseFloatingPointFallback(bytes, as: T.self)
 }
 
-// `Double(streamParsing:info:)` for the sink's homogeneous routes: through the initializer, a Mesh
-// element paid three frames for what is a `ucvtf` and an `fdiv`. Same tiers in the same order as
-// `streamParseFloatingPoint`, so the value is bit-identical.
+// Direct `Double` parse for homogeneous sink routes (avoids 3 frames on Mesh), matching
+// `streamParseFloatingPoint`'s tier order.
 @inlinable
 @inline(__always)
 func streamParseDoubleInline(_ bytes: Span<UInt8>, info: NumberInfo) -> Double? {
@@ -198,12 +195,8 @@ func streamParseIntExact(_ info: NumberInfo) -> Int? {
   return Int(truncatingIfNeeded: magnitude)
 }
 
-// Eisel-Lemire alone. It is correctly rounded on the exact tier's inputs too, so a caller can skip
-// Clinger's `<= 2^53` test, the branch Canada's coordinates mispredict. nil says "ask the rest": an
-// overflowed accumulator, an exponent past the table, an unseparable halfway value.
-//
-// `@_transparent`: as `@inline(__always)` it was left a call in the sink's frameless entry, which
-// then needed a frame again.
+// Eisel–Lemire alone, skipping Clinger's `<= 2^53` branch (mispredicted on Canada); `nil` defers
+// to the fallback. `@_transparent` keeps the sink's frameless entry from spilling a call.
 @usableFromInline
 @_transparent
 func streamParseDoubleKernel(_ info: NumberInfo) -> Double? {

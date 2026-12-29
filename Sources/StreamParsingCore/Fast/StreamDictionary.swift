@@ -1,6 +1,5 @@
-// `Dictionary` relocates on insertion, so it offers no address to write a nested value through.
-// Blocking the *entry* storage the way `StreamArray` blocks elements cost 2x on the discarding
-// path, and key-with-hash in one array beat a heads/next pair.
+// Flat entry array (blocking entries cost 2x on discarding parses, and pairing key+hash beat
+// separate heads/next arrays).
 @usableFromInline
 struct StreamDictionaryEntry: Sendable {
   @usableFromInline var hash: UInt64
@@ -30,33 +29,25 @@ struct StreamDictionaryEntry: Sendable {
 ///   where `Dictionary` traps. `Decodable` inserts keys sorted, since a keyed container promises
 ///   no order.
 public struct StreamDictionary<Value> {
-  // The key and the hash that guards it, kept in one buffer so a probe reads one cache line and a
-  // retained state copies one thing.
   @usableFromInline var entries: ContiguousArray<StreamDictionaryEntry>
   // Blocked so a snapshot shares the blocks: a flat `[Value]` was copied whole per snapshot, -58%
   // on the dictionary snapshot rows.
   @usableFromInline var storedValues: StreamArray<Value>
 
-  // Open addressed, -1 where empty, held at half load since linear probing degrades sharply past
-  // that. Empty below `indexThreshold`, where a scan over `entries` measures the same, rather than
-  // `nil`: unwrapping an `Optional<ContiguousArray>` is a retain that makes the buffer non-unique
-  // for the next write.
+  // Open-addressed table (-1 empty, <=50% load); empty (not `nil`) below `indexThreshold` because
+  // unwrapping `Optional<ContiguousArray>` retains the buffer and breaks uniqueness on the next
+  // write.
   @usableFromInline var table: ContiguousArray<Int32>
 
-  // The entry being parsed. Not the values array's open element, because a repeated key's open
-  // value is an element the array already holds and a kept state can see. `pendingSlot` is -1 when
-  // nothing is open, an existing slot when the key repeats, and `storedValues.count` when it is
-  // new.
+  // Held outside `storedValues` so a repeated key can diverge from an existing slot without
+  // mutating snapshots. `pendingSlot` is -1 when idle, an existing slot on repeat, or
+  // `storedValues.count` when new.
   @usableFromInline var pendingValue: Value?
   @usableFromInline var pendingSlot: Int32
 
-  // The entries that are this dictionary's: a prefix of `entries`. The buffer is longer only while
-  // it is a *shape*, the key list of an earlier dictionary adopted by reference; the rest are then
-  // predicted keys, which nothing but the prediction may read.
-  //
-  // Declared after `storedValues` it would cost no bytes, but typed rows that never touch the
-  // struct got slower. See PROGRESSION.md, "Rejected: `StreamDictionary.entryCount` in the padding
-  // in front of `table`".
+  // Live prefix of `entries`; anything past it is predicted keys from an adopted shape. Kept here
+  // rather than in padding after `storedValues`; see PROGRESSION.md, "Rejected:
+  // `StreamDictionary.entryCount` in the padding in front of `table`".
   @usableFromInline var entryCount: Int32
 
   @usableFromInline static var indexThreshold: Int { 8 }
@@ -143,8 +134,6 @@ public struct StreamDictionary<Value> {
     return nil
   }
 
-  // A repeated key's block is made unique in the same call as the write, so no state can be taken
-  // between the two: the whole reason the open value is held apart.
   @inlinable
   mutating func drainPending() {
     guard self.pendingSlot >= 0 else { return }
@@ -157,9 +146,8 @@ public struct StreamDictionary<Value> {
       ? UnsafeMutableRawPointer(self.storedValues.nextSlot())
       : self.storedValues.uniqueSlotAddress(slot)
     withUnsafeMutablePointer(to: &self.pendingValue) { box in
-      // Moved out bitwise, not unwrapped: `unsafelyUnwrapped` is a read accessor, so it copies, a
-      // retain and a release per reference field. A single-payload enum keeps its payload at offset
-      // zero.
+      // Bitwise move out of offset 0 (single-payload enum) avoids `unsafelyUnwrapped`'s copying
+      // retain/release.
       let payload = UnsafeMutableRawPointer(box).assumingMemoryBound(to: Value.self)
       let typed = destination.assumingMemoryBound(to: Value.self)
       if isAppend {
@@ -281,7 +269,6 @@ public struct StreamDictionary<Value> {
     self.table[probe] = slot
   }
 
-  // Rebuilt from the entries' stored hashes, so growth hashes nothing and never looks at a key.
   @inlinable
   mutating func rebuildTable(minimumEntryCapacity: Int = 0) {
     var capacity = 16
@@ -379,9 +366,8 @@ extension StreamDictionary {
     }
   }
 
-  // Static over the two buffers and forced inline: as an out-of-line method on `self` it made the
-  // caller stage the whole struct, `memcpy(sp, self, 2164)` per key. An indexed miss hands the
-  // empty bucket back so insertion does not probe again.
+  // Static + forced inline: an out-of-line method on `self` staged the whole struct (`memcpy` per
+  // key). Writes `vacantBucket` on indexed miss.
   @inlinable
   @inline(__always)
   static func slot(
@@ -407,7 +393,6 @@ extension StreamDictionary {
     )
   }
 
-  // The instance spelling, for the callers that are not on the parse path.
   @inlinable
   func slot(
     forKey key: UnsafeBufferPointer<UInt8>,
@@ -448,7 +433,6 @@ extension StreamDictionary where Value: StreamPartial {
   /// Unlike ``StreamArray``, the values are not exposed as a bulk `Span`: a repeated key resumes
   /// the slot it already has, so that position can briefly hold a stale value while the live one is
   /// still being written. `subscript(key:)` reads around that, which a raw span could not.
-  //
   // `@inlinable` throughout for the reason given on `StreamArray.View`.
 #if LifetimeView
   public struct View: ~Copyable, ~Escapable {
@@ -558,20 +542,15 @@ extension StreamDictionary where Value: StreamPartial {
 // MARK: - Parsing support
 
 extension StreamDictionary {
-  /// Opens the entry for `key` and returns the address of its value slot. A new key's slot is
-  /// copy-initialised from `template`, which must be `.some`; a repeated key resumes from the value
-  /// stored under it.
-  // Do not fuse `drainPending()` into the open (-32%; the projections below are on mutually
-  // exclusive returns for the same reason), and do not fold the overloads into one helper, which
-  // loses every `Value` specialisation (GSoC -20%). The template is a `Value?` so that the open is
-  // one copy. See PROGRESSION.md, "`StreamDictionary._openValue`: three shapes, each measured".
+  // Precondition: `template` is `.some`. Do not fuse `drainPending()` into the open (-32%) or fold
+  // the overloads into one helper (loses `Value` specialisation); see PROGRESSION.md,
+  // "`StreamDictionary._openValue`: three shapes, each measured".
   @inlinable
   public mutating func _openValue(
     forKey key: Span<UInt8>,
     copyingSome template: UnsafePointer<Value?>
   ) -> UnsafeMutableRawPointer {
     self.drainPending()
-    // The copy-initialise below depends on the `nil` that `drainPending()` leaves.
     assert(self.pendingValue == nil)
     var isNew = false
     key.withUnsafeBufferPointer { buffer in
@@ -608,9 +587,8 @@ extension StreamDictionary {
     }
   }
 
-  /// The same open, constructing a new key's value with `initial`, which must be `.some`: for a
-  /// value whose copy costs more than its construction
-  /// (`StreamPartial._streamOpensByConstruction`).
+  // Precondition: `initial` is `.some`. Used when construction beats copying
+  // (`_streamOpensByConstruction`).
   @inlinable
   public mutating func _openValue(
     forKey key: Span<UInt8>,
@@ -660,9 +638,8 @@ extension StreamDictionary {
   ) -> UnsafeMutableRawPointer {
     if self.pendingSlot >= 0 { self.drainPending(knownUniqueTail: &known) }
     assert(self.pendingValue == nil)
-    // Hash, probe and key construction sit in separate `Span` borrows, with `entries` and `table`
-    // borrowed outside `key`, so none captures `inout self`: no ARC traffic on either buffer, and
-    // the key string is consumed into `appendEntry` without a retain.
+    // Separate `Span` borrows keep `inout self` out of closures, eliminating ARC traffic on
+    // `entries`/`table` and the key string.
     let hash = key.withUnsafeBufferPointer { buffer in
       guard let base = buffer.baseAddress else { return streamHashBytes(base: emptyKeyAddress, count: 0) }
       return streamHashBytes(base: UnsafeRawPointer(base), count: buffer.count)
@@ -712,10 +689,9 @@ extension StreamDictionary {
     }
   }
 
-  // For the objects of a `StreamValue` tree, which mostly repeat an earlier object's keys in order:
-  // a key the adopted shape predicted costs one comparison, with no hash, probe, `String` or
-  // append. 96.6% of Twitter's object keys arrive as predicted. See PROGRESSION.md, "Landed:
-  // `StreamValue` objects adopt the key list of an earlier object".
+  // Shape-predicted open for `StreamValue` objects: a predicted key skips hashing, probing, and
+  // `String` creation (96.6% hit rate on Twitter). See PROGRESSION.md, "Landed: `StreamValue`
+  // objects adopt the key list of an earlier object".
   @inlinable
   mutating func _openValue(
     forKey key: Span<UInt8>,
@@ -741,7 +717,6 @@ extension StreamDictionary {
         }
       }
     } else if index == 0 {
-      // Nothing here yet, so `entries` is empty and there is no key this one could repeat.
       let shape = key.withUnsafeBufferPointer { buffer -> UnsafeMutablePointer<StreamDictionaryShape>? in
         let hash =
           buffer.baseAddress.map { streamHashBytes(base: UnsafeRawPointer($0), count: buffer.count) }
@@ -750,7 +725,6 @@ extension StreamDictionary {
         var way = 0
         while way < StreamDictionaryShape.ways {
           let matches = (set + way).pointee.entries.withUnsafeBufferPointer { entries in
-            // Tested on the count: an empty `ContiguousArray` still yields a base address.
             entries.count != 0 && entries.baseAddress.unsafelyUnwrapped.pointee.hash == hash
               && _streamPredictedKeyMatches(entries.baseAddress.unsafelyUnwrapped, buffer)
           }
@@ -774,9 +748,7 @@ extension StreamDictionary {
     return self._openValue(forKey: key, constructingSome: initial(), knownUniqueTail: &known)
   }
 
-  // Moves to another shape cached under the same first key, if it holds this key at `index` and the
-  // same keys before it. True when it did. Out of line: once per object at most, where the
-  // prediction runs per key.
+  // Outlined: runs at most once per object to switch to a cached shape matching keys `0...index`.
   @inlinable
   @inline(never)
   mutating func switchShape(
@@ -809,11 +781,8 @@ extension StreamDictionary {
     return true
   }
 
-  // Offers a closed dictionary's key list to the ones after it, most recent first. Only a list the
-  // dictionary owns whole is cached, which a prefix of an adopted shape is not.
-  //
-  // `mutating` only to be passed by address: a non-mutating method on a struct this size is handed
-  // a copy, which is a retain of every buffer it holds.
+  // Caches an owned key list in `shapes` (MRU first); partial shape prefixes are skipped.
+  // `mutating` only for pass-by-address, avoiding a copying retain of every buffer.
   @inlinable
   mutating func _installShape(into shapes: UnsafeMutablePointer<StreamDictionaryShape>) {
     let count = Int(self.entryCount)
@@ -838,7 +807,6 @@ extension StreamDictionary {
     set.initialize(to: StreamDictionaryShape(entries: self.entries, table: self.table))
   }
 
-  /// Opens the entry for `key`, starting a new key at `initial`: for the scalar kinds.
   @inlinable
   public mutating func _openValue(
     forKey key: Span<UInt8>,
@@ -900,8 +868,7 @@ extension StreamDictionary {
 
 // MARK: - Collection
 
-// Inlinable so iterating specialises in the client: out of line, every step of a `for (key, value)`
-// over a `StreamDictionary<V>` fetched its generic metadata (see `StreamArray`'s Collection).
+// `@inlinable` so client loops specialise instead of fetching generic metadata per step.
 extension StreamDictionary: Sequence, Collection {
   public typealias Element = (key: String, value: Value)
 
@@ -976,10 +943,8 @@ extension StreamDictionary: StreamParseable where Value: StreamPartial {
   public typealias Partial = Self
 }
 
-// One dictionary's key list, shared by reference with every dictionary that adopts it and so never
-// written again. The sink holds `setCount` sets indexed by the first key's hash, each with the two
-// lists most recently used, the more recent first. Two because objects under one first key often
-// come in two variants: with one, Twitter's predicted keys fall from 96.6% to 90.1%.
+// Shared immutable key list cached in a 2-way set-associative table indexed by the first key's
+// hash (1-way dropped Twitter's prediction hit rate to 90.1%).
 @usableFromInline
 struct StreamDictionaryShape {
   @usableFromInline var entries: ContiguousArray<StreamDictionaryEntry>
@@ -1002,8 +967,7 @@ struct StreamDictionaryShape {
   @usableFromInline static var ways: Int { 2 }
   @usableFromInline static var cacheCount: Int { Self.setCount &* Self.ways }
 
-  // Past this a key list is not kept: the cache outlives the dictionaries it was read from, and a
-  // large object with a repeated shape is rare where a large map with unique keys is not.
+  // Caps retained shape memory so large unique-key maps are not kept in the cache.
   @usableFromInline static var maximumCount: Int { 128 }
 
   @inlinable
@@ -1035,9 +999,8 @@ func _streamStoredKeysEqual(
   return identical || lhs.pointee.key.utf8.elementsEqual(rhs.pointee.key.utf8)
 }
 
-// Reached through the entry's address so nothing copies the `ContiguousArray` it lives in. Outlined
-// so the hash-only probe loops stay small enough to inline into `_openValue`; it only runs on a
-// 64-bit hash match.
+// Outlined (only runs on 64-bit hash match) so probe loops stay small enough to inline; pointer
+// parameter avoids copying `entries`.
 @usableFromInline
 @inline(never)
 func _streamEntryKeyMatches(
@@ -1047,8 +1010,7 @@ func _streamEntryKeyMatches(
   _streamPredictedKeyMatches(entry, key)
 }
 
-// The same comparison, inlined: for the one call per key that checks a shape's predicted key,
-// where the answer is nearly always yes and the call would be most of the cost.
+// Inlined for shape prediction, where the check runs every key and almost always matches.
 @inlinable
 @inline(__always)
 func _streamPredictedKeyMatches(
@@ -1068,9 +1030,8 @@ func _streamPredictedKeyMatches(
   return equal
 }
 
-// A stored key with no contiguous UTF-8 -- a bridged or otherwise foreign `String`. Out of line
-// and at file scope so `slot(forKey:hash:vacantBucket:)`, which is force-inlined into
-// `_openValue`, does not carry `Sequence.elementsEqual`'s generic body into every caller.
+// Outlined slow path for non-contiguous `String`s so force-inlined `slot` doesn't pull
+// `Sequence.elementsEqual` into callers.
 @inline(never)
 @usableFromInline
 func _streamForeignKeyMatches(_ stored: String, _ key: UnsafeBufferPointer<UInt8>) -> Bool {

@@ -1,6 +1,5 @@
-// A value copy shares the closed elements' blocks and diverges the open element, which lives inline
-// in `pending`. `pending`'s address never moves while blocks seal, so the parser can hold a pointer
-// into it. See PROGRESSION.md, "The open element moves into the storage".
+// Copies share sealed blocks while `pending` diverges inline, keeping the open element's address
+// stable across block seals. See PROGRESSION.md, "The open element moves into the storage".
 public struct StreamArray<Element> {
   // Sealed: every block holds the chosen capacity, so indexing is a shift and a mask.
   @usableFromInline var blocks: [StreamBlock<Element>]
@@ -8,14 +7,13 @@ public struct StreamArray<Element> {
   // The filling block. A full one seals when the *next* element commits, not when it fills.
   @usableFromInline var tail: StreamBlock<Element>?
 
-  // Held outside the blocks so copying the array diverges it. Logically the element after the
-  // tail's last; nil when nothing is parsing into this array.
+  // Logically the element after `tail`; nil when nothing is parsing into this array.
   @usableFromInline var pending: Element?
 
   // Repeats the tail's own count, inline for indexing.
   @usableFromInline var tailCount: Int
 
-  // Chosen by capacity hints while the array is empty; a shift, so indexing needs no division.
+  // Power-of-two shift (raised by capacity hints while empty) so indexing avoids division.
   @usableFromInline var blockShiftBits: UInt8
 
   // Cached apart from the shift: the open path needs the capacity per element.
@@ -119,7 +117,6 @@ public struct StreamArray<Element> {
     // Aims for roughly 64 sealed allocations, clamped to bound what a write into a shared block
     // copies. `minimumCapacity / 64` cannot overflow near `Int.max`.
     let desired = minimumCapacity / 64 + (minimumCapacity % 64 == 0 ? 0 : 1)
-    // The floor below makes every `desired` up to the default capacity answer the default anyway.
     guard desired > Self.defaultBlockCapacity else { return UInt8(Self.defaultBlockShift) }
     let roundedShift = Int.bitWidth &- (desired &- 1).leadingZeroBitCount
     // Never below the default: a hint says the array will be large, and a small element's default
@@ -157,10 +154,9 @@ public struct StreamArray<Element> {
   mutating func prepareTrivialSlot() -> UnsafeMutablePointer<Element> {
     var blockCapacity = Int(self.blockCapacityBits)
     if self.tail != nil {
-      // The first full block widens instead of sealing: nothing is sealed yet, so the shift is
-      // still free to change. At 32 elements Mesh's 300K numbers were 9,450 allocations. See
-      // PROGRESSION.md, "Landed: a `StreamValue` array that has held only numbers widens its first
-      // block".
+      // Widen the first full trivial block instead of sealing (shift is still free; 32-element
+      // blocks cost Mesh 9,450 allocations). See PROGRESSION.md, "Landed: a `StreamValue` array
+      // that has held only numbers widens its first block".
       if self.tailCount == blockCapacity, self.blocks.isEmpty,
         Int(self.blockShiftBits) < Self.trivialBlockShift,
         self.tail.unsafelyUnwrapped.headerPointer.pointee.allTrivial != 0
@@ -203,7 +199,6 @@ public struct StreamArray<Element> {
         self.tail = nil
         self.tailCount = 0
       } else {
-        // Asked before binding the block to a local, which would be a second owner.
         let unique = isKnownUniquelyReferenced(&self.tail)
         let old = self.tail.unsafelyUnwrapped
         let count = self.tailCount
@@ -224,9 +219,8 @@ public struct StreamArray<Element> {
     return self.tail.unsafelyUnwrapped.base + self.tailCount
   }
 
-  // For an array whose final count is predicted (a dictionary's values, once it has adopted a
-  // shape): the tail neither promotes nor holds slots it will not fill. All trivial until a
-  // non-trivial store clears it.
+  // Pre-sizes the first tail for a predicted count (e.g. an adopted dictionary shape) with
+  // `allTrivial` set until a non-trivial store clears it.
   @inlinable
   mutating func reserveFirstTail(_ expected: Int) {
     guard self.tail == nil, self.blocks.isEmpty else { return }
@@ -405,7 +399,6 @@ extension StreamArray: RandomAccessCollection, MutableCollection {
 }
 
 extension StreamArray: RangeReplaceableCollection {
-  // Rebuilt from a flat buffer: a splice cannot keep the fixed block length. Never parse-time.
   /// Replaces a range of elements.
   ///
   /// Linear in the array's count, because the array is rebuilt: `insert(_:at:)`, `remove(at:)`,
@@ -453,9 +446,8 @@ extension StreamArray: RangeReplaceableCollection {
 
   public mutating func reserveCapacity(_ minimumCapacity: Int) {
     precondition(minimumCapacity >= 0, "StreamArray capacity must not be negative")
-    // Only ever raises: an empty array can still own a `tail` from a larger earlier hint, and
-    // dropping the schedule under it lets `moved(count:capacity:)` receive a count larger than its
-    // destination block -- a heap overflow.
+    // Only ever raises: an empty array can own a `tail` from an earlier hint, and lowering the
+    // schedule under it would overflow the destination in `moved(count:capacity:)`.
     if self.isEmpty {
       let shift = Self.adaptiveBlockShift(for: minimumCapacity)
       if 1 &<< Int(shift) >= (self.tail?.slotCapacity ?? 0) {
@@ -481,7 +473,6 @@ extension StreamArray: ExpressibleByArrayLiteral {
   }
 }
 
-// Element-wise: arrays with the same elements are equal wherever their block boundaries fall.
 extension StreamArray: Equatable where Element: Equatable {
   public static func == (lhs: Self, rhs: Self) -> Bool {
     lhs.elementsEqual(rhs)
@@ -500,8 +491,7 @@ extension StreamArray: Hashable where Element: Hashable {
 extension StreamArray: @unchecked Sendable where Element: Sendable {}
 
 #if !hasFeature(Embedded)
-  // Reflection, outside the Embedded subset. Elements print as `Array` prints them, debug form:
-  // interpolated, `["a, b", "c"]` read as three elements.
+  // Elements use debug form to match `Array` (otherwise `["a, b", "c"]` prints ambiguously).
   extension StreamArray: CustomStringConvertible {
     public var description: String {
       "[" + self.map { String(reflecting: $0) }.joined(separator: ", ") + "]"
@@ -551,10 +541,9 @@ extension StreamArray: StreamInitializable {
 
 extension StreamArray: StreamPartial, StreamContainerPartial
 where Element: StreamPartial {
-  // `@inlinable` so a client rooting a parse here builds the schema where `Element` is concrete:
-  // generic, ~2.9% of the parse went to `swift_getGenericMetadata`. Cached because
-  // `PartialsStream.init` reads this computed property. See PROGRESSION.md,
-  // "`StreamArray.streamSchema` must be `@inlinable`, and cached".
+  // `@inlinable` so concrete roots avoid generic metadata lookups (~2.9%), and cached because
+  // `PartialsStream.init` reads it. See PROGRESSION.md, "`StreamArray.streamSchema` must be
+  // `@inlinable`, and cached".
   @inlinable
   public static var streamSchema: StreamSchema {
     StreamSchemaCache.shared.schema(for: Self.self) {
@@ -567,7 +556,6 @@ where Element: StreamPartial {
   ///
   /// Closed elements are read through `sealedBlock(_:)` and `tail`; the open element is in neither,
   /// and the subscript reaches it as the last element.
-  //
   // Every member, and `streamView`, is `@inlinable` because Swift 6.4 does not specialise them on
   // its own: the subscript copied the whole array just to read `count`. See PROGRESSION.md,
   // "Landed: collection views and `StreamArray`'s sizes specialise in the client".
@@ -717,9 +705,8 @@ extension StreamArray: StreamParseable where Element: StreamPartial {
 
 // MARK: - Parsing support
 
-// Internal, not public: each hands out an unchecked address into the array, valid only until the
-// next mutation. `@inlinable` still carries them into the client-module specialisations the schema
-// builders produce.
+// Internal because each returns an address invalidated by the next mutation; `@inlinable` so
+// client schema specialisations inline them.
 extension StreamArray {
   @inlinable
   @inline(__always)
@@ -730,9 +717,8 @@ extension StreamArray {
     return withUnsafeMutablePointer(to: &self.pending) { UnsafeMutableRawPointer($0) }
   }
 
-  // Fuses the drain with the open. The optional's tag says `.some` throughout, and nothing between
-  // the move out and the copy in can observe the payload or throw. The template must outlive every
-  // call: the schema's `_StreamTemplateStorage` owns it.
+  // Fuses drain and open while keeping `pending`'s tag `.some` throughout. Caller guarantees
+  // `template` outlives the call (owned by `_StreamTemplateStorage`).
   @inlinable
   @inline(__always)
   mutating func _openElement(
@@ -783,8 +769,7 @@ extension StreamArray {
 // MARK: - Closed appends
 
 extension StreamArray {
-  /// Appends a complete value without opening it. A number is delivered once and entire, so no
-  /// snapshot can see it half-written, which is all the open element is for.
+  // Appends a complete value without opening `pending` (e.g., numbers delivered whole).
   @inlinable
   @inline(__always)
   public mutating func _appendClosed(_ element: Element) {
@@ -794,11 +779,9 @@ extension StreamArray {
 
 // MARK: - Appends into a tail the sink already proved unique
 
-// The sink proves a tail unique once per parse call and remembers the block's address in `known`.
-// That holds because the sink never copies a destination, and the only caller code that runs inside
-// a call is an `onFieldRecognized` hook: `PartialSink.commit()`, `reset()` and the return from a
-// field hook all forget it. Asking the runtime per element was ~9% of typed Mesh. See
-// PROGRESSION.md, "Landed: the sink's array appends prove the tail unique once per parse call".
+// Reuses a tail address proved unique earlier in the parse call (~9% on typed Mesh); cleared on
+// `commit()`, `reset()`, and `onFieldRecognized` hooks. See PROGRESSION.md, "Landed: the sink's
+// array appends prove the tail unique once per parse call".
 extension StreamArray {
   // The tail's object address as a word, read off the stored optional with no reference formed;
   // zero for no tail.
@@ -810,14 +793,11 @@ extension StreamArray {
     }
   }
 
-  // `nextSlot` against a remembered unique tail. `known` is never zero (the sink's empty value is
-  // `PartialSink.noKnownUniqueTail`), so a hit implies a tail exists. A miss runs the ordinary
-  // path, and whatever tail that leaves -- checked, copied or freshly allocated -- is unique.
+  // `known` is never zero (`PartialSink.noKnownUniqueTail`), so a hit implies a non-nil unique tail.
   @inlinable
   @inline(__always)
   mutating func nextSlot(knownUniqueTail known: inout UInt) -> UnsafeMutablePointer<Element> {
     if self.tailBits == known, self.tailCount < self.tail.unsafelyUnwrapped.slotCapacity {
-      // Debug builds ask the runtime anyway, so every test that appends checks the claim.
       assert(isKnownUniquelyReferenced(&self.tail), "A remembered unique tail is shared")
       if !_isPOD(Element.self) { self.tail.unsafelyUnwrapped.headerPointer.pointee.allTrivial = 0 }
       return self.tail.unsafelyUnwrapped.base + self.tailCount
@@ -853,8 +833,8 @@ extension StreamArray {
     self.advance()
   }
 
-  // False, with nothing written, when anything but the store is left to do; the caller then takes
-  // the full path. No call on any path, which is what lets `PartialSink.number` run frameless.
+  // Call-free fast path so `PartialSink.number` stays frameless; returns false without writing if
+  // anything beyond a store is needed.
   @inlinable
   @inline(__always)
   mutating func appendClosedIfReady(_ element: Element, knownUniqueTail known: UInt) -> Bool {

@@ -37,17 +37,15 @@ extension StreamParseable where Partial == Self {
     self = streamPartial
   }
 
-  // Disfavored wherever the library adds this to a type it does not own: an unapplied
-  // `String.init` or `Array.init` must keep meaning the type's own `init(_:)`, which takes the
-  // same argument (`stream.map(String.init)` would otherwise be ambiguous).
+  // Disfavored so unapplied `String.init` / `Array.init` don't become ambiguous with `init(_:)`.
   @_disfavoredOverload
   public init(orInitial partial: Partial) {
     self = partial
   }
 }
 
-// A type with members must not take this: it discards every member that arrived. `@inlinable` so a
-// conformance in another module specializes it rather than calling through witness tables.
+// Types with members must implement member-wise `init(orInitial:)`; `@inlinable` so cross-module
+// conformers specialize.
 extension StreamParseable where Self: StreamInitializable {
   @inlinable @_disfavoredOverload
   public init(orInitial partial: Partial) {
@@ -62,8 +60,7 @@ where Self: RawRepresentable, RawValue: StreamParseable, Partial == RawValue.Par
     self.rawValue.streamPartialValue
   }
 
-  // An enum that would rather default than fail on an uncovered raw value conforms to
-  // `StreamInitializable`, picking up the fallback above.
+  // Enums preferring a default over failing on unknown raw values conform to `StreamInitializable`.
   @inlinable
   public init?(streamPartial: Partial) {
     guard let rawValue = RawValue(streamPartial: streamPartial),

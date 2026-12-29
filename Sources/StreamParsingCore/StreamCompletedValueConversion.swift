@@ -1,11 +1,10 @@
-// Used only by converted containers. Owns the source schema, as the wrapper schema does.
+// Used only by converted containers; owns the source schema.
 @usableFromInline
 struct _StreamCompletedValueHooks: Sendable {
   @usableFromInline let source: StreamSchema
   @usableFromInline let begin: @Sendable (UnsafeMutableRawPointer) -> UnsafeMutableRawPointer
   @usableFromInline let finish: @Sendable (UnsafeMutableRawPointer) -> StreamApplyResult
 
-  // Inlinable for `ConvertedPartial.streamSchema`, which builds these in the client.
   @inlinable
   init(
     source: StreamSchema,
@@ -102,8 +101,7 @@ extension StreamCompletedValueConversion {
 public struct ConvertedPartial<Strategy: StreamCompletedValueConversion>:
   StreamPartial, StreamContainerPartial, Sendable
 {
-  // Stored under underscored names so the inlinable schema below can write them; a
-  // `public private(set)` property's setter is out of an inlinable body's reach.
+  // Underscored storage because `public private(set)` setters are inaccessible from `@inlinable`.
   @usableFromInline var _source: Strategy.Source
   @usableFromInline var _value: Strategy.Value?
   @usableFromInline var _conversionError: Strategy.ConversionError?
@@ -187,10 +185,9 @@ public struct ConvertedPartial<Strategy: StreamCompletedValueConversion>:
   public static func streamView(_ storage: UnsafeMutableRawPointer) -> View { View(storage) }
 #endif
 
-  // Inlinable, as `StreamArray.streamSchema` is, so the schema's closures are built in the client
-  // with `Strategy` concrete: built in this module they fetched generic metadata per element, half
-  // the time of a `[Date]`. See PROGRESSION.md, "Landed: `ConvertedPartial`'s schema is built in
-  // the client".
+  // `@inlinable` so closures specialize `Strategy` in clients; out-of-module builds fetched generic
+  // metadata per element (half of `[Date]` time). See PROGRESSION.md, "Landed: `ConvertedPartial`'s
+  // schema is built in the client".
 
   @inlinable
   static func sourceAddress(_ storage: UnsafeMutableRawPointer) -> UnsafeMutableRawPointer {
@@ -264,9 +261,8 @@ public struct ConvertedPartial<Strategy: StreamCompletedValueConversion>:
           )
           return result == .applied ? p.pointee.complete() : result
         },
-        // The source decides, so a strategy whose `Source` is optional (`StreamOptionalConversion`)
-        // converts a null like any other token. A converted *member* never gets here on a null: its
-        // optional slot is cleared first.
+        // Delegates to `source` so optional sources (`StreamOptionalConversion`) convert null;
+        // converted members clear their optional slot before reaching here.
         applyNull: { storage, field in
           guard field == StreamSchema.wholeValueField else { return .unsupported }
           let p = storage.assumingMemoryBound(to: Self.self)

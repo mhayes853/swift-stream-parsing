@@ -43,7 +43,7 @@ public struct JSONStreamFormat: Hashable, Sendable {
 /// `PartialsStream<BlogPost.Partial>` names the same storage and behaves identically. Prefer the
 /// model type: it is the one you wrote.
 public struct PartialsStream<Value: StreamParseable>: ~Copyable {
-  // Its own allocation: the sink's frames hold pointers into it, which must survive a move.
+  // Heap-allocated so sink frames' interior pointers survive moves.
   @usableFromInline let storage: UnsafeMutablePointer<Value.Partial>
 
   @usableFromInline
@@ -56,8 +56,7 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
 
   @usableFromInline var hasFinished = false
   @usableFromInline var hasParserFailed = false
-  // Set only by the consuming `finish()` and `finishPartial()`, which leave the slot uninitialised
-  // for `deinit`.
+  // Set by consuming finishes so `deinit` skips deinitializing the moved-out slot.
   @usableFromInline var hasTakenStorage = false
 
   /// The most recent value state emitted by the stream.
@@ -99,10 +98,8 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
   ///   - type: The type being parsed. Only there to infer `Value`; defaults to it.
   ///   - initialValue: The partial to start parsing from.
   ///   - format: The format describing the parser that will consume bytes.
-  //
-  // Must stay `@inlinable`: the schema has to be built in the client module with `Value` concrete,
-  // or container roots reach `_openElement`/`_openValue` through value witnesses (~2.9% of a
-  // parse). See PROGRESSION.md, "`PartialsStream`'s entry points must stay `@inlinable`".
+  // Must stay `@inlinable` so client-built schemas specialize `_openElement`/`_openValue` (~2.9%
+  // of a parse). See PROGRESSION.md, "`PartialsStream`'s entry points must stay `@inlinable`".
   @inlinable
   public init(
     of type: Value.Type = Value.self,
@@ -121,8 +118,7 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
   }
 
   deinit {
-    // After a consuming `finish()` the slot is uninitialised, not refilled: refilling costs a
-    // template copy plus its destroy per parse.
+    // Consuming finishes leave the slot uninitialized to avoid refilling and destroying a copy.
     if !self.hasTakenStorage { self.storage.deinitialize(count: 1) }
     self.storage.deallocate()
   }
@@ -133,9 +129,8 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
   /// when a state is needed.
   ///
   /// - Parameter byte: Byte to feed into the parser.
-  //
-  // Must stay `@inlinable` so `JSONParser.parse` specializes into the caller: opaque, it was half
-  // the wall clock of every byte-fed row.
+  // Must stay `@inlinable` so `JSONParser.parse` specializes into callers (opaque cost half the
+  // wall clock of byte-fed rows).
   @inlinable
   public mutating func next(_ byte: UInt8) throws {
     guard !self.hasParserFailed else { throw StreamParsingError.parserFailed }
@@ -203,8 +198,7 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
       self.hasParserFailed = true
       throw error
     }
-    // Moved bitwise and `deinit` told so. `discard self` would skip the deinit, but it needs every
-    // stored property trivially destroyed, and the parser and sink own buffers.
+    // Bitwise move rather than `discard self`, because `parser` and `sink` own buffers needing `deinit`.
     let partial = self.storage.move()
     self.hasTakenStorage = true
     guard let value = Value(streamPartial: partial) else {
@@ -286,9 +280,8 @@ public struct PartialsStream<Value: StreamParseable>: ~Copyable {
     }
   }
 
-  // Out of line because it runs once, at EOF: inlined into an iterator's `next`, the parser's
-  // `finish(into:)` grew the caller and cost every call (AsyncProjected +7%). `@inline(never)`
-  // because cross-module optimization inlines even a non-inlinable body.
+  // Out of line because EOF runs once; inlining `finish(into:)` bloated iterators' `next`
+  // (AsyncProjected +7%). `@inline(never)` blocks CMO.
 #if !LifetimeView
   @unsafe
 #endif

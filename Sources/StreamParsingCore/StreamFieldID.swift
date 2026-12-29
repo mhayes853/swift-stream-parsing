@@ -7,10 +7,7 @@ public struct StreamFieldID: Hashable, Sendable {
   fileprivate let value: Int32
 }
 
-/// Bridges generated schema references to field identities.
-///
-/// This is generator/runtime support. Consumers should use the identifier expressions
-/// provided by `StreamParsingMacroSupport` instead of constructing numeric identities.
+// Generator/runtime SPI; callers use generated `StreamFieldID` references.
 public func _streamFieldID(_ schemaLocalIndex: Int32) -> StreamFieldID {
   precondition(schemaLocalIndex >= 0)
   return StreamFieldID(value: schemaLocalIndex)

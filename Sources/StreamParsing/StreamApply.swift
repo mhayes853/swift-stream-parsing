@@ -1,8 +1,7 @@
 import StreamParsingCore
 
-// A macro sees only a property type's syntax, so generated code emits every field into every apply
-// switch and overloads sort it out: the constrained one applies, and the unconstrained one's
-// `.unsupported` reaches the sink as a type mismatch. Dead combinations optimize away.
+// Macros see only syntax, so generated switches call overloaded helpers: the constrained one
+// applies and the fallback returns `.unsupported` as a type mismatch.
 
 @inlinable
 @inline(__always)

@@ -1,10 +1,7 @@
 // MARK: - Collection conversions
-//
-// `Array`, `Dictionary` and `Optional` ask only their element *type* how to parse, so a member's
-// strategy cannot reach through them. These three are strategies themselves, which lets one be
-// written for `[Date]` without a second protocol and without the macro reading the member's type.
-//
-// The members are inlinable so a client's concrete `Element` specialises the collecting loop.
+
+// Strategies for `Array`/`Dictionary`/`Optional` so element conversions compose without macro type
+// inspection; `@inlinable` so clients specialize element loops.
 
 /// Converts each element of a JSON array with `Element`, as an array of the converted values.
 ///
@@ -76,7 +73,7 @@ public enum StreamDictionaryConversion<Element: StreamCompletedValueConversion>:
 
   @inlinable
   public static func convertFromValue(_ value: [String: Element.Value]) -> Source {
-    // Sorted, as `Dictionary.streamPartialValue` is: the order is stable, not the document's.
+    // Sorted like `Dictionary.streamPartialValue` for deterministic order.
     var source = Source()
     for key in value.keys.sorted() {
       source.updateValue(ConvertedPartial<Element>(value: value[key]!), forKey: key)
@@ -119,9 +116,8 @@ public enum StreamOptionalConversion<Wrapped: StreamCompletedValueConversion>:
 
 // MARK: - Spelling a collection on its element's strategy
 
-// The cost of the names: inside a conforming type's own body, a bare `Array`, `Dictionary` or
-// `Optional` with no generic arguments names the alias, so `Array(repeating:count:)` does not
-// compile. `[T]`, `T?`, `Array<T>` and `Swift.Array` still mean the standard library's.
+// Inside conforming types, bare `Array`/`Dictionary`/`Optional` resolve to these aliases; use
+// `[T]`, `T?`, `Array<T>`, or `Swift.Array`.
 extension StreamCompletedValueConversion {
   /// This strategy applied to each element of an array: ``StreamArrayConversion``.
   public typealias Array = StreamArrayConversion<Self>
@@ -136,9 +132,7 @@ extension StreamCompletedValueConversion {
 // MARK: - Collecting an element
 
 extension ConvertedPartial {
-  // An element without a value was not completed by the parser (a source rebuilt by hand), so it
-  // converts here. One whose conversion already failed rethrows that failure rather than repeating
-  // it.
+  // Handles uncompleted sources (rebuilt by hand) and rethrows cached conversion failures.
   @inlinable
   func _streamCompletedValue() throws(Strategy.ConversionError) -> Strategy.Value {
     if let value = self.value { return value }
