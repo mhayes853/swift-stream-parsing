@@ -6,29 +6,23 @@ import SwiftSyntaxMacros
 // Generated declarations reference `StreamParsing` symbols; host files must `import StreamParsing`.
 
 extension TokenSyntax {
-  /// The conventional nested stream view type name.
   public static var streamView: Self { Self.identifier("View") }
-  /// The conventional nested partial-storage type name.
   public static var streamPartial: Self { Self.identifier("Partial") }
 }
 
 extension TypeSyntax {
-  /// `StreamParseable`, adopted by the whole type and by its generated partial.
   public static var streamParseable: Self { "StreamParsingCore.StreamParseable" }
-  /// `StreamParseableObject`, adopted by a generated object partial.
   public static var streamParseableObject: Self { "StreamParsingCore.StreamParseableObject" }
-  /// `StreamInitializable`, adopted by an enum without a default case to supply its fallback.
   public static var streamInitializable: Self { "StreamParsingCore.StreamInitializable" }
 }
 
-/// Selects the ownership model emitted for a stream view.
+/// Ownership model emitted for a stream view.
 public enum StreamViewMode: Hashable, Sendable {
-  /// Emits a compiler-checked, nonescapable view.
+  /// Compiler-checked, nonescapable view.
   case lifetime
-  /// Emits an `@unsafe` pointer-backed view.
+  /// `@unsafe` pointer-backed view.
   case unsafe
 
-  /// The mode selected by this package's `LifetimeView` trait.
   public static var packageDefault: Self {
     #if LifetimeView
       .lifetime
@@ -38,20 +32,17 @@ public enum StreamViewMode: Hashable, Sendable {
   }
 }
 
-/// Selects the initial representation of partial members.
+/// Initial representation of required properties in partial storage: optional (`nil`) or stream-initialized.
 public enum StreamPartialMembers: Hashable, Sendable {
-  /// Makes required source properties optional in partial storage.
   case optional
-  /// Initializes required properties using their stream initial value.
   case initialValue
 
 }
 
-/// Selects the storage a field's `String` leaves take in partial storage.
+/// Storage used for a field's `String` leaves in partial storage.
 public enum StreamPartialStrings: Hashable, Sendable {
-  /// `StreamString`, through `String.Partial`.
   case streamString
-  /// Swift `String` itself. Containers around it stay `StreamArray` and `StreamDictionary`.
+  /// Swift `String` directly; enclosing containers remain `StreamArray` and `StreamDictionary`.
   case string
 }
 
@@ -62,7 +53,7 @@ private enum StreamApplyOperation: Hashable, Sendable {
   case null
 }
 
-/// An access level for generated declarations.
+/// Access level for generated declarations.
 public enum StreamGeneratedAccessLevel: Hashable, Sendable {
   case `internal`
   case `fileprivate`
@@ -71,20 +62,18 @@ public enum StreamGeneratedAccessLevel: Hashable, Sendable {
 
 }
 
-/// Controls `@inlinable` on generated performance-sensitive declarations.
+/// Policy for `@inlinable` on generated declarations.
 public enum StreamInliningMode: Hashable, Sendable {
-  /// Inline declarations whose access crosses a module boundary.
+  /// Inline when access is `public` or `package`.
   case automatic
-  /// Requires public or package access so generated inlinable bodies can name their storage.
+  /// Always inline; requires `public` or `package` access.
   case always
   case never
 }
 
-/// Names shared by coordinated partial and view generation.
+/// Type names shared by generated partial and view declarations.
 public struct StreamGeneratedNames: Sendable {
-  /// The generated partial-storage type name.
   public var partialType: TokenSyntax
-  /// The generated view type name.
   public var viewType: TokenSyntax
 
   public init(partialType: TokenSyntax = .streamPartial, viewType: TokenSyntax = .streamView) {
@@ -107,43 +96,22 @@ func streamParsedMembers(_ source: String) -> MemberBlockItemListSyntax {
   return parsed
 }
 
-/// Options shared by every component of an object generation.
+/// Options shared across partial, view, and conversion generation.
 public struct StreamGenerationConfiguration: Sendable {
-  /// The ownership model emitted for views.
   public var viewMode: StreamViewMode
-  /// The visibility of generated conformance members.
   public var accessLevel: StreamGeneratedAccessLevel
-  /// The policy for generated `@inlinable` attributes.
   public var inlining: StreamInliningMode
-  /// Names shared by the generated declarations.
   public var names: StreamGeneratedNames
-  /// The generic parameters in scope where the `Partial` is declared: the host type's own and
-  /// those of any generic type enclosing it.
-  ///
-  /// A non-empty list selects the generic lowering. The `Partial` does not declare `Sendable`,
-  /// whose members' partials are not known to be, and its schema property is `@inlinable` under
-  /// the inlining policy, so the schema is built where the parameters are concrete. A field whose
-  /// type names one of these parameters is routed from its schema at build time, because the
-  /// overloads that route a concrete type resolve before the parameter is known.
+  /// Generic parameters in scope for `Partial` (the host's own and any enclosing types').
+  /// Non-empty lists omit `Sendable` on `Partial` and route generic fields from their schemas.
   public var genericParameters: [TokenSyntax]
-  /// The `StreamSchemaCache` the generated schema is built into and read from, or `nil` for
-  /// `StreamSchemaCache.shared`.
-  ///
-  /// Emitted inside the generated `Partial`, coerced to `StreamSchemaCache`, so a leading-dot
-  /// member such as `.shared` resolves; `Self` in it names the `Partial`. An inlinable schema
-  /// property (see `inlining`) can only name a cache that is `public` or `@usableFromInline`.
+  /// `StreamSchemaCache` expression for the generated schema, or `nil` for `.shared`.
+  /// Evaluated inside `Partial` (`Self` names `Partial`); must be `public` or `@usableFromInline`
+  /// when `streamSchema` is `@inlinable`.
   public var schemaCache: ExprSyntax?
-  /// A `StreamKeyDecodingStrategy` for the names of fields without `explicitKeys`, or `nil` to use
-  /// those names as they are.
-  ///
-  /// A built-in strategy spelled as a member (`.convertFromSnakeCase`, optionally qualified with
-  /// `StreamKeyDecodingStrategy`) is applied during generation, so the generated keys are
-  /// literals. Any other expression is emitted into the schema build, coerced to
-  /// `StreamKeyDecodingStrategy` as `schemaCache` is, and converts each key as the schema is
-  /// built. `decodedKeys(for:)` resolves a field's keys the same way for a macro's own code. A
-  /// custom strategy is evaluated wherever its keys are, inside and outside the `Partial`, so it
-  /// should not refer to `Self`. Raw-value enum representations have no object keys, and ignore
-  /// it.
+  /// `StreamKeyDecodingStrategy` expression for fields without `explicitKeys`, or `nil` for raw names.
+  /// Built-in member spellings resolve at macro expansion; other expressions run at schema build
+  /// and should not reference `Self`. Ignored by raw-value enums.
   public var keyDecodingStrategy: ExprSyntax?
 
   public init(
@@ -199,32 +167,20 @@ extension StreamViewMode {
   }
 }
 
-/// Describes one property in generated stream partial storage.
+/// Describes one property in generated partial storage.
 public struct StreamParseableField: Sendable {
-  /// The Swift member identifier, including backticks when already escaped.
   public var name: TokenSyntax
-  /// The completed property's declared type.
   public var type: TypeSyntax
-  /// The byte-exact keys that select this field, used as written, or `nil` for its name without
-  /// backticks, which the configuration's `keyDecodingStrategy` converts.
-  ///
-  /// A wildcard name (`_`), which only an enum's unlabelled associated value may use, has no name
-  /// to convert: with `nil`, the enum generation keys it by its position, `_<index>`, which no
-  /// strategy converts, as `Codable` does not.
+  /// Byte-exact keys used as written, or `nil` to convert `name` via `keyDecodingStrategy`
+  /// (wildcard `_` enum payloads default to positional `_<index>` keys without conversion).
   public var explicitKeys: [String]?
-  /// An optional initial capacity expression for streaming containers.
   public var initialCapacity: ExprSyntax?
-  /// A type conforming to `StreamCompletedValueConversion`.
+  /// Type conforming to `StreamCompletedValueConversion`.
   public var completedConversion: TypeSyntax?
-  /// The storage of every `String` leaf in `type`: the type itself, an optional of it, or an array
-  /// element or dictionary value at any depth. Matched by spelling (`String`, `Swift.String`), so an
-  /// alias keeps `StreamString`. A `completedConversion`'s `Source` is the storage instead, so a
-  /// validated plan rejects `.string` beside one and a recovery plan ignores it.
+  /// Storage for `String`/`Swift.String` leaves in `type` (matched syntactically, ignoring aliases).
+  /// Mutually exclusive with `completedConversion` in validated plans.
   public var partialStrings: StreamPartialStrings
-  /// The whole type's declared default for this property.
-  ///
-  /// Only `conversionsSyntax` reads it: `init(orInitial:)` falls back to it for a nonoptional
-  /// field with a `completedConversion`, which has no stream initial value to use instead.
+  /// Fallback used by `init(orInitial:)` for a nonoptional field with `completedConversion`.
   public var defaultValue: ExprSyntax?
 
   public init(
@@ -246,15 +202,12 @@ public struct StreamParseableField: Sendable {
   }
 }
 
-/// A stored field as emitted in a generated object `Partial`.
+/// Stored field metadata emitted in a generated object `Partial`.
 public struct StreamPartialFieldDescriptor: Sendable {
-  /// The generated member identifier, escaped with backticks when needed.
   public let memberName: TokenSyntax
-  /// The member name without backticks.
   public let unescapedName: String
-  /// The exact generated property type, including any optional wrapper.
   public let storageType: TypeSyntax
-  /// The keys that route to this member, in their supplied order. Emit the first.
+  /// Keys routing to this member in supplied order; emit the first.
   public let keys: [StreamDecodedKey]
 
   public init(
@@ -270,16 +223,11 @@ public struct StreamPartialFieldDescriptor: Sendable {
   }
 }
 
-/// Additive syntax for a generated object or enum payload `Partial` struct.
-///
-/// Members are appended after generated members. The caller is responsible for avoiding names
-/// and conformances already supplied by the generator.
+/// Additive attributes, conformances, and members appended to a generated `Partial` struct.
+/// Callers must avoid colliding with generated member names and conformances.
 public struct StreamPartialCustomization {
-  /// Attributes applied to the `Partial` declaration itself.
   public var attributes: AttributeListSyntax
-  /// Protocols added after the generated conformances.
   public var conformances: [TypeSyntax]
-  /// Properties, initializers, methods, and other declarations inside `Partial`.
   public var members: MemberBlockItemListSyntax
 
   public init(
@@ -297,27 +245,17 @@ public struct StreamPartialCustomization {
   }
 }
 
-/// An invalid combination in an object-generation description.
+/// Validation errors for object and enum generation plans.
 @nonexhaustive
 public enum StreamObjectGenerationError: Error, Equatable, Sendable, CustomStringConvertible {
-  /// Explicit inlining requires public or package access for the generated storage.
   case incompatibleInliningAccess
-  /// A field has no identifier text.
   case emptyFieldName
-  /// A field name isn't a Swift identifier token.
   case invalidFieldName(String)
-  /// More than one field uses the same Swift identifier.
   case duplicateField(String)
-  /// More than one field claims the same byte-exact decoded key.
   case duplicateKey(String)
-  /// A converted field also specifies a container capacity.
   case initialCapacityWithCompletedConversion(field: String)
-  /// A nonoptional converted field has no `defaultValue` for `init(orInitial:)`.
   case missingCompletedConversionDefault(field: String)
-  /// A converted field also asks for `String` storage, which its strategy's `Source` decides.
   case partialStringsWithCompletedConversion(field: String)
-  /// Members or a recognition hook were supplied for a raw-value enum, whose partial is a
-  /// library type.
   case hooksRequireObjectRepresentation
 
   public var description: String {
@@ -340,17 +278,13 @@ public enum StreamObjectGenerationError: Error, Equatable, Sendable, CustomStrin
   }
 }
 
-/// A reusable plan for generating object partial-storage syntax.
+/// Reusable plan for generating object `Partial`, `View`, and conversion syntax.
+/// Generated code expects the host file to `import StreamParsing`.
 public struct StreamObjectGeneration: Sendable {
-  /// The fields as supplied, in stable generated order. Their resolved keys are in
-  /// `partialFields`.
   public let fields: [StreamParseableField]
   // Parallel to `fields`.
   private let keys: [[StreamDecodedKey]]
-  /// The generated `Partial` storage fields, in the same order as `fields`.
-  ///
-  /// `storageType` reflects `partialMembers`, converted values, and container lowering. These
-  /// descriptors describe emitted syntax rather than resolving Swift type aliases.
+  /// Emitted `Partial` field descriptors in `fields` order, reflecting syntactic lowering without resolving aliases.
   public var partialFields: [StreamPartialFieldDescriptor] {
     zip(self.fields, self.keys).map { field, keys in
       StreamPartialFieldDescriptor(
@@ -362,14 +296,13 @@ public struct StreamObjectGeneration: Sendable {
     }
   }
 
-  /// The representation used for required partial members.
   public let partialMembers: StreamPartialMembers
   public let configuration: StreamGenerationConfiguration
   private var schemaPlan: SchemaPlan
   // Recovery plans skip `conversionsSyntax` validation.
   let isValidated: Bool
 
-  /// Creates and validates an object generation plan.
+  /// Creates and validates an object generation plan, throwing `StreamObjectGenerationError` on invalid input.
   public init(
     fields: some Sequence<StreamParseableField>,
     partialMembers: StreamPartialMembers = .optional,
@@ -413,10 +346,7 @@ public struct StreamObjectGeneration: Sendable {
     )
   }
 
-  /// Creates a recovery plan after the caller has diagnosed invalid source.
-  ///
-  /// Skips validation so a macro can emit its own diagnostics and recovery expansion.
-  /// The resulting syntax may contain the errors present in the supplied fields.
+  /// Creates an unvalidated recovery plan for emitting expansion syntax after diagnosing source errors.
   public init(
     diagnosedFields fields: some Sequence<StreamParseableField>,
     partialMembers: StreamPartialMembers = .optional,
@@ -731,25 +661,16 @@ public struct StreamObjectGeneration: Sendable {
     return result
   }
 
-  /// Field names and their `StreamFieldID` expressions, in declaration order.
-  ///
-  /// Aliases share the identifier of their declared field. The expressions can be
-  /// used in added members and recognition handlers without depending on schema layout.
+  /// Field names paired with their `StreamFieldID` expressions in declaration order; aliases share their field's ID.
   public var fieldIdentifiers: [(name: TokenSyntax, identifier: ExprSyntax)] {
     self.fields.enumerated().map { index, field in
       (name: field.name, identifier: ExprSyntax("StreamParsingCore._streamFieldID(\(raw: index))"))
     }
   }
 
-  /// Generates a complete stream-compatible struct and builds additive customizations.
-  ///
-  /// `partialCustomization` adds attributes, conformances, and members to the generated struct.
-  /// Its members and `additionalMembers` are appended after generated members.
-  /// Additional stored members must provide default values and satisfy `Sendable`.
-  /// Recognition runs once per declared key, including aliases and repeats, before its
-  /// value is applied. Unknown keys are not reported. An empty body installs no hook.
-  /// The hook receives expressions for the mutable partial and recognized `StreamFieldID`.
-  /// Use `fieldIdentifiers` to compare that identifier with a declared field.
+  /// Generates the `Partial` struct with optional customizations and a field-recognition hook.
+  /// Additional stored members must have defaults and be `Sendable`; `onFieldRecognized` runs
+  /// before applying each recognized key (receiving `self` and the `StreamFieldID` from `fieldIdentifiers`).
   public func structDeclarationSyntax(
     in context: some MacroExpansionContext,
     partialCustomization: StreamPartialCustomization = StreamPartialCustomization(),

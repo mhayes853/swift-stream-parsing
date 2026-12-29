@@ -2,14 +2,8 @@ import SwiftSyntax
 import SwiftSyntaxBuilder
 
 extension TypeSyntaxProtocol {
-  /// Removes one explicit optional layer (`T?`, `Optional<T>`, or `Swift.Optional<T>`), the layer
-  /// a partial member flattens: `T?` has the partial `T.Partial?`, so `T??` has
-  /// `Optional<T>.Partial?`. What remains is spelled `Optional<T>` rather than `T?`, so that
-  /// `.Partial` can follow it. Does not resolve type aliases or unwrap optional elements inside
-  /// containers.
-  ///
-  /// One layer, not every layer: schemas built for `T?` would read and write a `T??` member's
-  /// storage as the shallower type.
+  /// Unwraps one syntactic optional layer (`T?`, `Optional<T>`, `Swift.Optional<T>`), normalizing
+  /// any remaining inner `U?` to `Optional<U>` so `.Partial` can follow; does not resolve aliases.
   public var streamUnwrappedOptionalType: TypeSyntax {
     let type = TypeSyntax(self)
     let wrapped: TypeSyntax

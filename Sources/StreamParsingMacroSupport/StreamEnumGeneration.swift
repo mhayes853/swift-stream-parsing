@@ -2,33 +2,26 @@ import SwiftSyntax
 import SwiftSyntaxBuilder
 import SwiftSyntaxMacros
 
-/// How an enum appears in the stream.
+/// Wire representation of a generated stream enum.
 @nonexhaustive
 public enum StreamEnumRepresentation: Hashable, Sendable {
-  /// A string such as `"live"`, matched against each case's keys. A partial string resolves to
-  /// the shortest case it is a prefix of, so `live` may later become `livestream`.
+  /// String raw value; partial strings resolve to the shortest matching prefix case.
   case stringRawValue
-  /// A number such as `5`. The raw type is its own partial, so conversion is `init(rawValue:)`.
+  /// Numeric raw value whose raw type serves as its own `Partial`.
   case numericRawValue(TypeSyntax)
-  /// An object keyed by case, as `Codable` encodes an enum without a raw type:
-  /// `{"text":{"body":"hi"}}`. Associated values are keyed by label, or `_0`, `_1`, ....
+  /// Case-keyed object (`{"case":{...}}`); unlabelled associated values use `_0`, `_1`, ....
   case caseKeyedObject
 }
 
 /// Describes one case of a generated stream enum.
 public struct StreamParseableEnumCase: Sendable {
-  /// The Swift case identifier, including backticks when already escaped.
   public var name: TokenSyntax
-  /// `.stringRawValue`: the raw value and its aliases. `.caseKeyedObject`: the object keys. Used as
-  /// written; `nil` uses the case name without backticks, which the configuration's
-  /// `keyDecodingStrategy` converts under `.caseKeyedObject` only: a raw value is a value, not a
-  /// key. `.numericRawValue` ignores them.
+  /// Explicit raw values (`.stringRawValue`) or object keys (`.caseKeyedObject`); ignored for `.numericRawValue`.
+  /// When `nil`, defaults to `name` (converted by `keyDecodingStrategy` under `.caseKeyedObject` only).
   public var explicitKeys: [String]?
-  /// One field per associated value, in declaration order. A wildcard name (`_`) is an
-  /// unlabelled value: it is named `_<position>`, and keyed that way when it has no keys.
+  /// Associated-value fields in order; wildcard (`_`) fields become positional `_<index>`.
   public var associatedValues: [StreamParseableField]
-  /// The namespace holding the case's payload `Partial` and `Value`. `nil` uses `<Case>Payload`.
-  /// Ignored for a case without associated values.
+  /// Payload namespace holding `Partial` and `Value`, defaulting to `<Case>Payload` when associated values exist.
   public var payloadTypeName: TokenSyntax?
 
   public init(
@@ -44,17 +37,15 @@ public struct StreamParseableEnumCase: Sendable {
   }
 }
 
-/// Information supplied when customizing an associated-value case's payload namespace.
+/// Metadata passed when customizing an associated-value case's payload namespace.
 public struct StreamEnumPayloadInfo {
   public let caseName: TokenSyntax
   public let payloadTypeName: TokenSyntax
-  /// Fields in declaration order, with wildcard names resolved to positional names.
+  /// Associated-value fields with wildcard names resolved to `_<index>`.
   public let fields: [StreamParseableField]
-  /// The generated payload `Partial` storage fields, in the same order as `fields`.
   public let partialFields: [StreamPartialFieldDescriptor]
 
-  /// Creates payload customization information, resolving `partialFields` from `fields`. Pass the
-  /// enum generation's `configuration`, whose key decoding strategy the descriptors' keys follow.
+  /// Creates payload info, deriving `partialFields` using `configuration`.
   public init(
     caseName: TokenSyntax,
     payloadTypeName: TokenSyntax,
@@ -70,7 +61,6 @@ public struct StreamEnumPayloadInfo {
     )
   }
 
-  /// Creates payload customization information with explicitly supplied partial field metadata.
   public init(
     caseName: TokenSyntax,
     payloadTypeName: TokenSyntax,
@@ -84,22 +74,20 @@ public struct StreamEnumPayloadInfo {
   }
 }
 
-/// Selects generated or caller-supplied syntax for a case's entire payload namespace.
+/// Controls how an associated-value case's payload namespace is emitted.
 public enum StreamEnumPayloadCustomization {
-  /// Generate the usual namespace, adding syntax to its nested `Partial`.
+  /// Emit the generated namespace with additive `Partial` customizations.
   case generated(partial: StreamPartialCustomization)
-  /// Use a complete declaration supplied by the caller. It must expose the expected nested
-  /// `Partial` and `Value` types used by the generated enum's schema and conversions.
+  /// Emit a caller-supplied namespace exposing compatible nested `Partial` and `Value` types.
   case replacement(DeclSyntax)
 }
 
-/// A reusable plan for generating a stream enum's partial and conversions.
+/// Reusable plan for generating a stream enum's partial and conversion syntax.
+/// Generated code expects the host file to `import StreamParsing`.
 public struct StreamEnumGeneration: Sendable {
-  /// The cases in stable generated order.
   public let cases: [StreamParseableEnumCase]
   public let representation: StreamEnumRepresentation
-  /// The case `init(orInitial:)` falls back to. Without one, the host must adopt
-  /// `TypeSyntax.streamInitializable` to supply `init(orInitial:)`.
+  /// Fallback case for `init(orInitial:)`; when `nil`, the host must conform to `StreamInitializable`.
   public let defaultCase: TokenSyntax?
   public let configuration: StreamGenerationConfiguration
 
@@ -124,12 +112,8 @@ public struct StreamEnumGeneration: Sendable {
     let generation: StreamObjectGeneration
   }
 
-  /// Creates and validates an enum generation plan.
-  ///
-  /// Throws `StreamObjectGenerationError`: `.duplicateKey` for a key claimed by two cases,
-  /// `.incompatibleInliningAccess`, and the object-field errors for a case's associated values,
-  /// including `.missingCompletedConversionDefault`. Names that don't compile, such as a
-  /// duplicate case or payload type, are left to the compiler.
+  /// Creates and validates an enum generation plan, throwing `StreamObjectGenerationError` on
+  /// duplicate keys, invalid inlining access, or invalid associated-value fields.
   public init(
     cases: [StreamParseableEnumCase],
     representation: StreamEnumRepresentation,
@@ -145,9 +129,7 @@ public struct StreamEnumGeneration: Sendable {
     )
   }
 
-  /// Creates a recovery plan after the caller has diagnosed invalid source.
-  ///
-  /// Skips validation so a macro can emit its own diagnostics and recovery expansion.
+  /// Creates an unvalidated recovery plan for emitting expansion syntax after diagnosing source errors.
   public init(
     diagnosedCases cases: [StreamParseableEnumCase],
     representation: StreamEnumRepresentation,
@@ -239,15 +221,12 @@ public struct StreamEnumGeneration: Sendable {
     )
   }
 
-  /// Case names and the `StreamFieldID` expressions their keys report to `onFieldRecognized`,
-  /// in declaration order. Aliases share an identifier. Empty for raw-value representations,
-  /// which have no object fields.
+  /// Case names paired with their `StreamFieldID` expressions in declaration order; empty for raw-value enums.
   public var fieldIdentifiers: [(name: TokenSyntax, identifier: ExprSyntax)] {
     self.object?.fieldIdentifiers ?? []
   }
 
-  /// The generated top-level object `Partial` fields, or `nil` for a raw-value representation.
-  /// An empty case-keyed enum returns an empty array.
+  /// Top-level object `Partial` field descriptors, or `nil` for raw-value representations.
   public var partialFields: [StreamPartialFieldDescriptor]? {
     self.object?.partialFields
   }
@@ -257,19 +236,9 @@ public struct StreamEnumGeneration: Sendable {
 
   // MARK: - Partial
 
-  /// Generates the partial representation.
-  ///
-  /// Raw-value representations produce `typealias Partial`. `.caseKeyedObject` produces the
-  /// partial struct, whose view gains `ResolvedView` and `resolved`, followed by one namespace per
-  /// case with associated values, holding that payload's `Partial` and `Value`.
-  ///
-  /// `partialCustomization` and the existing hooks apply to the top-level object partial.
-  /// `payloadCustomization` runs for each case with associated values. Its `.generated` result
-  /// customizes that payload's `Partial`; `.replacement` emits an entire caller-built payload
-  /// namespace. A replacement must expose the expected nested `Partial` and `Value` interfaces.
-  /// `ResolvedView` and `resolved` are reserved view member names. A raw-value partial is a
-  /// library type, so non-empty customizations or hooks throw
-  /// `StreamObjectGenerationError.hooksRequireObjectRepresentation`.
+  /// Generates `typealias Partial` for raw-value enums, or the `Partial` struct (with `View.ResolvedView`
+  /// and `View.resolved`) plus per-case payload namespaces for `.caseKeyedObject`.
+  /// Throws `StreamObjectGenerationError.hooksRequireObjectRepresentation` if customizations or hooks are passed for raw-value enums.
   public func partialSyntax(
     in context: some MacroExpansionContext,
     partialCustomization: StreamPartialCustomization = StreamPartialCustomization(),
@@ -420,13 +389,8 @@ public struct StreamEnumGeneration: Sendable {
 
   // MARK: - Conversions
 
-  /// Generates `streamPartialValue` and `init?(streamPartial:)`, plus `init(orInitial:)` when
-  /// there is a default case.
-  ///
-  /// `streamPartialValue` follows `partialValueInlining`, or when it is `nil`,
-  /// `configuration.inlining` for raw values and `.never` for `.caseKeyedObject`: an inlinable
-  /// `switch self` over a public enum that isn't `@frozen` does not compile under library
-  /// evolution. The other members follow `configuration.inlining`.
+  /// Generates `streamPartialValue`, `init?(streamPartial:)`, and (when `defaultCase` is set) `init(orInitial:)`.
+  /// When `partialValueInlining` is `nil`, `streamPartialValue` defaults to `.never` for `.caseKeyedObject` (to stay library-evolution safe) and `configuration.inlining` otherwise.
   public func conversionsSyntax(
     partialValueInlining: StreamInliningMode? = nil
   ) -> MemberBlockItemListSyntax {

@@ -1,18 +1,12 @@
 import SwiftSyntax
 import SwiftSyntaxBuilder
 
-/// A stored property of the whole type that is absent from the partial and has no initializer.
-///
-/// Every generated conversion initializer assigns it `value`. A property that declares its own
-/// initializer is already set and must not be listed; for a `let`, a second assignment does not
-/// compile.
+/// Stored property absent from `Partial` that generated conversion initializers assign `value`.
+/// Omit properties that already have a default initializer (reassigning a `let` won't compile).
 public struct StreamUnparsedMember: Sendable {
-  /// The Swift member identifier, including backticks when already escaped.
   public var name: TokenSyntax
-  /// The expression assigned by the conversion initializers.
   public var value: ExprSyntax
 
-  /// Creates an unparsed member assigned `value`, which is `nil` by default.
   public init(name: TokenSyntax, value: some ExprSyntaxProtocol = NilLiteralExprSyntax()) {
     self.name = name
     self.value = ExprSyntax(value)
@@ -20,28 +14,9 @@ public struct StreamUnparsedMember: Sendable {
 }
 
 extension StreamObjectGeneration {
-  /// Generates the members that make the whole type `StreamParseable` against this plan's
-  /// partial: `streamPartialValue`, `init?(streamPartial:)`, and `init(orInitial:)`.
-  ///
-  /// Place the result in an extension of the whole type rather than its body: initializers
-  /// declared in the body suppress the memberwise initializer. Each field's `name` must name a
-  /// stored property of the whole type whose type is the field's `type`.
-  ///
-  /// A configured partial type name other than `Partial` also emits `typealias Partial`.
-  ///
-  /// `init(orInitial:)` falls back to each member's stream initial value, recursively. A
-  /// converted member has no such value, so a nonoptional one falls back to its `defaultValue`.
-  ///
-  /// - Parameters:
-  ///   - unparsedMembers: Stored properties absent from the partial that have no initializer.
-  ///   - partialValueInlining: Inlining for `streamPartialValue`, the only generated member that
-  ///     reads the whole type's stored properties. `nil` uses `configuration.inlining`. The plan
-  ///     doesn't check that those properties are readable from an inlinable context; a host
-  ///     whose properties are less visible than the type passes `.never`.
-  /// - Throws: `StreamObjectGenerationError.missingCompletedConversionDefault` for a nonoptional
-  ///   converted field without a `defaultValue`, and `.duplicateField` for an unparsed member
-  ///   that repeats a name. A plan created with `diagnosedFields:` skips these checks and emits
-  ///   recovery syntax instead.
+  /// Generates `streamPartialValue`, `init?(streamPartial:)`, `init(orInitial:)`, and `typealias Partial` when renamed.
+  /// Emit in an extension to preserve the memberwise initializer; pass `partialValueInlining: .never` when stored properties are less visible than the host.
+  /// Throws `StreamObjectGenerationError.missingCompletedConversionDefault` or `.duplicateField` (skipped for recovery plans).
   public func conversionsSyntax(
     unparsedMembers: [StreamUnparsedMember] = [],
     partialValueInlining: StreamInliningMode? = nil

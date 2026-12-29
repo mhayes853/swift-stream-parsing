@@ -1,12 +1,9 @@
 import SwiftSyntax
 import SwiftSyntaxBuilder
 
-/// A byte-exact match against the UTF-8 encoding of a string.
-///
-/// The generated predicates expect an expression whose value provides `count`,
-/// `_streamPaddedLeadingWord()`, and `_streamPaddedWord(at:)`, such as `Span<UInt8>`.
+/// Generates byte-exact UTF-8 equality predicates against a `Span<UInt8>`-like byte buffer
+/// providing `count`, `_streamPaddedLeadingWord()`, and `_streamPaddedWord(at:)`.
 public struct StreamUTF8Match: Hashable, Sendable {
-  /// The string whose UTF-8 encoding is matched.
   public let value: String
 
   public init(_ value: String) {
@@ -21,10 +18,7 @@ public struct StreamUTF8Match: Hashable, Sendable {
     hasher.combine(Array(self.value.utf8))
   }
 
-  /// Generates a complete byte-exact equality predicate.
-  ///
-  /// The expression may occur more than once in the returned syntax. Bind
-  /// side-effecting input to a local first when it must be evaluated exactly once.
+  /// Emits a UTF-8 equality predicate; `bytes` may be evaluated more than once.
   public func condition(matching bytes: some ExprSyntaxProtocol) -> ExprSyntax {
     guard !self.value.isEmpty else { return "(\(bytes)).count == 0" }
     let remaining = streamRemainingUTF8Condition(self, matching: bytes)
@@ -34,9 +28,8 @@ public struct StreamUTF8Match: Hashable, Sendable {
   }
 }
 
-/// A byte-exact predicate that accepts any of several UTF-8 strings.
+/// Byte-exact UTF-8 disjunction predicate over several strings.
 public struct StreamUTF8MatchSet: Hashable, Sendable {
-  /// The accepted strings, in their original order.
   public let values: [String]
 
   public init(_ values: some Sequence<String>) {
@@ -51,9 +44,7 @@ public struct StreamUTF8MatchSet: Hashable, Sendable {
     self.values.forEach { hasher.combine(Array($0.utf8)) }
   }
 
-  /// Generates a predicate that is true when any value matches.
-  ///
-  /// An empty set produces `false`. The input expression may occur more than once.
+  /// Emits a predicate matching any string (`false` if empty); `bytes` may be evaluated more than once.
   public func condition(matching bytes: some ExprSyntaxProtocol) -> ExprSyntax {
     let conditions = self.values.map { StreamUTF8Match($0).condition(matching: bytes) }
     guard let first = conditions.first else { return ExprSyntax(BooleanLiteralExprSyntax(false)) }
