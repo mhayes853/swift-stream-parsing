@@ -1,16 +1,14 @@
 #if arch(arm64) || arch(x86_64)
   import StreamParsingShims
 
-  // The structural run's 64-byte block path: `consumeStructural`'s walk driven by the three masks
-  // of `stream_parsing_classify_structural_block` (NEON inlined; the AVX2 twin is a call per
-  // block). Every arm restates its `consumeStructural` arm -- same events, spans, failure offsets
-  // and error reasons; anything the masks cannot settle goes back to the scalar loop at the byte it
-  // starts on. See PROGRESSION.md, "The structural block walk".
+  // `consumeStructural`'s walk driven by the masks of `stream_parsing_classify_structural_block`.
+  // Every arm restates its `consumeStructural` arm (same events, spans, failure offsets and error
+  // reasons), so change them together; anything the masks cannot settle goes back to the scalar
+  // loop at the byte it starts on. PROGRESSION.md, "The structural block walk".
   extension JSONParser {
-    // The walk's mask arithmetic, spelled once per architecture. A variable shift is one instruction
-    // on arm64; on baseline x86-64 it is three micro-operations and claims `rcx`, which the walk
-    // has no spare register for. There the same words come from the mask's own lowest set bit, by
-    // `neg`, `and` and `xor`, and a constant shift.
+    // The mask arithmetic is spelled per architecture: a variable shift is one instruction on
+    // arm64, but on baseline x86-64 it claims `rcx`, which the walk has no spare register for.
+    // There the same words come from the mask's own lowest set bit.
 
     // Bits 0...bit, where `bit` is the lowest one set in `mask`.
     @inlinable
@@ -19,9 +17,8 @@
       #if arch(x86_64)
         return mask ^ (mask &- 1)
       #else
-        // `1 << bit` is in range for every bit of a 64-bit mask, and the wrapping `&<< 1` folds
-        // bit 63 to zero, whose `&- 1` is all ones -- which is the right answer there (nothing lies
-        // above byte 63).
+        // The wrapping `&<< 1` folds bit 63 to zero, whose `&- 1` is all ones: the right answer
+        // there.
         return ((UInt64(1) &<< UInt64(bit)) &<< 1) &- 1
       #endif
     }
@@ -37,10 +34,10 @@
       #endif
     }
 
-    // Every bit from `bit + count` up, on the same terms. On arm64 `bit + count` must be below 64;
-    // on x86-64 the bit is shifted out and nothing is left, which is what lets the walk there drop
-    // its tests for a token that ends on the block's last byte: an empty mask ends the block, and
-    // the next begins where such a token would have moved the grid.
+    // Every bit from `bit + count` up, on the same terms. On arm64 `bit + count` must be below 64.
+    // On x86-64 an overflowing bit is shifted out, and the empty mask ends the block where such a
+    // token would have moved the grid, so the walk there drops its tests for one that ends on the
+    // last byte.
     @inlinable
     @_transparent
     static func fromLowest(_ mask: UInt64, bit: Int, plus count: UInt64) -> UInt64 {
@@ -51,8 +48,8 @@
       #endif
     }
 
-    // Entered with a structural state, no token in flight and a whole block ahead. Returns where
-    // the scalar loop resumes, `state`/`depth`/`containers` written back. Out of line like `consumeSkipBlocks`: the classifier's hoisted constants would put a d8
+    // Entered with a structural state, no token in flight and a whole block ahead; returns where
+    // the scalar loop resumes. Out of line: the classifier's hoisted constants would put a d8
     // save/restore in the prologue of `consumeStructuralRun`, which every byte-fed token pays.
     @inlinable
     @inline(never)
@@ -66,9 +63,9 @@
       into sink: inout Sink
     ) throws(JSONParsingError) -> Int {
       var p = from
-      // The grid moves with the tokens, so carries are always zero: the walk only consumes tokens
-      // that finish in the block, and re-anchors at the end of one that runs past it. Measured: a
-      // fixed grid with real carries classifies every long string's interior, GSoC/LLM -9%/-20%.
+      // The grid moves with the tokens, so carries are always zero: the walk re-anchors at the end
+      // of a token that runs past the block. A fixed grid with real carries classifies every long
+      // string's interior (LLM -20%).
       outer: while p &+ 64 <= to {
         let classes = stream_parsing_classify_structural_block(
           base.advanced(by: p).assumingMemoryBound(to: UInt8.self), 0, 0
@@ -76,9 +73,8 @@
         // Anything unusual is the scalar loop's, from this block's first byte, so the byte an
         // error names is the byte the scalar loop names.
         if classes.needs_scalar != 0 { return p }
-        // Nothing in the block for the walk to buy (the field's comment says what that means), so
-        // it is the ladder's, which comes back at the next indentation or string it meets. A
-        // function of this block alone -- no strikes, no verdict, no history.
+        // A function of this block alone, with no history: the ladder comes back at the next
+        // indentation or string it meets.
         if classes.ladder_block != 0 { return p }
         let containsNonASCII = classes.non_ascii != 0
         var mask = classes.starts
@@ -89,15 +85,13 @@
           let byte = base.load(fromByteOffset: at, as: UInt8.self)
           let raw = state.rawValue
 
-          // The quote arm, ahead of the ladder exactly as it is in `consumeStructural`: a key or
-          // a string value, in a state that admits one.
           if byte == .asciiQuote, raw <= State.firstKey.rawValue,
             raw != State.afterValue.rawValue
           {
             let consumed = Self.throughLowest(mask, bit: bit)
             let closers = classes.quote & ~consumed
-            // No closing quote in this block: the scalar arm's scan, restated. Measured: handing
-            // the token back re-classified the block per string (Qwen workspace -26%, LLM -3%).
+            // Scanned here because handing the token back re-classified the block per string (Qwen
+            // workspace -26%).
             guard closers != 0 else {
               let run = streamStringRun(base: base, from: at &+ 1, to: to)
               let closed =
@@ -118,8 +112,6 @@
                     mask &= UInt64.max &<< UInt64(next &- p)
                     continue
                   }
-                  // Cut by the chunk end: `consumeStringRun` takes the token from the opening
-                  // quote, exactly as it does when the scalar arm hands it over.
                   self.stringBeginPending = true
                   state = .inString
                   return at &+ 1
@@ -167,19 +159,15 @@
               classes.backslash & ~consumed & Self.belowLowest(closers, bit: closeBit)
 
             if escapes != 0 {
-              // A key with an escape in it is rare enough not to be worth a second decoder here;
-              // the scalar loop buffers it through `consumeKeyRun` as it does today.
+              // Rare enough not to be worth a second decoder here: the scalar loop buffers the key
+              // through `consumeKeyRun`.
               guard raw <= State.firstValue.rawValue else { return at }
-              // A string value with an escape, decoded as the scalar run decodes it. It does not
-              // fuse the following comma (the fields do not hold this walk's container stack), so
-              // a finished token comes back `.afterValue` and the walk takes the comma itself.
               self.isKeyToken = false
               let run = streamStringRun(base: base, from: at &+ 1, to: to)
               let next = try self.consumeEscapedStringInRun(
                 base: base, quoteAt: at, from: at &+ 1, to: to, run: run, into: &sink
               )
               state = self.state
-              // A token the chunk cut, or an escape left to the per-byte states, is non-structural.
               if !state.isStructural { return next }
               if next &- p >= 64 {
                 p = next
@@ -213,12 +201,10 @@
                 base: base, from: at &+ 1, to: closeAt, containsNonASCII: containsNonASCII,
                 into: &sink
               )
-              // The colon, taken with its key: it sits against the closing quote in every style
-              // producers emit (`"k":`, `"k": `, indented), so this is not a spacing bet, and it
-              // spares each member a whole trip round the mask loop for a byte that emits nothing.
-              // `closeBit != 63` keeps the load inside the block (and so inside the chunk). Any
-              // other byte -- `"k" :`, or an error -- goes round the loop as before, and the
-              // `.afterKey` arm names it at the same offset.
+              // The colon sits against the closing quote in every style producers emit, so taking
+              // it with its key spares each member a trip round the mask loop. `closeBit != 63`
+              // keeps the load inside the block. Any other byte goes round the loop, where the
+              // `.afterKey` arm names an error at the same offset.
               if closeBit != 63,
                 base.load(fromByteOffset: closeAt &+ 1, as: UInt8.self) == .asciiColon
               {
@@ -254,9 +240,8 @@
                 try Self.fail(.depthExceeded, byteOffset: self.consumedByteCount &+ at)
               }
               Self.pushContainer(object: true, depth: &depth, containers: &containers)
-              // The skip scanner owns the subtree from here; the dispatcher re-enters it. Measured:
-              // skipping in place here lost where subtrees outlive the block (sweep mean +4.07% vs
-              // +5.24%) -- see PROGRESSION.md, "Skipping a subtree inside the block walk".
+              // Skipping in place here lost where subtrees outlive the block. PROGRESSION.md,
+              // "Skipping a subtree inside the block walk (built, measured, rejected)".
               if disposition != .stream {
                 self.skipEndDepth = UInt8(truncatingIfNeeded: depth &- 1)
                 state = .skipping
@@ -336,29 +321,24 @@
               mask &= Self.fromLowest(mask, bit: bit, plus: 4)
               continue
             case .asciiDash, .asciiZero ... .asciiNine:
-              // The extent is the first `scalar_end` bit above the token: one `tzcnt` in place of
-              // `streamNumberRunEnd`'s dependent load/lookup/movemask chain per number. That bit
-              // is where a *valid* number ends; a malformed one (`12abc`) runs on to it, fails
-              // the whole-token parse before anything is emitted, and goes back to the scalar
-              // loop at its first byte with the state untouched -- so `12abc` still reports
-              // `unexpectedToken` at the `a`, from the code that has always reported it.
+              // The first `scalar_end` bit above the token is where a *valid* number ends. A
+              // malformed one (`12abc`) fails the whole-token parse before anything is emitted and
+              // goes back to the scalar loop with the state untouched, which reports
+              // `unexpectedToken` at the `a`.
               let ends = classes.scalar_end & Self.fromLowest(mask, bit: bit, plus: 0)
               var end = p &+ ends.trailingZeroBitCount
               if ends == 0 {
-                // The number runs out of the block (`end` is `p + 64` here, which the loop bound
-                // keeps inside the chunk). Nothing up to there ends it, so the scalar scan picks
-                // up at the edge rather than at the token's first byte.
+                // Nothing up to the block's edge ends the number, so the scan picks up there. `end`
+                // is `p + 64`, which the loop bound keeps inside the chunk.
                 end = streamNumberRunEnd(base: base, from: end, to: to)
                 guard end < to else {
-                  // The token may continue in the next chunk, so it goes to the per-byte path
-                  // whole, exactly as the scalar arm hands it over.
                   self.resetNumber()
                   state = .number
                   return at
                 }
               }
-              // One emit site: `emitNumber` is forced inline, and a second copy of it cost the
-              // walk 118 instructions and 16 stack accesses.
+              // One emit site: `emitNumber` is forced inline, and a second copy cost the walk 118
+              // instructions.
               do throws(JSONParsingError) {
                 try self.emitNumber(base: base, from: at, to: end, into: &sink, reportAt: end)
               } catch {
@@ -366,18 +346,12 @@
                 return at
               }
               state = .afterValue
-              // An array's `,` after the number: the numbers behind it are `fuseNumberRun`'s, as
-              // they are on the ladder. Measured: an indented numeric array cost the walk 274
-              // instructions a number (the comma's trip round the mask loop, the number arm's
-              // dispatch, a classify per three or four numbers) against the fused loop's ~200.
-              // It returns past the block as often as not; the grid moves with it.
               if depth > 0, end &+ 1 < to,
                 base.load(fromByteOffset: end, as: UInt8.self) == .asciiComma,
                 !Self.topIsObject(depth: depth, containers: containers)
               {
                 let resume = try self.fuseNumberRun(base: base, comma: end, to: to, into: &sink)
                 guard resume >= 0 else {
-                  // A number the chunk cut, from its first byte, reset for `.number`.
                   state = .number
                   return ~resume
                 }
@@ -438,7 +412,6 @@
 
           } else if raw <= State.firstKey.rawValue {
             switch byte {
-            // `"` was taken ahead of the ladder.
             case .asciiObjectEnd:
               guard state == .firstKey, Self.topIsObject(depth: depth, containers: containers)
               else {
@@ -471,8 +444,7 @@
           mask &= mask &- 1
         }
 
-        // Mask exhausted: the rest of the block is whitespace and every string in it was finished,
-        // so the next block is classifiable with nothing carried in.
+        // Every string in the block was finished, so nothing is carried into the next one.
         p &+= 64
       }
       return p

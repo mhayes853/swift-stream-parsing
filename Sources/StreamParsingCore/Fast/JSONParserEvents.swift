@@ -1,10 +1,8 @@
-// The emission layer: direct calls into the sink's per-token methods at the lex points. A rejected
-// token throws at the byte after it, a rejected whole string at its content start. The batching
-// recorder this replaced lost on every route (PROGRESSION.md, "The fusion series"). The
-// `record` names and shapes survive on purpose: every layout decision was measured against call
-// sites of this shape, and a constant `kind` folds each to one primitive call.
+// Tokens go to the sink one call at a time: the batching recorder this replaced lost on every route
+// (PROGRESSION.md, "The fusion series: per-token emission lands, the recorder is deleted"). Keep
+// the shape of `record`: every layout decision was measured against call sites like it, and a
+// constant `kind` folds each to one primitive call.
 extension JSONParser {
-  // A span over the token's bytes, from the caller's base (already in a register), not a field.
   // Static and tied to `base`: `@_lifetime(borrow self)` on a body that does not read `self`
   // tripped a SIL ownership verifier crash in `consumeStructuralRun<PartialSink>`.
   @inlinable
@@ -23,8 +21,7 @@ extension JSONParser {
     )
   }
 
-  // A load and a predicted-not-taken branch per token; the throw's expansion is out of line, as
-  // `fail`'s is, so no emission site carries the construction.
+  // The throw is out of line for the reason `fail`'s is.
   @inlinable
   @inline(__always)
   mutating func checkEmission<Sink: StreamParseSink & ~Copyable>(
@@ -43,9 +40,8 @@ extension JSONParser {
     throw JSONParsingError(reason: .sinkRejectedToken(failure), byteOffset: byteOffset)
   }
 
-  // The lifetime signal: at the end of every parse call, before an error propagates, and at
-  // finish. A failure the sink only discovers now (deferred work it completes at the commit)
-  // surfaces here, at the position the parse reached.
+  // Called at the end of every parse call, before an error propagates, and at finish. The check is
+  // for a failure the sink only discovers in the commit, from deferred work.
   @inlinable
   @inline(__always)
   mutating func commitSink<Sink: StreamParseSink & ~Copyable>(
@@ -55,9 +51,8 @@ extension JSONParser {
     try self.checkEmission(&sink, at: n)
   }
 
-  // The commit on an error path. A `throw` in a `catch` replaces the in-flight error, so a sink
-  // rejection (already thrown at its token) must not be re-checked here; only a late rejection
-  // surfacing at the commit -- earlier in the document than the grammar error -- outranks it.
+  // A sink rejection was already thrown at its token and must not be re-checked here. A late one
+  // surfacing at the commit is earlier in the document than the grammar error, so it outranks it.
   @inlinable
   @inline(__always)
   mutating func commitSink<Sink: StreamParseSink & ~Copyable>(
@@ -69,13 +64,10 @@ extension JSONParser {
     throw Self.documentError(error, state: self.state, depth: self.depth)
   }
 
-  // A finished root scalar rests in `.afterValue` at depth zero rather than in `.done` (moving it
-  // there would cost every scalar a compare), so what follows it is a second document, which
-  // `.done` reports as trailing content. The runs write `state` and `depth` back as they unwind,
-  // so the reason is chosen here, once, on the error path. Choosing it at the step's four failure
-  // sites instead (the depth in a register where there was an immediate) measured Canada typed
-  // -1.9% and the spaced-literal separators -3.7%. Static over the two fields it reads: as a
-  // method every call site copied the whole parser onto the stack (see `loneHighSurrogateError`).
+  // A finished root scalar rests in `.afterValue` at depth zero, because moving it to `.done` would
+  // cost every scalar a compare. What follows it is a second document, so the reason is corrected
+  // here, on the error path. Choosing it at the step's failure sites instead cost Canada typed
+  // -1.9%. Static over the two fields it reads, as `loneHighSurrogateError` is.
   @inlinable
   @inline(never)
   static func documentError(
@@ -87,9 +79,8 @@ extension JSONParser {
     return JSONParsingError(reason: .trailingContent, byteOffset: error.byteOffset)
   }
 
-  // The token `record` delivers. The cases, their order and the raw type are those of the batch
-  // record this was the kind of (see the header): two sites pass a `kind` chosen at run time, so
-  // the values are part of the code those sites compile to.
+  // Two sites pass a `kind` chosen at run time, so the order and raw values are part of the code
+  // those sites compile to.
   @usableFromInline
   enum EventKind: UInt8 {
     case beginObject, endObject, beginArray, endArray
@@ -113,8 +104,8 @@ extension JSONParser {
     into sink: inout Sink
   ) throws(JSONParsingError) {
     switch kind {
-    // Open dispositions are discarded (legal by the advisory contract); every site that opens a
-    // container uses `recordContainerOpen`, which can honor a skip.
+    // The disposition is advisory, so it may be discarded; a site that can honor a skip uses
+    // `recordContainerOpen`.
     case .beginObject: _ = sink.beginObject()
     case .endObject: sink.endObject()
     case .beginArray: _ = sink.beginArray()
@@ -126,17 +117,13 @@ extension JSONParser {
     case .string: sink.string(Self.emissionSpan(base, start, length))
     case .boolean: sink.boolean(extra != 0)
     case .null: sink.null()
-    // Numbers always come through `recordNumber`. `kind` is a literal at every site, so the trap
-    // folds away; it keeps a future caller from getting a default-constructed `NumberInfo`.
+    // Folds away, since no site passes `.number`. It keeps a future caller from getting a
+    // default-constructed `NumberInfo`.
     case .number: preconditionFailure("numbers are recorded through recordNumber")
     }
-    // A rejected whole string reports at its content start — the byte after the opening quote —
-    // and every other token at the byte after itself.
     try self.checkEmission(&sink, at: kind == .string ? start : end)
   }
 
-  // A container open whose site can honor the sink's answer: the same emission and failure
-  // check as `record`, with the disposition handed back so the caller can enter skip mode.
   @inlinable
   @inline(__always)
   mutating func recordContainerOpen<Sink: StreamParseSink & ~Copyable>(
@@ -161,17 +148,15 @@ extension JSONParser {
     try self.checkEmission(&sink, at: end)
   }
 
-  // A chunk of at most four bytes (a decoded escape, a rejoined UTF-8 sequence), stored whole into
-  // the reserved scratch. Measured: a `withUnsafeBytes(of: &word)` closure instead cost -10%
-  // escape-heavy / -14% byte-fed; see PROGRESSION.md, "The escape scratch".
+  // `count` is at most four.
   @inlinable
   @inline(__always)
   mutating func recordInlineChunk<Sink: StreamParseSink & ~Copyable>(
     _ word: UInt64, count: Int, end: Int, into sink: inout Sink
   ) throws(JSONParsingError) {
     let scratch = self.scratchBase
-    // The whole word, unconditionally, in one unaligned `str`; the high bytes land unread in the
-    // reserved scratch. Measured: a `while at < count` loop was 6-7% slower on Twitter escaped.
+    // The whole word, unconditionally: the high bytes land unread in the reserved scratch, and a
+    // `while at < count` loop was 6-7% slower on Twitter escaped.
     UnsafeMutableRawPointer(scratch).storeBytes(of: word, as: UInt64.self)
     sink.stringChunk(Self.scratchSpan(UnsafeRawPointer(scratch), count))
     try self.checkEmission(&sink, at: end)
@@ -204,10 +189,9 @@ extension JSONParser {
     }
   }
 
-  // One string byte, the shape byte-fed input is mostly made of. Out of line: `parse(byte:)`'s
-  // inlining is the least stable thing in the parser. The byte borrows the reserved scratch (no
-  // escape is in flight inside a clean string byte), so the call's commit lands here, doubling as
-  // the chunk's failure check: a no-op `commit()` leaves the body what it was.
+  // Out of line: `parse(byte:)`'s inlining is the least stable thing in the parser. The scratch is
+  // free because no escape is in flight inside a clean string byte. `parse(byte:)` returns straight
+  // after this call, so the chunk's commit lands here.
   @inlinable
   @inline(never)
   mutating func deliverStringByte<Sink: StreamParseSink & ~Copyable>(
