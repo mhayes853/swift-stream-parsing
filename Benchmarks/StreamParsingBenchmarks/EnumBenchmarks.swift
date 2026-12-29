@@ -30,7 +30,6 @@ enum BenchmarkObjectEnum: Equatable {
   case finished
 }
 
-// The enums above resolve in four member tests; here the case count is what costs.
 @StreamParseable
 enum BenchmarkWideObjectEnum: Equatable {
   @StreamParseableDefault
@@ -78,7 +77,6 @@ struct BenchmarkWideObjectEnumDocument: Equatable {
   var values: [BenchmarkWideObjectEnum] = []
 }
 
-// Mixed cases, so conversion cannot specialize to one.
 enum EnumBenchmarkPayloads {
   static let string = makeArray(count: 20_000) { index in
     let value: String
@@ -132,8 +130,7 @@ enum EnumBenchmarkPayloads {
   }
 }
 
-// The total conversion is measured too: it runs the enum's raw-value or object discriminator and,
-// for the associated form, its generated payload conversion.
+// Includes `Value(orInitial:)` so enum raw-value and payload conversions are priced too.
 private func parseEnumPayload<Value: StreamParseable>(
   _ payload: [UInt8], as type: Value.Type
 ) throws -> Value {

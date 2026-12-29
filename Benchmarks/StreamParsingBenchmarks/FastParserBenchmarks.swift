@@ -26,9 +26,7 @@ struct FastCountingSink: StreamParseSink {
   mutating func stringChunk(_ bytes: Span<UInt8>) { self.checksum &+= UInt64(bytes.count) }
   mutating func stringEnd() {}
 
-  // Every field is folded in: a sink that reads only the magnitude lets the compiler drop the
-  // exponent, digit count and flag work on a directly emitted number, which no real sink's path
-  // allows.
+  // Fold every `NumberInfo` field so the compiler cannot dead-code-eliminate exponent/flag work.
   @inline(__always)
   static func fold(_ info: NumberInfo) -> UInt64 {
     info.magnitude &+ UInt64(bitPattern: Int64(info.exponent))

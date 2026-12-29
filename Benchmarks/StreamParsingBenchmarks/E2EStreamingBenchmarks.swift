@@ -3,19 +3,13 @@ import Foundation
 import StreamParsing
 import StreamParsingCore
 
-// `E2E stream`: a document arriving in pieces, an application looking at the value after each one,
-// and the finished model at the end.
-
 // MARK: - Arrival
 
 private enum E2EArrival: Equatable {
   case fixed(Int)
-  // Seeded, so every run sees the same cuts.
   case varying(max: Int, seed: UInt64)
 
-  // A few model tokens at a time.
   static let tokens = Self.varying(max: 32, seed: 1)
-  // About one network packet at a time.
   static let packets = Self.fixed(1_400)
 
   var name: String {
@@ -25,7 +19,7 @@ private enum E2EArrival: Equatable {
     }
   }
 
-  // Slices of the one buffer, so that holding 65,000 of them costs no allocation each.
+  // Slices of one buffer to avoid 65,000 per-chunk allocations.
   func chunks(of payload: [UInt8]) -> [ArraySlice<UInt8>] {
     var chunks = [ArraySlice<UInt8>]()
     let nextSize = self.sizes()
@@ -83,7 +77,6 @@ private struct Playback<Model: StreamParseable & Decodable> {
     var latest: Model.Partial?
     for (index, chunk) in chunks.enumerated() {
       try stream.next(chunk)
-      // All bytes still arrive on the original schedule.
       guard (index + 1).isMultiple(of: interval) || index == chunks.count - 1 else { continue }
       switch consumer {
       case .noReads:
@@ -103,8 +96,6 @@ private struct Playback<Model: StreamParseable & Decodable> {
     return Model(orInitial: try stream.finishPartial())
   }
 
-  // Outside the timer. An error on an incomplete prefix must fail the row instead of letting it win
-  // by skipping work.
   func check(_ row: String, consumer: E2EConsumer) throws -> Model {
     guard consumer != .noReads else { return try run(consumer) { _ in } }
     var expected: [Int?] = []
@@ -139,8 +130,6 @@ private var latencyConfiguration: Benchmark.Configuration {
   return configuration
 }
 
-// `diagnostics` adds the other arrival, reads at every 16 chunks, the control without reads and the
-// latency of individual updates.
 private func addStreamRows<Model>(
   _ document: E2EDocument<Model>,
   arrival published: E2EArrival,
@@ -168,7 +157,7 @@ private func addStreamRows<Model>(
         // Otherwise BenchmarkTool prints some rows in thousands alongside unscaled rows.
         configuration.units[payloadKilobytesPerSecond] = .count
         configuration.units[averageUpdate] = .count
-        // One pass takes 10 seconds or more. The check in `setup` has already made one.
+        // Skip warmup when one pass takes 10+ s (`setup` already ran one pass).
         if consumer == .repair && document.payload.count > 500_000 {
           configuration.warmupIterations = 0
         }
@@ -246,11 +235,8 @@ private func readNewestOutline(
   return geometry.coordinates?.count
 }
 
-// PartialJSONDecoder decodes the accumulated prefix at every update, so its time grows with the
-// square of the document. It has no row where one pass takes longer than a minute: Canada, CITM
-// catalog, GSoC 2018 and Mesh. It has none for Twitter either: version 1.0.2 walks the text by
-// `Character`, and one string there starts with U+FF9F, which joins the opening quote, so every
-// prefix that contains it fails to decode.
+// PartialJSONDecoder re-decodes the prefix quadratically, so >1-minute corpora (Canada, CITM, GSoC, Mesh) are omitted.
+// Twitter is omitted because v1.0.2 walks by `Character` and merges U+FF9F with the opening quote.
 func endToEndStreamingBenchmarks() {
   let tweets: [(String, [UInt8], E2ERepair<BenchmarkTwitterMatched>?)] = [
     ("Twitter", Payloads.twitter, nil),

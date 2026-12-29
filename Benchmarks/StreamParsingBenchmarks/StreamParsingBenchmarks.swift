@@ -11,8 +11,7 @@ let payloadMegabytesPerSecond = BenchmarkMetric.custom(
   useScalingFactor: false
 )
 
-// Re-decoding every prefix can take more than a second per MB. The histogram records
-// integers, so the streaming comparison needs a finer unit.
+// Finer integer unit for streaming rows whose re-decode competitors fall under 1 MB/s.
 let payloadKilobytesPerSecond = BenchmarkMetric.custom(
   "Payload kB/s",
   polarity: .prefersLarger,
@@ -20,10 +19,8 @@ let payloadKilobytesPerSecond = BenchmarkMetric.custom(
 )
 
 let benchmarks: @Sendable () -> Void = {
-  // A `static let` payload would otherwise initialize inside the first measured region that reads
-  // it, charging `Bundle.module` and `URL` loading to that row. That lazy load has also crashed
-  // runs, in `NSURL` resource caching and in the runtime's conformance cache, which reads as a
-  // parser crash.
+  // Initialize static payloads eagerly so Bundle/URL loading isn't charged to the first row
+  // (and doesn't crash in NSURL/conformance caches during measurement).
   Payloads.warmUp()
   if ProcessInfo.processInfo.environment["STREAM_PARSING_COLLISION_REPORT"] == "1" {
     reportRealWorldDictionaryCollisions()
@@ -120,7 +117,6 @@ let benchmarks: @Sendable () -> Void = {
     }
   }
 
-  // 100 users is the payload of the `Stream Array of structs` rows above.
   for (name, payload) in [
     ("10 users", Payloads.userList10),
     ("400 users", Payloads.userList400)
@@ -176,7 +172,6 @@ func expectParses<Value>(_ work: () throws -> Value) -> Value {
   }
 }
 
-// Returns the nanoseconds the measured iterations took.
 @discardableResult
 func measurePayloadThroughput(
   _ benchmark: Benchmark,

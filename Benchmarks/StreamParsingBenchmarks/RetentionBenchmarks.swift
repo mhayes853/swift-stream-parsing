@@ -2,9 +2,7 @@ import Benchmark
 import Foundation
 import StreamParsing
 
-// The snapshot benchmarks drop each state before the next byte arrives, so copy on write never
-// fires. These hold states, because the cost is decided by how long an application holds one rather
-// than by how often it takes one.
+// Holds snapshots across subsequent bytes so copy-on-write fires, unlike the discarding snapshot rows.
 
 @inline(never)
 private func streamSnapshottingRetained<Value: StreamParseable>(
@@ -41,8 +39,7 @@ private func streamSnapshottingAll<Value: StreamParseable>(
 }
 
 func retentionBenchmarks() {
-  // The capacity-hinted mesh uses larger adaptive blocks: fewer allocations while parsing against
-  // more elements copied when the retained window shares the active tail at a commit boundary.
+  // Capacity-hinted mesh uses larger blocks: fewer parse allocations vs larger tail copies on COW.
   Benchmark("Retention Mesh - window 16") { benchmark in
     for _ in benchmark.scaledIterations {
       blackHole(
@@ -81,15 +78,12 @@ func retentionBenchmarks() {
     }
   }
 
-  // Separates the container's copies from the open element's own.
   Benchmark("Retention 8KB document - keep all") { benchmark in
     for _ in benchmark.scaledIterations {
       blackHole(try streamSnapshottingAll(Payloads.document, as: BenchmarkDocument.Partial.self))
     }
   }
 
-  // The retained rows show the copy per divergence point, the discarding rows the scan and the key
-  // materialisation.
   for count in Payloads.keyCounts {
     let payload = Payloads.countsByKeyCount[count]!
 

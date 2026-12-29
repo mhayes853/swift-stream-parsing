@@ -2,16 +2,13 @@ import Benchmark
 import StreamParsing
 import StreamParsingCore
 
-// Many short values expose the per-value costs (opening a member or element, the inline-test
-// append, teardown) that the real-world rows bury under parsing.
 private enum StringValuePayloads {
   static let count = 2_048
 
-  // Inside `StreamString`'s 64-byte inline buffer.
   static let shortStrings = array { #""value_\#($0)""# }
   static let shortStringsDictionary = dictionary { #""value_\#($0)""# }
 
-  // ~96 bytes each: past the inline buffer, so every value takes a heap block.
+  // ~96 B each: exceeds `StreamString`'s 64-byte inline buffer.
   static let mediumStrings = array { index in
     #""\#(String(repeating: "m", count: 88))_\#(index)""#
   }
@@ -58,7 +55,6 @@ private func addStringValueRow<Value: StreamParseable>(
   }
 }
 
-// The field-table route.
 @StreamParseable
 struct StringFieldRecord: Equatable {
   var id: StreamString = StreamString()
@@ -73,7 +69,6 @@ private let fieldRecords: [UInt8] = Array(
 )
 
 func stringValueBenchmarks() {
-  // A model that stopped matching would turn a throughput row into a discard row.
   let fields = expectParses {
     try streamBulkDiscarding(fieldRecords, as: StreamArray<StringFieldRecord.Partial>.self)
   }

@@ -1,6 +1,4 @@
-// `public` copies of in-module benchmark models, parsed from `StreamParsingBenchmarks`, so the rows
-// over them price what a library user pays: every generated member sits across a module boundary.
-// Field lists must stay identical to the originals in `StreamParsingBenchmarks/Models.swift`.
+// Public copies of in-module benchmark models to price the module boundary; keep fields identical to `Models.swift`.
 import StreamParsing
 
 // swiftlint:disable identifier_name
@@ -38,8 +36,7 @@ public struct CrossModuleTwitterUserMatched {
   public var followers_count: Int = 0
 }
 
-// Public, so the generated members are `@inlinable` and specialise in the client, which is what a
-// library user's generic model gets.
+// Public so generated members are `@inlinable` and specialize in the client.
 @StreamParseable
 public struct CrossModuleGenericTwitter<Tweet: StreamParseable> {
   public var statuses: [Tweet]

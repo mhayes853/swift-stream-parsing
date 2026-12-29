@@ -29,9 +29,6 @@ private func depthBenchmarks() {
 
 // MARK: - Schema width
 
-// `BenchmarkWide` is past `StreamFieldTable.indexThreshold`, so these keys go through the hash index.
-// The first member, the last, and an undeclared key cover both ends of the table and the discard
-// path.
 private func schemaWidthBenchmarks() {
   let cases: [(String, [UInt8])] = [
     ("first member", Payloads.wideFirst),
@@ -47,7 +44,6 @@ private func schemaWidthBenchmarks() {
     }
   }
 
-  // The raw sink does no key matching, so the difference from the rows above is the schema's share.
   Benchmark("Schema 48 members - sink only") { benchmark in
     for _ in benchmark.scaledIterations {
       blackHole(expectParses { try runFastParser(Payloads.wideLast, chunk: .max) })
@@ -57,9 +53,7 @@ private func schemaWidthBenchmarks() {
 
 // MARK: - Buffer capacity
 
-// A malloc guard on a capacity that is not the default: at the default the call is identical to a
-// `Fast ...` row. The buffer holds the longest single token and a smaller one fails with
-// `bufferExhausted`, so 64 B is the low end that still parses these payloads.
+// 64 B is the smallest capacity that holds the longest token without `bufferExhausted`.
 private func bufferCapacityBenchmarks() {
   let configuration = Benchmark.defaultConfiguration
 
@@ -75,7 +69,6 @@ private func bufferCapacityBenchmarks() {
     }
   }
 
-  // Long keys are the token that needs the room, so a capacity too small shows up here as a throw.
   for capacity in [64, 4_096] {
     Benchmark("Buffer \(capacity)B - long keys", configuration: configuration) { benchmark in
       for _ in benchmark.scaledIterations {
@@ -88,8 +81,7 @@ private func bufferCapacityBenchmarks() {
     }
   }
 
-  // The parser's own buffer supplied by the caller. The control is `Fast Flat struct - bulk`, and
-  // the difference is the malloc the allocating initializer pays per parser.
+  // Caller-supplied buffer; diff vs `Fast Flat struct - bulk` isolates the parser's malloc.
   Benchmark("Buffer supplied - flat struct", configuration: configuration) { benchmark in
     for _ in benchmark.scaledIterations {
       blackHole(
@@ -109,9 +101,7 @@ private func bufferCapacityBenchmarks() {
 
 // MARK: - Chunk boundaries
 
-// The worst case of the resume path. Power-of-two chunks land inside a token only by accident; 3
-// bytes cannot hold a four-byte UTF-8 sequence or a `\uXXXX` escape, and 7 and 13 are coprime with
-// everything the generators emit, so the split walks through each token across the payload.
+// 3 B splits every 4-byte UTF-8 scalar and `\uXXXX` escape; 7 and 13 are coprime with generator widths.
 private func chunkBoundaryBenchmarks() {
   let payloads: [(String, [UInt8])] = [
     ("escaped string", Payloads.escapedString),
@@ -134,8 +124,6 @@ private func chunkBoundaryBenchmarks() {
 
 // MARK: - Numbers in situ
 
-// `wide exponent floats` covers every Eisel-Lemire table row, because no real payload leaves
-// -22 ... 22.
 private func numberBenchmarks() {
   let payloads: [(String, [UInt8])] = [
     ("large integers", Payloads.largeIntegers),
@@ -191,9 +179,6 @@ private func numberBenchmarks() {
 
 // MARK: - Container field entry
 
-// `StreamSchema.enterField` runs once per container *occurrence*, so a model with its containers on
-// the root hides its cost. `BenchmarkEntryList` enters container fields 600 times per document. The
-// sink row has no schema at all, so the difference is what routing through one costs on this shape.
 private func containerFieldBenchmarks() {
   Benchmark("Fields per element - bulk discarding", configuration: payloadConfiguration) { benchmark in
     measurePayloadThroughput(benchmark, payload: Payloads.entryList) {
@@ -211,9 +196,6 @@ private func containerFieldBenchmarks() {
     }
   }
 
-  // The macro cannot identify these container fields from syntax, so entry resolves through
-  // `StreamContainerPartial`. Building a schema per container occurrence would show in the malloc
-  // column against the row above.
   Benchmark(
     "Fields per element - bulk discarding, aliased",
     configuration: payloadConfiguration

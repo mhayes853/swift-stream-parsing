@@ -3,17 +3,12 @@ import Foundation
 import StreamParsing
 import YYJSON
 
-// Every decoder is handed the same `Data` and has to produce an equal value of the same type, so
-// unlike `Real` rows, which stop at a counting sink or a `Partial`, these can be read against each
-// other.
-
 struct E2EDocument<Model: StreamParseable & Decodable & Equatable> {
   let name: String
   let payload: [UInt8]
   let model: Model.Type
 
-  // Called from a row's `setup`, which runs untimed in the process that measures the row. Every
-  // process registers every row, so checking there would decode the corpus once per row.
+  // Runs in untimed `setup` (per-row process) rather than registration so corpora aren't decoded once per row.
   func check(_ row: String, _ result: () throws -> Model) {
     let reference = expectParses { try JSONDecoder().decode(model, from: Data(payload)) }
     precondition(expectParses(result) == reference, "\(row): not the value JSONDecoder produces")
@@ -33,8 +28,7 @@ private enum E2EDecoder: String, CaseIterable {
       return { data in
         var stream = PartialsStream<Model>(from: .json())
         try stream.next(data)
-        // Absent members take their defaults, as they do in the models' `init(from:)`
-        // (`DecodingDefaults.swift`). A strict `finish()` would throw on them.
+        // Absent members take defaults (as in `DecodingDefaults.swift`); strict `finish()` would throw.
         return Model(orInitial: try stream.finishPartial())
       }
     case .foundation:

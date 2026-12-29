@@ -3,26 +3,19 @@ import Foundation
 import StreamParsing
 import StreamParsingCore
 
-// Each payload is parsed by a counting sink that stores nothing and by `PartialSink` into the
-// declared model. With the lexing held identical, the difference is the sink, which is the only way
-// to tell a parser cost from a sink cost. No real-world row separates these shapes.
+// Pairs a counting sink with `PartialSink` on identical lexing to isolate sink cost per route.
 
 // MARK: - Synthetic shapes, one route each
 
-// Each payload exercises one of `PartialSink`'s routes and as little else as it can. Sizes are near
-// the corpus documents (300–700 KB) so the MB/s column sits on the same scale.
 enum SinkReplayPayloads {
-  // `matchField`, then `applyNumber` into a field.
   static let intFields = Array(Self.makeRows(count: 8_000) { row in
     (0..<8).map { field in "\"\(Self.fieldNames[field])\":\(row &* 8 &+ field)" }.joined(separator: ",")
   }.utf8)
 
-  // The sink's `.arrayDouble` route, in long runs.
   static let doubleArray = Array(
     "{\"values\":[\(Self.makeDoubles(count: 40_000).joined(separator: ","))]}".utf8
   )
 
-  // The `.skip` disposition: most of the bytes sit inside containers the model has no field for.
   static let nestedMiss = Array(Self.makeRows(count: 6_000) { row in
     "\"alpha\":\(row),"
       + "\"extra\":{\"a\":[\(row),\(row &+ 1),\(row &+ 2)],"
@@ -36,7 +29,6 @@ enum SinkReplayPayloads {
     "{\"rows\":[\((0..<count).map { "{\(body($0))}" }.joined(separator: ","))]}"
   }
 
-  // Sixteen to eighteen significant digits with a fraction, which is what canada carries.
   private static func makeDoubles(count: Int) -> [String] {
     (0..<count).map { index in
       let sign = index % 3 == 0 ? "-" : ""
@@ -64,7 +56,6 @@ struct SinkIntRows: Equatable {
   var rows: [SinkIntRow] = []
 }
 
-// Every member takes the ignore route.
 @StreamParseable
 struct SinkMissRow: Equatable {
   var absent0: Int = 0
@@ -134,7 +125,6 @@ private func addTypedShapePair<Value: StreamPartial>(
   }
 }
 
-// The models must build the value the rows claim before either side is worth timing.
 private func validateTypedShapes() {
   let doubles = expectParses {
     try streamBulkDiscarding(SinkReplayPayloads.doubleArray, as: SinkDoubles.Partial.self)
@@ -166,8 +156,7 @@ func typedShapeBenchmarks() {
   addTypedShapePair(
     "synthetic int fields", SinkReplayPayloads.intFields, as: SinkIntRows.Partial.self
   )
-  // Every key scans the table to the end. The matched pair already registers this payload's raw
-  // row.
+  // Matched pair already registers this payload's raw row.
   addTypedShapePair(
     "synthetic int fields, no key matches", SinkReplayPayloads.intFields,
     as: SinkMissRows.Partial.self, raw: false

@@ -1,25 +1,10 @@
 #!/bin/bash
-# Fast benchmark driver: builds with SwiftPM, then runs BenchmarkTool, the plugin's own host
-# process, on the built binary. `swift package benchmark run` pays 60-85s of SwiftPM overhead on
-# every invocation, even when nothing changed.
-#
-#   ./Benchmarks/bench build              # rebuild the benchmark binary (only after a code change)
-#   ./Benchmarks/bench run "Fast Literals.*"   # measure, no build
-#   ./Benchmarks/bench routine           # real-world regression checks
-#   ./Benchmarks/bench compare           # E2E library comparisons
-#   ./Benchmarks/bench all               # exhaustive, including diagnostics
-#   ./Benchmarks/bench list [routine|compare|all]
-#
-# A filter is a whole-name regex match, not a substring search. Suffix `.*`.
-#
-# Env: BENCH_BIN overrides the executable to drive, such as an A/B harness's baseline copy.
-#      BENCH_RETRIES sets the extra passes that refill lost rows (default 2, 0 disables them).
+# Drives BenchmarkTool directly to avoid ~60-85s of SwiftPM overhead per `swift package benchmark run`.
+# Filters are whole-name regexes; suffix `.*`. Env: BENCH_BIN, BENCH_RETRIES (default 2).
 set -euo pipefail
 
 PKG="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-# SwiftPM leaves the interposer module visible to canImport after a trait switch, so each build has
-# its own scratch directory. The interposer can also crash a child on macOS: keep allocation runs
-# separate.
+# Separate scratch dir: SwiftPM leaves the interposer visible to canImport after a trait switch.
 scratch="$PKG/.build"
 if [ "${BENCH_ALLOCATIONS:-0}" = 1 ]; then scratch="$PKG/.build-allocations"; fi
 PRODUCTS="$scratch/out/Products/Release"
@@ -29,8 +14,7 @@ RETRIES="${BENCH_RETRIES:-2}"
 
 cmd="${1:-run}"; shift || true
 
-# Whole-name patterns in the common subset of bash ERE and Swift Regex: `selected_names` matches
-# them here and BenchmarkTool there.
+# Common subset of bash ERE and Swift Regex: matched by `selected_names` here and BenchmarkTool there.
 selection=""
 case "$cmd" in
   routine|compare|all) selection="$cmd"; cmd=run ;;
@@ -50,7 +34,6 @@ if [ -n "$selection" ]; then
         'E2E stream (LLM message|Qwen 3 workspace edit tool call|Qwen 3 structured response), .* - (view|snapshot)'
       ;;
     compare)
-      # Each document under the arrival its PartialJSONDecoder row uses.
       set -- \
         'E2E decode .*' \
         'E2E stream Qwen 3 .*, 1-32B chunks - (view|snapshot|PartialJSONDecoder)( every 16 chunks)?' \
@@ -61,8 +44,7 @@ if [ -n "$selection" ]; then
   esac
 fi
 
-# Fixed time units: without them the tool auto-scales per row and per side of an A/B, which has
-# silently corrupted comparisons before.
+# Fixed time units prevent BenchmarkTool from auto-scaling per row and corrupting A/Bs.
 tool_args() {
   printf '%s\0' --benchmark-executable-paths "$BIN" \
                 --command "$1" \
@@ -76,8 +58,7 @@ tool_args() {
   for f in "$@"; do printf '%s\0' --filter "$f"; done
 }
 
-# A run that exits unsuccessfully still has rows to recover; listing must succeed. `tee` mode
-# streams rows as they land, because a 480-row sweep is ~10 minutes.
+# Non-zero exit can still emit rows to refill; `tee` streams long sweeps live.
 run_tool() {
   local mode="$1" out="$2" command="$3"; shift 3
   local args=()
@@ -134,8 +115,7 @@ case "$cmd" in
     ;;
   run)
     test -x "$TOOL" && test -x "$BIN" || { echo "run './bench build' first" >&2; exit 1; }
-    # Two invocations racing on one machine corrupt both, so wait for a machine-wide lock. One older
-    # than 90 minutes is stale and reclaimed.
+    # Serialize runs with a machine-wide lock; reclaim locks older than 90 minutes.
     BLOCK="${BENCH_LOCK:-$HOME/.cache/sspab/.bench.lock}"
     mkdir -p "$(dirname "$BLOCK")"
     waited=0
@@ -156,9 +136,7 @@ case "$cmd" in
       exit 1
     fi
 
-    # A child that dies takes only its own row with it, so the loop below re-runs what is missing
-    # rather than the sweep. A refilled row is indicative: its batch position differs, which is
-    # worth a few percent on the larger payloads. Re-run the sweep if it carries a decision.
+    # Refill only rows lost to a crashed child rather than restarting the whole sweep.
     run_tool tee "$work/pass" run "$@"
     cp "$work/pass" "$work/all"
 
@@ -179,7 +157,6 @@ case "$cmd" in
       echo "bench: $count row(s) lost to a crashed child; refilling (attempt $attempt/$RETRIES)" >&2
       sed 's/^/bench:   /' "$work/missing" >&2
 
-      # Escape literal names before using them as Swift regular expressions.
       missing=()
       while IFS= read -r name; do missing+=("$name"); done < <(
         sed 's/[][().*+?^$|{}\]/\\&/g' "$work/missing"

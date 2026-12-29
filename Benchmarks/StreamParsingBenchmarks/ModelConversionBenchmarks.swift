@@ -2,9 +2,6 @@ import Benchmark
 import StreamParsing
 import StreamParsingCore
 
-// What converting the finished partial into the model costs, which the real-world rows never pay:
-// their models are partials, whose strict conversion is the identity.
-
 @StreamParseable
 struct ModelDoubles {
   var values: [Double] = []
@@ -61,7 +58,6 @@ private enum ModelPayloads {
 
 func modelConversionBenchmarks() {
   func rows<Value: StreamParseable>(_ name: String, _ payload: [UInt8], _ type: Value.Type) {
-    // A document the model stopped accepting would time a throw.
     let model: Value = expectParses { try payload.parse(Value.self, from: .json()) }
     blackHole(model)
 

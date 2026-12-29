@@ -3,11 +3,7 @@ import Foundation
 import StreamParsing
 import StreamParsingCore
 
-// `yyjson_benchmark`'s corpus, because comparable parsers publish against it, plus the payloads an
-// LLM produces. `Payloads.swift` says what each document covers.
-
-// 16 KB is a full TLS record, the granularity a document this size arrives at. A smaller payload
-// would be one slice, the bulk row under another name, so the chunked row is gated on size.
+// 16 KB (full TLS record); smaller payloads skip chunking since one slice equals bulk.
 private let chunkSize = 16_384
 
 private let realWorldPayloads: [(String, [UInt8])] = [
@@ -25,8 +21,6 @@ private let realWorldPayloads: [(String, [UInt8])] = [
   ("Mesh", Payloads.mesh)
 ]
 
-// Capacity and storage alternatives only need a bulk control: their retention and snapshot rows
-// still cover writes to shared storage.
 private func addPartialBulkRow<Value: StreamParseable>(
   _ name: String, payload: [UInt8], as type: Value.Type
 ) {
@@ -46,9 +40,7 @@ private func addRealWorldConvenienceRows<Value: StreamParseable>(
 ) {
   addPartialBulkRow(name, payload: payload, as: type)
 
-  // One stream re-armed between documents, as an agent loop would, for payloads small enough that
-  // per-parse setup dominates. Not a headline row: those measure from-scratch parsing, allocations
-  // included.
+  // Reused stream for small payloads where per-parse setup dominates; not a headline row.
   if includeReusedStream {
     Benchmark(
       "Real \(name) - bulk discarding, reused stream", configuration: payloadConfiguration
@@ -89,7 +81,6 @@ private func addRealWorldConvenienceRows<Value: StreamParseable>(
 }
 
 private func validateRealWorldModels() {
-  // A model that silently stops matching turns a convenience benchmark into a discard benchmark.
   let twitter = expectParses {
     try streamBulkDiscarding(Payloads.twitter, as: BenchmarkTwitterMatched.Partial.self)
   }
@@ -228,8 +219,7 @@ private func addRealWorldFastRows() {
     }
   }
 
-  // Byte by byte only on the two documents hardest for the resume path; on the others it would
-  // measure the same per-byte state machine again.
+  // Byte-by-byte only on the two escape/UTF-8-heavy corpora hardest for resume.
   for (name, payload) in [
     ("Twitter escaped", Payloads.twitterEscaped),
     ("LLM message", Payloads.llmMessage)
@@ -249,10 +239,7 @@ private func addAllRealWorldConvenienceRows() {
   addRealWorldStreamValueRows()
 }
 
-// No model: every value is retained in a `StreamValue` tree. Compare with the `JSONSerialization`
-// row beside each one, not with the matched-model rows, which skip what the model does not declare.
-// Byte by byte is on the LLM message because tool arguments of unknown shape arrive that way, and
-// it is the worst case for the per-call write-back of the open containers.
+// Retains every value in `StreamValue` (compare against `JSONSerialization`, not skipping models).
 private func addRealWorldStreamValueRows() {
   for (name, payload, byteByByte) in [
     ("Twitter", Payloads.twitter, false),
@@ -395,9 +382,7 @@ private func addRealWorldCapacityConvenienceRows() {
   )
 }
 
-// Read against `Twitter full` and `LLM message`: the cost of storing each string as a Swift
-// `String`. The snapshot rows are the case `.string` documents as quadratic, a `current` per chunk
-// forcing the next append to copy the whole string.
+// Compares `partialStrings: .string` against `StreamString`; snapshots exercise quadratic COW.
 private func addRealWorldStringStorageRows() {
   addPartialBulkRow(
     "Twitter full String storage",
@@ -429,7 +414,7 @@ private func addRealWorldStringStorageRows() {
   }
 }
 
-// A TLS record under an Ethernet MTU and a full one: the sizes a streamed document arrives in.
+// 1400 B (Ethernet MTU) and 16 KB (full TLS record).
 private func addRealWorldViewRows() {
   for chunk in [1_400, 16_384] {
     addRealWorldViewRows(for: chunk)

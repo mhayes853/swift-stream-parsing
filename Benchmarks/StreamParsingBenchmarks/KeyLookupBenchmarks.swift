@@ -1,12 +1,7 @@
 import Benchmark
 import StreamParsingCore
 
-// The span route is what the parser takes: `_openValue(forKey:)` materialises a `String` only for a
-// key it has not seen. The `String` route is what a consumer takes through the public subscript.
-//
-// `prefixed` keys share their first eight bytes, the worst case for a leading-word prefilter;
-// `diverse` keys differ from the first byte, like an object's field names. Absent keys have the
-// shape and length of present ones, so a miss is not rejected for free by a length check.
+// Span route mimics parser `_openValue` (allocates String on new keys only); String route mimics public subscript.
 
 // MARK: - Storage
 
@@ -89,7 +84,6 @@ func keyLookupBenchmarks() {
         for _ in b.scaledIterations { blackHole(buildBySpan(present)) }
       }
 
-      // A duplicate key in a document takes this path, which must not materialise a `String`.
       Benchmark("Keys \(shape.label) span - hit \(count)", configuration: configuration) { b in
         for _ in b.scaledIterations {
           for key in present {
@@ -100,8 +94,6 @@ func keyLookupBenchmarks() {
     }
   }
 
-  // Diverse keys only: this route pays for a `String` on every lookup regardless of key shape, and
-  // the span rows already carry the prefix-collision axis.
   for count in keyLookupCounts {
     let present = keyPointers(KeyShape.diverse.keys(count))
     let absent = keyPointers(KeyShape.diverse.absentKeys(count))
@@ -124,8 +116,6 @@ func keyLookupBenchmarks() {
     }
   }
 
-  // Past fifteen bytes a key is heap allocated, which the span route pays only on a new key and the
-  // `String` route pays on every lookup.
   let longKeys = keyPointers(Payloads.countKeys(128, prefix: Payloads.longKeyPrefix))
   var longBuilt = buildBySpan(longKeys)
 

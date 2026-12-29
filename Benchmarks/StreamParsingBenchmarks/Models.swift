@@ -1,5 +1,4 @@
-// Snake_case fields are deliberate: a model's member names must byte-match the JSON keys in the
-// real payloads, or the benchmark measures the discard path instead of the write path.
+// Snake_case names must byte-match real JSON keys so benchmarks measure writes, not skips.
 import StreamParsing
 
 // MARK: - Flat
@@ -31,8 +30,7 @@ struct BenchmarkUserList: Equatable {
 
 // MARK: - Schema width
 
-// Forty-eight members, past `StreamFieldTable.indexThreshold`, so keys are matched through the hash
-// index rather than the scan.
+// 48 members exceeds `StreamFieldTable.indexThreshold`, forcing hash-index key matching.
 @StreamParseable
 struct BenchmarkWide: Equatable {
   var field0: Int = 0
@@ -92,11 +90,6 @@ struct BenchmarkWideRows: Equatable {
 
 // MARK: - Repeated container fields
 
-// `enterField` runs once per container *occurrence*. Models that declare their containers on the
-// root enter each one once per document, while real responses (twitter's `entities`) do it once per
-// element. An array of a macro-generated type resolves its element schema differently from an array
-// of a scalar, so both are here.
-
 @StreamParseable
 struct BenchmarkEntities: Equatable {
   var hashtags: [String] = []
@@ -115,9 +108,7 @@ struct BenchmarkEntryList: Equatable {
   var entries: [BenchmarkEntry] = []
 }
 
-// `BenchmarkEntryList` with every container field spelled through an alias the macro cannot see
-// through, which routes container entry through `StreamContainerPartial` instead of the hoisted
-// syntax path.
+// Typealiases hide container syntax from the macro, routing entry through `StreamContainerPartial`.
 typealias BenchmarkAliasedTags = [String]
 typealias BenchmarkAliasedMentions = [Int]
 typealias BenchmarkAliasedSizes = [String: Int]
@@ -185,8 +176,7 @@ struct BenchmarkCanadaGeometry: Hashable, Sendable, Codable {
   var coordinates: [[SIMD2<Double>]] = []
 }
 
-// The control for `BenchmarkCanada`: every coordinate pair is another independently allocated
-// `StreamArray`, so changes to the generic nested-array path stay measurable.
+// Control for `BenchmarkCanada`: exercises generic nested `StreamArray` allocation.
 @StreamParseable
 struct BenchmarkCanadaDynamic: Hashable, Sendable {
   var type: String = ""
@@ -206,8 +196,6 @@ struct BenchmarkCanadaDynamicGeometry: Hashable, Sendable {
   var coordinates: [[[Double]]] = []
 }
 
-// Cardinality hints taken from canada.json. A separate model, so the unhinted one stays its
-// control.
 @StreamParseable
 struct BenchmarkCanadaCapacityHint: Hashable, Sendable {
   var type: String = ""
@@ -231,7 +219,6 @@ struct BenchmarkCanadaCapacityHintGeometry: Hashable, Sendable {
   var coordinates: [[[Double]]] = []
 }
 
-// A control that keeps the two `partialMembers` modes comparable on a real dataset.
 @StreamParseable(partialMembers: .initialValue)
 struct BenchmarkCanadaStreamInitialValue: Hashable, Sendable {
   var type: String = ""
@@ -260,14 +247,8 @@ struct BenchmarkCanadaStreamInitialValueGeometry: Hashable, Sendable {
 
 // MARK: - Mesh
 
-// A three.js mesh export. Every numeric array is kept, because the point of the payload is its
-// number mix: decimals and integers interleave down the document rather than sitting in separate
-// regions. `colors` holds packed ARGB words above `Int32.max`, so it is `Int`.
-//
-// `influences` is `[SIMD2<Double>]` because its pairs are written `[1.0,0]`: an `Int` lane rejects
-// the decimal on its `.fraction` flag.
-//
-// `morphTargets`, an empty object, is deliberately left out so that the skip path is exercised.
+// `influences` uses `SIMD2<Double>` because pairs like `[1.0,0]` carry `.fraction`; `colors` uses `Int` for packed ARGB > Int32.max.
+// `morphTargets` is omitted deliberately to exercise the skip path.
 @StreamParseable
 struct BenchmarkMesh: Hashable, Sendable, Codable {
   var batches: [BenchmarkMeshBatch] = []
@@ -279,8 +260,6 @@ struct BenchmarkMesh: Hashable, Sendable, Codable {
   var indices: [Int] = []
 }
 
-// The nested representation of `influences`, kept as the control for the same reason as
-// `BenchmarkCanadaDynamic`.
 @StreamParseable
 struct BenchmarkMeshDynamic: Hashable, Sendable {
   var batches: [BenchmarkMeshBatch] = []
@@ -299,8 +278,6 @@ struct BenchmarkMeshBatch: Hashable, Sendable, Codable {
   var usedBones: [Int] = []
 }
 
-// Exact cardinalities from mesh.json, whose long flat arrays are the corpus's clearest case for a
-// capacity hint. `BenchmarkMesh` is the control.
 @StreamParseable
 struct BenchmarkMeshCapacityHint: Hashable, Sendable {
   @StreamParseableMember(initialCapacity: 1)
@@ -339,8 +316,7 @@ struct BenchmarkMeshCapacityHintBatch: Hashable, Sendable {
 
 // MARK: - GSoC 2018
 
-// The document is a dictionary keyed by numeric project identifiers. Keys beginning with `@` cannot
-// be Swift member names and are left to the skip path.
+// Keys beginning with `@` cannot be Swift member names and are left to the skip path.
 @StreamParseable
 struct BenchmarkGSoCProject: Hashable, Sendable, Codable {
   var name: String = ""
@@ -439,8 +415,6 @@ struct BenchmarkGitHubCommitAuthor: Hashable, Sendable, Codable {
 
 // MARK: - CITM catalog
 
-// `events` alone is 184 dynamic keys, so this routes real data through
-// `StreamDictionary._openValue`.
 @StreamParseable
 struct BenchmarkCITM: Equatable, Codable {
   var areaNames: [String: String] = [:]
@@ -508,8 +482,7 @@ struct BenchmarkTwitterUserMatched: Equatable, Codable {
   var followers_count: Int = 0
 }
 
-// Either form of key decoding strategy resolves to the same field tables as
-// `BenchmarkTwitterMatched`, so all three must parse at parity.
+// Resolves to the same field tables as `BenchmarkTwitterMatched`; all three must parse at parity.
 @StreamParseable(keyDecodingStrategy: .convertFromSnakeCase)
 struct BenchmarkTwitterSnakeStrategy: Equatable {
   var statuses: [BenchmarkTweetSnakeStrategy] = []
@@ -554,8 +527,7 @@ struct BenchmarkTwitterUserCustomStrategy: Equatable {
   var followersCount: Int = 0
 }
 
-// The control for the generic lowering: it must parse as fast as `BenchmarkTwitterMatched`, since
-// each leaf still classifies to the kind the concrete overloads pick.
+// Control for generic lowering: must parse at parity with `BenchmarkTwitterMatched`.
 @StreamParseable
 struct BenchmarkGenericTwitter<Tweet: StreamParseable & Equatable>: Equatable {
   var statuses: [Tweet]
@@ -584,9 +556,7 @@ typealias BenchmarkTwitterGeneric = BenchmarkGenericTwitter<
   BenchmarkGenericTweet<Int, String, BenchmarkGenericTwitterUser<String, Int>>
 >
 
-// A string the table has no layout for: a concrete member of it is `custom` (the parent's apply
-// closures), a generic one `delegated` (its own schema). The pair below prices one against the
-// other.
+// Unrecognized string type: concrete members use parent apply closures, generic ones delegate to its schema.
 struct BenchmarkText: StreamStringConvertible, StreamParseable, StreamPartial, Equatable {
   typealias Partial = Self
   var storage = StreamString()
@@ -619,9 +589,7 @@ typealias BenchmarkTwitterGenericCustomText = BenchmarkGenericTwitter<
   BenchmarkGenericTweet<Int, BenchmarkText, BenchmarkGenericTwitterUser<BenchmarkText, Int>>
 >
 
-// Every key the corpus contains, at every depth, so that this is the fair comparator for the
-// typed/raw ratio: `BenchmarkTwitterMatched` reads 5 of a tweet's 76 nested keys. `place`,
-// `coordinates`, `geo` and `contributors` are always `null` here, so their type is arbitrary.
+// Declares every key in twitter.json; `place`, `coordinates`, `geo`, and `contributors` are always null, so their type is arbitrary.
 @StreamParseable
 struct BenchmarkTwitterFull: Equatable, Codable {
   var statuses: [BenchmarkTweetFull] = []
@@ -809,9 +777,7 @@ struct BenchmarkTwitterMediaSize: Equatable, Codable {
   var resize: String = ""
 }
 
-// `BenchmarkTwitterMatched`'s containers with every scalar key renamed so that none matches. The
-// difference against the matched model is the cost of materializing values, with routing held
-// constant.
+// Same containers as `BenchmarkTwitterMatched` with non-matching scalar keys, isolating value materialization.
 @StreamParseable
 struct BenchmarkTwitterStructure: Equatable {
   var statuses: [BenchmarkTweetStructure] = []
@@ -875,8 +841,7 @@ struct BenchmarkUsage: Equatable, Codable {
 
 // MARK: - Qwen 3 structured output
 
-// One argument model accepts both fixtures; members a particular tool does not use keep their
-// initial values.
+// Shared across both tool fixtures; unused fields keep initial values.
 @StreamParseable
 struct BenchmarkQwen3ToolCall: Equatable, Codable {
   var name: String = ""
@@ -936,8 +901,6 @@ struct BenchmarkQwen3Recommendation: Equatable, Codable {
   var steps: [String] = []
 }
 
-// The same split as `BenchmarkTwitterStructure`, on the payload dominated by long escaped strings,
-// where `String` materialization should show up.
 @StreamParseable
 struct BenchmarkLLMMessageStructure: Equatable {
   var content: [BenchmarkContentBlockStructure] = []
@@ -965,17 +928,8 @@ struct BenchmarkDocument: Equatable {
 
 // MARK: - Structure only controls
 
-// The `no values` control for a dictionary. Renaming keys cannot work here, because a dictionary
-// matches every key and a value its schema refuses is a type mismatch. So the entry is still opened
-// under its key, and its schema accepts the token and writes nothing. The split therefore keeps the
-// cost of `enterKey` and removes only the scalar conversion.
-//
-// One `Int` of storage, so the dictionary grows as it does with the real value type.
-//
-// `StreamParseableObject` rather than `StreamPartial`: `_streamSchema(for:)` picks a schema by
-// overload, and a `StreamPartial` matching none of the convertible overloads lands on the
-// disfavored catch-all, a scalar schema that refuses every token. Only the `StreamParseableObject`
-// overload forwards to `T.streamSchema`.
+// Dictionary no-values control: accepts and discards scalars while keeping `enterKey` and `Int`-sized growth.
+// Conforms to `StreamParseableObject` so `_streamSchema(for:)` dispatches to `T.streamSchema` instead of the catch-all.
 struct BenchmarkDiscardedScalar: Equatable, StreamInitializable, StreamParseableObject {
   var value: Int = 0
 
@@ -998,7 +952,6 @@ extension BenchmarkDiscardedScalar: StreamParseable {
 
 // swiftlint:disable identifier_name
 
-// `BenchmarkUserList` with the scalars renamed, like `BenchmarkTwitterStructure`.
 @StreamParseable
 struct BenchmarkUserListStructure: Equatable {
   var users: [BenchmarkUserStructure] = []
@@ -1015,8 +968,6 @@ struct BenchmarkCountsStructure: Equatable {
   var counts: [String: BenchmarkDiscardedScalar] = [:]
 }
 
-// `BenchmarkCITM` without its values: `BenchmarkDiscardedScalar` under dictionaries, renamed
-// scalars under objects, as in `BenchmarkTwitterStructure`.
 @StreamParseable
 struct BenchmarkCITMStructure: Equatable {
   var areaNames: [String: BenchmarkDiscardedScalar] = [:]

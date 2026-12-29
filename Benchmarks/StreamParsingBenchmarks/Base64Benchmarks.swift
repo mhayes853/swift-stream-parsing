@@ -3,9 +3,6 @@ import Foundation
 import StreamParsing
 import StreamParsingCore
 
-// The floor is `StreamString`, which keeps the text without decoding it. One 1 MiB attachment, so
-// the decoder is nearly all of the work.
-
 @StreamParseable
 struct Base64Attachment {
   var name: String = ""
@@ -24,14 +21,12 @@ private struct CodableBase64Attachment: Decodable {
 }
 
 private enum Base64Payloads {
-  // No pattern the table lookups could exploit.
   static let decoded: [UInt8] = (0..<(1 << 20)).map {
     UInt8(truncatingIfNeeded: ($0 &* 2_654_435_761) >> 13)
   }
   static let text = Data(decoded).base64EncodedString()
   static let attachment = Array(#"{"name":"blob.bin","contents":"\#(text)"}"#.utf8)
-  // 0 to 189 bytes each, so a value's fixed costs, its allocations and first growth, outweigh
-  // decoding.
+  // 0–189 B each so per-value allocation and growth dominate decoding.
   static let small: [[UInt8]] = (0..<2_000).map { index in
     Array(decoded[(index &* 523) % 4_096..<(index &* 523) % 4_096 + (index &* 37) % 190])
   }
@@ -42,7 +37,6 @@ private enum Base64Payloads {
 
 func base64Benchmarks() {
   let payload = Base64Payloads.attachment
-  // A payload the decoder stopped accepting would otherwise time a rejection.
   let parsed = expectParses { try streamBulkDiscarding(payload, as: Base64Attachment.self) }
   precondition(parsed.contents.map { Array($0.bytes) } == Base64Payloads.decoded)
 

@@ -3,19 +3,15 @@ import StreamParsing
 import StreamParsingBenchmarkModels
 import StreamParsingCore
 
-// Each row is an in-module row, body for body, over the `public` copy of its model, so the pair
-// isolates what the module boundary costs generated code. Registered last so every existing row
-// keeps its batch position.
+// Mirrors in-module rows over public copies to price the module boundary; registered last to keep batch positions.
 
 func crossModuleBenchmarks() {
-  // Mirrors `Stream Flat struct - discarding`.
   Benchmark("Stream Flat struct - discarding cross-module") { benchmark in
     for _ in benchmark.scaledIterations {
       blackHole(try streamDiscarding(Payloads.flat, as: CrossModuleProfile.Partial.self))
     }
   }
 
-  // A model that silently stops matching turns the row into a discard benchmark.
   let twitterFull = expectParses {
     try streamBulkDiscarding(Payloads.twitter, as: CrossModuleTwitterFull.Partial.self)
   }
@@ -28,7 +24,6 @@ func crossModuleBenchmarks() {
   )
 }
 
-// Mirrors the `bulk discarding` row of `addRealWorldConvenienceRows`.
 private func addCrossModuleBulkDiscardingRow<Value: StreamParseable>(
   _ name: String,
   payload: [UInt8],

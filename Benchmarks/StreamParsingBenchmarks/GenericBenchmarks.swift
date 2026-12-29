@@ -3,17 +3,7 @@ import StreamParsing
 import StreamParsingBenchmarkModels
 import StreamParsingCore
 
-// Generic models against their concrete twins. Registered after everything else so every existing
-// row keeps its batch position.
-//
-// - `Twitter generic` / `Twitter`: should be at parity, since every leaf still classifies to the
-//   kind the concrete overloads pick.
-// - `Twitter generic custom text` / `Twitter custom text`: the text members are a string the table
-//   has no layout for, applied through the parent's closures (`custom`) in the concrete model and
-//   through their own schema (`delegated`) in the generic one.
-// - The cross-module pair: the same, across the module boundary a library user's model sits behind.
-// - `Twitter snake strategy` / `Twitter custom strategy` / `Twitter`: should be at parity, since
-//   the strategies derive the same tables.
+// Registered after existing rows so they keep their batch positions; compares generic and key-strategy models against concrete twins.
 
 func genericBenchmarks() {
   let generic = expectParses {
@@ -63,7 +53,6 @@ func genericBenchmarks() {
   )
 }
 
-// Mirrors the `bulk discarding` row of `addRealWorldConvenienceRows`.
 private func addGenericBulkDiscardingRow<Value: StreamParseable>(
   _ name: String,
   as type: Value.Type

@@ -1,9 +1,7 @@
 import Benchmark
 import StreamParsing
 
-// `PartialsStream.init` reads `Value.streamSchema` once, which the real-world rows bury under
-// kilobytes of parsing. `StreamArray<Int>` is read through the schema cache, so its row is the
-// control for the others.
+// Isolates one-time schema read and empty-stream setup; `StreamArray<Int>` exercises the schema cache.
 private let emptyObject = Array("{}".utf8)
 
 func setupBenchmarks() {

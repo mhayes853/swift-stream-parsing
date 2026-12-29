@@ -27,23 +27,18 @@ enum Payloads {
 
   static let counts = Array(Self.makeCounts(count: 100).utf8)
 
-  // Three container fields per element rather than per document, so container entry dominates.
   static let entryList = Array(Self.makeEntryList(count: 200).utf8)
 
-  // Literals are at most 3.4% of a real document's bytes, so no corpus payload can resolve a change
-  // to the literal path. This one is 62% literal bytes.
+  // 62% literal bytes; real corpora are at most 3.4% literals.
   static let literals = Array(Self.makeLiterals(count: 600).utf8)
 
   static let countsByKeyCount = Dictionary(
     uniqueKeysWithValues: Self.keyCounts.map { ($0, Array(Self.makeCounts(count: $0).utf8)) }
   )
 
-  // Keys past fifteen bytes are heap allocated rather than inline, so materialising one costs a
-  // malloc.
+  // Keys > 15 bytes heap-allocate rather than staying inline.
   static let countsLongKeys = Array(Self.makeCounts(count: 128, keyPrefix: Self.longKeyPrefix).utf8)
 
-  // Isolates the allocation avoided when a resumed dictionary value is opened from its borrowed
-  // span rather than from a newly materialised String.
   static let repeatedLongKeyDocument = Array(Self.makeRepeatedLongKeyDocument(count: 256).utf8)
 
   static let repeatedLongKey = "repeated_dictionary_key_with_a_much_longer_name_"
@@ -57,8 +52,6 @@ enum Payloads {
     (start..<(start + count)).map { Array("\(prefix)\($0)".utf8) }
   }
 
-  // Names that differ from the first byte, which is what an object's keys look like and what a
-  // leading word prefilter is good at.
   static func diverseKeys(_ count: Int, from start: Int) -> [[UInt8]] {
     (start..<(start + count))
       .map { index in
@@ -75,25 +68,17 @@ enum Payloads {
 
   static let document = Array(Self.makeDocument(bodyLength: 8_000).utf8)
 
-  // The string shapes that defeat the run scanner. The long string benchmark is one SIMD run, close
-  // to a memcpy.
-
-  // No run exceeds two bytes, so the per-escape state machine and scratch emission dominate.
   static let escapedString = Array(Self.makeEscapedDocument(repetitions: 1_300).utf8)
 
-  // Half of the escapes are surrogate halves.
   static let unicodeEscapedString = Array(Self.makeUnicodeEscapedDocument(repetitions: 333).utf8)
 
-  // Mixed two, three and four byte sequences, so the full UTF-8 validator runs on every chunk in
-  // bulk and every character crosses the pending sequence path byte by byte.
   static let nonASCIIString = Array(Self.makeNonASCIIDocument(repetitions: 727).utf8)
 
-  // Roughly a third of the payload is indentation.
   static let prettyUserList = Array(Self.makePrettyUserList(count: 100).utf8)
 
   // MARK: - Depth
 
-  // The container bitmask caps depth at 64, and a frame is pushed and popped per level.
+  // Container bitmask caps depth at 64.
   static let deepObjects63 = Array(Self.makeDeepObjects(depth: 63).utf8)
   static let deepObjects16 = Array(Self.makeDeepObjects(depth: 16).utf8)
   static let deepArrays63 = Array(Self.makeDeepArrays(depth: 63).utf8)
@@ -106,7 +91,6 @@ enum Payloads {
 
   // MARK: - Numbers in situ
 
-  // 17-19 digit ids are what the eight-digit block was chosen for.
   static let largeIntegers = Array(
     Self.makeNumberArray(count: 2_000) { index in
       "\(1_000_000_000_000_000_000 &+ UInt64(index) &* 7_919)"
@@ -121,9 +105,7 @@ enum Payloads {
     .utf8
   )
 
-  // Every Eisel-Lemire table row, which no corpus payload reaches outside -22 ... 22. The
-  // significand shrinks near the upper limit to keep every number finite; the lower limit uses 19
-  // digits so the smallest rows exercise subnormal rounding rather than collapsing to zero.
+  // Hits every Eisel-Lemire table row (-342...308) with finite upper values and subnormal lower values.
   static let wideExponentFloats = Array(
     Self.makeNumberArray(count: 6_510) { index in
       let exponent = -342 + index % 651
@@ -143,36 +125,23 @@ enum Payloads {
 
   static let twitter = Self.resource("twitter")
 
-  // `canada` is float-heavy geometry, `citm_catalog` is deeply nested with heavily repeated keys,
-  // `gsoc-2018` is large with long strings, `twitterescaped` is `twitter` with every non-ASCII
-  // character written as a `\u` escape, and `github_events` is a small API response.
   static let canada = Self.resource("canada")
   static let citmCatalog = Self.resource("citm_catalog")
   static let gsoc2018 = Self.resource("gsoc-2018")
   static let githubEvents = Self.resource("github_events")
   static let twitterEscaped = Self.resource("twitterescaped")
-  // `twitter` as Python's `json.dumps` writes it by default, so every whitespace run outside a
-  // string is exactly one byte. Most tool-call output arrives this way, and neither the pretty
-  // printed nor the minified corpora cover it.
+  // Python `json.dumps` default: single-space separators outside strings.
   static let twitterSpaced = Self.resource("twitterspaced")
 
-  // The only real payload whose numbers are mixed. 97.7% of `canada`'s tokens are one shape and 92%
-  // of `citm_catalog`'s are a nine digit integer, so anything that dispatches on a number's shape
-  // is predicted perfectly there and has to earn its keep here.
+  // Only real corpus with mixed number shapes (`canada` and `citm_catalog` are >92% uniform).
   static let mesh = Self.resource("mesh")
 
-  // Dominated by long strings carrying `\n` and `\"` escapes, with tool-use objects between them.
-  // The shape the convenience layer exists for, and the only payload both large and escape-heavy.
   static let llmMessage = Self.resource("llm_message")
 
-  // The JSON inside Qwen 3's `<tool_call>` elements, whose control tokens are transport framing.
-  // The search call is a small request and the workspace edit a medium one with escaped source
-  // text; the third is direct structured output rather than a tool call.
   static let qwen3SearchToolCall = Array(Self.makeQwen3SearchToolCall().utf8)
   static let qwen3WorkspaceEditToolCall = Array(Self.makeQwen3WorkspaceEditToolCall().utf8)
   static let qwen3StructuredResponse = Array(Self.makeQwen3StructuredResponse().utf8)
 
-  // Called once from the registration closure, where a note says why it is not optional.
   static func warmUp() {
     let all: [[UInt8]] = [
       Self.flat, Self.nested, Self.userList, Self.userList10, Self.userList400, Self.matrix,
@@ -315,8 +284,6 @@ enum Payloads {
     case absent
   }
 
-  // Repeated so the scan is measured rather than the parse around it. Every entry hits the same
-  // member, so a run reports one position on the curve instead of its average.
   private static func makeWideDocument(hitting hit: WideHit, count: Int = 256) -> String {
     let key =
       switch hit {

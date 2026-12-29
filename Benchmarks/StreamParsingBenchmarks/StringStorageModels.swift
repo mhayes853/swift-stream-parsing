@@ -1,7 +1,6 @@
 import StreamParsing
 
-// Generated from `Models.swift` by renaming; keep the two in step. Only `partialStrings` differs,
-// so the pair measures what the convenience costs against `StreamString`.
+// Keep in step with `Models.swift`; only `partialStrings: .string` differs.
 
 @StreamParseable(partialStrings: .string)
 struct BenchmarkStringStorageTwitterFull: Equatable {

@@ -1,10 +1,6 @@
 import Benchmark
 import StreamParsingCore
 
-// The destination schema knows the type of every value before a token arrives. Arrays and
-// dictionaries route through the same scalar schema and differ only in the operation that opens
-// stable storage.
-
 private enum HomogeneousLeafPayloads {
   static let count = 2_048
 

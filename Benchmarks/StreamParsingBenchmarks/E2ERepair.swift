@@ -2,8 +2,7 @@ import Foundation
 import PartialJSONDecoder
 import StreamParsing
 
-// The full shapes from Models.swift, because decoding only the field on screen would be a different
-// workload. Every field is optional down to the leaves, since a prefix can lack any of them.
+// Full shapes from `Models.swift` with all-optional leaves so incomplete prefixes decode at parity.
 private struct ToolCallPrefix: Decodable {
   let name: String?
   let arguments: Arguments?
@@ -141,11 +140,9 @@ private struct MessagePrefix: Decodable {
 // swiftlint:enable identifier_name
 
 private extension Data {
-  // PartialJSONDecoder rejects a prefix that is not whole UTF-8, so drop a character whose last
-  // bytes have not arrived.
+  // PartialJSONDecoder rejects truncated UTF-8, so drop any incomplete trailing scalar.
   var wholeCharacters: Data {
     var start = endIndex
-    // A character is at most four bytes, so an unfinished one starts in the last three.
     for _ in 0..<Swift.min(3, count) {
       start -= 1
       let byte = self[start]
@@ -159,8 +156,7 @@ private extension Data {
   }
 }
 
-// The last arrival decodes straight into the final type, so that the competitor never has to decode
-// it twice.
+// Final chunk decodes straight into `Model` so the competitor never decodes the full document twice.
 struct E2ERepair<Model: Decodable> {
   let prefix: (PartialJSONDecoder, Data) throws -> Int?
   let final: (Model) -> Int?
