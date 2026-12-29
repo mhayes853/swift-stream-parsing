@@ -1,8 +1,7 @@
 import StreamParsing
 
-// The `Twitter full` and `LLM message` trees with `partialStrings: .string`: every `String` member
-// is a Swift `String` in the partial, and nothing else differs. Generated from `Models.swift` by
-// renaming; keep the two in step. Measures what the convenience costs against `StreamString`.
+// Generated from `Models.swift` by renaming; keep the two in step. Only `partialStrings` differs,
+// so the pair measures what the convenience costs against `StreamString`.
 
 @StreamParseable(partialStrings: .string)
 struct BenchmarkStringStorageTwitterFull: Equatable {
@@ -38,8 +37,6 @@ struct BenchmarkStringStorageTweetFull: Equatable {
   var retweeted_status: BenchmarkStringStorageRetweetedStatusFull? = nil
 }
 
-// One level of `retweeted_status` nesting — the corpus never nests a second level, so this omits
-// the field itself rather than modeling unbounded recursion nothing in the data exercises.
 @StreamParseable(partialStrings: .string)
 struct BenchmarkStringStorageRetweetedStatusFull: Equatable {
   var metadata: BenchmarkStringStorageTwitterMetadata = BenchmarkStringStorageTwitterMetadata()

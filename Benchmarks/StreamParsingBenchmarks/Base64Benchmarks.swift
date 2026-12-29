@@ -3,11 +3,8 @@ import Foundation
 import StreamParsing
 import StreamParsingCore
 
-// `StreamBase64Data` beside what a base64 member could otherwise be: a `StreamString` keeping the
-// text (the parser and an append, no decoding -- the floor), and `JSONDecoder` reading `Data` with
-// its default base64 strategy once the whole document has arrived. One 1 MiB attachment, so the
-// decoder is nearly all of the work. `Data(base64Encoded:)` alone is Foundation's decoder with no
-// JSON around it.
+// The floor is `StreamString`, which keeps the text without decoding it. One 1 MiB attachment, so
+// the decoder is nearly all of the work.
 
 @StreamParseable
 struct Base64Attachment {
@@ -27,14 +24,14 @@ private struct CodableBase64Attachment: Decodable {
 }
 
 private enum Base64Payloads {
-  // Every byte value, in no pattern the table lookups could exploit.
+  // No pattern the table lookups could exploit.
   static let decoded: [UInt8] = (0..<(1 << 20)).map {
     UInt8(truncatingIfNeeded: ($0 &* 2_654_435_761) >> 13)
   }
   static let text = Data(decoded).base64EncodedString()
   static let attachment = Array(#"{"name":"blob.bin","contents":"\#(text)"}"#.utf8)
-  // 2,000 short values, 0 to 189 bytes each (95 on average): what a value's fixed costs, its
-  // allocations and first growth, come to when the decoding is small.
+  // 0 to 189 bytes each, so a value's fixed costs, its allocations and first growth, outweigh
+  // decoding.
   static let small: [[UInt8]] = (0..<2_000).map { index in
     Array(decoded[(index &* 523) % 4_096..<(index &* 523) % 4_096 + (index &* 37) % 190])
   }
@@ -45,8 +42,7 @@ private enum Base64Payloads {
 
 func base64Benchmarks() {
   let payload = Base64Payloads.attachment
-  // Validated once at registration, outside every measured region: a payload the decoder stopped
-  // accepting would otherwise time a rejection.
+  // A payload the decoder stopped accepting would otherwise time a rejection.
   let parsed = expectParses { try streamBulkDiscarding(payload, as: Base64Attachment.self) }
   precondition(parsed.contents.map { Array($0.bytes) } == Base64Payloads.decoded)
 

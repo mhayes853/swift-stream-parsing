@@ -26,9 +26,9 @@ struct FastCountingSink: StreamParseSink {
   mutating func stringChunk(_ bytes: Span<UInt8>) { self.checksum &+= UInt64(bytes.count) }
   mutating func stringEnd() {}
 
-  // Every field of the info is folded in, deliberately: a sink that reads only the magnitude
-  // lets the compiler drop the exponent, digit count and flag work on a directly emitted
-  // number, which made the unbatched rows look cheaper than any real sink's path is.
+  // Every field is folded in: a sink that reads only the magnitude lets the compiler drop the
+  // exponent, digit count and flag work on a directly emitted number, which no real sink's path
+  // allows.
   @inline(__always)
   static func fold(_ info: NumberInfo) -> UInt64 {
     info.magnitude &+ UInt64(bitPattern: Int64(info.exponent))
@@ -47,8 +47,6 @@ struct FastCountingSink: StreamParseSink {
 
 // MARK: - Runners
 
-// Shared by every payload-shaped benchmark in the suite, so a chunk size and a buffer capacity
-// are both one call away from any of them.
 func runFastParser(
   _ payload: [UInt8],
   chunk: Int,
@@ -103,8 +101,7 @@ func addFastParserBenchmarks() {
   ]
 
   for (name, payload) in payloads {
-    // The identical Twitter bulk row is registered by `RealWorldBenchmarks`; its 64-byte and
-    // byte-fed rows remain here because the real-world sweep uses 16 KB chunks instead.
+    // `RealWorldBenchmarks` registers the identical Twitter bulk row.
     if name != "Twitter" {
       Benchmark("Fast \(name) - bulk", configuration: payloadConfiguration) { benchmark in
         measurePayloadThroughput(benchmark, payload: payload) {

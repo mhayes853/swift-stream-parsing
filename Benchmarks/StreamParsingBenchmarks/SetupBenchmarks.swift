@@ -1,10 +1,9 @@
 import Benchmark
 import StreamParsing
 
-// Per-stream setup, the one place a schema is read outside a schema build: `PartialsStream.init`
-// reads `Value.streamSchema` once. The real-world rows parse kilobytes per stream, so a change to
-// that read is invisible there; these isolate it. `StreamArray<Int>` has always been read through
-// the schema cache, so its row is the control for the others.
+// `PartialsStream.init` reads `Value.streamSchema` once, which the real-world rows bury under
+// kilobytes of parsing. `StreamArray<Int>` is read through the schema cache, so its row is the
+// control for the others.
 private let emptyObject = Array("{}".utf8)
 
 func setupBenchmarks() {

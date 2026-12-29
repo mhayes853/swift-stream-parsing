@@ -38,8 +38,8 @@ public struct CrossModuleTwitterUserMatched {
   public var followers_count: Int = 0
 }
 
-// Mirrors `BenchmarkGenericTwitter` and its members. Public, so the generated members are
-// `@inlinable` and specialise in the client, which is what a library user's generic model gets.
+// Public, so the generated members are `@inlinable` and specialise in the client, which is what a
+// library user's generic model gets.
 @StreamParseable
 public struct CrossModuleGenericTwitter<Tweet: StreamParseable> {
   public var statuses: [Tweet]

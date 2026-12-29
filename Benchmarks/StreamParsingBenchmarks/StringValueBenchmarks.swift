@@ -2,14 +2,12 @@ import Benchmark
 import StreamParsing
 import StreamParsingCore
 
-// `StreamString` as many short values: the per-value costs (opening a member or element, the
-// inline-test append, teardown) that the real-world rows bury under parsing. These were the
-// `Inline string ... StreamString` rows, kept when `StreamInlineString` was removed; see
-// PROGRESSION.md, "`StreamString` holds one reference".
+// Many short values expose the per-value costs (opening a member or element, the inline-test
+// append, teardown) that the real-world rows bury under parsing.
 private enum StringValuePayloads {
   static let count = 2_048
 
-  // Values in the 8-16 byte range, inside `StreamString`'s 64-byte inline buffer.
+  // Inside `StreamString`'s 64-byte inline buffer.
   static let shortStrings = array { #""value_\#($0)""# }
   static let shortStringsDictionary = dictionary { #""value_\#($0)""# }
 
@@ -60,7 +58,7 @@ private func addStringValueRow<Value: StreamParseable>(
   }
 }
 
-// Three short string members per record: the field-table route.
+// The field-table route.
 @StreamParseable
 struct StringFieldRecord: Equatable {
   var id: StreamString = StreamString()
@@ -75,8 +73,7 @@ private let fieldRecords: [UInt8] = Array(
 )
 
 func stringValueBenchmarks() {
-  // A model that stopped matching would turn a throughput row into a discard row, so the shapes
-  // are validated once at registration, outside every measured region.
+  // A model that stopped matching would turn a throughput row into a discard row.
   let fields = expectParses {
     try streamBulkDiscarding(fieldRecords, as: StreamArray<StringFieldRecord.Partial>.self)
   }

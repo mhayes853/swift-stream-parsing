@@ -2,14 +2,9 @@ import Benchmark
 import Foundation
 import StreamParsing
 
-// Where the allocations went.
-//
-// The snapshot benchmarks drop each state before the next byte arrives, so nothing is ever shared
-// at the moment of a write and copy on write never fires. That is what takes the per byte malloc
-// count from one per snapshot to zero, and it means the cost is now decided by how long the
-// application holds a state rather than by how often it takes one.
-//
-// These hold states instead: a rolling window, and every state at once.
+// The snapshot benchmarks drop each state before the next byte arrives, so copy on write never
+// fires. These hold states, because the cost is decided by how long an application holds one rather
+// than by how often it takes one.
 
 @inline(never)
 private func streamSnapshottingRetained<Value: StreamParseable>(
@@ -46,9 +41,8 @@ private func streamSnapshottingAll<Value: StreamParseable>(
 }
 
 func retentionBenchmarks() {
-  // The capacity-hinted mesh uses larger adaptive blocks. These paired rows make the tradeoff
-  // visible: fewer allocations while parsing versus more elements copied when the retained
-  // window shares the active tail at a commit boundary.
+  // The capacity-hinted mesh uses larger adaptive blocks: fewer allocations while parsing against
+  // more elements copied when the retained window shares the active tail at a commit boundary.
   Benchmark("Retention Mesh - window 16") { benchmark in
     for _ in benchmark.scaledIterations {
       blackHole(
@@ -87,16 +81,15 @@ func retentionBenchmarks() {
     }
   }
 
-  // A long string in one field, to separate the container's copies from the open element's own.
+  // Separates the container's copies from the open element's own.
   Benchmark("Retention 8KB document - keep all") { benchmark in
     for _ in benchmark.scaledIterations {
       blackHole(try streamSnapshottingAll(Payloads.document, as: BenchmarkDocument.Partial.self))
     }
   }
 
-  // The dictionary swept by key count. `storedKeys`, `storedValues` and the index are all flat, so
-  // the retained rows are where the copy and rehash per divergence point shows up, and the
-  // discarding rows are where the scan and the key materialisation do.
+  // The retained rows show the copy per divergence point, the discarding rows the scan and the key
+  // materialisation.
   for count in Payloads.keyCounts {
     let payload = Payloads.countsByKeyCount[count]!
 

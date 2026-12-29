@@ -3,9 +3,9 @@ import StreamParsing
 import StreamParsingBenchmarkModels
 import StreamParsingCore
 
-// Each row is an existing in-module row, body for body, over the `public` copy of its model in
-// `StreamParsingBenchmarkModels`: the pair isolates what the module boundary costs generated code.
-// Registered last so every existing row keeps its batch position.
+// Each row is an in-module row, body for body, over the `public` copy of its model, so the pair
+// isolates what the module boundary costs generated code. Registered last so every existing row
+// keeps its batch position.
 
 func crossModuleBenchmarks() {
   // Mirrors `Stream Flat struct - discarding`.

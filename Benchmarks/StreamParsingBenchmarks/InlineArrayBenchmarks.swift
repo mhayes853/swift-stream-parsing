@@ -2,9 +2,8 @@ import Benchmark
 import StreamParsing
 import StreamParsingCore
 
-// Repeated small arrays, rather than one large fixed array: this is the case where inline storage
-// removes one allocation per occurrence without turning the containing value into an enormous
-// object that is expensive to copy.
+// Repeated small arrays rather than one large one: the case where inline storage removes one
+// allocation per occurrence without making the containing value expensive to copy.
 private enum FixedArrayPayloads {
   static let recordCount = 512
   static let width = 4

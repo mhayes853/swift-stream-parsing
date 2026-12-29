@@ -25,8 +25,7 @@ let package = Package(
     .package(url: "https://github.com/mattt/swift-yyjson.git", from: "0.6.0")
   ],
   targets: [
-    // Models parsed from `StreamParsingBenchmarks` across a module boundary, the way a library
-    // user's models are. See `CrossModuleModels.swift`.
+    // Behind a module boundary, the way a library user's models are. See `CrossModuleModels.swift`.
     .target(
       name: "StreamParsingBenchmarkModels",
       dependencies: [

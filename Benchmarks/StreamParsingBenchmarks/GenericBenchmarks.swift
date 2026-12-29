@@ -3,18 +3,17 @@ import StreamParsing
 import StreamParsingBenchmarkModels
 import StreamParsingCore
 
-// Generic models against their concrete twins, body for body. Registered after everything else so
-// every existing row keeps its batch position.
+// Generic models against their concrete twins. Registered after everything else so every existing
+// row keeps its batch position.
 //
-// - `Twitter generic` / `Twitter`: every leaf of the matched model behind a parameter, each still
-//   classified to the kind the concrete overloads pick. The pair should be at parity.
+// - `Twitter generic` / `Twitter`: should be at parity, since every leaf still classifies to the
+//   kind the concrete overloads pick.
 // - `Twitter generic custom text` / `Twitter custom text`: the text members are a string the table
-//   has no layout for, so the concrete model applies them through the parent's closures (`custom`)
-//   and the generic one through their own schema (`delegated`).
+//   has no layout for, applied through the parent's closures (`custom`) in the concrete model and
+//   through their own schema (`delegated`) in the generic one.
 // - The cross-module pair: the same, across the module boundary a library user's model sits behind.
-// - `Twitter snake strategy` / `Twitter custom strategy` / `Twitter`: camelCase members whose keys
-//   a key decoding strategy derives, during expansion and when the schema is built. The tables are
-//   the same, so all three should be at parity.
+// - `Twitter snake strategy` / `Twitter custom strategy` / `Twitter`: should be at parity, since
+//   the strategies derive the same tables.
 
 func genericBenchmarks() {
   let generic = expectParses {

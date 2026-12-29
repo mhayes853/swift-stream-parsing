@@ -1,9 +1,9 @@
 import Benchmark
 import StreamParsingCore
 
-// Homogeneous containers are the one place the destination schema knows the type of every value
-// before a token arrives. Keep arrays and dictionaries side by side here: both route through the
-// same scalar schema, while only the operation that opens stable storage differs.
+// The destination schema knows the type of every value before a token arrives. Arrays and
+// dictionaries route through the same scalar schema and differ only in the operation that opens
+// stable storage.
 
 private enum HomogeneousLeafPayloads {
   static let count = 2_048

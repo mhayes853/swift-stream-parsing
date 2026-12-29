@@ -3,37 +3,26 @@ import Foundation
 import StreamParsing
 import StreamParsingCore
 
-// The typed path decomposed by shape: the same payload parsed twice, once with a counting sink
-// that recognizes every token and stores nothing, and once into the declared model through
-// `PartialSink`. The pair's delta is what routing and storing a value costs on that shape, with
-// the lexing held identical -- which is the only way to tell a parser cost from a sink cost.
-//
-// These rows began as the fused-slice experiment's control halves (PROGRESSION.md, "The
-// fused slice"). The slice is gone -- its findings shipped in the fusion series -- and what it
-// leaves behind is this decomposition, which is worth keeping on its own terms: the four shapes
-// isolate a homogeneous number run, a matched object member, a missed object member and a
-// skipped subtree, and no real-world row separates those.
+// Each payload is parsed by a counting sink that stores nothing and by `PartialSink` into the
+// declared model. With the lexing held identical, the difference is the sink, which is the only way
+// to tell a parser cost from a sink cost. No real-world row separates these shapes.
 
 // MARK: - Synthetic shapes, one route each
 
-// Each payload exercises one of `PartialSink`'s routes and as little else as it can, so the rows
-// read as a cost per event for that route. Sizes are chosen to land near the corpus documents
-// (300–700 KB) so the MB/s column sits on the same scale.
+// Each payload exercises one of `PartialSink`'s routes and as little else as it can. Sizes are near
+// the corpus documents (300–700 KB) so the MB/s column sits on the same scale.
 enum SinkReplayPayloads {
-  // A matched key followed by an integer: `matchField`, then `applyNumber` into a field.
+  // `matchField`, then `applyNumber` into a field.
   static let intFields = Array(Self.makeRows(count: 8_000) { row in
     (0..<8).map { field in "\"\(Self.fieldNames[field])\":\(row &* 8 &+ field)" }.joined(separator: ",")
   }.utf8)
 
-  // Every value is a run of doubles into `[Double]`: the sink's `.arrayDouble` route, long runs.
+  // The sink's `.arrayDouble` route, in long runs.
   static let doubleArray = Array(
     "{\"values\":[\(Self.makeDoubles(count: 40_000).joined(separator: ","))]}".utf8
   )
 
-  // A declared scalar next to an undeclared *subtree* per row: the `.skip` disposition's
-  // payload. Most of the document's bytes sit inside containers the model has no field for, so
-  // the delta between this row's raw and partial-sink forms is what a skipped interior costs —
-  // structural scan against full streaming.
+  // The `.skip` disposition: most of the bytes sit inside containers the model has no field for.
   static let nestedMiss = Array(Self.makeRows(count: 6_000) { row in
     "\"alpha\":\(row),"
       + "\"extra\":{\"a\":[\(row),\(row &+ 1),\(row &+ 2)],"
@@ -75,7 +64,7 @@ struct SinkIntRows: Equatable {
   var rows: [SinkIntRow] = []
 }
 
-// The int rows' spine with no key that matches: every member takes the ignore route.
+// Every member takes the ignore route.
 @StreamParseable
 struct SinkMissRow: Equatable {
   var absent0: Int = 0
@@ -93,7 +82,6 @@ struct SinkMissRows: Equatable {
   var rows: [SinkMissRow] = []
 }
 
-// One declared field; everything else in a `nestedMiss` row is a skipped subtree.
 @StreamParseable
 struct SinkSkipRow: Equatable {
   var alpha: Int = 0
@@ -131,7 +119,6 @@ private func runTypedParse<Value: StreamPartial>(
 private func addTypedShapePair<Value: StreamPartial>(
   _ name: String, _ payload: [UInt8], as type: Value.Type, raw: Bool = true
 ) {
-  // The raw row recognizes the same tokens and stores nothing; typed minus raw is the sink.
   if raw {
     Benchmark("Typed shape \(name) - raw counting", configuration: payloadConfiguration) {
       benchmark in
@@ -147,9 +134,7 @@ private func addTypedShapePair<Value: StreamPartial>(
   }
 }
 
-// The models must build the value the rows claim before either side is worth timing. A second
-// copy of `runTypedParse` used to live here only to run these; `streamBulkDiscarding` returns the
-// value, so the copy is gone.
+// The models must build the value the rows claim before either side is worth timing.
 private func validateTypedShapes() {
   let doubles = expectParses {
     try streamBulkDiscarding(SinkReplayPayloads.doubleArray, as: SinkDoubles.Partial.self)
@@ -175,22 +160,18 @@ private func validateTypedShapes() {
 func typedShapeBenchmarks() {
   validateTypedShapes()
 
-  // A homogeneous run of `Double` into a `StreamArray`: the per-element append, which is the
-  // series' one standing regression against the batched bulk appender it replaced.
   addTypedShapePair(
     "synthetic double array", SinkReplayPayloads.doubleArray, as: SinkDoubles.Partial.self
   )
-  // Object members that all match: key scan hit early, typed store at the member's offset.
   addTypedShapePair(
     "synthetic int fields", SinkReplayPayloads.intFields, as: SinkIntRows.Partial.self
   )
-  // The same payload against a model declaring none of its keys: every key scans the table to
-  // the end. The int payload's raw row is already registered by the matched pair.
+  // Every key scans the table to the end. The matched pair already registers this payload's raw
+  // row.
   addTypedShapePair(
     "synthetic int fields, no key matches", SinkReplayPayloads.intFields,
     as: SinkMissRows.Partial.self, raw: false
   )
-  // Undeclared subtrees carry most of the bytes: the `.skip` disposition's payload.
   addTypedShapePair(
     "synthetic nested miss subtrees", SinkReplayPayloads.nestedMiss,
     as: SinkSkipRows.Partial.self

@@ -2,16 +2,9 @@ import Benchmark
 import StreamParsing
 import StreamParsingCore
 
-// Shapes the suite had no coverage of at all: nesting depth, schema member count, buffer
-// capacity, chunk boundaries that land inside tokens, and number tokens measured inside a
-// document rather than in a bare corpus.
-
 // MARK: - Depth
 
-// Depth is capped at 64 by the container bitmask and every level pushes and pops a frame, but
-// nothing else in the suite nests past three, so the frame spine was entirely unmeasured. These
-// payloads are tiny, so the per-level cost is what the numbers are for — throughput here is
-// noise. `JSONParserBufferTests` and `ErrorOffsetTests` pin the behaviour at the cap.
+// Read the per-level cost, not throughput: these payloads are so small that throughput is noise.
 private func depthBenchmarks() {
   let payloads: [(String, [UInt8])] = [
     ("objects 16", Payloads.deepObjects16),
@@ -36,10 +29,9 @@ private func depthBenchmarks() {
 
 // MARK: - Schema width
 
-// Key matching scans precomputed leading words, so its cost is in the member count of the type
-// being parsed into. Every other model in the suite declares six members or fewer; `BenchmarkWide`
-// declares forty-eight. Hitting the first member, the last, and a key the schema does not declare
-// gives the two ends of the scan and the discard path.
+// `BenchmarkWide` is past `StreamFieldTable.indexThreshold`, so these keys go through the hash index.
+// The first member, the last, and an undeclared key cover both ends of the table and the discard
+// path.
 private func schemaWidthBenchmarks() {
   let cases: [(String, [UInt8])] = [
     ("first member", Payloads.wideFirst),
@@ -55,8 +47,7 @@ private func schemaWidthBenchmarks() {
     }
   }
 
-  // The same payloads through the raw sink, which does no key matching at all, so the schema's
-  // share of the convenience layer figure above is the difference between the two.
+  // The raw sink does no key matching, so the difference from the rows above is the schema's share.
   Benchmark("Schema 48 members - sink only") { benchmark in
     for _ in benchmark.scaledIterations {
       blackHole(expectParses { try runFastParser(Payloads.wideLast, chunk: .max) })
@@ -66,11 +57,9 @@ private func schemaWidthBenchmarks() {
 
 // MARK: - Buffer capacity
 
-// The parser's buffer holds the longest single token — a key, a number, or an escaped string run.
-// `bufferCapacity` defaults to 4096, and these rows are malloc guards on the capacities that are
-// not the default: at the default the call is identical to a `Fast ...` row, and the 256 B and
-// 64 KB points were a sweep with no open question left in it. A capacity below the longest token
-// fails with `bufferExhausted`, so 64 B is the low end that still parses these payloads.
+// A malloc guard on a capacity that is not the default: at the default the call is identical to a
+// `Fast ...` row. The buffer holds the longest single token and a smaller one fails with
+// `bufferExhausted`, so 64 B is the low end that still parses these payloads.
 private func bufferCapacityBenchmarks() {
   let configuration = Benchmark.defaultConfiguration
 
@@ -86,8 +75,7 @@ private func bufferCapacityBenchmarks() {
     }
   }
 
-  // Long keys are the token that actually needs the room, so this is where a capacity too small
-  // to hold one would show up as a throw rather than as a slowdown.
+  // Long keys are the token that needs the room, so a capacity too small shows up here as a throw.
   for capacity in [64, 4_096] {
     Benchmark("Buffer \(capacity)B - long keys", configuration: configuration) { benchmark in
       for _ in benchmark.scaledIterations {
@@ -100,9 +88,8 @@ private func bufferCapacityBenchmarks() {
     }
   }
 
-  // The malloc the allocating initializer pays per parser, which the doc names as what dominates
-  // a small payload. Its control is `Fast Flat struct - bulk`, which is the identical call: this
-  // row is the same parse with the parser's own buffer supplied by the caller instead.
+  // The parser's own buffer supplied by the caller. The control is `Fast Flat struct - bulk`, and
+  // the difference is the malloc the allocating initializer pays per parser.
   Benchmark("Buffer supplied - flat struct", configuration: configuration) { benchmark in
     for _ in benchmark.scaledIterations {
       blackHole(
@@ -122,11 +109,9 @@ private func bufferCapacityBenchmarks() {
 
 // MARK: - Chunk boundaries
 
-// Every other chunked benchmark feeds power-of-two chunks, which land inside a token only by
-// accident. These sizes are chosen to land inside one nearly every time: 3 bytes cannot hold a
-// four-byte UTF-8 sequence or a `\uXXXX` escape, and 7 and 13 are coprime with everything the
-// generators emit, so the split walks through each token across the payload. The resume path is
-// what the library is, and this is its worst case.
+// The worst case of the resume path. Power-of-two chunks land inside a token only by accident; 3
+// bytes cannot hold a four-byte UTF-8 sequence or a `\uXXXX` escape, and 7 and 13 are coprime with
+// everything the generators emit, so the split walks through each token across the payload.
 private func chunkBoundaryBenchmarks() {
   let payloads: [(String, [UInt8])] = [
     ("escaped string", Payloads.escapedString),
@@ -149,12 +134,8 @@ private func chunkBoundaryBenchmarks() {
 
 // MARK: - Numbers in situ
 
-// The number path was only ever measured by a bank of private re-implementations parsing bare
-// comma-separated corpora, none of which called the shipped scanners; that file is gone. These
-// measure the same token shapes through the real parser. `large integers` is the 17-19 digit run
-// the eight-digit block was chosen for — a document id — and `floats` is what `canada.json` is
-// made of. `wide exponent floats` covers every Eisel-Lemire table row because no real-world
-// payload currently leaves -22 ... 22.
+// `wide exponent floats` covers every Eisel-Lemire table row, because no real payload leaves
+// -22 ... 22.
 private func numberBenchmarks() {
   let payloads: [(String, [UInt8])] = [
     ("large integers", Payloads.largeIntegers),
@@ -177,7 +158,6 @@ private func numberBenchmarks() {
     }
   }
 
-  // Through the convenience layer, where each token is also converted into a member.
   Benchmark("Numbers large integers - discarding") { benchmark in
     for _ in benchmark.scaledIterations {
       blackHole(
@@ -211,14 +191,9 @@ private func numberBenchmarks() {
 
 // MARK: - Container field entry
 
-// `PartialSink` resolves a container field's destination through `StreamSchema.enterField`, which
-// runs once per container *occurrence* rather than once per type. Every other model in the suite
-// declares its containers on the root, so that call happens once per document and its cost is
-// invisible. `BenchmarkEntryList` declares three of them on a repeated element instead, which is
-// what a real response looks like, and enters container fields 600 times per document.
-//
-// The sink row is the same payload through `FastCountingSink`, which has no schema at all, so the
-// difference between the two is what routing through one costs on this shape.
+// `StreamSchema.enterField` runs once per container *occurrence*, so a model with its containers on
+// the root hides its cost. `BenchmarkEntryList` enters container fields 600 times per document. The
+// sink row has no schema at all, so the difference is what routing through one costs on this shape.
 private func containerFieldBenchmarks() {
   Benchmark("Fields per element - bulk discarding", configuration: payloadConfiguration) { benchmark in
     measurePayloadThroughput(benchmark, payload: Payloads.entryList) {
@@ -236,10 +211,9 @@ private func containerFieldBenchmarks() {
     }
   }
 
-  // The same payload into the aliased model, whose container fields the macro cannot identify
-  // from syntax. That entry resolves through `StreamContainerPartial` with a hoisted schema
-  // constant; before the hoist it built a fresh schema per container occurrence, and the malloc
-  // column against the row above is where that shows.
+  // The macro cannot identify these container fields from syntax, so entry resolves through
+  // `StreamContainerPartial`. Building a schema per container occurrence would show in the malloc
+  // column against the row above.
   Benchmark(
     "Fields per element - bulk discarding, aliased",
     configuration: payloadConfiguration

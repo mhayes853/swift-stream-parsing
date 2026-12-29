@@ -3,20 +3,17 @@ import Foundation
 import StreamParsing
 import YYJSON
 
-// `E2E decode`: a whole document in, an ordinary Swift model out. Every decoder is handed the same
-// `Data` and has to produce an equal value of the same type, so unlike a `Real` row, which stops at
-// a counting sink or a `Partial`, these rows can be read against each other.
+// Every decoder is handed the same `Data` and has to produce an equal value of the same type, so
+// unlike `Real` rows, which stop at a counting sink or a `Partial`, these can be read against each
+// other.
 
-/// One document, and the model every decoder has to produce from it.
 struct E2EDocument<Model: StreamParseable & Decodable & Equatable> {
   let name: String
   let payload: [UInt8]
   let model: Model.Type
 
-  /// Traps unless `result` is the value `JSONDecoder` gets out of the document.
-  ///
-  /// Called from a row's `setup`, which runs untimed in the process that measures the row.
-  /// Every process registers every row, so checking there would decode the corpus once per row.
+  // Called from a row's `setup`, which runs untimed in the process that measures the row. Every
+  // process registers every row, so checking there would decode the corpus once per row.
   func check(_ row: String, _ result: () throws -> Model) {
     let reference = expectParses { try JSONDecoder().decode(model, from: Data(payload)) }
     precondition(expectParses(result) == reference, "\(row): not the value JSONDecoder produces")
