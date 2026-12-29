@@ -4,10 +4,9 @@
   // MARK: - Dates
   //
   // `Date` has no conformance of its own: how a document writes a date is a property of the
-  // document, not of `Date`. The benchmark corpus alone has three spellings -- ISO 8601 in
-  // github_events, Unix milliseconds in citm_catalog, `Sun Aug 31 00:29:15 +0000 2014` in twitter
-  // -- and `JSONDecoder`'s default, seconds since 2001, is none of them. So a member names its
-  // spelling with a strategy, as a base64 member names `StreamBase64Data`.
+  // document, not of `Date`. The benchmark corpus alone has three spellings (ISO 8601, Unix
+  // milliseconds, `Sun Aug 31 00:29:15 +0000 2014`), and `JSONDecoder`'s default, seconds since
+  // 2001, is none of them. So a member names its spelling with a strategy.
 
   /// Reads a date written as an RFC 3339 timestamp, the profile of ISO 8601 that JSON APIs use.
   ///
@@ -52,8 +51,7 @@
       -> Date
     {
       let text = source.value
-      // A timestamp is at most a few dozen bytes, so it is always in the inline buffer; a string
-      // long enough to have left it is read through a copy, and rejected by the walk all the same.
+      // Only a very long fraction, or a string that is not a timestamp, outgrows the inline buffer.
       let parsed: StreamTimestamp?
       let failure: Int
       if text.usesInlineStorage {
@@ -169,13 +167,11 @@
     return (year, month, day)
   }
 
-  // Parses one whole timestamp. Returns the timestamp, or `nil` and the offset of the first byte
-  // that does not fit (or of the field out of range). Fixed positions up to the seconds, so the
-  // first nineteen bytes are read without a cursor.
+  // Returns the timestamp, or `nil` and the offset of the first byte that does not fit (or of the
+  // field out of range).
   func streamParseRFC3339(_ bytes: UnsafeBufferPointer<UInt8>) -> (StreamTimestamp?, Int) {
     let count = bytes.count
 
-    // The value of the ASCII digit at `offset`, or nil past the end or for any other byte.
     @inline(__always) func digit(_ offset: Int) -> Int? {
       guard offset < count else { return nil }
       let value = bytes[offset] &- UInt8(ascii: "0")

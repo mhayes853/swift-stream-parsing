@@ -61,7 +61,6 @@
       Tagged<Tag, RawValue.Partial>(rawValue: self.rawValue.streamPartialValue)
     }
 
-    // Structure preserving in both directions, so both conversions are the raw value's, rewrapped.
     @inlinable
     public init?(streamPartial: Tagged<Tag, RawValue.Partial>) {
       guard let rawValue = RawValue(streamPartial: streamPartial.rawValue) else { return nil }

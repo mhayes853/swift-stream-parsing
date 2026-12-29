@@ -1,16 +1,10 @@
-// `StreamString`'s read surface above its byte primitives (`utf8Count`, `utf8Byte(at:)`,
-// `decode(in:)`, `decodeScalar(at:)`, `scalarAlignedOffset(before:)`, `utf8Matches(_:at:)`,
-// `utf8CommonPrefixCount(_:)`, `utf8IsASCII(from:)`): scalar traversal, grapheme spans, comparison
-// and searching. Internal; the public methods forward here.
+// `StreamString`'s read surface above its byte primitives. The public methods forward here.
 
 // MARK: - Scalar traversal
 
 extension StreamString {
-  /// The scalar-view index before `index`.
-  ///
-  /// Walks back over at most three continuation bytes. When the lead byte reached does not span
-  /// back to `index`, the byte before `index` stands alone as U+FFFD, so backward and forward
-  /// traversal visit the same positions.
+  // When the lead byte reached does not span back to `index`, the byte before `index` stands alone
+  // as U+FFFD, so backward and forward traversal visit the same positions.
   @usableFromInline
   func scalarIndex(before index: Int) -> Int {
     var candidate = index &- 1
@@ -37,9 +31,8 @@ extension StreamString {
       let first = window.first ?? "\u{FFFD}"
       var end = offset &+ first.utf8.count
       // A decode that did not round-trip its byte count repaired something, so the character's
-      // decoded length is not its byte length: walk its scalars back through the same repair.
-      // Returning after one scalar instead re-read a multi-scalar character's tail as the next
-      // character (`e\u{301}` then `\u{301}` again).
+      // decoded length is not its byte length: walk its scalars back through the same repair. All
+      // of them, or a multi-scalar character's tail is read again as the next character.
       if window.utf8.count != windowEnd &- offset {
         end = offset
         for _ in first.unicodeScalars { end &+= self.decodeScalar(at: end).length }
@@ -56,16 +49,15 @@ extension StreamString {
 
 // MARK: - Comparison as `String` compares
 
-// `==`, `<` and hashing follow `String`: canonical equivalence, so the NFC and NFD spellings of a
-// character are equal, ordered by their normalized scalars. Most comparisons never decode. Two
-// texts whose bytes agree up to some offset and are ASCII from there on normalize to the shared
-// prefix's normalization followed by their own ASCII tails: no ASCII byte composes with what
-// precedes it, and one ends any sequence the prefix left open, which then repairs alike on both
-// sides. So the byte order at that offset is `String`'s order, and differing bytes are differing
-// text. Any other pair is decoded and compared as `String`s.
+// `==`, `<` and hashing follow `String`: canonical equivalence, ordered by normalized scalars. Most
+// comparisons never decode. Two texts whose bytes agree up to some offset and are ASCII from there
+// on normalize to the shared prefix's normalization followed by their own ASCII tails: no ASCII
+// byte composes with what precedes it, and one ends any sequence the prefix left open, which then
+// repairs alike on both sides. So the byte order at that offset is `String`'s order. Any other pair
+// is decoded.
 
-/// The order of two texts whose bytes agree up to an offset and are ASCII from there, given each
-/// one's byte at that offset, `nil` where it has ended: negative, zero or positive.
+// For two texts whose bytes agree up to an offset and are ASCII from there. Each argument is one
+// text's byte at that offset, `nil` where it has ended; the result is negative, zero or positive.
 func streamASCIITailOrdering(_ left: UInt8?, _ right: UInt8?) -> Int {
   switch (left, right) {
   case (nil, nil): 0
@@ -75,13 +67,12 @@ func streamASCIITailOrdering(_ left: UInt8?, _ right: UInt8?) -> Int {
   }
 }
 
-/// Whether two texts are unequal by their last bytes alone, each `nil` when its text is empty.
-///
-/// An ASCII last byte is the last scalar of the normalized text as well: nothing composes with it
-/// or reorders past it, and it ends any sequence left open before it. Two that differ settle `==`
-/// without reading further, as does an empty text against one that is not, since no text
-/// normalizes to nothing. That is the comparison a deduplicated stream makes, a value against its
-/// own snapshot from one append earlier, so it stays O(1) rather than a scan of both.
+// Whether the last bytes alone, `nil` for an empty text, prove two texts unequal.
+//
+// An ASCII last byte is the last scalar of the normalized text as well: nothing composes with it or
+// reorders past it, and it ends any sequence left open before it. No text normalizes to nothing, so
+// an empty text differs from any other. This keeps a deduplicated stream's comparison, a value
+// against its own snapshot from one append earlier, O(1).
 func streamLastBytesDiffer(_ left: UInt8?, _ right: UInt8?) -> Bool {
   switch (left, right) {
   case (nil, nil): false
@@ -91,15 +82,13 @@ func streamLastBytesDiffer(_ left: UInt8?, _ right: UInt8?) -> Bool {
 }
 
 extension StreamString {
-  /// The last accumulated byte, or `nil` when there is none.
   @usableFromInline
   var utf8LastByte: UInt8? {
     let count = self.utf8Count
     return count > 0 ? self.utf8Byte(at: count &- 1) : nil
   }
 
-  /// `String`'s order for the text against the UTF-8 in `buffer` when the bytes decide it, or
-  /// `nil` when a non-ASCII byte follows their first difference and only decoding can.
+  // `nil` when a non-ASCII byte follows the first difference, so only decoding can decide.
   @usableFromInline
   func utf8Ordering(_ buffer: UnsafeBufferPointer<UInt8>) -> Int? {
     let common = self.utf8CommonPrefixCount(buffer)
@@ -112,7 +101,6 @@ extension StreamString {
     )
   }
 
-  /// Whether the text equals `other` as `String` compares them.
   @usableFromInline
   func textEquals(_ other: some StringProtocol) -> Bool {
     var copy = String(other)
@@ -127,8 +115,6 @@ extension StreamString {
 
 // MARK: - Searching
 
-// Byte-wise, and named for it: each borrows the foreign text's UTF-8 once and hands it to
-// `utf8Matches`, which walks the storage windows.
 extension StreamString {
   @usableFromInline
   func utf8HasPrefix(_ prefix: some StringProtocol) -> Bool {
@@ -144,8 +130,7 @@ extension StreamString {
     }
   }
 
-  /// A first-byte scan with a full match at each candidate, so the worst case is quadratic. The
-  /// caller range-checks `offset`, so its `precondition` names its own type.
+  // Quadratic in the worst case. `offset` is unchecked: the caller's `precondition` covers it.
   @usableFromInline
   func utf8Search(for needle: some StringProtocol, from offset: Int) -> Range<Int>? {
     var copy = String(needle)

@@ -1,7 +1,6 @@
 import StreamParsingShims
 
-// `realloc` and `free` for `Storage`. Not gated on Embedded as `StreamLock`'s imports are: the type
-// runs there, and the Embedded (wasm) smoke reaches it.
+// Not gated on Embedded as `StreamLock`'s imports are: this type runs there.
 #if canImport(Darwin)
   import Darwin
 #elseif canImport(Glibc)
@@ -48,9 +47,8 @@ public struct StreamBase64Data {
   // Every stored property takes its declared default and `init()` assigns nothing, so opening a
   // member is a run of stores: see PROGRESSION.md, "The initialiser trap".
 
-  // The decoded bytes, nil until there are any. Shared by copies of the value, and by ``bytes``,
-  // until one appends: the append copies first unless this reference is the only one, as
-  // `Array`'s does.
+  // `nil` until there are any bytes. Shared by copies of the value, and by ``bytes``; an append
+  // copies first unless this reference is the only one.
   @usableFromInline var storage: Storage? = nil
 
   // The unfinished group's sextets, the latest in the low six bits, and how many (0 ... 3).
@@ -59,11 +57,10 @@ public struct StreamBase64Data {
   private var phase = Phase.open
 
   private enum Phase: UInt8 {
-    // Taking alphabet characters, or the `=` that begins padding.
     case open
     // One `=` after a group's second character: the second `=` must follow.
     case padding
-    // The padding is complete, so the value is: any further character is rejected.
+    // The padding is complete: any further character is rejected.
     case closed
     // A character was rejected. The sink keeps handing over the rest of that string, since it
     // reports the failure at the closing quote, so every later append is refused unread.
@@ -87,13 +84,10 @@ public struct StreamBase64Data {
 
   // MARK: Storage
 
-  // A value streamed in chunks grows by doubling, and an `Array` takes every doubling into a fresh
-  // allocation, copying what it holds and faulting in the new pages: those copies were 11.5% of the
-  // per-1400B row. Here the first bytes live in the storage object's own tail, so a string that
-  // arrives whole costs one allocation, as an array's does; the first growth moves them to a
-  // block of their own, which every later one `realloc`s. Past a few tens of KiB Darwin's
-  // allocator grows a block in place wherever the address space beside it is free (glibc remaps
-  // it), so most doublings copy nothing: per 1400B -13.8%. See PROGRESSION.md, "The storage".
+  // Grown by `realloc` rather than as an `Array` is, a fresh allocation and a copy per doubling:
+  // past a few tens of KiB the allocator can often extend or remap a block, so most doublings copy
+  // nothing (per 1400B -13.8%). The first bytes live in the storage object's own tail, so a string
+  // that arrives whole costs one allocation. See PROGRESSION.md, "The storage".
   @usableFromInline
   struct StorageHeader {
     // The storage's own tail until the bytes first outgrow it, then a block from `realloc`.
@@ -126,8 +120,7 @@ public struct StreamBase64Data {
       if base != self.tail { free(base) }
     }
 
-    // Through the pointer, not `ManagedBuffer.header`, whose accesses are checked for exclusivity
-    // at run time: see `StreamBlock.headerPointer`.
+    // Through the pointer, not `ManagedBuffer.header`: see `StreamBlock.headerPointer`.
     @inlinable
     var headerPointer: UnsafeMutablePointer<StorageHeader> {
       self.withUnsafeMutablePointerToHeader { $0 }
@@ -149,8 +142,7 @@ public struct StreamBase64Data {
     // Not `capacity`: `ManagedBuffer` owns that name for its `malloc_size` read.
     var byteCapacity: Int { self.headerPointer.pointee.capacity }
 
-    // Room for `capacity` bytes, keeping those written: out of the tail into a block, or the
-    // block `realloc`ed.
+    // The tail is not a `malloc` block, so the first growth takes a fresh one and copies.
     func reallocate(capacity: Int) {
       let header = self.headerPointer
       let block = realloc(
@@ -167,10 +159,9 @@ public struct StreamBase64Data {
     }
   }
 
-  // The header of storage this value alone holds, with room for `extra` bytes past its count. The
-  // decoding paths write at `base + count` and then advance `count`. A pointer, not the `Storage`:
-  // `self.storage` keeps the object alive, and returning the reference cost a retain and a release
-  // per chunk and per string.
+  // The header of storage this value alone holds, with room for `extra` bytes past its count. A
+  // pointer, not the `Storage`: `self.storage` keeps the object alive, and returning the reference
+  // cost a retain and a release per chunk and per string.
   @inline(__always)
   private mutating func reserve(_ extra: Int) -> UnsafeMutablePointer<StorageHeader> {
     if isKnownUniquelyReferenced(&self.storage) {
@@ -180,9 +171,8 @@ public struct StreamBase64Data {
     return self.grow(by: extra)
   }
 
-  // Out of line: once per doubling, or once per append while a copy shares the bytes. An empty
-  // value gets exactly what it asked for (most strings arrive whole), at least 16 bytes. A shared
-  // one is copied into the capacity it had, doubled if that is short, as `Array` does.
+  // Out of line: it runs once per doubling, or once per append while a copy shares the bytes. An
+  // empty value gets what it asked for rather than slack, because most strings arrive whole.
   @inline(never)
   private mutating func grow(by extra: Int) -> UnsafeMutablePointer<StorageHeader> {
     // Asked before `old` binds: that is a second reference, and nothing would ever be unique.
@@ -212,10 +202,8 @@ public struct StreamBase64Data {
   // 24 bytes as 32.
   private static let outputSlack = 8
 
-  // False once the string is rejected. An unfinished group or padding goes a character at a time,
-  // then whole groups go four at a time until one holds a character outside the alphabet (`=`
-  // included); the character-at-a-time path takes the rest. Past that point the string can only
-  // close or be rejected, so the bulk path is never needed again.
+  // False once the string is rejected. After a group that holds a character outside the alphabet
+  // (`=` included) the string can only close or be rejected, so the bulk path is not tried again.
   private mutating func decode(_ input: UnsafeBufferPointer<UInt8>) -> Bool {
     let tables = stream_parsing_base64_decode_tables().unsafelyUnwrapped
     var index = 0
@@ -231,9 +219,8 @@ public struct StreamBase64Data {
     return true
   }
 
-  // Decodes whole groups from `start` until the input runs short of one or a group holds a
-  // character outside the alphabet, and returns where it stopped. The caller has closed any
-  // unfinished group, so `start` begins one.
+  // Returns where it stopped: short of a whole group, or at one holding a character outside the
+  // alphabet. The caller has closed any unfinished group, so `start` begins one.
   private mutating func decodeGroups(
     _ input: UnsafeBufferPointer<UInt8>,
     from start: Int,
@@ -242,8 +229,7 @@ public struct StreamBase64Data {
     let groups = (input.count &- start) / 4
     guard groups > 0 else { return start }
 
-    // Room for every group and the slack, decoded straight into the storage: nothing staged,
-    // nothing copied. A value fed in small chunks grows by doubling, not by the chunk.
+    // With room for the slack, groups decode straight into the storage and nothing is staged.
     let header = self.reserve(groups &* 3 &+ Self.outputSlack)
     let decoded = Self.decodeRun(
       UnsafeRawPointer(input.baseAddress.unsafelyUnwrapped + start), groups: groups,
@@ -253,15 +239,13 @@ public struct StreamBase64Data {
     return start &+ decoded &* 4
   }
 
-  // Decodes up to `groups` whole groups, stopping at one that holds a character outside the
-  // alphabet, and returns how many it decoded. `output` needs `outputSlack` bytes past the last
-  // group's three.
+  // Stops at a group that holds a character outside the alphabet, and returns how many groups it
+  // decoded. `output` needs `outputSlack` bytes past the last group's three.
   //
-  // The vector tier takes whole blocks first; the scalar loop takes the groups left over, and finds
-  // the group a rejected block stopped on. Per group it does one load for the four characters, one
-  // table entry per character ORed into the three bytes (see `Base64.c`), one compare, and one
-  // four-byte store whose fourth byte the next group overwrites. 1.6x a 256-byte sextet table with
-  // shifts and three one-byte stores, on x86_64: see PROGRESSION.md, "`StreamBase64Data`".
+  // The scalar loop takes the groups the vector tier leaves, and finds the one a rejected block
+  // stopped on. It ORs one table entry per character (see `Base64.c`) and stores four bytes, the
+  // fourth of which the next group overwrites: 1.6x a 256-byte sextet table on x86_64. See
+  // PROGRESSION.md, "`StreamBase64Data`".
   @inline(__always)
   private static func decodeRun(
     _ source: UnsafeRawPointer,
@@ -289,9 +273,8 @@ public struct StreamBase64Data {
     return group
   }
 
-  // The vector tier: Muła and Lemire's decoder, a block of groups at a time, until fewer than a
-  // block remain or a block holds a character outside the alphabet. Returns how many groups it
-  // decoded. `StreamParsingShims.h` and `AVX2.c` hold the kernels.
+  // Muła and Lemire's decoder, a block of groups at a time; `StreamParsingShims.h` and `AVX2.c`
+  // hold the kernels. Returns how many groups it decoded.
   @inline(__always)
   private static func decodeBlocks(
     _ source: UnsafeRawPointer,
@@ -301,9 +284,8 @@ public struct StreamBase64Data {
     #if arch(arm64)
       return stream_parsing_base64_decode_neon(source, groups, output)
     #elseif arch(x86_64)
-      // Out of line, as every AVX2 kernel is, and called once per chunk of a string: the feature
-      // check, a `swift_once` call and a load, is paid at that rate too. Short of one AVX2 block
-      // (eight groups) the call is skipped.
+      // Out of line, as every AVX2 kernel is, so a chunk short of one block (eight groups) skips
+      // the call and the feature check.
       guard groups >= 8, streamHasAVX2 else { return 0 }
       return stream_parsing_base64_decode_avx2(source, groups, output)
     #else
@@ -311,8 +293,8 @@ public struct StreamBase64Data {
     #endif
   }
 
-  // One character through the decoder, or false to reject the string. The fourth character's
-  // table holds each sextet unmasked, `sextet << 16`.
+  // False rejects the string. The fourth character's table holds each sextet as `sextet << 16`, with
+  // no masking.
   private mutating func take(_ character: UInt8, _ tables: UnsafePointer<UInt32>) -> Bool {
     let entry = tables[768 &+ Int(character)]
     switch self.phase {
@@ -321,8 +303,8 @@ public struct StreamBase64Data {
       self.pendingCount &+= 1
       if self.pendingCount == 4 { self.emitPending(byteCount: 3) }
       return true
-    // Padding fills out a group of two or three characters. As `Data(base64Encoded:)` does, the
-    // bits the padding leaves over are dropped rather than required to be zero.
+    // As `Data(base64Encoded:)` does, the bits the padding leaves over are dropped rather than
+    // required to be zero.
     case .open where character == UInt8(ascii: "=") && self.pendingCount == 3:
       self.pendingBits <<= 6
       self.emitPending(byteCount: 2)
@@ -342,7 +324,6 @@ public struct StreamBase64Data {
     }
   }
 
-  // Appends the leading `byteCount` bytes of the 24 the four sextets in `pendingBits` make.
   private mutating func emitPending(byteCount: Int) {
     let header = self.reserve(byteCount)
     let output = header.pointee.base + header.pointee.count
@@ -354,8 +335,6 @@ public struct StreamBase64Data {
     self.pendingCount = 0
   }
 
-  // Whether the decoded bytes are the whole value: no group is unfinished, and nothing was
-  // rejected.
   private var isWhole: Bool {
     self.pendingCount == 0 && self.phase != .rejected
   }

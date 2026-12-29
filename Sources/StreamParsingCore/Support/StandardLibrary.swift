@@ -3,35 +3,26 @@
 extension String: StreamStringConvertible {
   public static func streamInitialValue() -> Self { "" }
 
-  // `String(decoding:)` validates with the stdlib's validator, which drops to a byte at a time at
-  // the first non-ASCII byte: nearly every string in the LLM message has one, and that validation
-  // was most of the append. From 32 bytes this checks the bytes itself and copies them in unchecked
-  // -- an ASCII scan, then the parser's SIMD validator for anything else. Below 32, and for
-  // all-ASCII bytes, the stdlib's own ASCII path is as fast as anything here: the validator call
-  // costs a fixed ~12 ns (x86_64), so a span of one scalar, as byte-fed input delivers, stays on the
-  // decode. Measured on x86_64, ns per one-chunk string, decode / validator / this:
+  // `String(decoding:)` validates a byte at a time from the first non-ASCII byte on, and nearly
+  // every string in the LLM message has one. From 32 bytes this checks the bytes with the parser's
+  // SIMD validator and copies them in unchecked: 814 MB/s -> 2821 on that message's strings
+  // (x86_64). Below 32 the stdlib's path stays, because the validator call costs a fixed ~12 ns,
+  // which a span of one scalar, as byte-fed input delivers, cannot win back.
   //
-  //   12 B ASCII  37.6 / 49.0 /  37.3     64 B with é   130.1 /  99.1 / 103.0
-  //   64 B ASCII  75.4 / 88.9 /  76.9     512 B with é  542.4 / 131.7 / 141.4
-  //
-  // and the LLM message's strings replayed as the sink delivers them, 814 MB/s -> 2821. The bytes
-  // are checked here rather than trusted from the sink, so a caller handing over anything at all
-  // still gets a well-formed `String`: what the validator refuses, a sequence cut at the end
-  // included, takes the repairing decode as before. Bytes the sink marks `.validatedUTF8` skip
-  // the validator but not the ASCII scan, which the `String` needs for its ASCII flag.
+  // The bytes are checked here rather than trusted from the sink, so any caller still gets a
+  // well-formed `String`: what the validator refuses, a sequence cut at the end included, takes the
+  // repairing decode. Bytes the sink marks `.validatedUTF8` skip the validator but not the ASCII
+  // scan, which the `String` needs for its ASCII flag.
   @discardableResult
   public mutating func streamAppend(utf8 bytes: Span<UInt8>, info: StringInfo) -> StreamApplyResult {
     // The opening or closing quote's empty span: there is nothing to append.
     guard !bytes.isEmpty else { return .applied }
     if bytes.count >= 32, #available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *) {
       // `String(copying: UTF8Span(unchecked:))` does not look for ASCII: without `isKnownASCII` it
-      // flags the `String` non-ASCII outright, and `append` keeps that for the whole value. So this
-      // scan is what keeps an ASCII field ASCII (4 KB: `utf16.count` 0.12 µs flagged, 7.4 µs not),
-      // validated or not. It stops at the first non-ASCII byte, so LLM text, which has one early
-      // in nearly every span, pays a block or two; a full OR-scan cost LLM `String` storage ~3%,
-      // this ~1-2%. Only from 32 bytes, as the rest of this branch: below the deployment target
-      // the `#available` above is a runtime check of ~10 ns per call (M1, macOS 14 target), which
-      // a span of one scalar would pay to save nothing.
+      // flags the `String` non-ASCII, and `append` keeps that for the whole value (4 KB:
+      // `utf16.count` 0.12 µs flagged, 7.4 µs not). The scan stops at the first non-ASCII byte
+      // because a full OR-scan cost LLM `String` storage ~3%. The 32-byte floor also keeps short
+      // spans off the `#available` above, a ~10 ns runtime check below its deployment target.
       let isASCII = bytes.withUnsafeBytes { raw in
         let base = raw.baseAddress!
         let count = raw.count
@@ -46,7 +37,6 @@ extension String: StreamStringConvertible {
           base.loadUnaligned(fromByteOffset: count &- 16, as: SIMD16<UInt8>.self)
         )
       }
-      // Bytes the parser validated (`.validatedUTF8`) go in unchecked even when they are not ASCII.
       if isASCII || info.flags.contains(.validatedUTF8) {
         self.append(contentsOf: String(copying: UTF8Span(unchecked: bytes, isKnownASCII: isASCII)))
         return .applied
@@ -83,15 +73,14 @@ extension Array: StreamInitializable {
   public static func streamInitialValue() -> Self { [] }
 }
 
-// Every numeric initial value here is zero, stated once. Not `@inlinable`: a protocol extension
-// default specialises for a concrete conformer exactly as a per-type body did.
+// Not `@inlinable`: a protocol extension default specialises for a concrete conformer exactly as a
+// per-type body does.
 extension StreamInitializable where Self: AdditiveArithmetic {
   public static func streamInitialValue() -> Self { .zero }
 }
 
-// Each picks up the schema its conversion protocol implies, so a bare scalar, array or dictionary
-// document parses into the same shapes a field would. `Partial` keeps its `Self` default, so the
-// `where Partial == Self` extension supplies the rest.
+// `Partial` keeps its `Self` default, so the `where Partial == Self` extension supplies the rest of
+// each conformance.
 
 extension Int: StreamNumberConvertible, StreamInitializable, StreamPartial, StreamParseable {}
 extension Int8:
@@ -149,13 +138,13 @@ extension Float:
 extension String: StreamPartial {}
 extension Bool: StreamPartial, StreamParseable {}
 
-// `Array` is a bridging destination, not a parse target: parsing into one writes through a raw
-// pointer into a buffer other values may share, which made kept states change after the fact.
+// `Array` is a bridging destination, not a parse target: parsing into one would write through a raw
+// pointer into a buffer other values may share.
 
 extension StreamDictionary: StreamPartial, StreamContainerPartial
 where Value: StreamPartial {
-  // See `StreamArray.streamSchema`: `@inlinable` so the `enterKey` closure is emitted in the client
-  // module with `Value` concrete and `_openValue(forKey:copyingSome:)` specialises. Cached.
+  // `@inlinable` so the `enterKey` closure is emitted in the client module with `Value` concrete,
+  // and `_openValue(forKey:copyingSome:)` specialises.
   @inlinable
   public static var streamSchema: StreamSchema {
     StreamSchemaCache.shared.schema(for: Self.self) {
@@ -168,9 +157,9 @@ where Value: StreamPartial {
   public static var _streamOpensByConstruction: Bool { true }
 }
 
-// A bound generic struct, so a template copy was the generic value witness walking every field --
-// the blocks array, the optional tail, the generic `pending` -- through metadata, on every
-// optional array member and every array-of-arrays element opened. `init()` is a few inline stores.
+// A template copy of a bound generic struct is the generic value witness walking every field
+// through metadata, on every optional array member and every array-of-arrays element opened.
+// `init()` is a few inline stores.
 extension StreamArray where Element: StreamPartial {
   @inlinable
   public static var _streamOpensByConstruction: Bool { true }
@@ -213,9 +202,9 @@ extension String: StreamParseable {
 // MARK: - Array
 
 // The generic conversions here (and on `InlineArray` and `Tagged`) are `@inlinable` so a client
-// specialises them for its element. Out of line they ran unspecialised: converting a finished
-// partial of 2,000 doubles into the model cost ~470 ns per element in generic metadata and witness
-// calls, 16x the parse (`Model 2000 …` rows, PROGRESSION.md).
+// specialises them for its element. Unspecialised, converting 2,000 doubles into the model cost
+// ~470 ns per element in generic metadata and witness calls, 16x the parse (`Model 2000 …` rows,
+// PROGRESSION.md).
 extension Array: StreamParseable where Element: StreamParseable {
   public typealias Partial = StreamArray<Element.Partial>
 
@@ -296,9 +285,9 @@ extension Optional: StreamParseable where Wrapped: StreamParseable {
     }
   }
 
-  // Where absence and incompleteness differ: a member never produced is `nil`, which an optional
-  // can represent; one left half formed is neither, so it fails. Nulling `user` because its `id`
-  // never arrived would conflate a document that omitted the user with one truncated inside it.
+  // A member never produced is `nil`, which an optional can represent; one left half formed is
+  // neither, so it fails. Nulling `user` because its `id` never arrived would conflate a document
+  // that omitted the user with one truncated inside it.
   @inlinable
   public init?(streamPartial: Wrapped.Partial?) {
     switch streamPartial {
@@ -320,9 +309,9 @@ extension Optional: StreamParseable where Wrapped: StreamParseable {
 // Materializes before delegating, so `Int?` accepts what `Int` accepts and a null still clears it.
 // Relies on the offset-zero payload, as the frame entry helpers do.
 extension Optional: StreamPartial where Wrapped: StreamPartial {
-  // Resolved once and captured: `Wrapped.streamSchema` is computed, so reading it inside allocated
-  // a `StreamSchema` per *token*. Cached per wrapped type too, or an `Optional` root rebuilt a
-  // dozen closure contexts per `PartialsStream.init`.
+  // Cached, or an `Optional` root rebuilds a dozen closure contexts per `PartialsStream.init`.
+  // `Wrapped.streamSchema` is computed, so the body captures it once: read inside a closure, it
+  // would allocate a `StreamSchema` per *token*.
   public static var streamSchema: StreamSchema {
     StreamSchemaCache.shared.schema(for: Self.self) { Self._streamOptionalRootSchemaBody() }
   }
@@ -409,12 +398,10 @@ extension Optional: StreamPartial where Wrapped: StreamPartial {
   }
 }
 
-// The two positions an optional can occupy. A bare optional root has no owner, so `streamSchema`
-// above materialises per token. An optional array element's container opened the slot, so this is
-// the wrapped closures with only `applyNull` replaced: one schema call per token, the whole 2.4x,
-// and a requirement rather than macro sugar so `Array<Int?>` and a `StreamArray<Int?>` root match.
-// A dictionary value is the same kind of slot and takes these through the `streamDictionaryValue`
-// defaults.
+// An optional array element's or dictionary value's container has already opened the slot, so these
+// are the wrapped closures with only `applyNull` replaced. Materialising per token, as
+// `streamSchema` above has to for a bare root, cost 2.4x. See PROGRESSION.md, "Optional elements:
+// open the slot, copy the closures".
 extension Optional where Wrapped: StreamPartial {
   @inlinable
   public static var streamArrayElementSchema: StreamSchema {
@@ -423,10 +410,9 @@ extension Optional where Wrapped: StreamPartial {
     }
   }
 
-  // Materialised all the way down. For `T?` this is `.some(T.streamInitialValue())`, the same
-  // value as ever: only `Optional` overrides the requirement. For `T??` it is `.some(.some(...))`
-  // rather than `.some(nil)`, because the element schema writes through the inner optional's
-  // payload -- a struct's field table, a vector's lanes -- and a `nil` there has no payload.
+  // For `T??` this is `.some(.some(...))` rather than `.some(nil)`, because the element schema
+  // writes through the inner optional's payload (a struct's field table, a vector's lanes), and a
+  // `nil` there has no payload.
   @inlinable
   public static func streamInitialArrayElement() -> Self {
     .some(Wrapped.streamInitialArrayElement())

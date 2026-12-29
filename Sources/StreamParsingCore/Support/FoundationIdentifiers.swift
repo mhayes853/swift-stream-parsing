@@ -62,9 +62,10 @@
   /// Each hexadecimal digit is decoded as it arrives, so the value holds sixteen bytes and a count
   /// and never allocates. Hex digits of either case are accepted and the hyphens must sit where
   /// `uuidString` writes them (8-4-4-4-12): the RFC 9562 form. That is stricter than
-  /// `UUID(uuidString:)` on Linux, which also takes whitespace or a sign inside a group. A character out of place fails the
-  /// parse as soon as it arrives, and a string that closes short of 36 characters fails it at the
-  /// closing quote, both with ``StreamSinkFailure/Reason/conversionFailed``.
+  /// `UUID(uuidString:)` on Linux, which also takes whitespace or a sign inside a group. A
+  /// character out of place fails the parse as soon as it arrives, and a string that closes short
+  /// of 36 characters fails it at the closing quote, both with
+  /// ``StreamSinkFailure/Reason/conversionFailed``.
   public struct StreamUUIDPartial: Hashable, Sendable {
     // The digits so far, most significant first: `high` takes the first sixteen, `low` the rest.
     private var high: UInt64 = 0
@@ -99,10 +100,10 @@
       return UUID(uuid: bytes)
     }
 
-    // The whole string in one span, the common case, decoded at once rather than one dependent
-    // shift per digit (~90 ns a UUID): a vector kernel where there is one (`StreamParsingShims.h`,
-    // `AVX2.c`, adapted from swift-uuidv7), eight characters per 64-bit word otherwise. Anything
-    // either rejects goes through `take(_:)`, which finds the exact character and records it.
+    // The common case, decoded at once because one dependent shift per digit was most of a UUID's
+    // cost: a vector kernel where there is one (`StreamParsingShims.h`, `AVX2.c`, adapted from
+    // swift-uuidv7), eight characters per 64-bit word otherwise. Anything either rejects goes
+    // through `take(_:)`, which finds the exact character and records it.
     @inline(__always)
     mutating func takeWhole(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {
       let base = UnsafeRawPointer(bytes.baseAddress.unsafelyUnwrapped)
@@ -177,8 +178,8 @@
       return true
     }
 
-    // Takes one character, or answers false. Hyphens are at 8, 13, 18 and 23; the digits before
-    // position 19 (the first sixteen) go to `high`.
+    // Hyphens are at 8, 13, 18 and 23; the digits before position 19 (the first sixteen) go to
+    // `high`.
     private mutating func take(_ byte: UInt8) -> Bool {
       let position = self.length
       guard position < 36 else { return false }
@@ -215,8 +216,8 @@
       // A string reopened under a repeated key starts over.
       if info.flags.contains(.begin) { self = Self() }
       guard !self.rejected else { return .conversionFailed }
-      // All 36 characters in one span. Not gated on `.end`: the parser hands the closing quote over
-      // as its own empty call, and a character after the 36th is still rejected by `take(_:)`.
+      // Not gated on `.end`: the parser hands the closing quote over as its own empty call, and a
+      // character after the 36th is still rejected by `take(_:)`.
       if self.length == 0, bytes.count == 36,
         bytes.withUnsafeBufferPointer({ self.takeWhole($0) })
       {

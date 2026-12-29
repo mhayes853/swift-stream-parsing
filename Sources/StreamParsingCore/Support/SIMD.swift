@@ -1,6 +1,5 @@
-// Native SIMD values are fixed-width JSON arrays. Their parsing cursor belongs to the sink frame,
-// not the value, so a partially parsed vector remains an ordinary inline value whose completed
-// lanes are immediately observable and whose remaining lanes retain their initial value.
+// The parsing cursor belongs to the sink frame, not the value, so a partially parsed vector remains
+// an ordinary inline value whose completed lanes are immediately observable.
 
 extension SIMD2: StreamInitializable where Scalar: StreamInitializable {
   public static func streamInitialValue() -> Self {
@@ -32,7 +31,6 @@ where Scalar: StreamNumberConvertible & StreamInitializable {
 extension SIMD3: StreamPartial
 where Scalar: StreamNumberConvertible & StreamInitializable {
   public static var streamSchema: StreamSchema {
-    // `Double` lanes have one immortal schema, which the sink also pushes directly.
     guard Scalar.self != Double.self else { return _streamSIMD3Schema(Self.self) }
     return StreamSchemaCache.shared.schema(for: Self.self) { _streamSIMD3Schema(Self.self) }
   }
@@ -41,7 +39,6 @@ where Scalar: StreamNumberConvertible & StreamInitializable {
 extension SIMD4: StreamPartial
 where Scalar: StreamNumberConvertible & StreamInitializable {
   public static var streamSchema: StreamSchema {
-    // `Double` lanes have one immortal schema, which the sink also pushes directly.
     guard Scalar.self != Double.self else { return _streamSIMD4Schema(Self.self) }
     return StreamSchemaCache.shared.schema(for: Self.self) { _streamSIMD4Schema(Self.self) }
   }

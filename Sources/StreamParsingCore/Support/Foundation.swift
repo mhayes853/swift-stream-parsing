@@ -3,10 +3,10 @@
 
   // MARK: - Data
 
-  // A JSON string parses into `Data` as the string's UTF-8 bytes, once its escapes are decoded. It is
-  // not base64-decoded, as `Codable` reads `Data`: base64 is how JSON spells bytes, not a property of
-  // `Data`, so a member that receives it is declared `StreamBase64Data`, which decodes as it streams.
-  // Appends the bytes it is handed; a `String` rebuilt per write made long base64 quadratic.
+  // A JSON string parses into `Data` as its UTF-8 bytes, not base64-decoded as `Codable` reads
+  // `Data`: base64 is how JSON spells bytes, not a property of `Data`, so a member that receives it
+  // is declared `StreamBase64Data`. Appends the bytes it is handed; a `String` rebuilt per write
+  // made long base64 quadratic.
   extension Data: StreamStringConvertible, StreamPartial {
     public static func streamInitialValue() -> Self { Data() }
 
@@ -28,8 +28,8 @@
 
   // MARK: - Decimal
 
-  // Built from the accumulated magnitude and decimal exponent, which is what `Decimal` stores, so a
-  // token inside its range converts exactly rather than through `Double`.
+  // `Decimal` stores a magnitude and a decimal exponent, so a token inside its range converts
+  // exactly rather than through `Double`.
   extension Decimal: StreamNumberConvertible, StreamInitializable, StreamPartial {
     public static func streamInitialValue() -> Self { Decimal() }
 
@@ -72,10 +72,10 @@
 
   // MARK: - PersonNameComponents
 
-  // The one object-shaped support type, with a hand-written schema; `Foundation conversion tests`
-  // check its key words, since four of nine were wrong when written by hand. It is one bridged
-  // handle on Darwin, so properties are computed and each string write is a get/modify/set through
-  // the bridge; `phoneticRepresentation` is entered with the frame on the parent, like `Tagged`.
+  // The schema is hand-written; `Foundation conversion tests` check its key words, since four of
+  // nine were wrong when written by hand. The type is one bridged handle on Darwin, so its
+  // properties are computed: each string write is a get/modify/set through the bridge, and
+  // `phoneticRepresentation` is entered with the frame on the parent.
   extension PersonNameComponents: StreamInitializable, StreamParseableObject {
     public static func streamInitialValue() -> Self { Self() }
 
@@ -139,8 +139,8 @@
     }
   }
 
-  // Reached through the parent's storage: each write reads the field out, changes one name and puts
-  // it back. Built once, since it captures nothing.
+  // The frame is on the parent's storage, so each write reads the field out, changes one name and
+  // puts it back.
   private let personNamePhoneticSchema = StreamSchema(
     shape: .object,
     // Foundation ignores a phonetic representation's own, so the key falls through as unknown.

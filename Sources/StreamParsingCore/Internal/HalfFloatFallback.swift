@@ -1,9 +1,7 @@
-// Swift's binary16 string conversion can narrow from Float: for example,
-// -131.68749999999994 becomes -131.75 instead of -131.625. Parsing through Double
-// avoids that intermediate, but arbitrarily long decimals can still land on a
-// Double that is exactly halfway between two halves. Settle those rare cases by
+// Swift's binary16 string conversion can narrow from Float: -131.68749999999994 becomes -131.75
+// instead of -131.625. Parsing through Double avoids that intermediate, but an arbitrarily long
+// decimal can still land on a Double exactly halfway between two halves, so those are settled by
 // comparing the complete token with the exact decimal expansion of the midpoint.
-// This is cold fallback work; the ordinary Clinger/Eisel-Lemire path does none of it.
 func streamParseHalfFallback<T: BinaryFloatingPoint>(
   _ bytes: Span<UInt8>,
   text: String,
@@ -29,8 +27,8 @@ func streamParseHalfFallback<T: BinaryFloatingPoint>(
   return parsed.sign == .minus ? -value : value
 }
 
-// Exact decimal expansion of a positive binary16 midpoint. Its denominator is
-// at most 2^25, so integer long division needs no big integer or UInt128 runtime.
+// A positive binary16 midpoint's denominator is at most 2^25, so integer long division needs no big
+// integer or UInt128 runtime.
 private func streamCompareDecimalMagnitude(_ bytes: Span<UInt8>, to midpoint: Double) -> Int {
   let denominator: UInt64 = 1 << 25
   let numerator = UInt64(midpoint * Double(denominator))
@@ -56,9 +54,8 @@ private func streamCompareDecimalMagnitude(_ bytes: Span<UInt8>, to midpoint: Do
   return 0
 }
 
-// Retain significant digits (trailing zeros are harmless) and the decimal point's
-// position relative to their first digit. Saturation is only for explicit exponents
-// too large for Int; no realizable token length could offset one of those.
+// `point` is the decimal point's position relative to the first significant digit. Saturation is
+// only for explicit exponents too large for Int, which no realizable token length could offset.
 private func streamNormalizedDecimal(_ bytes: Span<UInt8>) -> (digits: [UInt8], point: Int) {
   var digits: [UInt8] = []
   digits.reserveCapacity(bytes.count)

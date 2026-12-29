@@ -16,10 +16,9 @@ extension InlineArray: StreamPartial, StreamContainerPartial
 where Element: StreamPartial {
   // `streamSchema`, not `streamArrayElementSchema`: the two differ only for `Optional`, whose
   // element form writes straight through a slot its container opened `.some`. An `InlineArray`
-  // opens nothing -- every slot exists from the start, and an optional one starts `nil` -- so its
-  // elements take the materialising form an optional root takes. That leaves a slot the document
-  // has not reached `nil`, and gives up the typed stores for `Int?`-like elements, which were the
-  // only optional elements that worked: they write the whole `Optional`.
+  // opens nothing, so its elements take the materialising form an optional root takes. That leaves
+  // a slot the document has not reached `nil`, and gives up the typed stores for `Int?`-like
+  // elements.
   public static var streamSchema: StreamSchema {
     StreamSchemaCache.shared.schema(for: Self.self) {
       _streamInlineArraySchema(Self.self, element: Element.streamSchema)
@@ -72,13 +71,11 @@ public func _streamInlineArraySchema<let count: Int, Element: StreamPartial>(
     "InlineArray storage does not match the stride the parser addresses elements through"
   )
   let stride = MemoryLayout<Element>.stride
-  // The sink addresses element `i` as `storage + i * elementStride`, bounds checked against
-  // `fixedElementCount`, and needs no `appendElement` -- except for an optional element. Its slot
-  // starts `nil`, and the element schema's fast writes (a struct's field table, a vector's lanes)
-  // go straight into the payload on the promise that `prepareRoot` materialised it, which the sink
-  // only does for the document root. So an optional element opens through a closure that
-  // prepares the slot: one indirect call per element, for this case alone, decided here once.
-  // `elementStride` zero is what sends the sink to the closure.
+  // The sink addresses element `i` as `storage + i * elementStride`, except for an optional
+  // element. Its slot starts `nil`, and the element schema's fast writes (a struct's field table, a
+  // vector's lanes) go straight into the payload on the promise that `prepareRoot` materialised it,
+  // which the sink only does for the document root. So an optional element opens through a closure
+  // that prepares the slot; `elementStride` zero is what sends the sink to it.
   let optionalElement = Element.self is any _StreamOptionalMarker.Type
   let appendElement: @Sendable (UnsafeMutableRawPointer, Int32) -> UnsafeMutableRawPointer?
   if optionalElement {
