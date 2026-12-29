@@ -1,10 +1,5 @@
-// A generic type cannot hold its schema in a stored static, so built schemas are cached by type and
-// usage. A concrete type keeps its `Entry` in a `static let` instead: reading it by type also
-// hashes the key and probes the table, 85 ns a stream on the flat-struct model, where the entry
-// read measures level with a plain `static let` of the schema (`Setup` rows).
-//
-// One lock guards every cache's table and every entry, so an entry needs no reference back to its
-// cache.
+// Concrete types cache an `Entry` in `static let` to skip key hashing (85 ns/stream on flat
+// struct). One global lock guards all cache tables and entries so entries need no back-reference.
 
 #if hasFeature(Embedded)
   import Synchronization
@@ -62,13 +57,9 @@ public final class StreamSchemaCache: @unchecked Sendable {
       }
     }
 
-    // Guarded by `lock`. An entry handed out is never removed, only emptied: a `static let` may
-    // hold it, and a second entry for the same key would cache beside it, unseen by `count` and
-    // `removeAll()`. One made by a read by type is never handed out, so `entry(for:usage:build:)`
-    // replaces it.
-    //
-    // Unchecked because the lock already serialises every access: the dynamic check cost ~40 ns a
-    // read on `StreamArray<Int>`.
+    // Guarded by `lock` (`@exclusivity(unchecked)` saves ~40 ns/read on `StreamArray<Int>`).
+    // Handed-out entries are emptied rather than removed so `static let` holders stay visible to
+    // `removeAll()`.
     @exclusivity(unchecked) private var entries: [Key: Entry] = [:]
     // Held so a read does not call `swift_once` to reach the global.
     private let lock = _streamSchemaCacheLock
@@ -275,7 +266,6 @@ extension StreamSchemaCache {
 }
 
 #if !hasFeature(Embedded)
-  // Guards every cache's entries and every entry's schema. Held only to read or swap a reference;
-  // builds run outside it.
+  // Held only to read or swap references; schema builds run outside it.
   let _streamSchemaCacheLock = _StreamLock(())
 #endif

@@ -1,14 +1,7 @@
-// Leaking a template is only correct for an immortal schema, which a cached schema is not: a
-// `StreamSchemaCache` entry can be removed.
-
-/// Owns a template value for the lifetime of the schema that copies elements from it.
-///
-/// Handed to the schema's closures as a bare `UnsafePointer`: a captured class reference would be
-/// a load and, in some closure shapes, a retain/release per element. The schema outlives every
-/// parse that borrows it (`PartialSink` holds schemas `unowned(unsafe)`).
+// Owns a template value for its schema's lifetime (cached schemas can be evicted, so leaking is
+// unsound). Closures capture only its raw pointer to avoid a load and retain/release per element.
 public final class _StreamTemplateStorage: @unchecked Sendable {
   @usableFromInline let pointer: UnsafeMutableRawPointer
-  // A closure rather than a generic parameter on the class.
   @usableFromInline let destroy: @Sendable (UnsafeMutableRawPointer) -> Void
 
   @usableFromInline
@@ -31,11 +24,8 @@ public final class _StreamTemplateStorage: @unchecked Sendable {
   }
 }
 
-/// Allocates a template value at a stable address, owned by the returned box.
-///
-/// Built once here rather than in the element closure: a generic element's `Self()` re-enters the
-/// runtime's locking metadata cache per open, and returning it by value is a second whole-element
-/// copy.
+// Allocates `value` once at a stable address so element closures avoid generic metadata cache locks
+// and extra value copies per open.
 @inlinable
 public func _streamOwnedTemplate<T>(_ value: T) -> _StreamTemplateStorage {
   let template = UnsafeMutablePointer<T>.allocate(capacity: 1)
@@ -48,7 +38,7 @@ public func _streamOwnedTemplate<T>(_ value: T) -> _StreamTemplateStorage {
 }
 
 extension _StreamTemplateStorage {
-  /// The template, typed. The builders bind this to a local and capture *that*, never `self`.
+  // Builders bind this raw pointer to a local and capture it, never `self`.
   @inlinable
   public func address<T>(as type: T.Type) -> UnsafePointer<T> {
     UnsafePointer(self.pointer.assumingMemoryBound(to: T.self))
@@ -72,14 +62,11 @@ extension _StreamTemplateStorage {
 
   let _streamTemplateCounters = _StreamTemplateCounters()
 
-  /// Templates currently allocated, and templates allocated since process start. Debug only.
   public var _streamTemplateStorageCounts: (live: Int, total: Int) { _streamTemplateCounters.value }
 #endif
 
-// Held as a `let` so the sink can call it through a guaranteed reference. The table stores the
-// box's address rather than the closure: a closure loaded out of pointer memory is a copy, so every
-// container member open retained and released its context, and since the memory was typed by a
-// generic `Pointee` the call also went through a reabstraction thunk with both arguments spilled.
+// Boxing the prepare closure lets the sink borrow it via a guaranteed reference instead of copying
+// from pointer memory (which retained/released per open and emitted a reabstraction thunk).
 // PROGRESSION.md, "Landed: container members open with one copy and no closure retain".
 @usableFromInline
 final class _StreamFieldPrepareBox: @unchecked Sendable {

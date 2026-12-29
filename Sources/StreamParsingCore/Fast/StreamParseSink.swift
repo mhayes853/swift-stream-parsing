@@ -94,9 +94,8 @@ public struct StringInfo: Hashable, Sendable {
 
 // MARK: - StreamApplyResult
 
-// Non-exhaustive, so a rejection kind can be added later. The raw values are load-bearing:
-// `applied` must be zero and the minimum, since the string path folds chunk results with `max`
-// rather than a branch (see `PartialSink.stringChunk`). A new case takes the next integer.
+// Load-bearing raw values: `applied` must stay 0 (minimum) because `PartialSink.stringChunk` folds
+// results with `max`.
 @nonexhaustive
 public enum StreamApplyResult: UInt8, Hashable, Sendable {
   /// The destination took the token.
@@ -163,9 +162,8 @@ public enum StreamContainerDisposition: UInt8, Hashable, Sendable {
 /// boundaries and reports at the provoking token. Once recorded, later tokens must not clear it.
 public protocol StreamParseSink: ~Copyable {
 
-  // Structure. The disposition is deliberately not defaulted: a defaulted returning requirement
-  // silently shadows a conformer's `Void` implementation. Answer `.stream` when in doubt; after a
-  // `.skip` the interior may still arrive, but the matching end call always does.
+  // Disposition is deliberately not defaulted: a defaulted returning requirement silently shadows
+  // a conformer's `Void` method.
   mutating func beginObject() -> StreamContainerDisposition
   mutating func endObject()
   mutating func beginArray() -> StreamContainerDisposition

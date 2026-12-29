@@ -29,11 +29,9 @@ public enum StreamFieldKind: UInt8, Sendable {
   /// child's `schema` (after its `prepare`, if any), through the schema's `enterField` closure with
   /// the entry's `index` when it does not. A scalar arriving here is a type mismatch.
   case container
-  /// A scalar member whose type the macro could not see -- a generic parameter's `Partial` -- and
-  /// whose schema has no kind the table writes. Applied through the entry's own `schema` at the
-  /// member's address with `wholeValueField`, never through the parent's closures, so a generic
-  /// `Partial` needs no stored static to reach its child's schema from. Last, so `isNumber`'s range
-  /// is untouched.
+  /// A generic-parameter scalar member whose type is resolved at table build time and applied
+  /// through the entry's own `schema` with `wholeValueField`.
+  // Last so `isNumber`'s range is untouched.
   case delegated
 
   @inlinable
@@ -128,9 +126,8 @@ public struct StreamField: Sendable {
 
   @inlinable public var isOptional: Bool { self.flags.contains(.optional) }
 
-  // The form the macro emits. A route with its own capacity overrides the hint the declaration
-  // carried. Hidden from the docs: a hand-written table uses
-  // `init(key:index:kind:optional:offset:capacity:)`.
+  // Macro entry point; a route's own capacity overrides the declared hint. Hidden from docs in
+  // favour of `init(key:index:kind:optional:offset:capacity:)`.
   @_documentation(visibility: private)
   public init(
     key: String, index: Int32, route: _StreamFieldRoute, offset: Int, capacity: Int = 0
@@ -144,11 +141,9 @@ public struct StreamField: Sendable {
   }
 }
 
-// The packed form of a `StreamField`. Forty bytes; the match reads the first sixteen (the key's
-// first word and length) and the rest only on a hit. The child schema is raw bits, not a reference:
-// forming any reference on the way into the frame, even `unowned(unsafe)` bound with `if let`, is a
-// retain/release per container open the optimizer will not remove. The table owns every schema an
-// entry names.
+// Packed 40-byte entry (matching reads only the first 16). `schemaBits` is raw unowned bits
+// (owned by `StreamFieldTable.declared`) because binding even `unowned(unsafe)` adds a
+// retain/release per open.
 @usableFromInline
 struct StreamFieldEntry {
   @usableFromInline var keyWord: UInt64
@@ -187,11 +182,8 @@ struct StreamFieldEntry {
 public struct _StreamFieldRoute: Sendable {
   public var kind: StreamFieldKind
   public var optional: Bool
-  /// A capacity the kind dictates (a string member's reservation), or zero.
   public var capacity: Int
-  /// A container member's child schema. See ``StreamField/schema``.
   public var schema: StreamSchema?
-  /// See ``StreamFieldPrepare``.
   public var prepare: StreamFieldPrepare?
 
   public init(
@@ -246,12 +238,9 @@ public func _streamBooleanFieldKind<T: StreamBooleanConvertible>(_ type: T.Type)
 
 // MARK: - Routes classified from a schema
 
-// Overloads resolve where a generic is written, so for a member typed by a generic parameter's
-// `Partial` every `_streamFieldRoute` overload is inapplicable but the unconstrained one. These
-// classify from the member's schema instead, once, when the table is built, so `Page<Int>` stores
-// its `Int` exactly as a concrete type would.
+// Classifies generic-parameter `Partial` members from `T.streamSchema` at table build time,
+// since overload resolution at the generic definition only sees the unconstrained overload.
 
-/// The route for an optional member of a type only known to be a `StreamPartial`.
 @inlinable
 public func _streamDelegatedFieldRoute<T: StreamPartial>(
   _ value: inout T?
@@ -272,7 +261,6 @@ public func _streamDelegatedFieldRoute<T: StreamPartial>(
   }
 }
 
-/// The route for an initialised member of a type only known to be a `StreamPartial`.
 @inlinable
 public func _streamDelegatedFieldRoute<T: StreamPartial>(
   _ value: inout T
@@ -292,13 +280,9 @@ public func _streamDelegatedFieldRoute<T: StreamPartial>(
   }
 }
 
-/// The schema a `delegated` optional member is written through: `T`'s own, over the optional's
-/// offset-zero payload, materialised before each write. A whole-value null is `T`'s to resolve
-/// (`_streamNullValue`), not simply a clear as it is for `Optional`'s root schema, so a nullable
-/// `T` keeps a present null apart from an absent member.
-///
-/// A `StreamValue` base stays one through the wrapper: the sink enters its containers at the same
-/// address, after `prepareRoot` materialises the optional.
+// Wraps `T.streamSchema` over `T?`'s offset-zero payload, materialising before writes and
+// delegating whole-value nulls to `T._streamNullValue` so nullable `T` distinguishes present null
+// from absent. Preserves `isDynamicValue` so `StreamValue` containers enter after `prepareRoot`.
 @inlinable
 public func _streamDelegatedMemberSchema<T: StreamPartial>(_ type: T.Type) -> StreamSchema {
   let base = T.streamSchema
@@ -324,15 +308,12 @@ public func _streamDelegatedMemberSchema<T: StreamPartial>(_ type: T.Type) -> St
   )
 }
 
-/// A whole-value null for an optional member of a type only known to be a `StreamPartial`:
-/// its own null where it has one, otherwise a clear.
 @inlinable
 public func _streamDelegatedApplyNull<T: StreamPartial>(_ value: inout T?) -> StreamApplyResult {
   value = T._streamNullValue
   return .applied
 }
 
-/// A whole-value null for an initialised member: its own null, or a mismatch.
 @inlinable
 public func _streamDelegatedApplyNull<T: StreamPartial>(_ value: inout T) -> StreamApplyResult {
   guard let null = T._streamNullValue else { return .unsupported }
@@ -340,10 +321,9 @@ public func _streamDelegatedApplyNull<T: StreamPartial>(_ value: inout T) -> Str
   return .applied
 }
 
-/// Materialises an optional member, then runs `inner` over the payload: a container's own prepare
-/// (`nil` for every type but `Optional`), or a delegated member's `prepareRoot`. The template is
-/// resolved here, once per schema: doing so per occurrence instead gave up 39.6% on CITM
-/// (PROGRESSION.md, "Initial-value templates for generic containers").
+// Materialises an optional member then runs `inner`; resolves the template once per schema
+// (per-occurrence resolution cost 39.6% on CITM; PROGRESSION.md, "Initial-value templates for
+// generic containers").
 @inlinable
 public func _streamOptionalPrepare<T: StreamPartial>(
   _ type: T.Type, then inner: StreamFieldPrepare?
@@ -355,7 +335,6 @@ public func _streamOptionalPrepare<T: StreamPartial>(
     _ = owner
     let pointer = storage.assumingMemoryBound(to: T?.self)
     if pointer.pointee == nil {
-      // A constant after specialisation. See `_streamOpensByConstruction`.
       if T._streamOpensByConstruction {
         pointer.initialize(to: T.streamInitialValue())
       } else {
@@ -429,9 +408,8 @@ final class StreamFieldTable: @unchecked Sendable {
     }
   }
 
-  // A second entry under a key is unreachable: both matches return the first. Keys a macro writes
-  // are diagnosed as it expands, but a custom key decoding strategy's exist only here. Quadratic in
-  // the field count, but once per schema build.
+  // Traps on duplicate keys (custom key strategies can collide at runtime); quadratic once per
+  // schema build.
   private static func requireDistinctKeys(_ fields: [StreamField]) {
     for later in fields.indices {
       for earlier in 0..<later where fields[earlier].key == fields[later].key {
@@ -496,8 +474,7 @@ func streamMatchField(
   return -1
 }
 
-// Murmur3's `fmix64`: the input is already a dense 64-bit word, so there is nothing for a wider mix
-// to fold in, only avalanche to add so nearby keys don't cluster.
+// Murmur3 `fmix64` avalanche over the already-dense key word and length.
 @inlinable
 @inline(__always)
 func streamFieldHash(word: UInt64, length: UInt16) -> UInt64 {
@@ -545,9 +522,7 @@ func streamFieldTailMatches(
   _ entry: UnsafePointer<StreamFieldEntry>, keyBytes: UnsafePointer<UInt8>, _ key: Span<UInt8>
 ) -> Bool {
   key.withUnsafeBufferPointer { buffer in
-    // The first word already matched and the key is longer than a word, so the last load ends
-    // exactly at both keys' ends, overlapping what came before: no byte loop and no read past
-    // either key.
+    // Overlapping final 8-byte load at `count - 8` stays in bounds because length > 8.
     let stored = UnsafeRawPointer(keyBytes + Int(entry.pointee.keyStart))
     let given = UnsafeRawPointer(buffer.baseAddress.unsafelyUnwrapped)
     let last = buffer.count &- 8
@@ -567,10 +542,8 @@ func streamFieldTailMatches(
 
 // MARK: - Offsets
 
-/// The byte offset of `member` inside the value at `base`.
-///
-/// Pointer arithmetic, not `MemoryLayout.offset(of:)`, which needs a key path Embedded Swift
-/// rejects. `StreamFieldTableTests` pins the two against each other where key paths exist.
+// Uses pointer arithmetic instead of `MemoryLayout.offset(of:)` (key paths are unavailable in
+// Embedded Swift); pinned against it in `StreamFieldTableTests`.
 @inlinable
 @inline(__always)
 public func _streamFieldOffset<Root, Member>(
@@ -582,7 +555,7 @@ public func _streamFieldOffset<Root, Member>(
   }
 }
 
-/// Runs `build` over a prototype instance so the field offsets can be taken from live storage.
+// Runs `build` over a live prototype so `_streamFieldOffset` can take field addresses.
 @inlinable
 public func _streamFields<Root>(
   of type: Root.Type,
