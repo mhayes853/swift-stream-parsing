@@ -11,14 +11,8 @@ struct TailUniquenessPoint: Equatable {
   var n: Int = 0
 }
 
-// For the length of one parse call the sink remembers a tail block it has proven unique and appends
-// into it without asking the runtime again (`PartialSink.knownUniqueTail`). Whatever a caller
-// copies between parse calls must still never be written into.
 @Suite
 struct `Sink tail uniqueness tests` {
-  // Cuts at every offset and snapshots between the halves. The snapshot must read as it did when
-  // taken, the parse must match an uncut one, and appending to the snapshot must not reach the
-  // parsed value.
   private func expectSnapshotsIsolated<Value: StreamParseable>(
     _ json: String,
     as type: Value.Type,
@@ -45,8 +39,6 @@ struct `Sink tail uniqueness tests` {
     }
   }
 
-  // A snapshot is kept after every piece, so every parse call after the first starts on tails the
-  // previous snapshot shares.
   private func expectEveryChunkSnapshotStable<Value: StreamParseable>(
     _ json: String, as type: Value.Type, chunk: Int
   ) throws {
@@ -105,8 +97,7 @@ struct `Sink tail uniqueness tests` {
     }
   }
 
-  // Long enough to seal blocks (256 doubles to a block), in chunks that land inside and across
-  // them.
+  // 256 doubles seal a block; chunks land inside and across boundaries.
   @Test(arguments: [1, 7, 64, 1000])
   func `A snapshot after every chunk stays stable`(chunk: Int) throws {
     let doubles = "[" + (0..<700).map { "\(Double($0) + 0.5)" }.joined(separator: ",") + "]"
@@ -117,9 +108,8 @@ struct `Sink tail uniqueness tests` {
     )
   }
 
-  // The case a remembered tail could get wrong: the live array is back on a shared tail with a
-  // smaller count than a later state still holding it, so appending without the check would write
-  // over that state's elements.
+  // Resets onto a shared tail with a smaller count than a later snapshot, which a stale
+  // unique-tail cache would overwrite.
   @Test
   func `Resetting to an earlier state never writes into a later one`() throws {
     var stream = PartialsStream<StreamArray<Double>>(from: .json())
@@ -158,7 +148,6 @@ struct `Sink tail uniqueness tests` {
     expectNoDifference(Array(seed), [1, 2, 3, 7])
   }
 
-  // `finishAndReset` reuses the sink, which must not carry the last document's tail over.
   @Test
   func `A reused stream does not append into the previous document`() throws {
     var stream = PartialsStream<StreamArray<Double>>(from: .json())
@@ -170,7 +159,6 @@ struct `Sink tail uniqueness tests` {
     expectNoDifference(Array(second), [1.5, 2.5, 3.5])
   }
 
-  // The parser commits at the end of each call, which is where the remembered tail is forgotten.
   @Test
   func `A sink driven directly forgets its tail between parse calls`() throws {
     let json = Array("[1.5,2.5,3.5,4.5]".utf8)

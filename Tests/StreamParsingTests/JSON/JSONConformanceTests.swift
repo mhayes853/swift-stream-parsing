@@ -3,9 +3,6 @@ import Testing
 
 import StreamParsingCore
 
-// Adversarial corpus in the spirit of nst/JSONTestSuite, written inline rather than vendored.
-// Each case is also parsed one byte at a time, because a parser that only rejects malformed
-// input when it sees it whole is not actually rejecting it.
 @Suite
 struct `JSON conformance tests` {
   private static func parse(_ bytes: [UInt8], chunk: Int) throws {
@@ -65,9 +62,6 @@ struct `JSON conformance tests` {
     Self.expectAccepted(json)
   }
 
-  // The bulk run skips whitespace in a scan ahead of each structural byte and the per-byte path in
-  // each state, so each of the four bytes has to be recognised in every position on both. Trailing
-  // whitespace is the easiest to lose: it is the only thing `.done` ever legally sees.
   @Test(arguments: [" ", "\t", "\n", "\r", " \t\r\n ", String(repeating: " ", count: 40)])
   func `Accepts whitespace in every position it may appear`(ws: String) {
     Self.expectAccepted("\(ws){\(ws)\"a\"\(ws):\(ws)1\(ws),\(ws)\"b\"\(ws):\(ws)[\(ws)2\(ws)]\(ws)}\(ws)")

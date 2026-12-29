@@ -4,12 +4,8 @@ import Testing
 
 @testable import StreamParsingCore
 
-// Each string brings exactly one call carrying `.begin` and one carrying `.end`, in that order,
-// whether the parser holds it whole or delivers it in chunks.
-
 // MARK: - Declarations
 
-// Counts any call the contract does not allow.
 private struct Recorded: StreamStringConvertible, StreamParseable, StreamPartial, Equatable {
   typealias Partial = Self
   var strings = [String]()
@@ -57,7 +53,6 @@ private struct GenericHolder<Value: StreamParseable & Equatable>: Equatable {
   var value: Value
 }
 
-// The sink's `.match` route.
 private struct MatchedHolder: StreamPartial, StreamParseable {
   var recorded = Recorded()
   static func streamInitialValue() -> Self { Self() }
@@ -72,7 +67,6 @@ private struct MatchedHolder: StreamPartial, StreamParseable {
   )
 }
 
-// Whole, escaped (chunked even in one buffer), empty, and long enough to cross a chunk.
 private let strings = ["abc", #"a\nb\"c"#, "", "é€😀 and some more text past seven bytes"]
 private let decoded = ["abc", "a\nb\"c", "", "é€😀 and some more text past seven bytes"]
 
@@ -131,8 +125,6 @@ struct `StringInfo tests` {
     expectNoDifference(holder.recorded, Recorded(strings: ["ab", "c\nd"]))
   }
 
-  // `JSONParser` validates every string byte, so `PartialsStream` vouches for them. A sink built by
-  // hand cannot know its producer.
   @Test(arguments: [Int.max, 7, 1])
   func `Only a sink whose producer validates marks the bytes validated`(chunk: Int) throws {
     let json = Array(#"["abc","a\nb","é€😀 and more text past seven bytes"]"#.utf8)

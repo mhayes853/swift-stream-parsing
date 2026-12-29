@@ -18,7 +18,6 @@ private func finalPartial<Model: StreamParseable>(
   return try stream.finishPartial()
 }
 
-// A stream stores its type's `Partial`; these spellings name the model instead.
 @Suite
 struct `Parseable stream tests` {
   private static let json = #"{"title":"hi","count":2,"tags":["a","b"]}"#

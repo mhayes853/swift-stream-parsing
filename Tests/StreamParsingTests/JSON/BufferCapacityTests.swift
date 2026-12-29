@@ -4,9 +4,6 @@ import Testing
 import StreamParsing
 import StreamParsingCore
 
-// The parser's buffer holds one token at a time, so `bufferCapacity` limits the length of a token,
-// not of the document. A token that fits inside one chunk is emitted from the input directly and
-// never reaches the buffer, so every case here has to be fed in pieces to mean anything.
 @Suite
 struct `Buffer capacity tests` {
   private static func parse(_ json: String, capacity: Int, chunk: Int) throws {
@@ -37,15 +34,12 @@ struct `Buffer capacity tests` {
     try Self.parse("{\"\(key)\":1}", capacity: capacity, chunk: 1)
   }
 
-  // A key longer than capacity is pinned by `Exhaustion does not depend on chunking` below.
   @Test
   func `A number longer than capacity is rejected`() {
     let number = String(repeating: "9", count: 4_096)
     expectNoDifference(Self.failure("[\(number)]", capacity: 64, chunk: 1)?.reason, .bufferExhausted)
   }
 
-  // Only keys and numbers have to arrive whole. A string is emitted as chunks, so it drains the
-  // buffer as it fills it.
   @Test(arguments: [1, 7, 64])
   func `A string is not bounded by capacity`(chunk: Int) throws {
     let plain = String(repeating: "a", count: 16_384)
@@ -55,7 +49,6 @@ struct `Buffer capacity tests` {
     try Self.parse("[\"\(escaped)\"]", capacity: 64, chunk: chunk)
   }
 
-  // Draining the buffer as it fills is only safe if the content still comes out whole and in order.
   @Test(arguments: [1, 7, 64])
   func `A string longer than capacity decodes intact`(chunk: Int) throws {
     let body = String(repeating: #"escaped\n\"body\" "#, count: 512)

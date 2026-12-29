@@ -3,13 +3,10 @@ import Testing
 
 import StreamParsingCore
 
-// `parse(byte:)` has a one-byte fast path for a string value's content that delivers through the
-// parser's escape scratch, which the next byte overwrites, so its `commit()` is what keeps a
-// deferring sink's borrowed bytes meaningful.
+// `parse(byte:)` delivers string bytes from a scratch buffer overwritten on the next byte, so
+// `commit()` must flush before returning.
 @Suite
 struct `Parse call commit tests` {
-  // Defers as far as the contract allows: a chunk's borrowed region is only read at the next
-  // `commit()`.
   private struct DeferringLog: StreamParseSink {
     var log: [String] = []
     var committedText: [UInt8] = []

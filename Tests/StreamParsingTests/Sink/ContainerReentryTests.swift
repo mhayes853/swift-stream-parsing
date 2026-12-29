@@ -20,9 +20,6 @@ struct ReentryModel: Equatable {
 
 extension ReentryInner.Partial: Equatable {}
 
-// JSON allows a key to repeat. `enterField` materialises a container only when absent and never
-// resets one, so **the second occurrence resumes the container the first one built** in every
-// position, unlike a repeated scalar number, which overwrites.
 @Suite
 struct `Container re-entry tests` {
   private func parse<Root: StreamPartial>(
@@ -41,11 +38,8 @@ struct `Container re-entry tests` {
 
   // MARK: - Scalars, which are not one rule either
 
-  // A repeated string **concatenates**, because a second occurrence is indistinguishable from a
-  // second chunk of the first; a repeated number replaces, because applying one assigns.
-  //
-  // Recorded rather than endorsed: nothing chose either answer deliberately, and `"firstsecond"` is
-  // the kind of thing a caller would report as a bug.
+  // Documents current behavior rather than endorsing it: a second string occurrence appends into
+  // the existing buffer.
   @Test(arguments: [Int.max, 7, 1])
   func `A repeated string field concatenates`(chunk: Int) throws {
     let model = try self.parse(
@@ -138,8 +132,6 @@ struct `Container re-entry tests` {
     expectNoDifference(nested["x"], ["a": 1, "b": 2])
   }
 
-  // Not specific to a repeat, since the first occurrence would fail the same way, but a repeated
-  // key is what most easily produces it.
   @Test
   func `A repeated dictionary key that changes to a scalar is a type mismatch`() throws {
     let error = #expect(throws: JSONParsingError.self) {
@@ -153,9 +145,6 @@ struct `Container re-entry tests` {
   }
 
   // MARK: - A container arriving at a destination that cannot hold it
-
-  // A matched scalar field has a nonnegative field identifier even though `enterField` cannot
-  // return a frame for it, which distinguishes it from a key the schema never matched.
 
   @Test(arguments: [Int.max, 7, 1])
   func `A container at a scalar object field is rejected`(chunk: Int) {
@@ -231,8 +220,6 @@ struct `Container re-entry tests` {
 
   // MARK: - Array elements
 
-  // Every element opens a fresh slot, which is what makes `_openElement` safe to hand out a pointer
-  // to.
   @Test(arguments: [Int.max, 7, 1])
   func `Array elements are never re-entered`(chunk: Int) throws {
     let rows = try self.parse(

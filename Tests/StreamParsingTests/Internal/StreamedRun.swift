@@ -3,10 +3,7 @@ import Testing
 
 import StreamParsing
 
-// A parser that emits one state per byte mostly repeats the state it emitted last, so an
-// expectation is written as runs, which show where the value changes. The counts must cover every
-// byte plus one for `finish()`, which `expectStates` checks: a run list that does not add up is an
-// expectation that drifted, not a shorter document.
+// Run counts must cover every input byte plus `finish()` so drifted expectations fail loudly.
 struct StreamedRun<Value> {
   var value: Value
   var count: Int
@@ -27,8 +24,6 @@ extension Array {
   }
 }
 
-// Reports the byte a mismatch happened at rather than only the index, because the index alone
-// does not say which token was being read.
 func expectStates<Value: Equatable>(
   _ actual: [Value],
   _ runs: [StreamedRun<Value>],

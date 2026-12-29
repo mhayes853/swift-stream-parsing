@@ -34,14 +34,12 @@ struct `PartialsStream Tests` {
     }
   }
 
-  // Every prefix is a legitimate state until the caller says there is no more input.
   @Test
   func `Finish Throws On An Incomplete Document`() throws {
     var stream = PartialsStream(initialValue: StreamArray<Int>(), from: .json())
     for byte in "[1,2".utf8 {
       try stream.next(byte)
     }
-    // The trailing 2 is still an open token, so it is not part of any state yet.
     expectNoDifference(stream.current, [1])
     do {
       _ = try stream.finish()
@@ -108,8 +106,6 @@ struct `PartialsStream Tests` {
     expectNoDifference(finished, [4, 5])
   }
 
-  // A sink rejection leaves a `streamFailure` on the sink. If the reset does not clear it, the next
-  // document's first token re-reports the stale failure.
   @Test(arguments: [false, true])
   func `Reset Recovers A Stream Whose Sink Rejected A Token`(byteFed: Bool) throws {
     var stream = PartialsStream(initialValue: StreamArray<Int>(), from: .json())
@@ -130,8 +126,6 @@ struct `PartialsStream Tests` {
     expectNoDifference(try stream.finishAndReset(to: StreamArray<Int>()), [6])
   }
 
-  // Here the rejected token is only completed by `finishAndReset(to:)`, which throws rather than
-  // resetting.
   @Test
   func `Reset Recovers After Finish Value Resetting Reports A Sink Rejection`() throws {
     var stream = PartialsStream(initialValue: Int8(0), from: .json())
@@ -153,7 +147,6 @@ struct `PartialsStream Tests` {
   @Test
   func `Reset Discards A Document Mid Parse`() throws {
     var stream = PartialsStream(initialValue: StreamArray<Int>(), from: .json())
-    // Inside an open number token, so the parser holds buffered bytes and an open container.
     for byte in "[1,2,34".utf8 {
       try stream.next(byte)
     }

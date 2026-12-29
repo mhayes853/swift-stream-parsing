@@ -3,9 +3,6 @@ import Testing
 
 @testable import StreamParsingCore
 
-// A distinct format, not a typealias or a Float/Double identity recognized by the
-// library. Arithmetic delegates to Float; decimal construction rounds directly
-// to its seven fractional bits through BinaryFloatingPoint's logical encoding.
 private struct TestBFloat16: StreamFastFloatConvertible, StreamInitializable, StreamPartial {
   typealias Exponent = Int
   typealias RawExponent = UInt
@@ -174,7 +171,6 @@ struct `Custom fast float tests` {
       (1, -40, 0x0001), (1, -41, 0), (1, 38, 0x7E96)
     ]
     for (magnitude, exponent, bits) in cases {
-      // These cases require the kernel, so fallback cannot conceal narrowing.
       let actual = try #require(
         TestBFloat16.streamConvertDecimal(
           magnitude: magnitude,

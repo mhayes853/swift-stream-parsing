@@ -65,7 +65,6 @@ private struct OverlappingObservedRoot: StreamPartial, StreamParseable {
   )
 }
 
-// A custom schema alone does not opt a root into key-path observation.
 private struct UnregisteredObservationRoot: StreamPartial, StreamParseable {
   var value: Int?
   static func streamInitialValue() -> Self { Self() }

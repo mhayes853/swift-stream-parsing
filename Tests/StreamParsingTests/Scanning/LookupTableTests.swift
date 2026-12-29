@@ -23,9 +23,6 @@ struct `Lookup table tests` {
     expectNoDifference(actual, expected)
   }
 
-  // `sequenceLength` counts thresholds rather than branching, so the ladder is the oracle. The
-  // interesting bytes are the continuations, which have no length of their own and which the ladder
-  // answers 1 for.
   @Test
   func `Sequence Length Agrees With The Compare Ladder On Every Byte`() {
     func ladder(_ lead: UInt8) -> Int {
@@ -40,8 +37,6 @@ struct `Lookup table tests` {
     expectNoDifference(values.map(JSONParser.sequenceLength), values.map(ladder))
   }
 
-  // `streamHexQuad` validates and decodes four digits arithmetically in one register, where a byte
-  // at or above 0x80 can carry into its neighbour.
   @Test
   func `Hex Quad Agrees With A Per Character Decode On Every Byte In Every Lane`() {
     func nibble(_ byte: UInt8) -> UInt32? {

@@ -4,11 +4,6 @@ import Testing
 import StreamParsing
 import StreamParsingCore
 
-// `PartialSink.number` finishes a `[Double]` or `[Int]` element, or a `SIMD2/3/4<Double>` lane,
-// itself when the token converts exactly and the slot is ready, and hands everything else to the
-// outlined full path. The two halves must agree on values and refusals at every chunk cut, which
-// moves tokens into the parser's buffer and block seals across parse calls.
-
 @StreamParseable
 private struct HomogeneousNumbers: Equatable {
   var doubles: [Double] = []
@@ -20,8 +15,7 @@ private struct HomogeneousNumbers: Equatable {
 
 @Suite
 struct `Homogeneous number route tests` {
-  // Clinger-exact, past 2^53 (Eisel-Lemire), and overflowed (the string fallback) tokens mixed, so
-  // consecutive elements alternate between the call-free path and the full one.
+  // Mixes Clinger-exact, Eisel-Lemire, and `String`-fallback tokens to alternate fast and full routes.
   private static let doubleTokens = [
     "0", "-0", "1", "-2.5", "0.0636837780476", "-65.613616999999977", "43.420273000000009",
     "-65.625", "9007199254740992", "9007199254740993", "1e22", "1e23", "-1e-22", "1e-23",
@@ -34,7 +28,6 @@ struct `Homogeneous number route tests` {
 
   @Test(arguments: [Int.max, 1, 3, 7, 64])
   func `Elements and lanes hold what the standard library parses`(chunk: Int) throws {
-    // Enough to seal several 256-slot `Double` blocks and grow the first tail.
     var doubles = [String]()
     for index in 0..<700 { doubles.append(Self.doubleTokens[index % Self.doubleTokens.count]) }
     var ints = [String]()

@@ -50,7 +50,6 @@ struct `Stream dictionary tests` {
     expectNoDifference(dictionary["a"], 99)
   }
 
-  // The index is built lazily, so lookups must agree either side of the threshold.
   @Test
   func `Lookups agree before and after the index is built`() {
     var dictionary = StreamDictionary<Int>()
@@ -199,8 +198,6 @@ struct `Stream dictionary tests` {
 }
 
 extension `Stream dictionary tests` {
-  // The shrink pinned in `StreamArrayTests`, reached through the value storage `reserveCapacity`
-  // forwards to.
   @Test
   func `A Smaller Late Reservation Does Not Shrink The Value Storage Schedule`() {
     var dictionary = StreamDictionary<Int>(initialCapacity: 100_000)
@@ -218,7 +215,6 @@ extension `Stream dictionary tests` {
 // MARK: - Conformances
 
 extension `Stream dictionary tests` {
-  // As the parser leaves one mid-value.
   private func withOpenEntry() -> StreamDictionary<Int> {
     var dictionary: StreamDictionary<Int> = ["b": 2]
     Array("a".utf8).withUnsafeBufferPointer { buffer in
@@ -299,7 +295,6 @@ extension `Stream dictionary tests` {
       expectNoDifference(value.hashValue, values[0].hashValue)
     }
 
-    // Order sensitive, like `==`.
     let reordered: StreamDictionary<Int> = ["a": 1, "b": 2]
     #expect(reordered != values[0])
     expectNoDifference(Set(values + [reordered]).count, 2)
@@ -314,8 +309,7 @@ extension `Stream dictionary tests` {
     expectNoDifference(StreamDictionary<Int>().description, "[:]")
   }
 
-  // Keys are stored and looked up byte-wise. Under `String ==` these two compared equal while `"é"`
-  // found a value in only one of them.
+  // Pins a bug where `String ==` equated canonically equivalent keys that byte-wise lookup split.
   @Test
   func `Equality compares keys byte-wise, like lookup`() {
     let composed: StreamDictionary<Int> = ["\u{E9}": 1]

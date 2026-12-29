@@ -4,11 +4,6 @@ import Testing
 import StreamParsing
 @testable import StreamParsingCore
 
-// Two columns of the field table are load-bearing in a way nothing else checks: the byte offset,
-// taken by pointer arithmetic from a prototype (because a key path does not compile under Embedded
-// Swift), and the kind, resolved by overload from the member's type. A wrong offset is a write into
-// the wrong member or past the value; a wrong kind is a typed store of the wrong width.
-
 @StreamParseable
 private struct TableScalars: Equatable {
   var flag: Bool = false
@@ -44,7 +39,6 @@ private struct TableInitialized: Equatable {
   var tags: [String] = []
 }
 
-// A number type the library has no layout for: it must stay on the closures.
 private struct Celsius: StreamNumberConvertible, StreamInitializable, Equatable {
   var degrees: Double
   static func streamInitialValue() -> Self { Self(degrees: 0) }
@@ -125,7 +119,6 @@ struct StreamFieldTableTests {
       expectNoDifference(self.entry("count", in: custom).kind, .int)
     }
 
-    // An optional or capacity-hinted member carries a `prepare` to materialise or reserve first.
     @Test
     func `Container entries carry the child schema and a prepare only when needed`() {
       let fields = TableScalars.Partial.streamSchema.declaredFields
@@ -143,7 +136,6 @@ struct StreamFieldTableTests {
       expectNoDifference(self.entry("nested", in: initialized).schema?.shape, .object)
       expectNoDifference(self.entry("nested", in: initialized).prepare == nil, true)
       expectNoDifference(self.entry("scores", in: initialized).prepare == nil, true)
-      // A capacity hint on a non-optional member still needs a reservation.
       expectNoDifference(self.entry("tags", in: initialized).prepare != nil, true)
       expectNoDifference(self.entry("tags", in: initialized).capacity, 16)
 
@@ -151,8 +143,6 @@ struct StreamFieldTableTests {
       expectNoDifference(self.entry("temperature", in: custom).schema == nil, true)
     }
 
-    // The sink calls an entry's `prepare` unchecked once the entry is flagged, so the flag is
-    // derived from the closure when the table packs the field, never carried over from it.
     @Test
     func `Packed entries flag a prepare exactly when the field has one`() {
       for fields in [
@@ -241,10 +231,6 @@ struct StreamFieldTableTests {
       expectNoDifference(value.two, 2)
     }
 
-    // The sink's own scan, over a table past `indexThreshold`: it stops at the first entry whose
-    // first word and length match and hands a longer key's tail to a second probe, which must keep
-    // probing past a tail that differs. Keys of exactly a word, and one past it, sit either side
-    // of that hand-off.
     @Test(arguments: [Int.max, 7, 1])
     func `Indexed tables match long keys past a first-word collision`(chunk: Int) throws {
       #expect(TableIndexedLongKeys.Partial.streamSchema.fieldIndex != nil)
@@ -262,9 +248,8 @@ struct StreamFieldTableTests {
       expectNoDifference(value.f15, 8)
     }
 
-    // The tail compare reads words, the last one overlapping from the key's end, so every length
-    // past a word and every byte of its tail is a separate case. The span is allocated at exactly
-    // the key's length, so nothing past it exists to be read.
+    // Spans are allocated at exact key length so overlapping word reads in tail compare cannot read
+    // past the end.
     @Test(arguments: [false, true])
     func `Long-key tail compare checks every byte at every length`(indexed: Bool) {
       for length in 9...40 {

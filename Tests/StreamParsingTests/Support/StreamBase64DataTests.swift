@@ -60,8 +60,6 @@ struct `StreamBase64Data tests` {
     }
   }
 
-  // Lengths through several vector blocks (eight groups on x86_64, sixteen on arm64) and every
-  // count of groups left over, with each padding.
   @Test(arguments: [Int.max, 33, 5])
   func `Every length decodes, across vector blocks and the groups after them`(chunk: Int) throws {
     let bytes = (0..<400).map { UInt8(truncatingIfNeeded: $0 &* 167 &+ 13) }
@@ -73,14 +71,11 @@ struct `StreamBase64Data tests` {
     }
   }
 
-  // The vector tier hands a bad block back and the scalar loop finds the character, so the
-  // positions fall inside a block, after the last one and in one a chunk boundary cuts. `*`, `.`,
-  // `:`, `[`, `` ` `` and `{` each share a four-byte bucket of arm64's lookup with characters of
-  // the alphabet.
+  // `*`, `.`, `:`, `[`, `` ` `` and `{` each share a 4-byte bucket in arm64's lookup with alphabet
+  // characters.
   @Test(arguments: ["=", "-", " ", "@", "\u{7F}", "é", #"\n"#, "*", ".", ":", "[", "`", "{"])
   func `A character outside the alphabet is rejected wherever it falls`(bad: String) {
     let text = Array(base64((0..<255).map { UInt8($0) }).utf8)
-    // `=` in the last place is the padding of a three-character group.
     for position in 0..<(bad == "=" ? text.count - 1 : text.count) {
       var characters = text
       characters.replaceSubrange(position...position, with: Array(bad.utf8))
@@ -95,7 +90,6 @@ struct `StreamBase64Data tests` {
     }
   }
 
-  // Including a `bytes` view, while the value decodes a group at a time and a block at a time.
   @Test
   func `Copies keep their bytes while the value goes on decoding`() throws {
     var stream = PartialsStream<StreamBase64Data>(from: .json())
@@ -116,7 +110,6 @@ struct `StreamBase64Data tests` {
     )
   }
 
-  // Past a few tens of KiB the storage grows in place (`realloc`).
   @Test(arguments: [Int.max, 1_400])
   func `A value of hundreds of KiB decodes`(chunk: Int) throws {
     let bytes = (0..<300_000).map { UInt8(truncatingIfNeeded: $0 &* 131 &+ $0 >> 9) }
@@ -132,7 +125,6 @@ struct `StreamBase64Data tests` {
     expectNoDifference(Array(value.bytes), Array("f".utf8))
   }
 
-  // Without its padding a string ends inside a group, which only the lenient conversion accepts.
   @Test
   func `An unpadded string does not finish into a value`() throws {
     var stream = PartialsStream<StreamBase64Data>(from: .json())

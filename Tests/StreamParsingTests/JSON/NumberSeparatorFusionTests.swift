@@ -4,10 +4,8 @@ import Testing
 import StreamParsing
 import StreamParsingCore
 
-// The structural run's number arm loops over `number , number` inside an array without going back
-// through the ladder. The per-byte path can never take that shortcut (a number is cut by every
-// one-byte chunk), so it is the oracle. The documents carry no string values, because `stringChunk`
-// cuts follow the chunking.
+// Oracle: byte-fed parsing never enters the number-separator loop; documents omit strings so
+// `stringChunk` cuts do not differ.
 @Suite
 struct `Number separator fusion tests` {
   private struct ProbeSink: StreamParseSink {
@@ -63,8 +61,7 @@ struct `Number separator fusion tests` {
     var errorOffset: Int?
   }
 
-  // `chunk == nil` is the byte-fed entry point; a positive chunk cuts at that stride; zero or a
-  // negative one cuts once, at `-chunk` (zero is an empty first chunk, not a stride of zero).
+  // `chunk == nil` selects `parse(byte:)`; `<= 0` splits once at `-chunk`.
   private static func run(_ bytes: [UInt8], chunk: Int?, refusing: Int = 0) -> Outcome {
     var parser = JSONParser()
     var sink = ProbeSink()
@@ -167,8 +164,6 @@ struct `Number separator fusion tests` {
     Self.expectAgreement(pairs)
     let indented = "[\n" + (0..<200).map { "    \($0)" }.joined(separator: ",\n") + "\n]"
     Self.expectAgreement(indented)
-    // The fused loop predicts each run's width from the last: widths that change, runs of eight
-    // spaces and more (past the 8-byte count), and a newline run that is not all spaces.
     let widths = [0, 2, 2, 4, 1, 8, 9, 16, 3, 3, 0, 7, 8, 8]
     let ragged = "[" + widths.enumerated().map { index, width in
       "\n" + String(repeating: " ", count: width) + "\(index)"
@@ -178,8 +173,6 @@ struct `Number separator fusion tests` {
       ["\n  ", "\n\t", "\n \t ", "\r\n  ", "\n  "][index % 5] + "\(index)"
     }.joined(separator: ",") + "]"
     Self.expectAgreement(mixedRuns)
-    // Arrays of arrays enter the fused loop once per inner array, with the prediction carried
-    // over from the last one -- and across a parser's inner arrays at different depths.
     let nestedPairs = "[" + (0..<40).map { index in
       let pad = String(repeating: " ", count: 2 + (index % 3) * 2)
       return "\n  [\n\(pad)\(index).5,\n\(pad)-\(index)\n  ]"
@@ -187,10 +180,8 @@ struct `Number separator fusion tests` {
     Self.expectAgreement(nestedPairs)
   }
 
-  // A predicted indent of eight takes the hit path to `start + 9`, which is the chunk's end itself
-  // when the line feed sits nine bytes before it. The chunk has its own allocation with a digit
-  // behind it, as a reused network buffer might: a split of one contiguous array hands the fusion
-  // the real next byte, which hides the read.
+  // Each chunk gets its own allocation with a trailing digit; slicing one contiguous array hides
+  // an OOB read past an 8-space predicted indent.
   @Test
   func `An eight-space prediction at the chunk's end reads nothing past it`() throws {
     let head = Array("[1,\n          2,\n        ".utf8)

@@ -4,7 +4,6 @@ import Testing
 
 import StreamParsingCore
 
-// Materializes events into a tree so results can be compared against JSONSerialization.
 struct TreeSink: StreamParseSink {
   enum Node: Equatable {
     case object([(String, Node)])
@@ -135,8 +134,7 @@ private func describe(_ node: TreeSink.Node) -> String {
     return "[" + elements.map(describe).joined(separator: ",") + "]"
   case .string(let text): return "\"\(text)\""
   case .number(let text):
-    // Routing integers through Double would lose precision past 2^53, which is a property of
-    // this comparison rather than of the parser.
+    // Avoids `Double` precision loss past 2^53 in the test comparison.
     if !text.contains("."), !text.lowercased().contains("e") { return text }
     return NSNumber(value: Double(text) ?? .nan).stringValue
   case .boolean(let value): return value ? "true" : "false"
@@ -185,8 +183,6 @@ struct `JSON parser tests` {
     }
   }
 
-  // A numeric prefix is not a value prefix (1234 passes through 1, 12 and 123 on the way), so
-  // nothing provisional is reported: a number arrives once, whole, at its token's end.
   @Test
   func `Reports the same single value across a chunk boundary`() throws {
     for chunk in [1, 2, 3, 5] {
@@ -196,8 +192,7 @@ struct `JSON parser tests` {
     }
   }
 
-  // The per-byte rules once accepted a doubled exponent sign, because each sign only checked that
-  // no exponent digit had arrived yet.
+  // Pins a bug where per-byte rules accepted doubled exponent signs.
   @Test(arguments: ["[1e--2]", "[1e++2]", "[1e+-2]", "[1e-+2]"])
   func `Rejects doubled exponent signs`(json: String) {
     #expect(throws: JSONParsingError.self) { try parse(json) }
@@ -235,7 +230,7 @@ struct `JSON parser tests` {
     expectNoDifference(info.flags.contains(.overflowed), true)
   }
 
-  // A `UInt16` count filled by truncation told a 65,537-digit token it had one digit.
+  // Pins a bug where `UInt16` digit-count truncation wrapped 65,537 digits to 1.
   @Test
   func `A digit count past UInt16 clamps rather than wraps`() throws {
     let sink = try parse("[1" + String(repeating: "0", count: 65_536) + "]")

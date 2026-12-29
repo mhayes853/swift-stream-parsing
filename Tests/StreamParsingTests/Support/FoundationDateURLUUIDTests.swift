@@ -66,7 +66,6 @@
 
     // MARK: - ISO 8601
 
-    // `ISO8601FormatStyle` is what a hand-written strategy would otherwise call.
     @Test(arguments: [
       "2013-01-10T07:58:30Z",
       "1970-01-01T00:00:00Z",
@@ -85,9 +84,8 @@
       expectNoDifference(date, foundation)
     }
 
-    // RFC 3339 and ISO 8601 count in the proleptic Gregorian calendar. Foundation's calendar is
-    // Julian before 1582-10-15 and reads this two days earlier, which is why the comparison above
-    // starts at that day.
+    // Foundation's calendar is Julian before 1582-10-15 (2 days earlier than proleptic Gregorian),
+    // which is why the comparison above starts there.
     @Test
     func `Dates Before 1582 Are Proleptic Gregorian`() throws {
       let date = try ISO8601Date.value(fromCompletedSource: StreamString("0001-01-01T00:00:00Z"))
@@ -99,7 +97,6 @@
       ("2013-01-10T07:58:30.123Z", 0.123),
       ("2013-01-10T07:58:30.000001Z", 0.000_001),
       ("2013-01-10T07:58:30.123456789Z", 0.123_456_789),
-      // Digits past the ninth are read and dropped.
       ("2013-01-10T07:58:30.1234567891234Z", 0.123_456_789),
     ])
     func `Fractional Seconds Are Kept To The Nanosecond`(text: String, fraction: Double) throws {
@@ -252,7 +249,6 @@
       }
     }
 
-    // A string fed whole takes the one-span decode; split in two, the per-character path.
     @Test
     func `Each Misplaced Character Fails On Both Paths`() throws {
       let valid = Array("e621E1F8-c36c-495A-93fc-0C247a3E6E5f".utf8)

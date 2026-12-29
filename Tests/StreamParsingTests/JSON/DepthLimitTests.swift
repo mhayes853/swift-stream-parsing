@@ -3,9 +3,6 @@ import Testing
 
 import StreamParsingCore
 
-// The cap is not a policy number but the width of a register: depth is tracked in a 64-bit
-// container bitmask, 1 for an object and 0 for an array. An object closed by `]` is only caught if
-// the bit for that level survived everything under it, which is why a mixed nest is pinned too.
 @Suite
 struct `Depth limit tests` {
   private static func parse(_ json: String, chunk: Int = .max) throws {
@@ -52,8 +49,7 @@ struct `Depth limit tests` {
     expectNoDifference(Self.failure(Self.arrays(65), chunk: chunk)?.reason, .depthExceeded)
   }
 
-  // Alternating kinds put a different bit at every level, so a mask that shifted wrong would
-  // still accept a uniform nest and fail here.
+  // Alternating kinds test every bit of the 64-bit container mask; a uniform nest masks shift bugs.
   @Test
   func `Alternating containers nest to the cap`() throws {
     var json = ""

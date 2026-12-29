@@ -4,9 +4,7 @@ import Testing
 import StreamParsing
 import StreamParsingCore
 
-// Every error names the absolute offset of the byte it was detected at, however the input was
-// chunked. This pins two bugs: `error()` reported the offset of the chunk the error was thrown in,
-// and `finish` double-counted sink failures.
+// Pins two bugs: `error()` reporting chunk-local offsets and `finish` double-counting sink failures.
 @Suite
 struct `Error offset tests` {
   private static func parse(_ bytes: [UInt8], splitAt: Int) throws {
@@ -37,12 +35,9 @@ struct `Error offset tests` {
 
   // MARK: - The offset does not depend on feed granularity
 
-  // Sink rejections are pinned per token kind under "Sink rejections" below.
   @Test(arguments: [
     "[1, x]",
     #"{"a":}"#,
-    // Every position of every literal, because a whole-token fast path could report the token's
-    // start rather than the byte that differs.
     "[txue]",
     "[trxe]",
     "[trux]",
@@ -58,8 +53,6 @@ struct `Error offset tests` {
     "[1.2.3]",
     "[01]",
     #"{"a" 1}"#,
-    // The colon is peeked for directly after a key's closing quote, so a non-colon byte must report
-    // identically whether it is adjacent, behind whitespace or in the next chunk.
     #"{"a"1}"#,
     #""ab\q""#,
     "\"a\u{5C}uD800\u{5C}uD801\"",
@@ -96,14 +89,14 @@ struct `Error offset tests` {
   // MARK: - The offset names the right byte
 
   @Test(arguments: [
-    ("[1, x]", JSONParsingError.Reason.unexpectedToken, 4),  // the x
-    (#"{"a" 1}"#, .unexpectedToken, 5),  // the 1 where a colon belongs
-    ("[trux]", .invalidLiteral, 4),  // the x inside the literal
-    ("[--1]", .invalidNumber, 4),  // detected at the token's final delimiter
+    ("[1, x]", JSONParsingError.Reason.unexpectedToken, 4),
+    (#"{"a" 1}"#, .unexpectedToken, 5),
+    ("[trux]", .invalidLiteral, 4),
+    ("[--1]", .invalidNumber, 4),
     ("[1e--2]", .invalidNumber, 6),
     ("[01]", .invalidNumber, 3),
-    (#""ab\q""#, .invalidEscape, 4),  // the q
-    (#"{"a":1}}"#, .trailingContent, 7),  // the second brace
+    (#""ab\q""#, .invalidEscape, 4),
+    (#"{"a":1}}"#, .trailingContent, 7),
     ("[1,]", .unexpectedToken, 3),
   ])
   func `Reports the detection byte in a bulk parse`(
@@ -113,9 +106,8 @@ struct `Error offset tests` {
     let error = Self.failure(bytes, splitAt: bytes.count)
     expectNoDifference(error, JSONParsingError(reason: reason, byteOffset: offset), "\(json)")
   }
-  // A finished root container rests in `.done` but a finished root scalar in `.afterValue` at depth
-  // zero, which once reported a second document as an unexpected token. The long whitespace run
-  // reaches the block walk's twin arm.
+  // Pins a bug where a finished root scalar (`.afterValue` at depth 0) reported trailing content as
+  // `unexpectedToken`.
   @Test(arguments: [
     ("1 2", 2), ("1,", 1), ("1]", 1), ("1}", 1), (#""a" "b""#, 4), ("true false", 5),
     ("null}", 4), ("true]", 4), (#""value"]"#, 7), ("-1.5e3 [", 7), ("1" + String(repeating: " ", count: 80) + "2", 81),
@@ -154,10 +146,8 @@ struct `Error offset tests` {
 
   // MARK: - Sink rejections
 
-  // A sink rejection is the one error the parser does not detect itself, so its offset is wherever
-  // the cursor is when `checkEmission` reads the failure. `fuseAfterValue` once consumed the comma
-  // and the next token's first byte before that check, so a rejected `1` in `[1,2]` reported byte
-  // 3. Only a value whose successor is fusable can show this.
+  // Pins a bug where `fuseAfterValue` consumed the comma and next byte before `checkEmission`,
+  // shifting the reported offset.
   private static func sinkFailure<S: StreamParseSink>(
     _ json: String, sink: consuming S, splitAt: Int
   ) -> JSONParsingError? {
@@ -205,9 +195,6 @@ struct `Error offset tests` {
     expectNoDifference(error?.byteOffset, 2, "split at \(splitAt)")
   }
 
-  // A string is refused at its `stringBegin`, and a whole `string` call at the same point, so the
-  // offset is the byte after the opening quote whether the chunking made it one call or three (see
-  // `StreamParseSink.string(_:)`).
   @Test(arguments: 0...9)
   func `Reports a rejected string at its own token, not the next`(splitAt: Int) {
     let error = Self.sinkFailure(
@@ -217,9 +204,6 @@ struct `Error offset tests` {
     expectNoDifference(error?.byteOffset, 2, "split at \(splitAt)")
   }
 
-  // The structural run reads a key in place and wants to carry on through the colon and into the
-  // value. A fusion has to stop at a sink that already failed, or the rejection surfaces with the
-  // cursor past bytes the unfused path had not consumed yet.
   @Test(arguments: 0...9)
   func `Reports a rejected key at its own token, not past the colon`(splitAt: Int) {
     let error = Self.sinkFailure(
@@ -229,8 +213,6 @@ struct `Error offset tests` {
     expectNoDifference(error?.byteOffset, 4, "split at \(splitAt)")
   }
 
-  // The same, with the whitespace a fusion would also swallow, so a guard that only covers the
-  // colon still shows up here.
   @Test(arguments: 0...12)
   func `Reports a rejected key before the whitespace around its colon`(splitAt: Int) {
     let error = Self.sinkFailure(
@@ -251,13 +233,11 @@ struct `Error offset tests` {
 
   // MARK: - Fused `\u` escapes
 
-  // Every path that decodes a `\uXXXX` whole hands the sink the scalar as one string chunk, so its
-  // rejection reports the byte *after* the escape, as the per byte states do from `consumeEscape`.
-  // `fusedUnicodeEscapeEnd` once reported the first hex digit instead: four bytes early for
-  // `\u0041`, ten for a pair.
+  // Pins a bug where `fusedUnicodeEscapeEnd` reported the first hex digit instead of after the
+  // escape.
   @Test(arguments: [
-    (Self.simpleEscape, 8),  // `["\u0041x"]`: the escape ends at byte 7
-    (Self.pairEscape, 14),  // `["\uD83D\uDE00x"]`: the pair ends at byte 13
+    (Self.simpleEscape, 8),
+    (Self.pairEscape, 14),
   ])
   func `Reports a rejected unicode escape after the escape, not at its first hex digit`(
     json: String, offset: Int
@@ -268,18 +248,15 @@ struct `Error offset tests` {
     expectNoDifference(bytewise?.reason, .sinkRejectedToken(rejection))
     expectNoDifference(bytewise?.byteOffset, offset, "byte by byte")
 
-    // A chunk boundary inside the escape puts it back on the per byte states within a bulk parse.
     for split in 3...7 {
       let cut = Self.sinkFailure(json, sink: RejectingSink(rejecting: .stringChunk), splitAt: split)
       expectNoDifference(cut, bytewise, "bulk split at \(split)")
     }
   }
 
-  // The bulk dispatcher is the one path that does *not* deliver the escape on its own: it coalesces
-  // the value and flushes one chunk at the closing quote (`coalescedEscapedStringTail`). That is
-  // not a disagreement: every path reports one past the last input byte of the chunk it rejected.
+  // Bulk `coalescedEscapedStringTail` flushes at the closing quote, so rejection reports there.
   @Test(arguments: [
-    (Self.simpleEscape, 9),  // the whole value `Ax`, flushed at the closing quote
+    (Self.simpleEscape, 9),
     (Self.pairEscape, 15),
   ])
   func `Reports a rejected coalesced escape chunk at the value's end`(json: String, offset: Int) {
@@ -290,9 +267,6 @@ struct `Error offset tests` {
     expectNoDifference(error?.byteOffset, offset)
   }
 
-  // A coalescing flush forced by an escape delivers the bytes buffered *before* it, so a rejection
-  // reports one past that chunk's last content byte: the escape's backslash (71 here), not its
-  // selector.
   @Test(arguments: ["\u{5C}n", "\u{5C}u0042"])
   func `Reports a rejected coalescing flush at the escape's backslash`(escape: String) {
     let json = "[\"\u{5C}u0041" + String(repeating: "b", count: 63) + escape + "x\"]"
@@ -309,7 +283,6 @@ struct `Error offset tests` {
     expectNoDifference(error?.byteOffset, 71)
   }
 
-  // Spelled with `\u{5C}` so the backslash is unambiguous next to the `u` the parser reads.
   private static let simpleEscape = "[\"\u{5C}u0041x\"]"
   private static let pairEscape = "[\"\u{5C}uD83D\u{5C}uDE00x\"]"
 
@@ -323,8 +296,6 @@ struct `Error offset tests` {
   }
 }
 
-// Records how many string tokens it was told about, so a fusion that ran past a rejection shows up
-// as an event count as well as an offset.
 private struct RejectingSink: StreamParseSink {
   enum Kind { case number, string, key, stringChunk }
 

@@ -1,7 +1,6 @@
 import StreamParsingCore
 import Testing
 
-// Copies share storage until one of them is written, so every write has to notice the share.
 @Suite("Stream collection copy-on-write tests")
 struct StreamCollectionCopyOnWriteTests {
   @Test

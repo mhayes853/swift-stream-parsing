@@ -3,13 +3,7 @@ import Testing
 
 @testable import StreamParsingCore
 
-// The sink borrows the schema a frame carries rather than retaining it, which is sound only while
-// every schema outlives the frames that reach it. So a frame names one of the entering schema's
-// `children`, which that schema owns: a schema built on the spot by `enterField` died under the
-// sink.
-//
-// Hand written rather than generated: the macro routes containers through field tables and never
-// emits `enterField`.
+// Hand-written because the macro routes containers through field tables and never emits `enterField`.
 
 private struct FrameChild {
   var value = 0
@@ -19,7 +13,6 @@ private func frameValueMatcher(_ key: Span<UInt8>) -> Int32 {
   key.count == 5 ? 0 : -1
 }
 
-// The child schema is built inline, where the parent's `children` is its only owner.
 private struct FrameParent: StreamInitializable, StreamParseableObject {
   var nested = FrameChild()
 
@@ -62,8 +55,6 @@ private struct FrameMissingChild: StreamInitializable, StreamParseableObject {
   )
 }
 
-// A node whose `next` member is another node, entered at the same storage, so every level of
-// `{"next":{"next":...}}` writes `depth` into the one value.
 private struct FrameNode: StreamInitializable, StreamParseableObject {
   var depth = 0
 
@@ -121,9 +112,6 @@ struct StreamFrameTests {
     expectNoDifference(parsed.depth, 3)
   }
 
-  // An optional wrapper forwards `enterField`, so the frames it returns are the wrapped schema's:
-  // their positions are in its `children`, and reentering names it rather than the wrapper, which
-  // would materialise an optional at storage that need not be one.
   @Test
   func `An optional wrapper resolves frames against the schema it wraps`() throws {
     let wrapped = FrameNode.streamSchema

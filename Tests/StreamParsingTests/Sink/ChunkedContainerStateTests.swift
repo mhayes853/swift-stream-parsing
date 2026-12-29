@@ -25,14 +25,8 @@ struct StaleDepthNested: Equatable {
   var e: String = ""
 }
 
-// The structural run holds `depth` and `containers` in registers and writes them back only when it
-// returns, so a callee that reads the *fields* sees them as they were when the run was entered.
-// `consumeEscapedStringInRun` once fused the comma after an escaped string by asking those fields
-// for the enclosing container, so a chunk that began inside an array the run then closed read the
-// next key as a string value and failed on the colon.
-//
-// The sweep holds the property that would have caught it: the tree a document builds, or the error
-// and the byte it names, must not depend on how the document is cut.
+// Pins a bug where `consumeEscapedStringInRun` read stale `depth`/`containers` fields instead of
+// the structural run's registers after closing an array.
 @Suite
 struct `Chunked container state tests` {
   // MARK: - Driving
@@ -42,8 +36,7 @@ struct `Chunked container state tests` {
     case failure(String, Int)
   }
 
-  // `ends` are the exclusive end offsets of the pieces, the last one being the document's length.
-  // `nil` feeds the byte-fed entry point, a different dispatcher from a one-byte chunk.
+  // `ends` are exclusive chunk end offsets; `nil` selects `parse(byte:)`.
   static func run(_ bytes: [UInt8], ends: [Int]?) -> Outcome {
     var sink = TreeSink()
     var parser = JSONParser()
@@ -130,8 +123,6 @@ struct `Chunked container state tests` {
     )
   }
 
-  // The same shape with a typed home: `"qq"` is as long as `true`, so the cut still lands on the
-  // closing quote of `"b"`.
   @Test(arguments: [[33], [14, 33], [7, 14, 21, 28, 33]])
   func `The reported case through the typed layer`(ends: [Int]) throws {
     var model = StaleDepthModel.Partial()
@@ -141,8 +132,6 @@ struct `Chunked container state tests` {
     expectNoDifference(model.t, 1)
   }
 
-  // The mirror image: the run was entered inside an *object*, so the stale answer read the next
-  // element as a key. The cut is inside `"c"`.
   @Test(arguments: [[42], [12, 42]])
   func `An escaped element after a closed object keeps the next element a value`(
     ends: [Int]
@@ -154,8 +143,6 @@ struct `Chunked container state tests` {
     expectNoDifference(model.e, "end")
   }
 
-  // The stale answer also *accepted* a document the whole parse rejects: an array's number fusion
-  // applied after a comma inside an object.
   @Test
   func `A number where a key belongs is rejected at every cut`() {
     let bytes = Array(#"{"a":["q","b"],"s":"x\ny",1}"#.utf8)
@@ -169,9 +156,6 @@ struct `Chunked container state tests` {
 
   // MARK: - The sweep
 
-  // Containers of both kinds on both sides of every escaped string, escaped keys, and enough
-  // whitespace that a chunk of 64 or more reaches the block walk (JSONParserBlocks.swift), which
-  // has two call sites of its own into the escaped-string path.
   static let documents: [(String, String)] = [
     ("reported", #"{"a":[true,"b"],"s":"x\ny","t":1}"#),
     ("object then array", #"{"o":{"b":"c"},"l":["x\ny","z",1],"e":"end"}"#),
@@ -247,8 +231,7 @@ struct `Chunked container state tests` {
 
   // MARK: - Real documents
 
-  // 7 cuts every token, 64 is the block walk's own size, 4096 is the chunking the failure was found
-  // at.
+  // 7 cuts every token, 64 hits the block walk, 4096 is where the failure originally reproduced.
   @Test(
     arguments: ["twitter", "twitterescaped", "citm_catalog", "github_events", "gsoc-2018", "llm_message"]
   )

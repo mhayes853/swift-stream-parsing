@@ -1,9 +1,6 @@
 import StreamParsing
 import Testing
 
-// Built-in strategies are applied as the macro expands, anything else when the schema is built, so
-// both are held to the keys `StreamKeyDecodingStrategy.key(for:)` produces.
-
 @StreamParseable(keyDecodingStrategy: .convertFromSnakeCase)
 private struct SnakeUser: Equatable {
   var userID: Int
@@ -16,7 +13,6 @@ private struct SnakeUser: Equatable {
   var nested: CamelNested
 }
 
-// A member type follows its own strategy, not the parent's.
 @StreamParseable
 private struct CamelNested: Equatable {
   var innerValue: Int
@@ -129,7 +125,6 @@ private func parse<T: StreamParseable>(
 struct `Key Decoding Strategy Tests` {
   @Test
   func `Built-in strategies convert declared names`() {
-    // `StreamParsingMacroSupportTests.KeyDecodingTests` covers the rules name by name.
     let expected: [(StreamKeyDecodingStrategy, String)] = [
       (.useDefaultKeys, "myURLValue"),
       (.convertFromSnakeCase, "my_url_value"),

@@ -1,7 +1,5 @@
 import StreamParsingCore
 
-// A chunk boundary is the only way to reach the parser's carry-over buffer, so the same document is
-// usually run at several chunk sizes and at `.max`.
 func feed<Sink: StreamParseSink & ~Copyable>(
   _ bytes: [UInt8],
   chunk: Int = .max,
@@ -22,7 +20,6 @@ func feed<Sink: StreamParseSink & ~Copyable>(
   try streamDrive(bytes, chunk: chunk, through: &parser, into: &sink)
 }
 
-// A single boundary at a chosen byte, which a fixed chunk size can never place exactly.
 func feed<Sink: StreamParseSink & ~Copyable>(
   _ bytes: [UInt8],
   splitAt: Int,
@@ -41,8 +38,7 @@ func feed<Sink: StreamParseSink & ~Copyable>(
   try parser.finish(into: &sink)
 }
 
-// Takes the parser's single-byte entry point: a different code path, not just the smallest chunk
-// size.
+// Exercises the single-byte entry point rather than 1-byte chunks.
 func feedByByte<Sink: StreamParseSink & ~Copyable>(
   _ bytes: [UInt8],
   into sink: inout Sink,
@@ -74,8 +70,7 @@ private func streamDrive<Sink: StreamParseSink & ~Copyable>(
   try parser.finish(into: &sink)
 }
 
-// A `Span` a sink is handed is only valid for the duration of the call, so a recording sink has to
-// copy. This is one `memcpy`; appending index by index checks uniqueness on every element.
+// `Span` is only valid for the call; copying via buffer pointer avoids per-byte uniqueness checks.
 func streamCopy(_ span: Span<UInt8>) -> [UInt8] {
   span.withUnsafeBufferPointer { [UInt8]($0) }
 }

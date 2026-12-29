@@ -3,13 +3,9 @@ import Testing
 
 import StreamParsingCore
 
-// `StringInfo.Flags.validatedUTF8` rests on this: every span `JSONParser` hands a sink as a string
-// value is well-formed UTF-8 on its own, before the parser has decided whether the document is.
-// `String` copies such a span in unchecked, so one that broke it would be a `String` with broken
-// invariants, not a wrong value. The sweep's buffer is small enough to flush the coalesced escape
-// path mid-string.
+// `StringInfo.Flags.validatedUTF8` lets `String` copy spans unchecked, so every emitted span must
+// be valid UTF-8 on its own even in rejected documents.
 
-// A xorshift, so the sweep is the same on every machine and every run.
 private struct SweepGenerator: RandomNumberGenerator {
   var state: UInt64 = 0x2026_1015_0D7F_8A11
 
@@ -21,7 +17,6 @@ private struct SweepGenerator: RandomNumberGenerator {
   }
 }
 
-// Counts what it checked so the sweep cannot pass empty.
 private struct UTF8CheckingSink: StreamParseSink {
   var streamFailure: StreamSinkFailure?
   var spans = 0
@@ -30,7 +25,6 @@ private struct UTF8CheckingSink: StreamParseSink {
   mutating func check(_ bytes: Span<UInt8>) {
     let copy = streamCopy(bytes)
     self.spans += 1
-    // The repairing decode changes exactly the bytes that are not well-formed UTF-8.
     if Array(String(decoding: copy, as: UTF8.self).utf8) != copy { self.illFormed.append(copy) }
   }
 
@@ -52,8 +46,6 @@ private let pieces: [[UInt8]] = [
   Array("plain ascii text ".utf8), Array("é".utf8), Array("€".utf8), Array("😀".utf8),
   Array(#"\n"#.utf8), Array(#"\""#.utf8), Array(#"é"#.utf8), Array(#"😀"#.utf8),
   Array(String(repeating: "x", count: 40).utf8), Array(String(repeating: "é", count: 20).utf8),
-  // Malformed: a lone continuation, an overlong, an encoded surrogate, a byte past U+10FFFF's
-  // leads, a two-, three- and four-byte sequence cut short, and lone or doubled surrogate escapes.
   [0x80], [0xC0, 0x80], [0xED, 0xA0, 0x80], [0xF5, 0x80, 0x80, 0x80], [0xC3], [0xE2, 0x82],
   [0xF0, 0x9F, 0x98], Array(#"\uD83D"#.utf8), Array(#"\uDE00"#.utf8), Array(#"\uD83Dx"#.utf8),
   Array(#"\uD83D\uD83D"#.utf8),
@@ -94,8 +86,6 @@ struct `String UTF-8 guarantee tests` {
       expectNoDifference(byByte.illFormed, [], "\(document) byte by byte")
       spans += byByte.spans
     }
-    // Both halves of the sweep ran: spans were checked, and many documents were refused after
-    // delivering some of them.
     #expect(spans > 10_000)
     #expect(rejected > 1_000)
   }

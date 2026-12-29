@@ -4,11 +4,6 @@ import Testing
 import StreamParsing
 import StreamParsingCore
 
-// A `PartialSink` answers `.skip` for a container under an unknown key, and the parser scans the
-// subtree structurally instead of parsing it. These pin that contract: the values around a skip are
-// identical at every chunk cut, only token interiors go unchecked, and bracket kinds, string
-// termination, UTF-8 and the depth cap are still validated.
-
 @StreamParseable
 private struct SkipRow: Equatable {
   var id: Int = 0
@@ -51,7 +46,6 @@ struct ContainerSkipTests {
     return outcome ?? .value(id: value.id, name: value.name, after: value.after)
   }
 
-  // Each size changes which state carries the skip across a boundary.
   private func expectAllChunks(
     _ json: String, _ expected: Outcome, sizes: [Int] = [Int.max, 64, 7, 3, 2, 1]
   ) {
@@ -78,16 +72,14 @@ struct ContainerSkipTests {
 
   @Test
   func `A skipped string carries escapes and UTF-8 across any boundary`() {
-    // The backslash, the escaped quote and a three-byte sequence all land on cut points in the
-    // sweep.
     self.expectAllChunks(
       #"{"unknown":{"k":"a\"b\\c héllo ✓ é end"},"id":7,"name":"row","after":true}"#,
       Self.populated
     )
   }
 
-  // The documented looseness: these documents would be rejected on any streamed path. If the skip
-  // gets stricter, the documentation on `StreamContainerDisposition.skip` has to change with it.
+  // Documents the intentional looseness of `StreamContainerDisposition.skip`; update its docs if
+  // tightened.
   @Test
   func `Token interiors inside a skipped subtree are not validated`() {
     self.expectAllChunks(#"{"unknown":{"a" 1 2 ,, tru xyz 01.2.3},"id":7,"name":"row","after":true}"#, Self.populated)
@@ -108,8 +100,7 @@ struct ContainerSkipTests {
     }
   }
 
-  // Skip mode does not validate escape selectors, but it must validate the entire scalar after the
-  // backslash rather than discard only its lead byte.
+  // Skip mode ignores escape selectors but must still validate the full UTF-8 scalar after `\`.
   @Test(arguments: [
     [0xC2, 0x80], [0xDF, 0xBF], [0xE0, 0xA0, 0x80], [0xED, 0x9F, 0xBF],
     [0xF0, 0x90, 0x80, 0x80], [0xF4, 0x8F, 0xBF, 0xBF],
@@ -122,7 +113,7 @@ struct ContainerSkipTests {
     }
   }
 
-  // nil selects the dedicated byte-fed entry point; otherwise split the buffer in two.
+  // `nil` selects `parse(byte:)`; otherwise splits once at `splitAt`.
   private func parseSkipping(_ bytes: [UInt8], splitAt: Int?) throws -> [String] {
     var parser = JSONParser()
     var sink = RootSkippingSink()
@@ -149,14 +140,12 @@ struct ContainerSkipTests {
 
   @Test
   func `A skipped subtree still validates structure`() {
-    // A `[` closed by `}`: the containers bitmap tracks kinds through the skip.
     self.expectAllChunks(
       #"{"unknown":[1,2}],"id":7}"#, .parserError(.unexpectedToken)
     )
     self.expectAllChunks(
       "{\"unknown\":\"a\u{01}b\",\"id\":7}", .parserError(.unterminatedString)
     )
-    // A lone continuation byte.
     let invalid = Array(#"{"unknown":""#.utf8) + [0x80] + Array(#"","id":7}"#.utf8)
     for chunk in [Int.max, 3, 1] {
       var value = SkipRow.Partial.streamInitialValue()
@@ -195,8 +184,6 @@ struct ContainerSkipTests {
     self.expectAllChunks(#"{"unknown":{"a":"cut"#, .parserError(.unterminatedString))
   }
 
-  // The skip is only for subtrees nothing was expecting. A known key whose member cannot hold a
-  // container is a mismatch at the opening bracket.
   @Test
   func `A container at a scalar member still fails, not skips`() {
     self.expectAllChunks(

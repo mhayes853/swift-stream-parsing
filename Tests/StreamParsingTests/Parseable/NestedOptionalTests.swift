@@ -4,10 +4,6 @@ import Testing
 import StreamParsing
 import StreamParsingCore
 
-// Optional slots that a container opens: an `InlineArray` element, which starts `nil`, and the
-// inner optional of a `T??` element. The wrapped type's fast writes go straight into the payload,
-// so the slot has to be materialised all the way down before its first byte arrives.
-
 @available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
 @StreamParseable
 struct NestedOptionalChild: Equatable {
@@ -27,8 +23,7 @@ private struct OptionalInlineChildren {
   var children: InlineArray<2, NestedOptionalChild?> = InlineArray(repeating: nil)
 }
 
-// The macro once unwrapped every optional layer, so `[Int??]` was built as `[Int?]` storage and
-// `Int??` did not compile.
+// Pins a bug where the macro unwrapped every optional layer, lowering `[Int??]` to `[Int?]`.
 @available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
 @StreamParseable
 private struct NestedOptionalMembers: Equatable {

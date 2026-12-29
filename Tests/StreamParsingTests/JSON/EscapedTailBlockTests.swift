@@ -3,14 +3,7 @@ import Testing
 import StreamParsingCore
 import StreamParsingShims
 
-// On arm64, and on x86-64 with AVX2, an escaped string value's tail is taken 64 bytes at a time by
-// `stream_parsing_unescape_blocks` (Unescape.c) wherever at least 140 bytes of the chunk lie ahead,
-// and by the per-run loop everywhere else. The kernel has its own copy of the escape table, its own
-// `\uXXXX` decoder and its own driver for the UTF-8 lookup, so the cases here look for the two
-// disagreeing, above all at a block's edge and where the kernel hands the value back.
-//
-// The oracle is the per-run loop itself, reached by feeding the same document in pieces too small
-// for a block to be taken. The ladder of chunk sizes straddles the kernel's entry bound.
+// Oracle: chunks < 140 bytes stay on the per-run loop, never entering `stream_parsing_unescape_blocks`.
 @Suite
 struct `Escaped tail block tests` {
   typealias Coalesced = `Coalesced string chunk tests`
@@ -28,7 +21,6 @@ struct `Escaped tail block tests` {
     mutating func below(_ bound: Int) -> Int { Int(self.next() % UInt64(bound)) }
   }
 
-  // Chunk boundaries are not compared: a string value's chunks are concatenated.
   struct Outcome: Equatable {
     var events: [Coalesced.Event]
     var error: JSONParsingError?
@@ -72,9 +64,8 @@ struct `Escaped tail block tests` {
     return Self.outcome(recorded.events, recorded.error)
   }
 
-  // A parse that fails has delivered whatever it flushed before the failure, and where the flushes
-  // fall is not promised, so a failing parse is held to the error and to having delivered no more
-  // than the oracle did.
+  // Flush boundaries are unspecified on error, so a failing parse only needs to deliver a prefix of
+  // the oracle.
   static func agree(_ candidate: Outcome, _ oracle: Outcome) -> Bool {
     guard candidate.error == oracle.error else { return false }
     if oracle.error == nil { return candidate.events == oracle.events }
@@ -125,13 +116,10 @@ struct `Escaped tail block tests` {
     out.append(contentsOf: [UInt8(ascii: "\\"), UInt8(ascii: "u")])
     for shift in [12, 8, 4, 0] {
       let digit = Int((value >> UInt32(shift)) & 0xF)
-      // Either case for a letter digit.
       out.append(digit >= 10 && rng.below(2) == 0 ? Self.hexDigits[digit + 6] : Self.hexDigits[digit])
     }
   }
 
-  // The run lengths, the escape mix and the share of non-ASCII text are drawn per document, so that
-  // some are escape after escape and some are long clean runs with one escape in a block.
   static func content(_ rng: inout Generator, count: Int) -> [UInt8] {
     var out = [UInt8]()
     let longestRun = [1, 3, 14, 40, 150][rng.below(5)]
@@ -143,7 +131,6 @@ struct `Escaped tail block tests` {
           let scalars: [UInt32] = [0xE9, 0x7FF, 0x800, 0x20AC, 0xFFFD, 0x1_0000, 0x1_F600, 0x10_FFFF]
           out.append(contentsOf: Array(String(Unicode.Scalar(scalars[rng.below(scalars.count)])!).utf8))
         } else {
-          // Printable ASCII other than the quote and the backslash.
           var byte = UInt8(0x20 + rng.below(0x5F))
           if byte == UInt8(ascii: "\"") || byte == UInt8(ascii: "\\") { byte = UInt8(ascii: "x") }
           out.append(byte)
@@ -180,8 +167,6 @@ struct `Escaped tail block tests` {
     }
   }
 
-  // Long enough to fill the buffer several times over, so the tail flushes mid-value, and at
-  // buffers down to ones no block fits in.
   @Test
   func `Values longer than the buffer agree with the per-run loop`() {
     var rng = Generator(state: 0x5EED_0002)
@@ -200,10 +185,6 @@ struct `Escaped tail block tests` {
     }
   }
 
-  // The kernel gives a value back to the per-run loop after sixteen blocks without an escape, in
-  // the middle of a run. The multi-byte characters put a sequence across the block where it lets
-  // go, whose bytes must go back with it, and an invalid byte in such a run must be named by the
-  // loop.
   @Test
   func `Long runs between escapes agree with the per-run loop`() {
     var rng = Generator(state: 0x5EED_0003)
@@ -228,8 +209,6 @@ struct `Escaped tail block tests` {
     }
   }
 
-  // The kernel keeps its own escape table. The leads around 63 put a block's edge between the
-  // backslash and its selector.
   @Test
   func `Every selector byte decodes or fails as the per-run loop has it`() {
     let filler = [UInt8](repeating: UInt8(ascii: "a"), count: 200)
@@ -245,9 +224,6 @@ struct `Escaped tail block tests` {
     }
   }
 
-  // The kernel decodes a `\uXXXX` across a block's last byte too, the one place its input cursor
-  // follows the data, and leaves bad digits and unpaired surrogates alone for the per-escape path's
-  // diagnostic.
   @Test(arguments: [0, 1])
   func `Unicode escapes decode or fail as the per-run loop has them at every block offset`(
     kind: Int
@@ -256,7 +232,6 @@ struct `Escaped tail block tests` {
       #"\u0041"#, #"\u0000"#, #"\u007f"#, #"\u0080"#, #"\u07FF"#, #"\u0800"#, #"\uD7ff"#, #"\uE000"#,
       #"\uFFFF"#, #"\ud83d\ude00"#, #"\uD800\uDC00"#, #"\uDBFF\uDFFF"#, #"\u00e9\u00E9\u20ac"#,
       #"\u0041\n\u0042\"\u0043"#, #"\ud83d\ude00\ud83d\ude00\ud83d\ude00"#,
-      // Diagnostics: lone and misordered surrogates, bad digits, an escape the value ends inside.
       #"\ud83d"#, #"\ude00"#, #"\ud83dx"#, #"\ud83d\n"#, #"\ud83d\u0041"#, #"\ud83d\ud83d"#,
       #"\ude00\ud83d"#, #"\u00g0"#, #"\ug000"#, #"\u000G"#, #"\u00 0"#, #"\u12"#, #"\u"#,
       #"\ud83d\ude0"#, #"\ud83d\ude0g"#, #"\ud83d\Ude00"#, #"\U0041"#,
@@ -273,7 +248,6 @@ struct `Escaped tail block tests` {
     }
   }
 
-  // Text written in `\u` escapes, as `twitterescaped` is: every block is full of them.
   @Test
   func `Values dense in unicode escapes agree with the per-run loop`() {
     var rng = Generator(state: 0x5EED_0004)
@@ -298,8 +272,6 @@ struct `Escaped tail block tests` {
     }
   }
 
-  // An escaped backslash or quote followed by something that would be an escape or a terminator
-  // if the selector were not skipped, at every alignment against the block.
   @Test
   func `Escaped backslashes and quotes are content at every block offset`() {
     let tails: [String] = [
@@ -311,8 +283,6 @@ struct `Escaped tail block tests` {
         let content =
           Array(#"\t"#.utf8) + [UInt8](repeating: UInt8(ascii: "b"), count: lead) + Array(tail.utf8)
           + [UInt8](repeating: UInt8(ascii: "c"), count: 150)
-        // Some tails end the string early; the remainder is then a syntax error, the same one
-        // on both paths.
         Self.expectAgreement(
           Self.document(content), "tail \(which) after \(lead)", everySplit: lead % 8 == 0
         )
@@ -320,34 +290,25 @@ struct `Escaped tail block tests` {
     }
   }
 
-  // The kernel validates one vector placed at a block's first non-ASCII bytes, all four when they
-  // are spread out, and nothing in ASCII text far from any. The text in front of a fragment decides
-  // which of those is looking when it arrives, and the text behind it where the *next* block's
-  // vector sits: a sequence cut by a block's last byte is caught there or not at all.
   static let fragments: [[UInt8]] = [
     [0xFF], [0x80], [0xC3], [0xC0, 0x80], [0xE2, 0x82], [0xED, 0xA0, 0x80], [0xF4, 0x90, 0x80, 0x80],
     [0xF0, 0x9F, 0x98], [0xE0, 0x80, 0x80], [0xF0, 0x80, 0x80, 0x80], [0xF5, 0x80, 0x80, 0x80],
     [0xC3, UInt8(ascii: "\\"), UInt8(ascii: "n"), 0xA9],
     [0xE2, 0x82, UInt8(ascii: "\\"), UInt8(ascii: "\""), 0xAC],
     [0xE2, UInt8(ascii: "\\"), UInt8(ascii: "u"), 0x30, 0x30, 0x34, 0x31, 0x82, 0xAC],
-    // Valid, for the same positions: a sequence straddling a block boundary must pass.
     [0xC3, 0xA9], [0xE2, 0x82, 0xAC], [0xF0, 0x9F, 0x98, 0x80],
     [0xF0, 0x9F, 0x98, 0x80, UInt8(ascii: "\\"), UInt8(ascii: "n"), 0xC3, 0xA9],
-    // A control byte, raw.
     [0x0A], [0x1F], [0x00],
   ]
 
-  // `count` bytes of text ending on a character boundary.
   static func filler(_ count: Int, kind: Int) -> [UInt8] {
     switch kind {
     case 0:
       return [UInt8](repeating: UInt8(ascii: "d"), count: count)
     case 1:
-      // Three-byte characters throughout: every block is validated in full.
       return [UInt8](repeating: UInt8(ascii: "d"), count: count % 3)
         + Array(String(repeating: "\u{65E5}", count: count / 3).utf8)
     default:
-      // A two-byte character every dozen bytes: one vector per block.
       var out = [UInt8]()
       while out.count + 12 <= count { out += Array("0123456789\u{E9}".utf8) }
       return out + [UInt8](repeating: UInt8(ascii: "d"), count: count - out.count)
@@ -375,8 +336,6 @@ struct `Escaped tail block tests` {
     }
   }
 
-  // Non-ASCII throughout, so every block is validated in full, and a sequence is cut wherever the
-  // kernel stops short of the chunk end.
   @Test
   func `Non-ASCII prose with escapes agrees at every split`() {
     let line = "naïve café — 日本語のテキスト 😀 ελληνικά\\n\\\"quoted\\\" \\t"
@@ -389,9 +348,6 @@ struct `Escaped tail block tests` {
     }
   }
 
-  // Runs of three-byte `\u` escapes are decoded four at a time, past the block they start in. A run
-  // must give way at exactly the escape where it stops being one, so its values sit on both sides
-  // of every edge of the range it accepts.
   static let runValues: [UInt32] = [
     0x0800, 0x0FFF, 0x1000, 0x3042, 0x65E5, 0xABCD, 0xCFFF, 0xD000, 0xD7FF, 0xE000, 0xFFFF,
   ]
@@ -427,8 +383,7 @@ struct `Escaped tail block tests` {
     }
   }
 
-  // The kernel keeps its own copy of the UTF-8 validator's three nibble tables, so that it does
-  // not take them as arguments; the Swift ones stay the source.
+  // Kernel duplicates the UTF-8 validator's three nibble tables; verify they match Swift's.
   #if arch(arm64) || arch(x86_64)
     @Test
     func `The kernel's UTF-8 tables are the validator's`() {
@@ -444,13 +399,10 @@ struct `Escaped tail block tests` {
     }
   #endif
 
-  // A run longer than the buffer and than any chunk: it ends where the chunk's slack or the
-  // buffer's room does, mid-run, and the next call picks it up.
   @Test
   func `Long runs of three-byte unicode escapes agree at every buffer and chunk size`() {
     var rng = Generator(state: 0x5EED_0007)
     for index in 0..<16 {
-      // The first few short enough to be cut at every offset.
       let count = index < 4 ? 30 + rng.below(40) : 200 + rng.below(1200)
       let content =
         Array(#"\n"#.utf8) + [UInt8](repeating: UInt8(ascii: "r"), count: index * 5)

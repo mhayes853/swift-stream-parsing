@@ -2,14 +2,8 @@ import Testing
 
 import StreamParsingCore
 
-// Coalescing (see `JSONParser.coalescedEscapedStringTail`) may change *chunk boundaries only*: the
-// same events carry the same bytes, and whatever was coalesced is flushed before a parse call
-// returns, so no content moves to another call either.
-//
-// The oracle is the same document fed one byte per call, where every backslash is the chunk's last
-// byte and so never enters the coalescing tail. Its call tags (byte offsets) are mapped onto the
-// chunked run's call index, and adjacent `stringChunk`s are folded only within one call on both
-// sides.
+// Oracle: 1-byte chunks never enter `coalescedEscapedStringTail`; adjacent `stringChunk`s are
+// folded within each parse call.
 @Suite
 struct `Coalesced string chunk tests` {
   enum Event: Equatable {
@@ -75,7 +69,6 @@ struct `Coalesced string chunk tests` {
     var error: JSONParsingError?
   }
 
-  // The shared `feed` helper, with the sink told which call it is in.
   static func record(
     _ bytes: [UInt8], chunk: Int, rejectAtString: Int? = nil, rejectAtChunk: Int? = nil,
     bufferCapacity: Int = 4096
@@ -105,9 +98,7 @@ struct `Coalesced string chunk tests` {
     return (sink.events, error)
   }
 
-  // Folds the adjacent chunks of one call, the one difference coalescing is allowed to make. The
-  // run is a local rather than rewritten into `out`: rebuilding the element copies the value so far
-  // on every chunk, which is quadratic, and the byte fed oracle has a chunk per byte.
+  // Accumulated locally to avoid O(n^2) copies on the byte-fed oracle.
   static func folding(_ events: [Tagged], callOf: (Int) -> Int = { $0 }) -> [Tagged] {
     var out = [Tagged]()
     out.reserveCapacity(events.count)
@@ -131,15 +122,11 @@ struct `Coalesced string chunk tests` {
     return out
   }
 
-  // Bounds the rejection points worth trying: a single string document has no second string to
-  // reject at.
   static func stringCount(_ bytes: [UInt8]) -> Int {
     Self.record(bytes, chunk: .max).events
       .reduce(into: 0) { count, tagged in if case .stringBegin = tagged.event { count += 1 } }
   }
 
-  // Every size at or past the document's length is the same single call parse, so those are
-  // deduped.
   static func expectEquivalent(
     _ bytes: [UInt8], _ label: String, rejectAtString: Int? = nil,
     chunks: [Int] = [Int.max, 2, 7, 64, 1000], bufferCapacity: Int = 4096,
@@ -211,11 +198,8 @@ struct `Coalesced string chunk tests` {
     }
   }
 
-  // Whole, and one size small enough to cut values apart: a third only repeated the property at
-  // megabytes of recorded events apiece.
-  //
-  // `twitter` and `twitterescaped` at 4 KB found the stale container stack (see
-  // `ChunkedContainerStateTests`): the chunked parse failed where the byte fed one succeeds.
+  // `twitter` and `twitterescaped` at 4 KB pinned the stale container stack bug (see
+  // `ChunkedContainerStateTests`).
   @Test(arguments: ["citm_catalog", "gsoc-2018", "llm_message", "twitter", "twitterescaped"])
   func `Benchmark corpora coalesce to the same bytes`(name: String) throws {
     let document = try #require(streamBenchmarkCorpus(name))
@@ -224,8 +208,6 @@ struct `Coalesced string chunk tests` {
     )
   }
 
-  // The stale container stack's reported case: the first call ends inside `[true,"b"`, and the
-  // escaped value must not take the `,"t"` after it for an array comma.
   @Test
   func `An escaped value after a cut container coalesces like the byte fed parse`() {
     let json = Array(#"{"a":[true,"b"],"s":"x\ny","t":1}"#.utf8)
@@ -233,8 +215,6 @@ struct `Coalesced string chunk tests` {
     Self.expectEquivalent(json, "cut container", chunks: [14])
   }
 
-  // The equivalence above would pass for a parser that never coalesced; these pin that it does,
-  // and exactly where the chunks fall.
   static func chunks(_ json: String, chunk: Int = .max) -> [Tagged] {
     Self.record(Array(json.utf8), chunk: chunk).events.filter {
       if case .stringChunk = $0.event { return true } else { return false }
@@ -247,7 +227,6 @@ struct `Coalesced string chunk tests` {
 
   @Test
   func `Content from the first escape on is one chunk`() {
-    // The prefix is a zero-copy borrow; everything from the backslash to the quote is one flush.
     #expect(Self.chunks(#"["a\nb\tc"]"#) == [Self.chunk(0, "a"), Self.chunk(0, "\nb\tc")])
     #expect(Self.chunks(#"["\nabc"]"#) == [Self.chunk(0, "\nabc")])
     #expect(
@@ -257,7 +236,6 @@ struct `Coalesced string chunk tests` {
 
   @Test
   func `A parse call flushes what it coalesced`() {
-    // Cut after the `c`, so the second call starts a new zero-copy prefix at `d`.
     #expect(
       Self.chunks(#"["ab\ncd\tef"]"#, chunk: 7)
         == [Self.chunk(0, "ab"), Self.chunk(0, "\nc"), Self.chunk(1, "d"), Self.chunk(1, "\tef")]
@@ -272,8 +250,7 @@ struct `Coalesced string chunk tests` {
       guard case .stringChunk(let bytes) = tagged.event else { return 0 }
       return bytes.count
     }
-    // The buffer's size is a tuning choice, so the exact cadence is not pinned. Fragment by
-    // fragment delivery was 1,200 chunks.
+    // Buffer size is a tuning choice, so exact cadence is not pinned (uncoalesced was 1,200 chunks).
     #expect(sizes.first == 16)
     #expect(sizes.reduce(0, +) == 600 * 17)
     #expect(sizes.count < 10)
@@ -282,9 +259,6 @@ struct `Coalesced string chunk tests` {
 
   @Test
   func `A run longer than the buffer passes through it whole`() {
-    // The scan stages a run into the buffer before it can know the run's length, so where the cuts
-    // fall is a tuning matter. What is pinned is the content, the zero-copy prefix ahead of the
-    // first escape, and that no chunk outgrows the buffer.
     let json =
       "[\"" + String(repeating: "x", count: 5000) + "\\n" + String(repeating: "y", count: 5000)
       + "\"]"
@@ -298,8 +272,7 @@ struct `Coalesced string chunk tests` {
     )
     #expect(pieces.count <= 4)
     #if arch(x86_64)
-      // x86 stages only two blocks (`streamStringRunStaging`). The rest of the run is at least as
-      // long as the buffer, so `bufferStringRun` hands it over in place, uncopied.
+      // x86 stages only two blocks (`streamStringRunStaging`); longer runs are handed over uncopied.
       #expect(
         pieces.dropFirst().allSatisfy { piece in
           piece.count <= 4096 || piece.allSatisfy { $0 == UInt8(ascii: "y") }
@@ -310,10 +283,7 @@ struct `Coalesced string chunk tests` {
     #endif
   }
 
-  // The smallest buffer `JSONParser(bufferCapacity:)` builds puts the staging seam, and the flush
-  // behind it, inside every run length from zero to five blocks, with the run's terminator on every
-  // lane. Capacities are floored at 64, so a smaller seam is reachable only through a
-  // caller-supplied `JSONParser(buffer:)`.
+  // Capacities floor at 64; smaller seams require `JSONParser(buffer:)`.
   @Test(arguments: [64, 100])
   func `Staged runs agree with the byte fed parse at every buffer seam`(bufferCapacity: Int) {
     var json = "[\"lead"
@@ -329,9 +299,8 @@ struct `Coalesced string chunk tests` {
     )
   }
 
-  // What a staged block holds is not content until the checks pass, so nothing of a stored block
-  // may leak out. Content coalesced ahead of a throw is dropped, because only non-throwing exits
-  // flush, so delivery is a prefix, not an equal.
+  // Coalesced content ahead of a throw is dropped (only non-throwing exits flush), so delivery is
+  // a prefix rather than equal.
   @Test(arguments: [64, 4096])
   func `A staged run that fails delivers nothing the byte fed parse did not`(bufferCapacity: Int) {
     let documents: [(String, [UInt8])] = [
@@ -379,13 +348,7 @@ struct `Coalesced string chunk tests` {
     return (sink.events, error)
   }
 
-  // A run of `~uXXXX` escapes is decoded inside one call (`coalescedUnicodeEscapeEnd`), which stops
-  // at the first escape it cannot take whole and leaves that one to the tail and, past it, the
-  // per-byte states. The cuts land inside a hex quad, between the two halves of a surrogate pair
-  // and on a backslash, and a 64-byte buffer flushes mid-run at every seam as well.
-  //
-  // The documents spell each backslash `~`: a unicode escape typed literally into this file is too
-  // easily stored decoded, which would test nothing.
+  // `~` stands for backslash so unicode escapes are not accidentally decoded in source.
   static func escaped(_ text: String) -> String {
     String(text.map { $0 == "~" ? Character(UnicodeScalar(0x5C)) : $0 })
   }
@@ -454,8 +417,6 @@ struct `Coalesced string chunk tests` {
       )
     )
     #expect(Self.chunks(json) == [Self.chunk(0, decoded)])
-    // A run stopped by an escape it cannot fuse flushes what it decoded, then the per-byte states
-    // take the unpaired high surrogate and report it where the byte fed parse does.
     let stopped = Array(Self.escaped(#"["~u3042~u3044~uD83D~u3046"]"#).utf8)
     #expect(Self.record(stopped, chunk: .max).error == Self.record(stopped, chunk: 1).error)
     #expect(Self.record(stopped, chunk: .max).error != nil)
@@ -463,8 +424,7 @@ struct `Coalesced string chunk tests` {
 
   @Test
   func `A chunk rejection reports at the flush`() {
-    // The coalesced chunk `\ncd` is flushed at the closing quote (offset 8), so a sink refusing it
-    // is reported there, not at the `\n`.
+    // Coalesced chunk `\ncd` flushes at the closing quote (offset 8), not at `\n`.
     let outcome = Self.record(Array(#"["ab\ncd"]"#.utf8), chunk: .max, rejectAtChunk: 2)
     #expect(outcome.error?.byteOffset == 8)
     #expect(outcome.error?.reason == .sinkRejectedToken(StreamSinkFailure(reason: .typeMismatch)))

@@ -3,17 +3,8 @@ import Testing
 import StreamParsing
 import StreamParsingCore
 
-// Numbers whose token begins near the start of the buffer, where a kernel that reads *backwards*
-// from the token's end can run off the front of it. That defect shipped past a green suite: the
-// kernels' unit tests padded the token with a prefix long enough to make the read legal, and the
-// parser level tests read out of bounds into memory that happened to be mapped.
-//
-// So the property is not "the kernel computes the right value" but "a number at *every* offset a
-// document can put one at still parses", driven through the real parser, in bulk and byte fed.
-//
-// **Run this suite with `swift test --sanitize=address`, or it proves nothing.** The out of bounds
-// bytes are masked away before they can reach the result, so with the `to >= 8` bound deleted from
-// the short integer kernel's call site a plain `swift test` stays green.
+// Must be run with `swift test --sanitize=address`: out-of-bounds backward reads are masked away
+// before reaching the result, so plain `swift test` stays green even if the bound check is deleted.
 
 @Suite
 struct `Number buffer bounds tests` {
@@ -40,8 +31,6 @@ struct `Number buffer bounds tests` {
     #expect(try Self.parse("[1.25,3]") == [125, 3])
   }
 
-  // Fed one byte at a time, so every token is reassembled in the parser's own buffer, where the
-  // short-integer kernel's eight byte backward read has a different origin again.
   @Test
   func `Byte fed decimals agree with bulk`() throws {
     for document in ["[1.5]", "[0.5,1.25]", "{\"a\":12.345,\"b\":6}", "[1234.5678]"] {

@@ -4,10 +4,6 @@ import Testing
 
 @testable import StreamParsingCore
 
-// The generated `Partial` has no stored statics, so its schema comes from the per-type cache, and a
-// member typed by a generic parameter is routed when the table is built: a known kind stays on the
-// table, anything else is applied through its own schema (`StreamFieldKind.delegated`).
-
 // MARK: - Declarations
 
 @StreamParseable
@@ -35,7 +31,6 @@ private struct Point: Equatable {
   var y: Double
 }
 
-// Only a phantom: nothing parsed names it, so it needs no constraint.
 @StreamParseable
 private struct Phantom<Tag>: Equatable {
   var id: Int
@@ -49,7 +44,6 @@ private struct InitializedBox<Value: StreamParseable & Equatable>: Equatable {
 
 // Internal: a type nested in a private one cannot take the generated members' default access.
 struct GenericOuter<Value: StreamParseable & Equatable> {
-  // Generic through its context alone.
   @StreamParseable
   struct Inner: Equatable {
     var value: Value
@@ -106,7 +100,6 @@ extension Celsius: StreamParseable, StreamPartial {
   typealias Partial = Self
 }
 
-// The conformance the macro cannot add, declared by the host.
 extension Box.Partial: Sendable where Value.Partial: Sendable {}
 
 // MARK: - Helpers
@@ -230,8 +223,6 @@ struct `Generic Parseable Tests` {
     expectNoDifference(slugs.items.map(Array.init), [Slug(text: "a")])
   }
 
-  // As in `Codable`, a null is the parameter's own: `Box<Int?>` reads it as a present `nil`, while
-  // an absent member still fails the strict conversion.
   @Test(arguments: chunks)
   func `An optional generic parameter`(chunk: Int) throws {
     let value = try parsed(#"{"value":null,"label":"n"}"#, as: Box<Int?>.Partial.self, chunk: chunk)

@@ -16,8 +16,6 @@
 
   @Suite
   struct `SwiftCollections conversion tests` {
-    // StreamDictionary keeps insertion order as a side effect of never relocating its values, which
-    // is what makes this conversion lossless.
     @Test
     func `OrderedDictionary bridging preserves the order keys arrived in`() throws {
       var value = CollectionsValues.Partial()

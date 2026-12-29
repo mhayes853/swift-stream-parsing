@@ -18,9 +18,6 @@ struct RootSIMDValues {
   var points: [SIMD2<Double>] = []
 }
 
-// The root's shape comes from its schema, which a generic caller reaches through StreamPartial
-// rather than through the overloads the macro uses, because an overload resolves where it is
-// written.
 @Suite
 struct `Partial sink root tests` {
   private func parse<Root: StreamPartial>(

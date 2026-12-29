@@ -2,8 +2,6 @@ import CustomDump
 import StreamParsing
 import Testing
 
-// Both modes, in each spelling the macro reads: it sees the argument's syntax, not its value.
-
 @StreamParseable(partialMembers: .optional)
 private struct ExplicitOptionalModel: Equatable {
   var id: Int

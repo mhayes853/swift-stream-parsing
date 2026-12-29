@@ -17,12 +17,8 @@ struct StabilityModel: Equatable {
   var groups: [String: [Int]] = [:]
 }
 
-// A state handed out while parsing continues must not change afterwards. The sink writes through a
-// raw pointer, which never triggers copy on write, so states once shared the buffer being written
-// into.
-//
-// Comparing final values cannot catch that, so each state is compared with a rendering of itself
-// taken at the moment it was handed out.
+// Each state is compared against a rendering taken when handed out because comparing final values
+// misses in-place mutation through raw pointers.
 @Suite
 struct `Snapshot stability tests` {
   private func expectStable<Value: StreamParseable>(
@@ -81,8 +77,7 @@ struct `Snapshot stability tests` {
     )
   }
 
-  // The states span a seal. A `String` element's block holds 32; an `Int` block holds 256, which
-  // would make this document far longer.
+  // `String` blocks seal at 32 elements (vs. 256 for `Int`).
   @Test
   func `Array states stay stable across a block boundary`() throws {
     let json = "[" + (0..<40).map { "\"\($0)\"" }.joined(separator: ",") + "]"
@@ -97,7 +92,6 @@ struct `Snapshot stability tests` {
     try self.expectStable(#"{"a":"xy","b":"z"}"#, as: StreamDictionary<String>.self)
   }
 
-  // An inline pending slot inside an inline pending slot, one per level.
   @Test
   func `Dictionary of arrays states stay stable`() throws {
     try self.expectStable(#"{"a":[1,2],"b":[3]}"#, as: StreamDictionary<StreamArray<Int>>.self)
@@ -125,7 +119,6 @@ struct `Snapshot stability tests` {
     )
   }
 
-  // A repeated key writes into a slot that earlier states can be holding.
   @Test
   func `States taken before a repeated key are unaffected by it`() throws {
     try self.expectStable(#"{"a":1,"b":2,"a":3}"#, as: StreamDictionary<Int>.self)
@@ -152,8 +145,6 @@ struct `Snapshot stability tests` {
 
   // MARK: - Copies taken through a view
 
-  // Such a container shares the parser's blocks the way `current` does, and one is copied per byte,
-  // so every byte is a chance for the next write to land in it.
   @Test
   func `Containers copied out of a view stay stable`() throws {
     let json = #"{"items":[{"id":1,"tags":["x"]},{"id":2,"tags":["yy","z"]}],"groups":{"a":[1,2],"b":[3]}}"#
@@ -183,8 +174,6 @@ struct `Snapshot stability tests` {
     }
   }
 
-  // The starting value may share its blocks with whoever supplied it, and the parser writes into
-  // those blocks in place, so it has to notice the share when it enters the container.
   @Test
   func `An initial value's storage is not written into`() throws {
     let supplied: StreamArray<Int> = [1, 2]
@@ -206,8 +195,6 @@ struct `Snapshot stability tests` {
     expectNoDifference(suppliedNested, ["a": [7]])
   }
 
-  // Nothing is reported to the sink here: the open element of every container is inline, so the
-  // copy diverges on its own.
   @Test
   func `A sink driven directly keeps a copy taken mid-parse stable`() throws {
     let json = Array(#"[[1,2],[3,4]]"#.utf8)
@@ -231,7 +218,6 @@ struct `Snapshot stability tests` {
 
   // MARK: - The value actually parsed
 
-  // Stability is worthless if the states are all wrong in the same way.
   @Test
   func `The stable shapes parse correctly`() throws {
     var groups = StreamDictionary<StreamArray<Int>>()

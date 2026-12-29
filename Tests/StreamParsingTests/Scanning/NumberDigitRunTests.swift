@@ -3,15 +3,8 @@ import Testing
 import StreamParsing
 @testable import StreamParsingCore
 
-// `streamAccumulateDigits` finishes a digit run with one eight-byte word instead of a byte loop:
-// the word at the run's position when eight bytes remain before the token's end, else the word
-// *ending* at the token's end, shifted down. Both find the run's end with one SWAR subtraction
-// whose borrows and carries are only harmless above the first non-numeral, and the backward one
-// reads bytes before the run. Hence the hostile bytes around every run, and the tokens on both
-// sides of the backward load's `to >= 8`.
 @Suite
 struct `Number digit run tests` {
-  // A fixed xorshift, so the sweep is identical on every run and a failure can be bisected.
   private struct Random {
     var state: UInt64 = 0x5EED_2026_1109_000B
 
@@ -25,7 +18,6 @@ struct `Number digit run tests` {
     mutating func below(_ bound: Int) -> Int { Int(self.next() % UInt64(bound)) }
   }
 
-  // The grammar walk a byte at a time; nil is `.invalidNumber`.
   static func reference(_ token: [UInt8]) -> NumberInfo? {
     var flags = NumberInfo.Flags()
     var i = 0
@@ -136,8 +128,7 @@ struct `Number digit run tests` {
     return [UInt64(i), magnitude]
   }
 
-  // An allocation of exactly `bytes.count`, so a load past either end reads outside it (ASan names
-  // it; a plain run may not).
+  // Exact-sized allocation so out-of-bounds reads trip ASan.
   private static func run(
     _ bytes: [UInt8], from: Int, to: Int, magnitude: UInt64
   ) -> [UInt64] {
@@ -149,8 +140,6 @@ struct `Number digit run tests` {
     return [UInt64(end), magnitude]
   }
 
-  // Every pair, so the forward partial word, the backward word, the full blocks and the byte loop
-  // below eight bytes each meet every run length, terminator and prefix.
   @Test
   func `The digit run agrees with the byte walk at every extent`() {
     var random = Random()
@@ -174,7 +163,6 @@ struct `Number digit run tests` {
     }
   }
 
-  // Past nineteen digits the magnitude is only congruent mod 2^64.
   @Test
   func `Long runs wrap exactly as the byte walk does`() {
     var random = Random()
@@ -191,8 +179,6 @@ struct `Number digit run tests` {
     }
   }
 
-  // Every byte value as the terminator after every partial length, so the first non-numeral is
-  // found under a borrow (below `'0'`) or a carry (at or above `0x8A`) from each possible byte.
   @Test
   func `Every byte value ends the run where the byte walk does`() {
     for terminator in UInt8.min...UInt8.max {
@@ -219,8 +205,7 @@ struct `Number digit run tests` {
     case failed(JSONParsingError.Reason, Int)
   }
 
-  // `pad` sweeps the token's chunk offset across both sides of `to >= 8`. Offsets come back
-  // relative to the token.
+  // `pad` sweeps the token across `to >= 8`; returned offsets are token-relative.
   private static func outcome(
     _ token: [UInt8], before: [UInt8], pad: Int, split: Int? = nil, byByte: Bool = false
   ) -> Outcome {

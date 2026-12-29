@@ -19,9 +19,7 @@ struct `PartialsSequence Tests` {
     expectNoDifference(partials.last?.id, 1)
   }
 
-  // Fails to compile if the ordering of `partials(of:from:)`'s two overloads, one constrained to
-  // `StreamParseable` and one to `StreamParseableRoot`, is ever lost. `StreamEmptyObject` conforms
-  // to both, and so does any macro `Partial` that is itself `StreamParseable`.
+  // Compile-time check: fails if `StreamParseable` vs `StreamParseableRoot` overload ordering regresses.
   @Test
   func `Partials resolves for a type that is both StreamParseable and a root`() throws {
     let partials = try Array("{}".utf8).partials(of: StreamEmptyObject.self, from: .json())

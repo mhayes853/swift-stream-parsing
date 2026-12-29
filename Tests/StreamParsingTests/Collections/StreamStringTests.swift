@@ -11,8 +11,6 @@ private struct StringFieldModel: Equatable {
   var body: String = ""
 }
 
-// A block seals exactly when it fills, the first at 512 bytes, so the sizes here land content on
-// both sides of that boundary and straddle it with a multi-byte character.
 @Suite
 struct `Stream string tests` {
   private func accumulated(_ content: [UInt8], chunk: Int) -> StreamString {
@@ -33,7 +31,6 @@ struct `Stream string tests` {
 
   @Test
   func `A multi byte character straddling a block boundary decodes whole`() {
-    // The three byte character splits 1/2 across the first seal.
     let content = String(repeating: "a", count: 511) + "€" + String(repeating: "b", count: 600)
     let value = self.accumulated(Array(content.utf8), chunk: 64)
     expectNoDifference(String(value), content)
@@ -62,8 +59,6 @@ struct `Stream string tests` {
     expectNoDifference(String(value), head + "appended after the copy")
   }
 
-  // The tail is replaced the moment a block seals, so a snapshot taken exactly there holds an empty
-  // tail, and one taken just before holds the block the next append seals.
   @Test(arguments: [511, 512, 513])
   func `A copy taken at a seal does not see appends that seal blocks`(count: Int) {
     let head = Array(repeating: UInt8(ascii: "h"), count: count)
@@ -135,7 +130,6 @@ struct `Stream string tests` {
     // two hashing paths have to agree.
     expectNoDifference(StreamString("\u{212A}") == StreamString("K"), true)
     expectNoDifference(StreamString("\u{212A}").hashValue, StreamString("K").hashValue)
-    // Different lengths, differing only in ASCII past a shared non-ASCII prefix.
     expectNoDifference(StreamString("\u{E9}a") == StreamString("\u{E9}ab"), false)
   }
 
@@ -145,7 +139,6 @@ struct `Stream string tests` {
     for piece in ["ing", " and", " e\u{301}", "\u{E9}", "s", "s", ""] {
       let snapshot = value
       value.append(piece)
-      // The last bytes settle most of these; a repeated or non-ASCII last byte reads further.
       let expected = String(value) == String(snapshot)
       #expect((value == snapshot) == expected, "\(piece.debugDescription)")
     }
@@ -153,7 +146,6 @@ struct `Stream string tests` {
 
   @Test
   func `Comparison, ordering and hashing agree with String`() {
-    // Long enough that some differences fall past the first 512-byte window and the inline limit.
     let padding = String(repeating: "p", count: 600)
     let texts = [
       "", "a", "ab", "abc", "abd", "K", "\u{212A}", "\u{E9}", "e\u{301}", "e", "ef", "z",
@@ -179,7 +171,6 @@ struct `Stream string tests` {
 
   @Test
   func `Bytes that are not UTF-8 compare as their repaired text`() {
-    // Both repair to a single U+FFFD, the way `String(_:)` reads them.
     let left = self.accumulated([0xFF], chunk: 1)
     let right = self.accumulated([0xFE], chunk: 1)
     expectNoDifference(String(left), String(right))
@@ -197,14 +188,12 @@ struct `Stream string tests` {
     let value = self.accumulated(Array(content.utf8), chunk: 100)
     expectNoDifference(String(value.utf8[700...]), "the suffix")
     expectNoDifference(String(value.utf8[0..<3]), "xxx")
-    // A range crossing a block boundary, decoded through the gathering path.
     expectNoDifference(String(value.utf8[510..<514]), "xxxx")
     expectNoDifference(value.utf8[702], UInt8(ascii: "e"))
   }
 
   @Test
   func `Prefix, suffix and containment match byte wise across block boundaries`() {
-    // Astride the first block seal at 512.
     let value = self.accumulated(
       Array((String(repeating: "p", count: 500) + "needle in a haystack").utf8), chunk: 64
     )
@@ -218,17 +207,14 @@ struct `Stream string tests` {
     expectNoDifference(value.containsUTF8(""), true)
     expectNoDifference(!value.containsUTF8("needle out"), true)
     expectNoDifference(!StreamString().containsUTF8("x"), true)
-    // A plain miss, not a bounds trap.
     expectNoDifference(!StreamString("ab").hasUTF8Prefix("abc"), true)
     expectNoDifference(!StreamString("ab").hasUTF8Suffix("abc"), true)
-    // Byte-wise, unlike `==`: an NFD spelling does not match an NFC prefix.
     expectNoDifference(!StreamString("e\u{301}tude").hasUTF8Prefix("\u{E9}"), true)
     expectNoDifference(StreamString("e\u{301}tude") == "\u{E9}tude", true)
   }
 
   @Test
   func `Byte ranges from search feed decoding doors`() {
-    // The first hit sits astride the 512 seal; the second is in the tail.
     let content = String(repeating: "p", count: 508) + "marker middle marker end"
     let value = self.accumulated(Array(content.utf8), chunk: 64)
     let first = value.utf8Range(of: "marker")
@@ -243,7 +229,6 @@ struct `Stream string tests` {
     expectNoDifference(value.utf8Range(of: ""), 0..<0)
     expectNoDifference(value.utf8Range(of: "", from: 5), 5..<5)
     expectNoDifference(value.utf8Range(of: "longer than the tail", from: value.utf8Count), nil)
-    // Byte-wise honesty: the search lands mid-cluster inside a decomposed character.
     let decomposed = StreamString("e\u{301}!")
     expectNoDifference(decomposed.utf8Range(of: "e"), 0..<1)
     expectNoDifference(decomposed.utf8Range(of: "!"), 3..<4)
@@ -261,7 +246,6 @@ struct `Stream string tests` {
 
   @Test
   func `Unicode scalars agree with String in both directions`() {
-    // Multi-byte scalars pushed astride the first block seal at 512.
     let content = String(repeating: "a", count: 509) + "€é✓𝄞 plain tail"
     let value = self.accumulated(Array(content.utf8), chunk: 64)
     let view = value.unicodeScalars
@@ -275,8 +259,6 @@ struct `Stream string tests` {
     expectNoDifference(backward.reversed(), Array(content.unicodeScalars))
   }
 
-  // `[E2 82]` is the start of a three-byte sequence cut short by `b`: `String` repairs it as one
-  // U+FFFD, not one per byte, and the views claim to repair as `String` does.
   @Test(arguments: [
     [0x61, 0xE2, 0x82, 0x62], [0x61, 0xF0, 0x9F, 0x98, 0x62], [0x61, 0xF0, 0x9F], [0xE2, 0x82],
     [0x65, 0xCC, 0x81, 0xFF], [0xFF, 0xCC, 0x81, 0x61], [0x61, 0xFF, 0x80, 0x62],
@@ -297,8 +279,6 @@ struct `Stream string tests` {
 
   @Test
   func `Character Sequence Agrees With String, Clusters Included`() {
-    // The family emoji is 25 bytes and the flag is a regional-indicator pair; the padding puts both
-    // across block boundaries.
     let content = String(repeating: "x", count: 505) + "e\u{301}👨‍👩‍👧‍👦🇺🇸 end"
     let value = self.accumulated(Array(content.utf8), chunk: 32)
     expectNoDifference(Array(value.characters), Array(content))
@@ -320,7 +300,6 @@ struct `Stream string tests` {
 
   @Test
   func `Streaming out preserves characters across block cuts`() {
-    // A three byte scalar sits astride the 512 seal, so a per-block write would tear it.
     let content = String(repeating: "y", count: 511) + "€ tail"
     let value = self.accumulated(Array(content.utf8), chunk: 128)
     var target = ""
@@ -340,7 +319,6 @@ struct `Stream string tests` {
     expectNoDifference(StreamString("abc") < StreamString("abd"), true)
     expectNoDifference(StreamString("ab") < StreamString("abc"), true)
     expectNoDifference(!(StreamString("abc") < StreamString("abc")), true)
-    // Normalized scalar order: U+00E9 sorts after ASCII, whichever way it is spelled.
     expectNoDifference(StreamString("z") < StreamString("\u{E9}"), true)
     expectNoDifference(StreamString("z") < StreamString("e\u{301}"), true)
     expectNoDifference(!(StreamString("e\u{301}") < StreamString("\u{E9}")), true)
@@ -461,11 +439,8 @@ func `Adaptive Reservations Preserve Canonical Value Behavior`(hint: Int) {
   expectNoDifference(reserved > snapshot, true)
 }
 
-// The unhinted doubling schedule seals blocks at 512, 1K, 2K, 4K and 8K, then 8K forever, so its
-// boundaries (512, 1536, 3584, 7680, 15872, 24064, ...) are not evenly spaced.
 @Test(arguments: [1, 77, 512, 8_192, Int.max])
 func `Content Growing Past The Block Cap Reads Back Whole`(chunk: Int) {
-  // ~40 KB: the whole ramp plus several capped blocks.
   let content = (0..<40_000).map { UInt8(33 + ($0 % 90)) }
   var value = StreamString()
   content.withUnsafeBufferPointer { buffer in
@@ -500,7 +475,6 @@ func `Slices And Search Cross Uneven Block Boundaries`() {
       offset += count
     }
   }
-  // "needle one" spans the 3584 boundary; "needle two" spans the 15872 boundary.
   let first = value.utf8Range(of: "needle one")
   let second = value.utf8Range(of: "needle two")
   expectNoDifference(first, 3_580..<3_590)
@@ -542,7 +516,6 @@ struct `Stream String Word Tests` {
     expectNoDifference(value._streamPaddedWord(at: 16), 0)
   }
 
-  // Past the 64-byte inline buffer the words come from block storage, a different representation.
   @Test
   func `Reads promoted storage identically`() {
     let value = StreamString(String(repeating: "abcdefgh", count: 12))
@@ -560,10 +533,8 @@ struct `Stream String Word Tests` {
     expectNoDifference(StreamString().isUTF8Prefix(of: "livestream"), true)
   }
 
-  // `appendWhole` copies 64 bytes or fewer with overlapping words from both ends rather than
-  // `memmove`, and promotes an empty value with one exact allocation. Each source is allocated at
-  // exactly its length so that a read past the span has nothing to land on. The chunked append
-  // afterwards must find the storage `appendBlocked` would have left.
+  // Sources are allocated at exact length so overlapping word reads in `appendWhole` cannot read
+  // past the span.
   @Test
   func `Whole appends land every byte at every length and offset`() {
     func withExact(_ bytes: ArraySlice<UInt8>, _ body: (Span<UInt8>) -> Void) {
@@ -573,7 +544,6 @@ struct `Stream String Word Tests` {
       body(Span(_unsafeElements: UnsafeBufferPointer(exact)))
     }
     let source = (0..<4_700).map { UInt8(truncatingIfNeeded: $0 &* 131 &+ 7) | 0x01 }
-    // Inline up to 64, then on both sides of the first seal at 512.
     let starts = Array(0...64) + [65, 100, 447, 448, 460, 500, 511]
     let lengths = Array(1...70) + [100, 511, 512, 513, 1_023, 1_024, 2_000, 4_096]
     for start in starts {
@@ -595,7 +565,6 @@ struct `Stream String Word Tests` {
     }
   }
 
-  // Lengths across the inline limit and the first block.
   @Test
   func `Table string members round-trip at every length`() throws {
     for length in Array(0...140) + [511, 512, 513, 1_024, 3_000] {

@@ -8,8 +8,6 @@ private enum Halving: StreamCompletedValueConversion {
   static func convertFromValue(_ value: Int) -> Int { value / 2 }
 }
 
-// `@StreamParseableMember` is two declarations whose arguments are all optional, rather than one
-// per combination. Every combination written here has to resolve to one of them.
 @StreamParseable
 private struct EveryMemberAttributeForm {
   @StreamParseableMember(key: "k")
@@ -48,7 +46,6 @@ private struct EveryMemberAttributeForm {
   @StreamParseableMember(keyNames: ["va", "vb"], completedConversion: Halving.self)
   var namesAndConverted: Int = 0
 
-  // Two attributes may split the arguments between them.
   @StreamParseableMember(key: "split")
   @StreamParseableMember(initialCapacity: 2)
   var split: [Int] = []

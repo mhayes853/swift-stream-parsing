@@ -1,11 +1,7 @@
 import Foundation
 
-// The corpora live in the benchmark package, which the library tests do not depend on, so they are
-// read by path from the package root. Each is loaded through a `static let`, so one that several
-// suites want is read from disk once per process: `canada.json` alone is 2.2 MB.
-//
-// A missing file comes back as `nil` for the call site to `try #require`, so a checkout without the
-// benchmark resources fails loudly rather than passing a row that converted nothing.
+// Read directly from `Benchmarks/` to avoid a package dependency; returns `nil` so callers fail
+// loudly via `#require` if missing.
 func streamBenchmarkCorpus(_ name: String) -> [UInt8]? {
   let file = name.hasSuffix(".json") ? name : "\(name).json"
   switch file {
@@ -34,10 +30,10 @@ private enum StreamBenchmarkCorpora {
 
 private func streamReadBenchmarkCorpus(_ file: String) -> [UInt8]? {
   let root = URL(fileURLWithPath: #filePath)
-    .deletingLastPathComponent()  // Internal
-    .deletingLastPathComponent()  // StreamParsingTests
-    .deletingLastPathComponent()  // Tests
-    .deletingLastPathComponent()  // package root
+    .deletingLastPathComponent()
+    .deletingLastPathComponent()
+    .deletingLastPathComponent()
+    .deletingLastPathComponent()
   let url = root.appendingPathComponent("Benchmarks/StreamParsingBenchmarks/Resources/\(file)")
   guard let data = try? Data(contentsOf: url) else { return nil }
   return [UInt8](data)

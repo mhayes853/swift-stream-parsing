@@ -40,8 +40,7 @@
       expectNoDifference(value.active, true)
     }
 
-    // Relies on Tagged having one stored property, so that the raw value's schema applies to a
-    // pointer to the Tagged itself. This fails if that stops being true.
+    // Pins layout assumption: `Tagged` has one stored property so raw-value schema applies at offset 0.
     @Test(arguments: [Int.max, 7, 1])
     func `A tagged object routes into its raw value`(chunk: Int) throws {
       var value = TaggedValues.Partial()

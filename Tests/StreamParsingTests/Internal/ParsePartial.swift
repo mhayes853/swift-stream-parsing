@@ -1,8 +1,6 @@
 import StreamParsing
 import StreamParsingCore
 
-// Drives the sink based parser end to end, which is what the support type tests want: the
-// conversion protocols are only interesting in the shape the parser actually calls them.
 func parsePartial<Root: StreamPartial>(
   _ json: String, into value: inout Root, chunk: Int = .max
 ) throws {
@@ -24,8 +22,7 @@ func parsePartial<Root: StreamPartial>(
   }
 }
 
-// `nil` means accepted, and so does a grammar error: a suite that calls this has already
-// established the document is well formed.
+// Returns `nil` for accepted input or a grammar error; callers pass well-formed documents.
 func streamFailureReason<Root: StreamPartial>(
   _ json: String, into value: inout Root, chunk: Int = .max
 ) -> StreamSinkFailure.Reason? {

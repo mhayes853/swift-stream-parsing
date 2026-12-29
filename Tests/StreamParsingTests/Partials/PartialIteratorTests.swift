@@ -42,7 +42,6 @@ import Testing
       } completed: { view in
         completions.append(view.value)
       }
-    // More digits could follow until EOF, so only the completed view holds the number.
     #expect(updates == [0])
     #expect(completions == [12])
     var id: Int?

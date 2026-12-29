@@ -4,11 +4,6 @@ import Testing
 import StreamParsing
 import StreamParsingCore
 
-// A scalar of a kind the library knows is written by a typed store at the slot, with no schema
-// closure in between. A custom scalar still goes through the closures, and the two routes have to
-// agree on values, nulls and refusals. `InlineArray` slots are pinned in
-// Support/InlineArrayTests.swift.
-
 @StreamParseable
 private struct KindContainers: Equatable {
   var bytes: [Int8] = []
@@ -25,7 +20,6 @@ private struct KindContainers: Equatable {
   var directions: [SIMD3<Float>] = []
 }
 
-// No layout in the library, so it must still arrive through the closures.
 private struct Celsius: StreamNumberConvertible, StreamInitializable, Equatable {
   var degrees: Double
   static func streamInitialValue() -> Self { Self(degrees: 0) }

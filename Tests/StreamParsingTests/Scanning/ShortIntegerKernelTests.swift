@@ -3,9 +3,8 @@ import Testing
 import StreamParsing
 import StreamParsingCore
 
-// The kernel reads the eight bytes *ending* at the token, and a byte below `'0'` there borrows into
-// the leading digit unless the mask precedes the bias. So the tokens are placed after hostile
-// leading bytes: a benign prefix hid that defect.
+// Tokens follow hostile bytes (< `'0'`) that would borrow into the leading digit if masking did
+// not precede biasing.
 @Suite
 struct `Short integer kernel tests` {
   private static let junk: [UInt8] = Array(0x20...0x7E) + [0x0A, 0x09, 0x0D]
@@ -29,8 +28,6 @@ struct `Short integer kernel tests` {
     return bytes.withUnsafeBytes { streamShortInteger(base: $0.baseAddress!, from: from, end: end) }
   }
 
-  // A fixed xorshift, so the sweep is identical on every machine and every run: a differential
-  // test that samples a different space each time cannot be bisected when it fails.
   private struct Random {
     var state: UInt64 = 0x5EED_2026_0821_0001
 
@@ -73,8 +70,6 @@ struct `Short integer kernel tests` {
     }
   }
 
-  // Random bytes rather than digits, so most cases are malformed: the kernel has to refuse the same
-  // inputs the walk refuses, not merely agree on the ones it accepts.
   @Test
   func `Random byte runs are accepted only when the walk would accept them`() {
     var random = Random()
@@ -87,8 +82,6 @@ struct `Short integer kernel tests` {
     }
   }
 
-  // Through the parser, which is where the leading zero rule and the kernel's own guards meet. The
-  // emitted value is checked, because a wrong magnitude would pass a throws-or-not assertion.
   @Test
   func `The parser rejects a leading zero and still accepts a bare zero`() throws {
     for text in ["0123", "01", "00"] {
@@ -97,7 +90,6 @@ struct `Short integer kernel tests` {
     #expect(try Self.parse("[0,10,100000000,99999999]") == [0, 10, 100_000_000, 99_999_999])
   }
 
-  // Driven through the real parser so the guards are exercised as the parser composes them.
   @Test
   func `Every width the parser routes through the kernel emits the right value`() throws {
     var values: [UInt64] = []

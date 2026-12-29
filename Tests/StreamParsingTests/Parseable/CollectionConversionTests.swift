@@ -4,7 +4,6 @@ import Testing
 
 private enum CollectionConversionError: Error, Equatable { case negative }
 
-// Doubles, so a converted element is told apart from its source.
 private enum Doubled: StreamCompletedValueConversion {
   typealias Source = Int
   static func convertToValue(_ source: borrowing Source.View) throws(CollectionConversionError)
@@ -16,7 +15,6 @@ private enum Doubled: StreamCompletedValueConversion {
   static func convertFromValue(_ value: Int) -> Int { value / 2 }
 }
 
-// A string source, so a split inside an element's token is exercised.
 private enum Shouted: StreamCompletedValueConversion {
   typealias Source = String
   static func convertToValue(_ source: borrowing Source.View) -> String {
@@ -74,8 +72,6 @@ struct `Collection Conversion Tests` {
     }
   }
 
-  // A number is not delivered until a byte ends it, so `3` is not yet an element. An open string is
-  // one, with its source so far and no value.
   @Test
   func `Elements Convert As They Complete`() throws {
     var stream = PartialsStream<Timeline.Partial>(from: .json())
@@ -113,7 +109,6 @@ struct `Collection Conversion Tests` {
     }
   }
 
-  // `ConvertedPartial` passes null through, so a source with no null of its own rejects it.
   @Test
   func `A Null Element Without Optional Is A Type Mismatch`() throws {
     var stream = PartialsStream<Timeline.Partial>(from: .json())
@@ -140,7 +135,6 @@ struct `Collection Conversion Tests` {
     var stream = PartialsStream<Timeline.Partial>(from: .json())
     try stream.next(#"{"values":[1,2"#.utf8)
     #expect(Timeline(streamPartial: stream.current) == nil)
-    // The total conversion keeps the member's default until the array closes.
     expectNoDifference(Timeline(orInitial: stream.current).values, [])
   }
 

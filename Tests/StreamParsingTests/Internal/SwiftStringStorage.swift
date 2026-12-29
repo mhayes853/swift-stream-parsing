@@ -1,8 +1,6 @@
 import StreamParsing
 
-// `String.Partial` is a `StreamString`, so `PartialsStream<String>` writes into that. A stream over
-// this type writes into `String` storage instead, which is how a member of a type declared
-// `@StreamParseable(partialStrings: .string)` is stored.
+// Forces `String` storage instead of `StreamString`, matching `@StreamParseable(partialStrings: .string)`.
 struct SwiftStringStorage: StreamParseable {
   typealias Partial = String
 

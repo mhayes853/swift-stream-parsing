@@ -4,10 +4,8 @@ import Testing
 import StreamParsing
 import StreamParsingCore
 
-// `child` re-enters the same storage through the same schema, so nested `child` keys push an
-// unbounded number of *real* frames. That is the only way to reach the sink's own depth overflow,
-// because `JSONParser` rejects the depth one container earlier. The frame uses
-// `StreamFrame.reentering` because a schema cannot list itself among its own `children`.
+// Re-enters the same storage to exceed `PartialSink`'s own depth cap (`JSONParser` rejects one
+// level earlier).
 private let depthNodeSchema = StreamSchema(
   shape: .object,
   matchField: { key in
@@ -37,15 +35,8 @@ private struct DepthNode: StreamInitializable, StreamParseableObject {
 
 @Suite
 struct `PartialSink depth overflow tests` {
-  // Past the sink's frame capacity there is no slot for a real frame, and the entry points that
-  // route a key or a scalar have no depth test, because it would sit on the hot path. The overflow
-  // therefore has to push the ignored frame, or the over-deep subtree is written into whatever
-  // frame is still on top.
-  //
-  // The driver keeps feeding after the failure is recorded, which the sink's contract permits.
   @Test
   func `A subtree past the depth cap does not write into the frame below it`() {
-    // Well past the frames the sink has room for.
     let depth = 200
     let json = Array(
       (String(repeating: #"{"child":"#, count: depth)
@@ -66,9 +57,8 @@ struct `PartialSink depth overflow tests` {
     expectNoDifference(String(storage.pointee.name), "")
   }
 
-  // Fed directly because `JSONParser` rejects the depth before the sink can overflow. Only the
-  // token shapes this document contains are recognised, and `streamFailure` is deliberately not
-  // polled.
+  // Fed directly without polling `streamFailure` because `JSONParser` rejects the depth before the
+  // sink overflows.
   private static func feed(_ json: UnsafeBufferPointer<UInt8>, into sink: inout PartialSink) {
     let quote = UInt8(ascii: "\"")
     var index = 0

@@ -41,9 +41,8 @@
 
     // MARK: - Decimal
 
-    // `Decimal(UInt64)` moves a magnitude's trailing zeros into its own exponent, so a token whose
-    // exponent is in range can still put the combined one past 127, where the initializer answers
-    // NaN rather than failing.
+    // `Decimal(UInt64)` folds trailing zeros into its exponent, which can push the combined
+    // exponent past 127 and return NaN.
     @Test(arguments: ["100e126", "10e127", "1000000000000000000e110"])
     func `Decimal whose trailing zeros carry the exponent out of range still converts`(
       literal: String
@@ -54,8 +53,6 @@
       expectNoDifference(value.amount, Decimal(string: literal))
     }
 
-    // Exact, because `Decimal` is built from the magnitude and decimal exponent the parser
-    // accumulated. Going through `Double` loses every one of these.
     @Test(
       arguments: [
         "0.1", "1.005", "3.14", "2.675", "0.07", "-0.1",
@@ -75,7 +72,6 @@
       expectNoDifference(value.amount, Decimal(string: literal))
     }
 
-    // Wider than the accumulator's UInt64 magnitude, so this reaches the string fallback.
     @Test
     func `Decimal falls back for magnitudes the accumulator cannot hold`() throws {
       let literal = "123456789012345678901234567890"
@@ -113,9 +109,6 @@
       expectNoDifference(name.nickname, "Blobby")
     }
 
-    // PersonNameComponents is a single bridged handle with no stored properties, so there is no
-    // address for a frame to point at. The frame points at the parent and carries a schema that
-    // reaches the field through the bridge.
     @Test(arguments: [Int.max, 7, 1])
     func `PersonNameComponents enters a nested phonetic representation`(chunk: Int) throws {
       var value = FoundationValues.Partial()
@@ -158,8 +151,6 @@
       expectNoDifference(phonetic.familyName, nil)
     }
 
-    // Foundation ignores a phonetic representation's own phonetic representation, so the key falls
-    // through as an unknown one at that level.
     @Test
     func `A phonetic representation does not nest again`() throws {
       var value = FoundationValues.Partial()
@@ -176,8 +167,6 @@
       expectNoDifference(phonetic.phoneticRepresentation, nil)
     }
 
-    // The rule everywhere else, worth pinning because this field is reached through a bridge rather
-    // than through storage.
     @Test
     func `A repeated phonetic representation key merges`() throws {
       var value = FoundationValues.Partial()
@@ -219,8 +208,6 @@
       expectNoDifference(name.familyName, nil)
     }
 
-    // The key words in the schema are written by hand, so each is checked against the key it claims
-    // to encode and against a near miss that must not match.
     @Test(
       arguments: [
         ("familyName", Int32(0)), ("givenName", Int32(1)), ("middleName", Int32(2)),
@@ -235,8 +222,6 @@
       expectNoDifference(Self.matchField(key.uppercased()), -1)
     }
 
-    // A near miss that keeps both the length and the leading word, so only the trailing word
-    // conditions reject it.
     @Test(
       arguments: [
         "familyNaZZ", "givenNamZ", "middleNaXY", "namePrefZZ", "nameSuffZZ",

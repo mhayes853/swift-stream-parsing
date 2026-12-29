@@ -5,18 +5,11 @@ import Testing
 import StreamParsing
 import StreamParsingCore
 
-// The skipped interior's 64-byte block path (JSONParserSkip.swift) against the per-byte loop. A
-// chunk of fewer than 64 bytes can never enter the block path, so parsing the same document at
-// chunk 63 is the oracle that every wider chunking has to agree with exactly.
-//
-// The documents are swept across the block grid by padding the skipped interior, so every feature
-// lands at every alignment, including on the 63/64/65 boundaries.
+// Oracle: chunks < 64 bytes stay on the scalar skip loop, never entering the 64-byte block path.
 @Suite
 struct SkipBlockScanTests {
   // MARK: - The probe
 
-  // String content is accumulated rather than recorded per chunk, because how a string value is cut
-  // into `stringChunk` calls is a property of the chunking and not of the skip.
   private struct ProbeSink: StreamParseSink {
     let skipFromDepth: Int
     var calls = [String]()
@@ -90,7 +83,7 @@ struct SkipBlockScanTests {
     var error: JSONParsingError?
   }
 
-  // `chunk == nil` selects the byte-fed entry point, which can never reach the block path either.
+  // `chunk == nil` selects `parse(byte:)`.
   private static func run(
     _ bytes: [UInt8], chunk: Int?, skipFromDepth: Int
   ) -> Outcome {
@@ -156,7 +149,6 @@ struct SkipBlockScanTests {
     add("empty containers", #"{},[],{"a":{}},[[],[]]"#)
     add("numbers", #"1,-2.5e-3,0,1E+10,12345678901234567890"#)
     add("loose literals", #"tru,xyz,nulll,fals"#)
-    // Rejections: each has one byte the scalar loop names, and the block path must name it too.
     add("control in string", Array(#""a"#.utf8) + [0x01] + Array(#"b""#.utf8))
     add("escaped control", Array(#""a\"#.utf8) + [0x09] + Array(#"b""#.utf8))
     add("invalid UTF-8 truncated", Array("\"a".utf8) + [0xE2, 0x28] + Array("b\"".utf8))
@@ -171,14 +163,11 @@ struct SkipBlockScanTests {
     add("mismatched close", #"[1,2},"a""#)
     add("mismatched close in object", #"{"a":1],"b":2"#)
     add("unterminated string", #""a","b"#)
-    // Two faults: the earlier one is reported, whichever of the block path's checks finds each.
     add("invalid UTF-8 then mismatched close", Array("\"a".utf8) + [0x80] + Array("b\",[1}".utf8))
     add("mismatched close then invalid UTF-8", Array("[1},\"a".utf8) + [0x80] + Array("b\"".utf8))
     add("invalid UTF-8 then stray byte", Array("\"a".utf8) + [0xC0, 0x80] + Array("b\",#".utf8))
     add("invalid UTF-8 then clean blocks",
       Array("\"a".utf8) + [0xE2, 0x28] + Array("\(String(repeating: "x", count: 150))\",1".utf8))
-    // A lead with nothing to follow it, which the block path only sees from the block after. Then
-    // the same with whole blocks of ASCII behind it.
     let filler = Array(String(repeating: "x", count: 150).utf8)
     for (name, cut) in [
       ("C0", [0xC0]), ("FF", [0xFF]), ("C3", [0xC3]), ("E2 9C", [0xE2, 0x9C]),
@@ -195,7 +184,6 @@ struct SkipBlockScanTests {
   func `Block and scalar skips agree at every alignment`(index: Int) {
     let interior = Self.interiors[index]
     for pad in 0..<70 {
-      // String padding puts the grid inside a string instead.
       let spaces = Array(repeating: UInt8(0x20), count: pad)
       let quoted = pad == 0 ? [UInt8]() : Array("\"\(String(repeating: "x", count: pad - 1))\",".utf8)
       for (style, prefix) in [("spaces", spaces), ("string", quoted)] {
@@ -206,7 +194,6 @@ struct SkipBlockScanTests {
     }
   }
 
-  // Several blocks fall entirely inside a string here, which is the classifier's other speed.
   @Test
   func `Blocks entirely inside a string agree with the scalar loop`() {
     for length in [60, 63, 64, 65, 66, 127, 128, 129, 200] {
@@ -222,8 +209,6 @@ struct SkipBlockScanTests {
     }
   }
 
-  // The depth cap's offset has to survive the block path's fallback: a block that could reach it
-  // is handed back to the scalar loop, which names the bracket that breached it.
   @Test
   func `The depth cap reports the same byte at every chunking`() {
     for opens in [63, 64, 65, 70, 130] {
@@ -237,7 +222,6 @@ struct SkipBlockScanTests {
     }
   }
 
-  // The carries that cross a chunk boundary are the same ones that cross the end of the document.
   @Test
   func `Every truncation of a swept document agrees`() {
     let full = Array(
@@ -258,7 +242,6 @@ struct SkipBlockScanTests {
   func `Resource documents skip identically on both paths`(name: String) throws {
     let url = try #require(Bundle.module.url(forResource: name, withExtension: "json"))
     let bytes = Array(try Data(contentsOf: url))
-    // The chunk boundaries land inside strings and inside escapes.
     Self.expectAgreement(
       bytes, name, chunks: [64, 65, 127, 128, 129, 1000, 4096, .max], depths: [1, 2]
     )

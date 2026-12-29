@@ -4,8 +4,6 @@ import Testing
 import StreamParsing
 import StreamParsingCore
 
-// Payloads long enough that the structural block walk takes them, held to values computed without
-// the parser.
 @Suite
 struct `Number array layer tests` {
   private static func parse<Value: StreamParseable>(
@@ -29,8 +27,6 @@ struct `Number array layer tests` {
     }
   }
 
-  // An array of numbers is the one shape where a commit can land on the wrong side of the open
-  // element. Chunk sizes around the number width put the resume in every position within a number.
   @Test(arguments: [1, 2, 3, 5, 7, 8, 11, 13, 16, 23, 32, 64, 100, 257])
   func `Chunked doubles keep their order`(chunk: Int) throws {
     let json = "[" + (0..<200).map { "\($0).5" }.joined(separator: ",") + "]"
@@ -73,10 +69,9 @@ struct `Number array layer tests` {
 
   @Test
   func `A partial snapshot mid-array holds every finished number`() throws {
-    let json = "[" + (0..<200).map { "\($0)" }.joined(separator: ",")  // no closing bracket
+    let json = "[" + (0..<200).map { "\($0)" }.joined(separator: ",")
     var stream = PartialsStream(initialValue: StreamArray<Int>(), from: .json())
     try stream.next(Array(json.utf8))
-    // The last number is cut by the chunk's end and buffered, not yet emitted.
     expectNoDifference(Array(stream.current), Array(0..<199))
   }
 

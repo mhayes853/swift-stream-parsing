@@ -5,10 +5,8 @@
 
   @testable import StreamParsingCore
 
-  // The platform's vector kernel (`takeWhole`), the SWAR words it falls back to (`takeWords`) and
-  // one character at a time (`take`, through `streamAppend` in two spans) must agree on every
-  // input. Only one vector kernel runs on a given machine, and on an AVX2 machine nothing else
-  // reaches `takeWords`.
+  // Exercises `takeWhole`, `takeWords`, and scalar `take` directly; AVX2 machines otherwise never
+  // reach `takeWords`.
   @Suite
   struct `UUID Decoder Tests` {
     private static func decoded(_ text: [UInt8]) -> (vector: UUID?, words: UUID?, scalar: UUID?) {

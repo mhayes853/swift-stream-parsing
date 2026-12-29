@@ -2,9 +2,8 @@ import Testing
 
 @testable import StreamParsingCore
 
-// `JSONParser` is exactly 64 bytes with no padding left. A new stored property compiles fine and
-// silently grows it past a 64-byte line, shifting the sink that follows it in `PartialsStream`, so
-// adding a field is a layout decision to measure.
+// `JSONParser` is 64 bytes with no padding left; adding a field silently spills past a cache line
+// and shifts the sink in `PartialsStream`.
 @Suite("JSONParser layout tests")
 struct JSONParserLayoutTests {
   @Test("Parser Is Sixty Four Bytes")

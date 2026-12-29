@@ -35,8 +35,6 @@ struct `Stream convertible tests` {
     }
   }
 
-  // Two's complement asymmetry: the magnitude of `min` is one greater than that of `max`, so
-  // the boundary needs its own path rather than negating a parsed positive.
   @Test
   func `Signed minimums convert`() {
     Self.span("-128") { bytes in
@@ -84,8 +82,6 @@ struct `Stream convertible tests` {
     }
   }
 
-  // An exponent part makes a token a number written as a float, as a fraction does, even when it
-  // scales by nothing: `1e0` is `1.0`, which no integer destination accepts.
   @Test(arguments: ["1.0", "1e0", "1E0", "1e+0", "1e-0", "-1e00", "0e0"])
   func `A zero exponent still marks a token as not an integer`(json: String) {
     var parsed = 7
@@ -95,8 +91,6 @@ struct `Stream convertible tests` {
     #expect(throws: (any Error).self, "\(json)") { try parsePartial(json, into: &unsigned) }
   }
 
-  // `-0` is JSON's zero with a sign, which every destination can hold: `UInt("-0")` is 0, and
-  // `JSONDecoder` decodes it as one. Any other negative still has no unsigned value.
   @Test
   func `Negative zero converts to an unsigned zero`() throws {
     Self.span("-0") { bytes in
@@ -114,9 +108,6 @@ struct `Stream convertible tests` {
   }
 
   // MARK: - 128 bit integers
-
-  // The accumulator's magnitude is a UInt64, so these two types are the only ones that can hold a
-  // token it cannot. They re-scan the span instead of rejecting it.
 
   @Test
   @available(StreamParsing128BitIntegers, *)
@@ -159,7 +150,6 @@ struct `Stream convertible tests` {
       let info = Self.info(0, digits: 39, flags: .overflowed)
       expectNoDifference(UInt128(streamParsing: bytes, info: info), nil)
     }
-    // A re-scan only makes sense for a plain integer token, so these stay rejected.
     Self.span("1.5") { bytes in
       let info = Self.info(15, digits: 2, exponent: -1, flags: .fraction)
       expectNoDifference(Int128(streamParsing: bytes, info: info), nil)
@@ -200,8 +190,7 @@ struct `Stream convertible tests` {
     }
   }
 
-  // 10^23 is not exactly representable as a Double: multiplying by the rounded table entry produced
-  // 0x47ded80843672e32 here, one ULP below the correctly rounded result.
+  // Pins a 1-ULP bug from multiplying by a rounded 10^23 table entry.
   @Test
   func `An exponent past the exact table is not scaled by a rounded power of ten`() {
     Self.span("1639941743779501e23") { bytes in
@@ -230,9 +219,8 @@ struct `Stream convertible tests` {
 
   // MARK: - Bridging
 
-  // The macro emits every field into every apply switch and lets overload resolution decide,
-  // because it cannot tell from syntax which token kind a type accepts. A type that accepts
-  // neither must silently keep its value rather than fail to compile.
+  // Macro emits every field into every apply switch; a type accepting neither must keep its value
+  // and compile.
   private struct Opaque: Equatable {
     var value = 7
   }

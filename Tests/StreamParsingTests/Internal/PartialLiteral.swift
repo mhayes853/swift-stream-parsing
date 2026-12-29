@@ -1,10 +1,6 @@
 import Foundation
 import StreamParsing
 
-// Renders a parsed value as Swift source, so a regenerated expectation stays something a reader
-// can check against the grammar rather than an opaque blob. Used by the STREAM_PARSING_RECORD
-// recording mode, and by `ConcurrentParsingTests` to compare non-Equatable partials across tasks.
-
 func swiftLiteral(_ value: Any) -> String {
   if let optional = value as? OptionalProtocol {
     guard let wrapped = optional.wrappedAny else { return "nil" }
@@ -24,7 +20,6 @@ func swiftLiteral(_ value: Any) -> String {
     let elements = mirror.children.map { swiftLiteral($0.value) }
     return elements.isEmpty ? "[]" : "[\(elements.joined(separator: ", "))]"
   case .struct, .class:
-    // StreamDictionary prints as a dictionary literal rather than its storage.
     if let dictionary = value as? StreamDictionaryProtocol {
       let pairs = dictionary.pairsAny.map { "\"\($0.0)\": \(swiftLiteral($0.1))" }
       return pairs.isEmpty ? "[:]" : "[\(pairs.joined(separator: ", "))]"
@@ -33,8 +28,7 @@ func swiftLiteral(_ value: Any) -> String {
       guard let label = child.label else { return nil }
       return "\(label): \(swiftLiteral(child.value))"
     }
-    // Unqualified names collide with the generated nested type, so the literal carries enough
-    // of the path to resolve inside the test module.
+    // Keep enough qualification to avoid colliding with generated nested `Partial` types.
     var name = String(reflecting: type(of: value))
     if let dot = name.firstIndex(of: "."), name.hasPrefix("StreamParsingTests.") {
       name = String(name[name.index(after: dot)...])

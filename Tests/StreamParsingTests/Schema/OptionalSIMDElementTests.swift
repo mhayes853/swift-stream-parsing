@@ -12,9 +12,7 @@ private struct OptionalNumberVectors: Equatable {
   var nested: [[SIMD2<Int>?]] = []
 }
 
-// A non-`Double` SIMD vector has no closed optional route, so an optional element of one must
-// keep the vector's own lane route: that route is what makes the frame count lanes. Without it
-// every lane found no slot and the element silently stayed zero.
+// Pins a bug where optional non-`Double` SIMD elements lost their lane route and stayed zero.
 @Suite
 struct `Optional SIMD element tests` {
   @Test(arguments: [Int.max, 7, 1])

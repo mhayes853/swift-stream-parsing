@@ -4,9 +4,7 @@ import Testing
 import StreamParsing
 import StreamParsingCore
 
-// Every concurrent parse of a type shares one schema reference. This cannot prove the absence of a
-// race, but a schema mutated or torn by a concurrent parse would break the results. TSan makes the
-// claim stronger: `swift test --sanitize=thread --filter "Concurrent parsing tests"`.
+// Exercises shared schema safety under concurrency; run with `--sanitize=thread` for TSan.
 @Suite
 struct `Concurrent parsing tests` {
   private static func payload(_ index: Int) -> [UInt8] {
@@ -16,8 +14,7 @@ struct `Concurrent parsing tests` {
     return Array("{\"users\":[\(users)],\"total\":\(index)}".utf8)
   }
 
-  // Parsed alone, before any of the concurrent parses start. Compared as rendered literals because
-  // the generated `Partial` is not `Equatable`, and a `String` can cross a task boundary.
+  // Rendered as literals because generated `Partial` is not `Equatable` and `String` is `Sendable`.
   private static func expected(_ index: Int) throws -> String {
     swiftLiteral(try Self.parse(Self.payload(index), chunk: .max))
   }
@@ -58,7 +55,6 @@ struct `Concurrent parsing tests` {
     }
   }
 
-  // In bulk rather than in chunks, so nothing but the shared schema is between the tasks.
   @Test
   func `Concurrent bulk parses agree with a serial one`() async throws {
     let expected = try Self.expected(1)
@@ -73,7 +69,6 @@ struct `Concurrent parsing tests` {
     }
   }
 
-  // The view path reaches through the same schema the parse is driving.
   @Test
   func `Views read safely while other tasks parse the same type`() async throws {
     await withTaskGroup(of: Bool.self) { group in

@@ -3,23 +3,16 @@
   import StreamParsingShims
   import Testing
 
-  // The two 64-byte block classifiers, held field by field to a byte-at-a-time restatement of what
-  // their comments in `StreamParsingShims.h` promise. The walks' agreement tests reach them only
-  // through documents; these put every byte value at every position of a block, under every pair of
-  // carries, which is where a lane or bit-order mistake in the movemask shows.
   @Suite
   struct `Block classifier tests` {
-    // The AVX2 structural kernel: a byte outside every string that starts no token stays in `starts`
-    // instead of declining the block, three more bytes end a number, and a block lying edge to edge
-    // inside a string is not special-cased.
+    // AVX2 differs from arm64: unaccepted bytes stay in `starts`, three extra bytes end a number,
+    // and all-inside blocks are not special-cased.
     #if arch(x86_64)
       private static let leavesUnacceptedToWalk = true
     #else
       private static let leavesUnacceptedToWalk = false
     #endif
 
-    // A backslash outside a string is never accepted either: it rides on the quote's row of the
-    // tables but is tested separately below.
     private static func isAccepted(_ byte: UInt8) -> Bool {
       switch byte {
       case 0x09, 0x0A, 0x0D, 0x20, 0x22, 0x2B, 0x2C, 0x2D, 0x2E, 0x30...0x3A, 0x45, 0x5B, 0x5D,
@@ -126,8 +119,7 @@
       if leavesUnacceptedToWalk { actual.controlInString = structural.needs_scalar != 0 }
       actual.nonASCII = structural.non_ascii != 0
       actual.ladderBlock = structural.ladder_block != 0
-      // `starts` and `scalar_end` are documented as read only when `needs_scalar` is zero, but the
-      // kernel is deterministic in them, so they are held to the reference everywhere.
+      // `starts` and `scalar_end` are deterministic even when `needs_scalar != 0`.
       expectNoDifference(actual, expected, "structural, \(label())")
 
       var skipActual = expected
@@ -139,8 +131,6 @@
       expectNoDifference(skipActual, expected, "skip, \(label())")
     }
 
-    // Backgrounds chosen so the probed byte lands outside a string, inside one, next to a
-    // backslash run, and in a block that lies edge to edge inside a string.
     private static let backgrounds: [[UInt8]] = [
       Array(#"{"key": [1, 2.5e3], "s": "a b\"c", "t": true}  ,  [null]  , {"x":0} "#.utf8),
       Array(#"  "inside a long string with spaces and \\ \" escapes, and more"  "#.utf8),
@@ -148,7 +138,6 @@
       Array(repeating: UInt8(ascii: "q"), count: 64),
     ].map { Array(($0 + Array(repeating: UInt8(ascii: " "), count: 64)).prefix(64)) }
 
-    // The x86-64 kernels are out of line and need a CPU check the arm64 ones do not.
     private static var isSupported: Bool {
       #if arch(x86_64)
         return stream_parsing_has_avx2_block_kernels() != 0
