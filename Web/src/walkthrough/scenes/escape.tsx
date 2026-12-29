@@ -9,12 +9,8 @@ import type { Escape, SceneOf } from "../types";
 import { cutAt, digitAt, plural, splitByte } from "./strings";
 import "./strings.css";
 
-// One escape. A simple one is a table cell; `\u` is four hex digits, or eight for a character past
-// U+FFFF, whose bits are then spread over one to four UTF-8 bytes.
-
 const hex4 = (value: number) => value.toString(16).toUpperCase().padStart(4, "0");
 
-/** The source, its digits, their values, the pair combined if there is one, and the encoding. */
 const encodeFrame = (escape: Escape) => (escape.form === "surrogatePair" ? 4 : 3);
 
 function frames(scene: SceneOf<"escape">, context: SceneContext): SceneFrame[] {
@@ -72,7 +68,6 @@ function frames(scene: SceneOf<"escape">, context: SceneContext): SceneFrame[] {
   return out;
 }
 
-/** The escape as written, a column a byte, with each hex digit's bits under it. */
 function Source({ escape, cut, frame }: { escape: Escape; cut: number | undefined; frame: number }) {
   const nibbles = phaseOf(1, frame);
   return (
@@ -103,7 +98,6 @@ function Source({ escape, cut, frame }: { escape: Escape; cut: number | undefine
   );
 }
 
-/** Ten bits from each surrogate, side by side as they are joined. */
 function Pair({ escape, phase }: { escape: Escape; phase: Phase }) {
   return (
     <div className="wt-esc-row">
@@ -123,7 +117,6 @@ function Pair({ escape, phase }: { escape: Escape; phase: Phase }) {
   );
 }
 
-/** The scalar's bits above the bytes that carry them. */
 function Encoding({ escape, phase }: { escape: Escape; phase: Phase }) {
   const future = phase === "future";
   return (

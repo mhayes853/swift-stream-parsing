@@ -3,10 +3,8 @@
 
   // MARK: - Data
 
-  // A JSON string parses into `Data` as the string's UTF-8 bytes, once its escapes are decoded. It is
-  // not base64-decoded, as `Codable` reads `Data`: base64 is how JSON spells bytes, not a property of
-  // `Data`, so a member that receives it is declared `StreamBase64Data`, which decodes as it streams.
-  // Appends the bytes it is handed; a `String` rebuilt per write made long base64 quadratic.
+  // Parses raw UTF-8 bytes (not base64; use `StreamBase64Data` for base64). Appends chunks
+  // directly because rebuilding a `String` per write is quadratic.
   extension Data: StreamStringConvertible, StreamPartial {
     public static func streamInitialValue() -> Self { Data() }
 
@@ -28,13 +26,12 @@
 
   // MARK: - Decimal
 
-  // Built from the accumulated magnitude and decimal exponent, which is what `Decimal` stores, so a
-  // token inside its range converts exactly rather than through `Double`.
+  // Converts directly via magnitude and decimal exponent rather than losing precision via `Double`.
   extension Decimal: StreamNumberConvertible, StreamInitializable, StreamPartial {
     public static func streamInitialValue() -> Self { Decimal() }
 
     public init?(streamParsing bytes: Span<UInt8>, info: NumberInfo) {
-      // `Decimal`'s exponent is effectively `Int8`; out of range yields NaN rather than failing.
+      // `Decimal` exponent is effectively `Int8`; out of range yields NaN.
       guard !info.flags.contains(.overflowed),
         info.exponent >= -128, info.exponent <= 127
       else {
@@ -48,8 +45,8 @@
         exponent: Int(info.exponent),
         significand: Decimal(info.magnitude)
       )
-      // The guard above bounds the token's exponent, not the result's: `Decimal(UInt64)` folds a
-      // magnitude's trailing zeros into its own exponent, so `100e126` still lands past 127.
+      // `Decimal(UInt64)` folds trailing zeros into the exponent, so e.g. `100e126` can still yield
+      // NaN.
       guard value.isNaN else {
         self = value
         return
@@ -59,9 +56,8 @@
     }
   }
 
-  // Reached only by tokens too wide for the accumulator, so the String is not on a hot path.
+  // Cold path for tokens wider than `UInt64`; JSON numbers are ASCII.
   private func streamParseDecimalFallback(_ bytes: Span<UInt8>) -> Decimal? {
-    // Numeric tokens are ASCII, so a scalar-wise build is exact.
     var text = ""
     text.reserveCapacity(bytes.count)
     for index in 0..<bytes.count {
@@ -72,10 +68,8 @@
 
   // MARK: - PersonNameComponents
 
-  // The one object-shaped support type, with a hand-written schema; `Foundation conversion tests`
-  // check its key words, since four of nine were wrong when written by hand. It is one bridged
-  // handle on Darwin, so properties are computed and each string write is a get/modify/set through
-  // the bridge; `phoneticRepresentation` is entered with the frame on the parent, like `Tagged`.
+  // Hand-written schema; Darwin bridges `PersonNameComponents` as one handle with computed
+  // properties, so `phoneticRepresentation` enters with the parent frame.
   extension PersonNameComponents: StreamInitializable, StreamParseableObject {
     public static func streamInitialValue() -> Self { Self() }
 
@@ -139,11 +133,10 @@
     }
   }
 
-  // Reached through the parent's storage: each write reads the field out, changes one name and puts
-  // it back. Built once, since it captures nothing.
+  // Frame points at the parent's storage, so each write updates the phonetic copy and writes back.
   private let personNamePhoneticSchema = StreamSchema(
     shape: .object,
-    // Foundation ignores a phonetic representation's own, so the key falls through as unknown.
+    // Foundation ignores nested `phoneticRepresentation`; treat as unknown.
     matchField: { key in
       let field = streamMatchPersonNameField(key)
       return field == PersonNameComponents.StreamField.phoneticRepresentation ? -1 : field
@@ -156,13 +149,10 @@
     }
   )
 
-  // Top level functions rather than closures, so the schemas' members stay non-capturing.
+  // Top-level functions so schema closures stay non-capturing.
 
   private func streamMatchPersonNameField(_ key: Span<UInt8>) -> Int32 {
     typealias StreamField = PersonNameComponents.StreamField
-    // The trailing word conditions `StreamParseableMacro.keyMatchGuard` emits for keys past eight
-    // bytes. Without them a same-length key sharing the leading word is misrouted, and
-    // `phoneticRepresentation` (8 of 22 bytes checked) enters a nested frame.
     switch key._streamPaddedLeadingWord() {
     case 0x614E_796C_696D_6166
     where key.count == 10 && key._streamPaddedWord(at: 8) == 0x0000_0000_0000_656D:

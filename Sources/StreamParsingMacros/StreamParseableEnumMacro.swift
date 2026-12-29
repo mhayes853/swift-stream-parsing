@@ -5,42 +5,28 @@ import SwiftSyntax
 import SwiftSyntaxBuilder
 import SwiftSyntaxMacros
 
-// Enum support, in the three lowerings tabulated on the `@StreamParseable` docc comment
-// (`Sources/StreamParsing/Macros.swift`). Only the `String`-raw form can be read *mid-value*: a
-// key and a number arrive whole, a string arrives in pieces. See `stringRawConversion`.
+// Only `String`-raw enums resolve mid-value; keys and numbers arrive whole.
 extension StreamParseableMacro {
   enum EnumRawKind {
-    /// `enum S: String` — the raw value is the streamed string.
     case string
-    /// `enum S: Int` and the other numeric raw types, whose `Partial` is the raw value itself.
     case scalar(String)
-    /// No raw type: `Codable`'s case-name-keyed object form.
+    // Case-name-keyed object form (`Codable`).
     case none
   }
 
   struct EnumCase {
-    /// The case as written, backticks and all, for use in generated `self = .x` and `case .x`.
+    // As written, backticks and all.
     let reference: String
-    /// Every spelling that resolves to this case, or `nil` for the case name alone, which the enum's
-    /// key decoding strategy converts: a raw-less case without `@StreamParseableMember`.
+    // `nil` uses the case name, converted by `keyDecodingStrategy`.
     let explicitKeys: [String]?
     let isDefault: Bool
-    /// The case's associated values, in declaration order. Empty for a case with none — a raw-
-    /// value enum can never have any, since Swift itself rejects associated values on a case of
-    /// an enum that declares a raw type.
     let associatedValues: [AssociatedValue]
   }
 
-  /// One associated value of a case, keyed the same way `Codable`'s synthesis keys it: a written
-  /// label if there is one, else a positional `_0`, `_1`, ... counted over *every* parameter in
-  /// that case (labelled ones included) — verified against `JSONEncoder` directly, since nothing
-  /// documents the numbering rule for a mix of labelled and unlabelled parameters.
+  // `Codable` keys associated values by label, or `_0`, `_1`, ... across all parameters (verified
+  // against `JSONEncoder`).
   struct AssociatedValue {
-    /// The label, or the synthesized `_N` — both the generated stored property's name and the
-    /// wire-format object key.
     let label: String
-    /// Whether the parameter was written with a label, which decides whether the generated
-    /// case-construction call site writes `label:`.
     let isLabeled: Bool
     let type: TypeSyntax
   }
@@ -57,10 +43,8 @@ extension StreamParseableMacro {
     }
   }
 
-  // The numeric raw types whose `Partial` is the raw value itself, so the conversion is one
-  // `init(rawValue:)`. Closed rather than permissive, because a macro cannot resolve types and
-  // guessing wrong would silently parse a completely different document;
-  // `diagnoseUnsupportedRawType` catches what this list does not claim.
+  // Closed list because macros cannot resolve types; unrecognized raw types are diagnosed by
+  // `diagnoseUnsupportedRawType`.
   static let scalarRawTypeNames: Set<String> = [
     "Int", "Int8", "Int16", "Int32", "Int64", "Int128",
     "UInt", "UInt8", "UInt16", "UInt32", "UInt64", "UInt128",
@@ -68,8 +52,7 @@ extension StreamParseableMacro {
   ]
 
   static func enumRawKind(for declaration: EnumDeclSyntax) -> EnumRawKind {
-    // Swift requires the raw type to lead the inheritance clause, so only the first entry can be
-    // one. Everything after it is a protocol.
+    // Swift requires the raw type first in the inheritance clause.
     guard let first = declaration.inheritanceClause?.inheritedTypes.first else { return .none }
     let name = Self.lastComponent(of: first.type)
     if name == "String" { return .string }
@@ -98,8 +81,7 @@ extension StreamParseableMacro {
       if isDefaultDecl, sawDefault {
         Self.diagnoseDuplicateDefaultCase(in: caseDecl, context: context)
       }
-      // The attributes belong to the declaration, so they are read (and diagnosed) once, not once
-      // per case it declares.
+      // Attributes belong to the case declaration, so diagnose once per decl.
       let explicitKeyNames = Self.explicitKeyNames(
         in: Self.memberAttributes(in: caseDecl.attributes, context: context)
       )
@@ -107,12 +89,9 @@ extension StreamParseableMacro {
       for element in caseDecl.elements {
         let associatedValues = Self.associatedValues(in: element.parameterClause)
         let bareName = StreamObjectGeneration.bareName(element.name)
-        // The raw value, where one is written, is the string this case answers to. Where one is
-        // not, the case name is — which is both Swift's own default for a `String` raw value and
-        // the `CodingKey` `Codable` derives for the raw-less form, so one rule covers both.
         var defaultName = bareName
         if case .string = rawKind, let rawValue = element.rawValue?.value {
-          // `case none = ""` is an ordinary sentinel raw value, so an empty literal is kept.
+          // Empty string literal (`case none = ""`) is a valid sentinel raw value.
           if let literal = rawValue.as(StringLiteralExprSyntax.self)?.representedLiteralValue {
             defaultName = literal
           } else {
@@ -120,25 +99,20 @@ extension StreamParseableMacro {
           }
         }
 
-        // `@StreamParseableMember` means "alias" for a `String`-raw case and "rename" for a
-        // raw-less one. A raw-raw case emits its raw value as its partial, so that spelling must
-        // stay matchable or the type would not round trip; renaming it is done by writing the raw
-        // value. A raw-less case has no wire form of its own, so naming its key replaces it.
+        // `String`-raw keeps its raw value alongside aliases so round-tripping works.
         var matchNames = explicitKeyNames ?? [defaultName]
         if case .string = rawKind, !matchNames.contains(defaultName) {
           matchNames.insert(defaultName, at: 0)
         }
         let convertsKeys = Self.hasGeneratedSchema(rawKind) && explicitKeyNames == nil
 
-        // A second case answering to a name already taken emits an unreachable arm, and two
-        // cases whose names differ only in case share one generated payload type.
         for name in matchNames {
           Self.claimKey(
             of: name, converting: convertsKeys, by: keyDecodingStrategy, in: &seenMatchNames,
             noun: "Name", claimant: "case", at: element, context: context
           )
         }
-        // Swift already keeps labels apart; only a conversion can bring two together.
+        // Swift already keeps labels distinct; only key conversion can collide them.
         if keyDecodingStrategy != nil {
           var seenLabels = Set<String>()
           for value in associatedValues where value.isLabeled {
@@ -149,10 +123,6 @@ extension StreamParseableMacro {
           }
         }
         if case .none = rawKind {
-          // The object form's view names a member after every case, next to its own `resolved`
-          // and `ResolvedView`, and `ResolvedView` names a case after every case, next to its two
-          // sentinels. The check is on the Swift name, which is what the members are named after;
-          // a key only changes the wire name, so the fix is renaming and keeping the key.
           let generated: String? =
             switch bareName {
             case "unresolved", "ambiguous": "'ResolvedView.\(bareName)' sentinel"
@@ -204,9 +174,6 @@ extension StreamParseableMacro {
 
 // MARK: - Expansion
 
-// Generation itself is `StreamEnumGeneration`'s; the macro reads the declaration, diagnoses it,
-// and places the result. `streamPartialValue` goes out through the member role, the rest through
-// the extension, matching the struct lowering.
 extension StreamParseableMacro {
   static func enumMemberExpansion(
     declaration: EnumDeclSyntax,
@@ -234,7 +201,6 @@ extension StreamParseableMacro {
     expansionContext: some MacroExpansionContext
   ) throws -> [ExtensionDeclSyntax] {
     let rawKind = Self.enumRawKind(for: declaration)
-    // Only an object's keys convert; a raw value is a value, and the argument is diagnosed.
     var keyDecodingStrategy = Self.argument(named: "keyDecodingStrategy", of: node)
     if let strategy = keyDecodingStrategy, !Self.hasGeneratedSchema(rawKind) {
       Self.diagnoseArgumentOnRawValueEnum(
@@ -252,7 +218,6 @@ extension StreamParseableMacro {
     if Self.argument(named: "partialMembers", of: node) != nil {
       Self.diagnosePartialMembersOnEnum(in: node, context: context)
     }
-    // A raw-value enum has no associated values for the storage to reach.
     var partialStrings = context.arguments(of: node).partialStrings ?? .streamString
     if let argument = Self.argument(named: "partialStrings", of: node),
       !Self.hasGeneratedSchema(rawKind)
@@ -288,7 +253,7 @@ extension StreamParseableMacro {
       Self.hasExistingPartial(in: declaration.memberBlock.members)
       ? MemberBlockItemListSyntax([]) : try generation.partialSyntax(in: expansionContext)
     members.append(contentsOf: Self.splitConversions(generation.conversionsSyntax()).rest)
-    // The fully qualified name, so a nested enum extends `Outer.Inner`.
+    // Qualified type so nested enums extend `Outer.Inner`.
     return [
       try ExtensionDeclSyntax(
         "extension \(raw: type.trimmedDescription)\(raw: Self.conformanceClause(for: declaration))"
@@ -321,7 +286,7 @@ extension StreamParseableMacro {
           StreamParseableField(
             name: value.isLabeled ? .identifier(value.label) : .wildcardToken(),
             type: value.type,
-            // `_0`, `_1`, ... are positions, not names, and `Codable` does not convert them.
+            // Positional `_0`, `_1`, ... are not converted by `Codable`.
             explicitKeys: value.isLabeled ? nil : [value.label],
             partialStrings: partialStrings
           )
@@ -345,10 +310,8 @@ extension StreamParseableMacro {
 // MARK: - Diagnostics
 
 extension StreamParseableMacro {
-  // Whether the enum says, in its own declaration, what a total conversion falls back to. An
-  // enum that names neither a default case nor `StreamInitializable` cannot conform, and saying
-  // so here beats a missing-requirement error inside an expansion. Deliberately syntactic, so a
-  // conformance added in a far away extension is invisible: the message names the fix.
+  // Syntactic check for `StreamInitializable` so missing fallbacks diagnose at the enum, not
+  // inside the expansion.
   static func namesAnInitialValue(in declaration: EnumDeclSyntax) -> Bool {
     Self.inherits(declaration, named: "StreamInitializable")
       || declaration.memberBlock.members.contains { member in
@@ -379,9 +342,8 @@ extension StreamParseableMacro {
 // MARK: - Self-referential payloads
 
 extension StreamParseableMacro {
-  // A payload naming the enum, however wrapped (`E?`, `[E]`, `[String: E]`, `Optional<E>`), nests
-  // `Partial` inside itself exactly as `indirect` does, and would build its schema from itself.
-  // Syntactic, like `indirect`: recursion through another declared type is not visible here.
+  // Syntactic self-reference check: any nested reference to the enum makes `Partial` recursively
+  // contain itself.
   static func diagnoseSelfReferentialPayloads(
     _ declaration: EnumDeclSyntax,
     lexicalContext: [Syntax],
@@ -413,8 +375,7 @@ extension StreamParseableMacro {
     return found
   }
 
-  // `Self`, the bare name, and every qualified spelling the enclosing types allow (`B.E`,
-  // `A.B.E`). The innermost lexical context is usually the enum itself, so it is skipped.
+  // Collects `Self`, bare name, and enclosing qualified spellings; skips the enum at index 0.
   static func selfReferenceNames(
     for declaration: EnumDeclSyntax,
     lexicalContext: [Syntax]
@@ -433,7 +394,7 @@ extension StreamParseableMacro {
       {
         component = named.name.text
       } else {
-        // A function or closure: a local type has no qualified spelling.
+        // Local types inside functions or closures have no qualified spelling.
         break
       }
       path = component + "." + path
@@ -443,8 +404,7 @@ extension StreamParseableMacro {
   }
 }
 
-// Finds a type named by `names`. A member type's base is not walked: `E.Kind` is a type nested
-// in `E`, not `E`. Generic arguments, optionals, arrays, dictionaries and tuples are.
+// Walks type arguments/wrappers but not member-type bases (`E.Kind` is nested, not `E`).
 private final class SelfReferenceFinder: SyntaxVisitor {
   let names: Set<String>
   var found = false
@@ -484,9 +444,7 @@ extension StreamParseableMacro {
     )
   }
 
-  // The one place the closed raw-type list can go wrong, caught where it is visible: raw values
-  // on an enum whose raw type the macro did not recognise means it is about to generate the
-  // object lowering for a type that is not written as one.
+  // Raw values with an unrecognized raw type would silently lower as a case-keyed object.
   static func diagnoseUnsupportedRawType(
     in declaration: EnumDeclSyntax,
     rawKind: EnumRawKind,
@@ -538,7 +496,6 @@ extension StreamParseableMacro {
     )
   }
 
-  // Only the case-keyed object form generates a `Partial` with a schema of its own.
   static func hasGeneratedSchema(_ rawKind: EnumRawKind) -> Bool {
     if case .none = rawKind { return true }
     return false

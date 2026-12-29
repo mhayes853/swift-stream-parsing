@@ -1,19 +1,8 @@
-// A value whose shape the document decides. Every other partial tells the sink what to expect
-// through its schema's shape; this one accepts whichever token arrives, so it stands where the
-// shape is not known when the code is written: a tool call's arguments, a metadata blob, a whole
-// document read without a model.
-//
-// It is an enum, and an enum has no address to parse into: the string and container cases are
-// `indirect` (both containers hold their open element inline, so the type would otherwise contain
-// itself), which puts each payload in a box the compiler owns. Scalars are assigned whole. A
-// string is taken out of its box, appended to and put back per call. A container is built beside
-// the value and written back when it closes and at the end of every parse call; that half is
-// `PartialSink`'s, under "Dynamic values".
+// String and container cases are `indirect` to break the recursive inline `pending` layout. Boxed
+// payloads have no stable address, so strings are moved out to append and containers build in
+// `PartialSink`.
 
-/// A value of any JSON shape, readable while it is still arriving.
-///
-/// Use it where a document's shape is not known in advance, as a root or as a member of a
-/// `@StreamParseable` type:
+/// Dynamically typed JSON value that updates incrementally mid-stream.
 ///
 /// ```swift
 /// @StreamParseable
@@ -23,20 +12,9 @@
 /// }
 /// ```
 ///
-/// A `StreamValue` is its own partial, like the streaming collections its cases hold. Mid-stream it
-/// reads as the document so far:
-///
-/// - A string holds the bytes received, and an array or object the members received.
-/// - An object member whose key has arrived and whose value has not is ``null``.
-/// - A number appears once its token ends.
-///
-/// A number with no fraction or exponent that fits `Int` is ``int(_:)``; every other number is
-/// ``double(_:)``, including an integer too large for `Int`, which rounds. Equality is the cases'
-/// own: `.int(1)` and `.double(1)` differ, and two objects are equal only with their members in
-/// the same order, as ``StreamDictionary`` compares.
-///
-/// Each occurrence of a value replaces the one before it: where a document repeats a key, the last
-/// value is the one kept.
+/// Integers fitting `Int` without fraction/exponent parse as ``int(_:)``; all other numbers parse
+/// as ``double(_:)`` (rounding large integers). Unreceived object values read as ``null``,
+/// repeated keys keep the last value, and equality distinguishes `.int`/`.double` and key order.
 public enum StreamValue {
   case null
   case bool(Bool)
@@ -52,25 +30,24 @@ extension StreamValue: Hashable, Sendable {}
 // MARK: - Reading
 
 extension StreamValue {
-  /// The member under `key`, or `nil` when this is not an object or has no such key.
+  /// Member for `key`, or `nil` if not an object or absent.
   public subscript(key: String) -> StreamValue? {
     guard case .object(let members) = self else { return nil }
     return members[key]
   }
 
-  /// The element at `index`, or `nil` when this is not an array or `index` is out of bounds.
+  /// Element at `index`, or `nil` if not an array or out of bounds.
   public subscript(index: Int) -> StreamValue? {
     guard case .array(let elements) = self, index >= 0, index < elements.count else { return nil }
     return elements[index]
   }
 
-  /// Whether this is ``null``. An object member whose value has not arrived reads as `null` too.
+  /// Whether this is ``null`` (including an object member whose value has not arrived).
   public var isNull: Bool {
     if case .null = self { return true }
     return false
   }
 
-  // Whether this case carries no heap reference (the four inline scalar cases).
   @usableFromInline
   @inline(__always)
   var isTrivial: Bool {
@@ -80,20 +57,18 @@ extension StreamValue {
     }
   }
 
-  /// The payload of ``bool(_:)``, or `nil` for any other case.
   public var boolValue: Bool? {
     if case .bool(let value) = self { return value }
     return nil
   }
 
-  /// The payload of ``int(_:)``, or `nil` for any other case, ``double(_:)`` included.
+  /// The ``int(_:)`` payload, or `nil` for any other case (including ``double(_:)``).
   public var intValue: Int? {
     if case .int(let value) = self { return value }
     return nil
   }
 
-  /// The payload of ``double(_:)``, or an ``int(_:)`` converted to `Double`; `nil` for any other
-  /// case. An integer past 2^53 rounds.
+  /// The ``double(_:)`` payload or ``int(_:)`` converted to `Double` (rounding past 2^53), or `nil`.
   public var doubleValue: Double? {
     switch self {
     case .double(let value): value
@@ -102,20 +77,16 @@ extension StreamValue {
     }
   }
 
-  /// The payload of ``string(_:)``, or `nil` for any other case. Mid-stream this is the string
-  /// received so far.
   public var stringValue: StreamString? {
     if case .string(let value) = self { return value }
     return nil
   }
 
-  /// The payload of ``array(_:)``, or `nil` for any other case.
   public var arrayValue: StreamArray<StreamValue>? {
     if case .array(let value) = self { return value }
     return nil
   }
 
-  /// The payload of ``object(_:)``, or `nil` for any other case.
   public var objectValue: StreamDictionary<StreamValue>? {
     if case .object(let value) = self { return value }
     return nil
@@ -158,8 +129,7 @@ extension StreamValue: ExpressibleByDictionaryLiteral {
 }
 
 #if !hasFeature(Embedded)
-  // For reading in a log or a debugger. It follows JSON's layout, but strings are quoted by
-  // `String.debugDescription`, whose escapes are Swift's, so the text is not promised to be JSON.
+  // Debug display only; string quoting uses Swift's `debugDescription`, so output is not valid JSON.
   extension StreamValue: CustomStringConvertible {
     public var description: String {
       switch self {
@@ -179,7 +149,6 @@ extension StreamValue: ExpressibleByDictionaryLiteral {
     }
   }
 
-  // The value it stands for, with no case names: `.int(1)` encodes as `1`.
   extension StreamValue: Encodable {
     public func encode(to encoder: any Encoder) throws {
       var container = encoder.singleValueContainer()
@@ -195,8 +164,7 @@ extension StreamValue: ExpressibleByDictionaryLiteral {
     }
   }
 
-  // Tried in the order that keeps a decoder from widening: `Bool` before the numbers, `Int` before
-  // `Double`. Object members insert sorted, as `StreamDictionary` decodes them.
+  // Decode order prevents widening (`Bool` before `Int` before `Double`).
   extension StreamValue: Decodable {
     public init(from decoder: any Decoder) throws {
       let container = try decoder.singleValueContainer()
@@ -244,10 +212,8 @@ extension StreamValue: StreamParseable {
 }
 
 extension StreamValue {
-  // The string at `value`, moved out, leaving `null` behind. Returning is what ends the old
-  // value's lifetime: its box is released before the caller appends, so the string's tail is
-  // unique again and the append is in place -- unless a snapshot still holds the box, in which
-  // case the append copies the tail, as it does for any shared `StreamString`.
+  // Outlined so the old `indirect` box releases on return, restoring tail uniqueness for in-place
+  // appends.
   @inline(never)
   static func takeString(_ value: UnsafeMutablePointer<StreamValue>) -> StreamString {
     let taken = value.move()
@@ -256,10 +222,8 @@ extension StreamValue {
     return StreamString()
   }
 
-  // Every call of a string. The opening call starts a fresh string, so a repeated key replaces;
-  // a call carrying bytes re-boxes the string with them appended; the closing call has nothing
-  // left to do. An opening call with no bytes takes the shared empty string: a retain, where a
-  // box of its own would be freed by the first chunk.
+  // The opening call starts a fresh string, so a repeated key replaces. With no bytes it takes the
+  // shared empty string: a retain, where a box of its own would be freed by the first chunk.
   static func applyString(
     _ storage: UnsafeMutableRawPointer, _ bytes: Span<UInt8>, _ info: StringInfo
   ) -> StreamApplyResult {
@@ -286,9 +250,8 @@ extension StreamValue {
     return result
   }
 
-  // `Int` when the token is a plain integer that fits. `streamParseIntExact` declines an
-  // accumulator that overflowed, and rightly: more than nineteen digits fit no `Int`. Everything
-  // it declines is a `Double`, or out of `Double`'s range, which is the one number refused.
+  // `streamParseIntExact` declines an accumulator that overflowed, and rightly: more than nineteen
+  // digits fit no `Int`.
   static func applyNumber(
     _ storage: UnsafeMutableRawPointer, _ bytes: Span<UInt8>, _ info: NumberInfo
   ) -> StreamApplyResult {
@@ -303,8 +266,6 @@ extension StreamValue {
   }
 }
 
-// One schema for every `StreamValue`, wherever it stands. `.scalar`, so the four scalar tokens
-// arrive through the closures like any scalar's; `dynamicValue` is what lets a container in.
 @usableFromInline
 let _streamValueSchema = StreamSchema(
   shape: .scalar,
@@ -322,10 +283,9 @@ let _streamValueSchema = StreamSchema(
   dynamicValue: true
 )
 
-// The schemas the sink pushes over an open container of a `StreamValue`. Globals, and not
-// reached from `_streamValueSchema`, because the graph is a cycle -- a value holds an array of
-// values -- and a frame borrows its schema, so something immortal has to own each. The sink
-// reads the bits, as it does `ignoredStreamSchemaBits`, so a container open retains nothing.
+// Globals, not reached from `_streamValueSchema`: the graph is a cycle and a frame borrows its
+// schema, so something immortal has to own each. The sink reads the bits, so a container open
+// retains nothing.
 let _streamValueArraySchema = _streamArraySchema(StreamValue.self, element: _streamValueSchema)
 let _streamValueObjectSchema = _streamDictionarySchema(
   StreamValue.self, value: _streamValueSchema

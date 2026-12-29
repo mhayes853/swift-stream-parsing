@@ -2,10 +2,6 @@ import Benchmark
 import Foundation
 import StreamParsing
 
-// Public streaming APIs on the payloads they are meant to serve. The real-world discarding rows
-// already cover PartialsStream's bulk, 16 KB and byte-fed throughput; these add the practical
-// smaller chunk sizes and make the cost of observing a view or retaining a snapshot explicit.
-
 private struct ImmediateAsyncChunks: AsyncSequence, Sendable {
   typealias Element = [UInt8]
 

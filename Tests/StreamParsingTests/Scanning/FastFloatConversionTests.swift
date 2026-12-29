@@ -15,8 +15,6 @@ private struct FastFloatRandom {
   }
 }
 
-// Exercise the public default without allowing a fallback to hide kernel errors.
-// Compare the logical encoding so signed zero and Float80's padding are handled correctly.
 private func checkFastFloatKernel<T: StreamFastFloatConvertible>(
   _ type: T.Type
 ) -> (accepted: Int, mismatches: [String]) {
@@ -66,9 +64,8 @@ private func checkFastFloatKernel<T: StreamFastFloatConvertible>(
 
   @Suite
   struct `Float16 fast conversion tests` {
-    // Float16(String) parses through Float and can round twice on corpus tokens
-    // near a half midpoint. Corpus decimals are short enough for this wider
-    // reference; arbitrarily close long decimals use explicit expected encodings below.
+    // `Float16(String)` parses through `Float` and can double-round near half midpoints; wider
+    // reference avoids that on short corpus tokens.
     @available(macOS 11.0, iOS 14.0, tvOS 14.0, watchOS 7.0, *)
     private static func reference(_ text: String) -> Float16? {
       guard let value = Double(text) else { return nil }
@@ -178,14 +175,11 @@ private func checkFastFloatKernel<T: StreamFastFloatConvertible>(
 
     @Test
     func `Every positive half midpoint rounds correctly from long decimal tokens`() {
-      // UInt128 is used only by this independent test oracle, never by conversion.
       guard #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) else {
         return
       }
-      // Every half midpoint is an exact Double with at most 25 fractional decimal
-      // places. Integer scaling supplies an independent exact expansion;
-      // adding/subtracting 10^-45 puts inputs on either side while Double parsing
-      // still lands on the same midpoint. Include the finite/infinity boundary.
+      // Exact integer scaling of every half midpoint (+/- 10^-45) where Double parsing still lands
+      // on the midpoint.
       let decimalScale = (0..<25).reduce(UInt128(1)) { value, _ in value * 5 }
       for bits in UInt16(0)...UInt16(0x7BFF) {
         let lower = Double(Float16(bitPattern: bits))

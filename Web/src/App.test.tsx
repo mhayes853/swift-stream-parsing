@@ -30,7 +30,6 @@ describe("App", () => {
     for (let i = 1; i < parts.length; i++) {
       expect(parts[i - 1].compareDocumentPosition(parts[i])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     }
-    // The hero's loop appears once the recording is in.
     expect(await screen.findByRole("region", { name: "Bytes on the wire" })).toBeInTheDocument();
   });
 

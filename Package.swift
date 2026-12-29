@@ -1,5 +1,4 @@
 // swift-tools-version: 6.3
-// The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import CompilerPluginSupport
 import PackageDescription
@@ -69,12 +68,9 @@ let package = Package(
       dependencies: ["StreamParsingCore", "StreamParsingKeyDecoding", "StreamParsingMacros"],
       swiftSettings: suppressedAssociatedTypes
     ),
-    // The built-in key conversions the macro and `StreamKeyDecodingStrategy` share. No
-    // dependencies, so it builds for the host and the target alike.
+    // Shared by the macro and `StreamKeyDecodingStrategy`; dependency-free so it builds for host and target.
     .target(name: "StreamParsingKeyDecoding"),
-    // C interoperability target. Executable shims live as inline functions in the header so
-    // their scalar/NEON forms can disappear into Swift callers; generated lookup-table storage
-    // stays in translation units so importing the header cannot instantiate duplicate tables.
+    // Inline header functions specialize into Swift callers; generated tables live in .c files to avoid duplicates.
     .target(name: "StreamParsingShims"),
     .target(
       name: "StreamParsingCore",
@@ -96,10 +92,7 @@ let package = Package(
           .treatWarning("EmbeddedRestrictions", as: .warning)
       ] + suppressedAssociatedTypes + lifetimes + addressableTypes
     ),
-    // Records the site's walkthrough by running the shipped parser. This lives in the root package
-    // rather than beside `Web/` because the recorder calls the scanner kernels directly and reads
-    // the parser's stored state, and neither `package` access nor `@testable` crosses a SwiftPM
-    // package boundary. Not a product, so consumers of the library never build it.
+    // Kept in the root package because the recorder uses `package` symbols and `@testable`; not a product.
     .executableTarget(
       name: "StreamParsingSiteTool",
       dependencies: ["StreamParsingCore", "StreamParsingShims"],
@@ -139,8 +132,7 @@ let package = Package(
       swiftSettings: [.enableExperimentalFeature(streamParsing128BitIntegers)]
         + lifetimes + addressableTypes
     ),
-    // Behaviour-level acceptance tests over the public API, mostly against the real-world corpora
-    // in Benchmarks/StreamParsingBenchmarks/Resources. See ACCEPTANCE.md for the catalogue.
+    // Reads corpora in Benchmarks/StreamParsingBenchmarks/Resources (see ACCEPTANCE.md).
     .testTarget(
       name: "StreamParsingAcceptanceTests",
       dependencies: [

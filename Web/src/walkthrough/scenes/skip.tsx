@@ -5,12 +5,7 @@ import { mark } from "../lib/scene";
 import { Stack } from "../parts";
 import type { SceneOf, Skip, SkipStep } from "../types";
 
-// Skipping a value the type has no member for. Only brackets are counted; a string is stepped
-// over by the scanner that finds its closing quote and a number by the one that finds its end,
-// and neither is decoded.
-
-/** The walk as it is drawn: the literal's bytes are stepped one at a time by the parser, and
- *  drawn as one hop. */
+// Collapses per-byte literal steps from the parser into a single hop for display.
 export interface SkipHop {
   action: string;
   scanner?: string;
@@ -72,7 +67,6 @@ function View({ scene, frame, context }: { scene: SceneOf<"skip">; frame: number
   const origin = scene.origin ?? 0;
   const bytes = context.trace.bytes.slice(origin + s.from, origin + s.end);
   const glyphs = utf8Glyphs(bytes);
-  // The depth under each byte, as the walk has established it so far.
   const maxDepth = Math.max(...hops.map((h) => Math.max(h.depthBefore, h.depthAfter)));
   return (
     <Stack label="Skip walk">

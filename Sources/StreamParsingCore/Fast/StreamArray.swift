@@ -1,44 +1,34 @@
-// Array storage the parser can hold a pointer into, and that a snapshot copies without copying
-// the elements. The open element lives inline in `pending`, so a value copy diverges it for free;
-// closed elements live in power-of-two blocks, shared until a mutation needs to copy a block.
-// Appending into a shared tail copies that tail first, so both copies can continue independently.
-// `pending`'s address never moves while blocks seal. See PROGRESSION.md, "The open element
-// moves into the storage".
+// Copies share sealed blocks while `pending` diverges inline, keeping the open element's address
+// stable across block seals. See PROGRESSION.md, "The open element moves into the storage".
 public struct StreamArray<Element> {
-  // Sealed; written again only through the checked subscript, which copies a shared block first.
-  // Every block holds the chosen capacity, so indexing is a shift and a mask.
+  // Sealed: every block holds the chosen capacity, so indexing is a shift and a mask.
   @usableFromInline var blocks: [StreamBlock<Element>]
 
-  // The filling block, made unique before writing. The first allocation is smaller than the block
-  // capacity and grows once; later tails start full size. A full tail seals when the *next* element
-  // commits, not when it fills.
+  // The filling block. A full one seals when the *next* element commits, not when it fills.
   @usableFromInline var tail: StreamBlock<Element>?
 
-  // The open element, held outside the blocks so copying the array diverges it. Logically element
-  // `sealedCount + tailCount` for every read; nil when nothing is parsing into this array.
+  // Logically the element after `tail`; nil when nothing is parsing into this array.
   @usableFromInline var pending: Element?
 
-  // The number of initialized elements in this array's tail, kept inline for indexing.
+  // Repeats the tail's own count, inline for indexing.
   @usableFromInline var tailCount: Int
 
-  // Chosen by capacity hints while the array is empty; a shift, so indexing needs no division.
+  // Power-of-two shift (raised by capacity hints while empty) so indexing avoids division.
   @usableFromInline var blockShiftBits: UInt8
 
   // Cached apart from the shift: the open path needs the capacity per element.
   @usableFromInline var blockCapacityBits: UInt16
 
-  // The shifts below are constants once `Element` is known. `@inlinable` lets a client fold them:
-  // `sealedCount` compares against `defaultBlockShift`, so every element read computed it in a
-  // generic call.
-  // Block capacities are powers of two, so the sealed count is `blocks.count << blockShift`.
+  // `@inlinable` so a client folds these to constants: `sealedCount` reads `defaultBlockShift`,
+  // which was a generic call per element read. See PROGRESSION.md, "Landed: collection views and
+  // `StreamArray`'s sizes specialise in the client".
   @inlinable static var initialTailCapacity: Int { 8 }
   @inlinable static var blockShift: Int { 5 }
 
   // The ceiling every shift is clamped to: past 512 elements a block is a large allocation to copy.
   @inlinable static var maximumBlockShift: Int { 9 }
 
-  // ceil(log2(stride)), so a byte budget divided by it is a bound. `stride == 1` is spelled out
-  // rather than relying on `(0).leadingZeroBitCount` cancelling the subtraction.
+  // ceil(log2(stride)), so a byte budget divided by it is a bound.
   @inlinable static var strideShift: Int {
     let stride = MemoryLayout<Element>.stride
     return stride == 1 ? 0 : Int.bitWidth &- (stride &- 1).leadingZeroBitCount
@@ -51,16 +41,14 @@ public struct StreamArray<Element> {
     return Swift.max(14 &- Self.strideShift, 1)
   }
 
-  // The byte target (2 KB) a small trivial element's block aims at instead of 32 elements: `Double`
-  // gets 256-element blocks, `SIMD2<Double>` 128. Measured: at 32, `prepareSlot` was 4.0% of typed
-  // Mesh; a 64-byte element ceiling instead of 16 cost CITM 1.2%. See PROGRESSION.md.
+  // The byte target (2 KB) for a small trivial element's block: at 32 elements, `prepareSlot` was
+  // 4.0% of typed Mesh. See PROGRESSION.md, "StreamArray block sizing for small trivial elements".
   @inlinable static var blockByteShift: Int { 11 }
 
   @inlinable static var defaultBlockCapacity: Int { 1 &<< Self.defaultBlockShift }
 
-  // The shift an array of a non-trivial element type widens to once its first default block has
-  // filled with trivial values only (`prepareTrivialSlot`): the same 2 KB byte target, so a
-  // `StreamValue` array of numbers gets 128-element blocks where an array of objects keeps 32.
+  // What an array of a non-trivial element type widens to once its first default block has filled
+  // with trivial values only (`prepareTrivialSlot`).
   @inlinable static var trivialBlockShift: Int {
     Swift.max(
       Self.defaultBlockShift,
@@ -94,8 +82,7 @@ public struct StreamArray<Element> {
     self.blockCapacityBits = UInt16(1 &<< shift)
   }
 
-  /// Creates an empty streaming array with storage reserved for at least `initialCapacity`
-  /// elements, so large arrays use fewer internal allocations.
+  /// Creates an empty array with storage reserved for at least `initialCapacity` elements.
   public init(initialCapacity: Int) {
     self.init()
     self.reserveCapacity(initialCapacity)
@@ -120,7 +107,6 @@ public struct StreamArray<Element> {
     return self.blocks.count &<< Int(self.blockShiftBits)
   }
 
-  // The elements in blocks; the open one is not among them.
   @inlinable
   @inline(__always)
   var closedCount: Int { self.sealedCount &+ self.tailCount }
@@ -130,7 +116,6 @@ public struct StreamArray<Element> {
     // Aims for roughly 64 sealed allocations, clamped to bound what a write into a shared block
     // copies. `minimumCapacity / 64` cannot overflow near `Int.max`.
     let desired = minimumCapacity / 64 + (minimumCapacity % 64 == 0 ? 0 : 1)
-    // The floor below makes every `desired` up to the default capacity answer the default anyway.
     guard desired > Self.defaultBlockCapacity else { return UInt8(Self.defaultBlockShift) }
     let roundedShift = Int.bitWidth &- (desired &- 1).leadingZeroBitCount
     // Never below the default: a hint says the array will be large, and a small element's default
@@ -145,16 +130,15 @@ public struct StreamArray<Element> {
 
   // MARK: Slots
 
-  // The address the next closed element is initialised at, sealing, growing or allocating the tail
-  // as needed. A copy can also append at `tailCount`, so even writes beyond the current count
-  // need ordinary CoW. Check uniqueness before binding the tail to a local reference.
+  // A copy can also append at `tailCount`, so even a write past the current count needs
+  // copy-on-write. Check uniqueness before binding the tail to a local reference, which would be a
+  // second owner.
   @inlinable
   @inline(__always)
   mutating func nextSlot() -> UnsafeMutablePointer<Element> {
     if self.tail != nil, self.tailCount < self.tail.unsafelyUnwrapped.slotCapacity {
-      // Only the test is inline; the copy a shared tail needs is out of line. Measured: as a call
-      // to an outlined `ensureUniqueTail`, its frame was 4.6% of typed Mesh on top of the runtime
-      // call itself.
+      // Only the test is inline: as a call to an outlined `ensureUniqueTail`, its frame was 4.6% of
+      // typed Mesh on top of the runtime call itself.
       if _slowPath(!isKnownUniquelyReferenced(&self.tail)) { self.copySharedTail() }
       if !_isPOD(Element.self) { self.tail.unsafelyUnwrapped.headerPointer.pointee.allTrivial = 0 }
       return self.tail.unsafelyUnwrapped.base + self.tailCount
@@ -162,17 +146,16 @@ public struct StreamArray<Element> {
     return self.prepareSlot()
   }
 
-  // Same as `prepareSlot`, allocating any new block with `allTrivial = true` and preserving
-  // `allTrivial` when promoting the initial small tail. Only called by trivial-element appends.
+  // `prepareSlot`, but the tail keeps `allTrivial`: the caller stores a trivial element, or clears
+  // the flag itself.
   @inlinable
   @inline(never)
   mutating func prepareTrivialSlot() -> UnsafeMutablePointer<Element> {
     var blockCapacity = Int(self.blockCapacityBits)
     if self.tail != nil {
-      // The first full block of an array that has held nothing but trivial values (a mesh's
-      // positions, a row of numbers) widens instead of sealing: nothing is sealed yet, so the shift
-      // is still free to change, and a block of trivial values costs a `memcpy` to copy and nothing
-      // to destroy. Measured: at 32 elements Mesh's 300K numbers were 9,450 allocations.
+      // Widen the first full trivial block instead of sealing (shift is still free; 32-element
+      // blocks cost Mesh 9,450 allocations). See PROGRESSION.md, "Landed: a `StreamValue` array
+      // that has held only numbers widens its first block".
       if self.tailCount == blockCapacity, self.blocks.isEmpty,
         Int(self.blockShiftBits) < Self.trivialBlockShift,
         self.tail.unsafelyUnwrapped.headerPointer.pointee.allTrivial != 0
@@ -211,13 +194,10 @@ public struct StreamArray<Element> {
     let blockCapacity = Int(self.blockCapacityBits)
     if self.tail != nil {
       if self.tailCount == blockCapacity {
-        // The block object moves into the spine; the elements do not move.
         self.blocks.append(self.tail.unsafelyUnwrapped)
         self.tail = nil
         self.tailCount = 0
       } else {
-        // The small first tail, promoted to a full block: moved when unique, copied when shared.
-        // Asked before binding the block to a local, which would be a second owner.
         let unique = isKnownUniquelyReferenced(&self.tail)
         let old = self.tail.unsafelyUnwrapped
         let count = self.tailCount
@@ -238,10 +218,8 @@ public struct StreamArray<Element> {
     return self.tail.unsafelyUnwrapped.base + self.tailCount
   }
 
-  // Allocates the first tail for an array whose final count is predicted -- a dictionary's values,
-  // once it has adopted a shape -- so a count between the initial tail and a block neither
-  // promotes (an allocation, a move and a free) nor holds a block it will not fill. Marked all
-  // trivial, like every fresh tail the trivial path makes: a non-trivial store clears it.
+  // Pre-sizes the first tail for a predicted count (e.g. an adopted dictionary shape) with
+  // `allTrivial` set until a non-trivial store clears it.
   @inlinable
   mutating func reserveFirstTail(_ expected: Int) {
     guard self.tail == nil, self.blocks.isEmpty else { return }
@@ -250,7 +228,8 @@ public struct StreamArray<Element> {
     )
   }
 
-  // Counts a slot written by `nextSlot` as this array's, and as initialised in the block.
+  // The slot `nextSlot` returned must be initialised first: the block's `deinit` destroys this
+  // count.
   @inlinable
   @inline(__always)
   mutating func advance() {
@@ -258,8 +237,8 @@ public struct StreamArray<Element> {
     self.tail.unsafelyUnwrapped.count = self.tailCount
   }
 
-  // Forced inline. Measured: otherwise it stays an outlined call inside larger loops, which hid
-  // two-thirds of the double-array win. See PROGRESSION.md.
+  // Left to the optimiser, this stays an outlined call inside larger loops, which hid two-thirds of
+  // the double-array win.
   @inlinable
   @inline(__always)
   mutating func commit(_ element: Element) {
@@ -268,8 +247,6 @@ public struct StreamArray<Element> {
     self.advance()
   }
 
-  // Moves the open element into its slot. The optional's tag is written once here, not per
-  // element: `_openElement(copying:)` fuses this with the next open and leaves the tag alone.
   @inlinable
   @inline(__always)
   mutating func drainPending() {
@@ -277,7 +254,7 @@ public struct StreamArray<Element> {
     self.movePending(to: self.nextSlot())
   }
 
-  // `drainPending`'s move and count, for a slot already chosen.
+  // `pending` must be non-nil, and `slot` the next free one, in a unique tail.
   @inlinable
   @inline(__always)
   mutating func movePending(to slot: UnsafeMutablePointer<Element>) {
@@ -293,9 +270,8 @@ public struct StreamArray<Element> {
     self.advance()
   }
 
-  // Appends past the open element, which every caller but the parser wants. Measured:
-  // `@inline(__always)` for `_appendClosed` -- outlined, a `bl` and a frame per element cost more
-  // than the `_openElement` round trip that route replaced.
+  // Inlined for `_appendClosed`: outlined, a `bl` and a frame per element cost more than the
+  // `_openElement` round trip that route replaced.
   @inlinable
   @inline(__always)
   mutating func appendSealed(_ element: Element) {
@@ -305,7 +281,6 @@ public struct StreamArray<Element> {
 
   // MARK: Uniqueness
 
-  // Writes into existing elements copy the one block they land in when it is shared.
   @inlinable
   mutating func uniqueBlock(_ index: Int) -> StreamBlock<Element> {
     if !isKnownUniquelyReferenced(&self.blocks[index]) {
@@ -317,7 +292,6 @@ public struct StreamArray<Element> {
     return block
   }
 
-  // The same for the filling block, for both element replacement and appending.
   @inlinable
   mutating func ensureUniqueTail() {
     guard self.tail != nil else { return }
@@ -325,7 +299,6 @@ public struct StreamArray<Element> {
     if !_isPOD(Element.self) { self.tail.unsafelyUnwrapped.headerPointer.pointee.allTrivial = 0 }
   }
 
-  // Replaces a shared, non-nil tail with a copy of its initialized elements.
   @inlinable
   @inline(never)
   mutating func copySharedTail() {
@@ -335,7 +308,6 @@ public struct StreamArray<Element> {
 
   // MARK: Locating
 
-  // The address of element `position`, its block made unique first: a dictionary's repeated key.
   @inlinable
   mutating func uniqueSlotAddress(_ position: Int) -> UnsafeMutableRawPointer {
     let sealed = self.sealedCount
@@ -354,8 +326,8 @@ public struct StreamArray<Element> {
     return UnsafeMutableRawPointer(self.tail.unsafelyUnwrapped.base + offset)
   }
 
-  // The address of element `position` for reading, with no copy; mutating only because the open
-  // element's address is a projection of `pending`.
+  // For reading only: the block may be shared. Mutating only because the open element's address is
+  // a projection of `pending`.
   @inlinable
   mutating func elementAddress(_ position: Int) -> UnsafeMutableRawPointer {
     let sealed = self.sealedCount
@@ -376,9 +348,9 @@ public struct StreamArray<Element> {
 
 // MARK: - Collection
 
-// `startIndex` and `endIndex` are inlinable with the subscript: a client's `for element in array`
-// specialised the subscript but called these generic getters per step, fetching
-// `StreamArray<Element>`'s metadata each time (~470 ns per element converting a model's array).
+// `startIndex` and `endIndex` are inlinable with the subscript: otherwise a client's `for` loop
+// calls the generic getters per step, fetching `StreamArray<Element>`'s metadata each time (~470 ns
+// per element).
 extension StreamArray: RandomAccessCollection, MutableCollection {
   public typealias Index = Int
 
@@ -426,12 +398,7 @@ extension StreamArray: RandomAccessCollection, MutableCollection {
 }
 
 extension StreamArray: RangeReplaceableCollection {
-  // Rebuilt from a flat buffer: a splice cannot keep the fixed block length. Never parse-time.
-  /// Replaces a range of elements.
-  ///
-  /// Linear in the array's count, because the array is rebuilt: `insert(_:at:)`, `remove(at:)`,
-  /// `removeLast()` and every other splice cost as much as a copy. Appending with `append(_:)` does
-  /// not go through here and stays constant time.
+  /// Replaces `subrange` with `newElements` in O(n) time by rebuilding storage; `append(_:)` is O(1).
   public mutating func replaceSubrange(
     _ subrange: Range<Int>,
     with newElements: some Collection<Element>
@@ -474,9 +441,8 @@ extension StreamArray: RangeReplaceableCollection {
 
   public mutating func reserveCapacity(_ minimumCapacity: Int) {
     precondition(minimumCapacity >= 0, "StreamArray capacity must not be negative")
-    // Only ever raises: an empty array can still own a `tail` from a larger earlier hint, and
-    // dropping the schedule under it lets `moved(count:capacity:)` receive a count larger than its
-    // destination block -- a heap overflow.
+    // Only ever raises: an empty array can own a `tail` from an earlier hint, and lowering the
+    // schedule under it would overflow the destination in `moved(count:capacity:)`.
     if self.isEmpty {
       let shift = Self.adaptiveBlockShift(for: minimumCapacity)
       if 1 &<< Int(shift) >= (self.tail?.slotCapacity ?? 0) {
@@ -502,7 +468,6 @@ extension StreamArray: ExpressibleByArrayLiteral {
   }
 }
 
-// Element-wise: arrays with the same elements are equal wherever their block boundaries fall.
 extension StreamArray: Equatable where Element: Equatable {
   public static func == (lhs: Self, rhs: Self) -> Bool {
     lhs.elementsEqual(rhs)
@@ -521,8 +486,7 @@ extension StreamArray: Hashable where Element: Hashable {
 extension StreamArray: @unchecked Sendable where Element: Sendable {}
 
 #if !hasFeature(Embedded)
-  // Reflection, outside the Embedded subset. Elements print as `Array` prints them, debug form:
-  // interpolated, `["a, b", "c"]` read as three elements.
+  // Elements use debug form to match `Array` (otherwise `["a, b", "c"]` prints ambiguously).
   extension StreamArray: CustomStringConvertible {
     public var description: String {
       "[" + self.map { String(reflecting: $0) }.joined(separator: ", ") + "]"
@@ -536,7 +500,6 @@ extension StreamArray: @unchecked Sendable where Element: Sendable {}
     }
   }
 
-  // An unkeyed container, encoding as the array it stands in for. Outside the Embedded subset.
   extension StreamArray: Encodable where Element: Encodable {
     public func encode(to encoder: any Encoder) throws {
       var container = encoder.unkeyedContainer()
@@ -573,10 +536,9 @@ extension StreamArray: StreamInitializable {
 
 extension StreamArray: StreamPartial, StreamContainerPartial
 where Element: StreamPartial {
-  // `@inlinable` so a client rooting a parse here builds the schema, and the `appendElement`
-  // closure in it, where `Element` is concrete. Measured: generic, ~2.9% of the parse in
-  // `swift_getGenericMetadata`. Cached because `PartialsStream.init` reads this computed property;
-  // the closure still forms at the use site. See PROGRESSION.md.
+  // `@inlinable` so concrete roots avoid generic metadata lookups (~2.9%), and cached because
+  // `PartialsStream.init` reads it. See PROGRESSION.md, "`StreamArray.streamSchema` must be
+  // `@inlinable`, and cached".
   @inlinable
   public static var streamSchema: StreamSchema {
     StreamSchemaCache.shared.schema(for: Self.self) {
@@ -584,15 +546,10 @@ where Element: StreamPartial {
     }
   }
 
-  /// A borrowed window onto the array, for reading elements or spans of elements without copying
-  /// the array or any element in it.
-  ///
-  /// Closed elements are read through `sealedBlock(_:)` and `tail`; the open element is in neither,
-  /// and the subscript reaches it as the last element.
-  //
-  // Every member, and `streamView`, is `@inlinable` so that a client specialises it. Swift 6.4 does
-  // not do so on its own: the subscript ran generic there, copying the whole array through its value
-  // witness just to read `count`. See PROGRESSION.md.
+  /// Borrowed zero-copy view onto the array.
+  // Every member, and `streamView`, is `@inlinable` because Swift 6.4 does not specialise them on
+  // its own: the subscript copied the whole array just to read `count`. See PROGRESSION.md,
+  // "Landed: collection views and `StreamArray`'s sizes specialise in the client".
 #if LifetimeView
   public struct View: ~Copyable, ~Escapable {
     @usableFromInline let storage: UnsafeMutablePointer<StreamArray<Element>>
@@ -603,21 +560,19 @@ where Element: StreamPartial {
       self.storage = storage.assumingMemoryBound(to: StreamArray<Element>.self)
     }
 
-    /// The number of elements, including the open one if there is one.
+    /// Total element count, including any currently open element.
     @inlinable
     public var count: Int { self.storage.pointee.count }
 
-    /// A copy of the whole array, for an escaping snapshot. The blocks are retained, not copied;
-    /// the open element is copied, so the copy stays stable while parsing continues.
+    /// Escaping CoW snapshot of the array.
     @inlinable
     public var value: StreamArray<Element> { self.storage.pointee }
 
-    /// The number of full, sealed blocks. Blocks within one array have a uniform size — see
-    /// ``sealedBlock(_:)``.
+    /// Number of full, sealed blocks accessible via ``sealedBlock(_:)``.
     @inlinable
     public var sealedBlockCount: Int { self.storage.pointee.blocks.count }
 
-    /// A zero-copy window onto one full, sealed block of elements.
+    /// Zero-copy `Span` over sealed block `blockIndex`.
     @inlinable
     @_lifetime(borrow self)
     public func sealedBlock(_ blockIndex: Int) -> Span<Element> {
@@ -626,8 +581,7 @@ where Element: StreamPartial {
       return _overrideLifetime(Span(_unsafeElements: buffer), borrowing: self)
     }
 
-    /// A zero-copy window onto the closed elements in the filling block. The open element is not
-    /// among them — it is held outside the blocks — and the subscript reaches it.
+    /// Zero-copy `Span` over closed elements in the filling block (excludes the open element).
     @inlinable
     public var tail: Span<Element> {
       @_lifetime(borrow self)
@@ -642,16 +596,13 @@ where Element: StreamPartial {
       }
     }
 
-    /// A view onto the element at `index`, or `nil` when `index` is out of bounds.
-    ///
-    /// Dispatches into a sealed block, the filling block or the open element — whichever holds
-    /// `index` — without copying it, the same way a macro-generated field accessor does.
+    /// Borrowed view onto the element at `index` (including an open one), or `nil` if out of bounds.
     @inlinable
     public subscript(index: Int) -> Element.View? {
       @_lifetime(borrow self)
       get {
         // Address first, view once: a view per branch crashes PredictableDeadAllocationElimination
-        // on Swift 6.3 (fixed in 6.4). See `StreamDictionary.View.subscript(_:)`.
+        // on Swift 6.3 (fixed in 6.4).
         let address: UnsafeMutableRawPointer? =
           index < 0 || index >= self.count ? nil : self.storage.pointee.elementAddress(index)
         guard let address else { return nil }
@@ -666,10 +617,8 @@ where Element: StreamPartial {
     View(storage)
   }
 #else
-  /// An unsafe zero-copy window onto the array.
-  ///
-  /// The view may escape, so every access requires the caller to ensure that its originating
-  /// stream is still alive and that parsing has not invalidated the addressed storage.
+  /// Unsafe zero-copy view onto the array; callers must keep the originating stream alive and
+  /// uninvalidated for every access.
   @unsafe
   public struct View: ~Copyable {
     @usableFromInline let storage: UnsafeMutablePointer<StreamArray<Element>>
@@ -679,19 +628,19 @@ where Element: StreamPartial {
       self.storage = storage.assumingMemoryBound(to: StreamArray<Element>.self)
     }
 
-    /// The number of elements, including the open one if there is one.
+    /// Total element count, including any currently open element.
     @inlinable
     public var count: Int { self.storage.pointee.count }
 
-    /// A copy of the whole array, for an escaping snapshot.
+    /// Escaping CoW snapshot of the array.
     @inlinable
     public var value: StreamArray<Element> { self.storage.pointee }
 
-    /// The number of full, sealed blocks.
+    /// Number of full, sealed blocks accessible via ``sealedBlock(_:)``.
     @inlinable
     public var sealedBlockCount: Int { self.storage.pointee.blocks.count }
 
-    /// A zero-copy window onto one full, sealed block of elements.
+    /// Zero-copy `Span` over sealed block `blockIndex`.
     @inlinable
     @_lifetime(borrow self)
     public func sealedBlock(_ blockIndex: Int) -> Span<Element> {
@@ -700,7 +649,7 @@ where Element: StreamPartial {
       return _overrideLifetime(Span(_unsafeElements: buffer), borrowing: self)
     }
 
-    /// A zero-copy window onto the closed elements in the filling block.
+    /// Zero-copy `Span` over closed elements in the filling block (excludes the open element).
     @inlinable
     public var tail: Span<Element> {
       @_lifetime(borrow self)
@@ -715,7 +664,7 @@ where Element: StreamPartial {
       }
     }
 
-    /// A view onto the element at `index`, or `nil` when `index` is out of bounds.
+    /// Unsafe view onto the element at `index` (including an open one), or `nil` if out of bounds.
     @inlinable
     public subscript(index: Int) -> Element.View? {
       let address: UnsafeMutableRawPointer? =
@@ -739,15 +688,9 @@ extension StreamArray: StreamParseable where Element: StreamPartial {
 
 // MARK: - Parsing support
 
-// Internal, not public: each hands out an unchecked address into the array, valid only until the
-// next mutation, and only the sink and the schema builders here need one. `@inlinable` still
-// carries them into the client-module specialisations those builders produce.
+// Internal because each returns an address invalidated by the next mutation; `@inlinable` so
+// client schema specialisations inline them.
 extension StreamArray {
-  // Commits the open element and opens a new one holding `initial`, returning the address of
-  // its slot.
-  //
-  // For the frame entry helpers. The pointer stays valid until the next call; the sink resolves
-  // an element's destination once per element.
   @inlinable
   @inline(__always)
   @discardableResult
@@ -757,11 +700,8 @@ extension StreamArray {
     return withUnsafeMutablePointer(to: &self.pending) { UnsafeMutableRawPointer($0) }
   }
 
-  // Moves the closed element into its slot and copy-initialises the template into the space it
-  // vacated: two whole-element copies (a by-value template would be a third). The optional's tag
-  // says `.some` throughout, and nothing between the two statements can observe or throw. The
-  // template must outlive every call: the schema's `_StreamTemplateStorage` owns it and frees it
-  // with the schema, which outlives every parse that borrows it.
+  // Fuses drain and open while keeping `pending`'s tag `.some` throughout. Caller guarantees
+  // `template` outlives the call (owned by `_StreamTemplateStorage`).
   @inlinable
   @inline(__always)
   mutating func _openElement(
@@ -784,10 +724,9 @@ extension StreamArray {
     return address
   }
 
-  // The same open, initialising the vacated space with `initial` rather than a copy of a
-  // template: for an element whose copy costs more than its construction
-  // (`StreamPartial._streamOpensByConstruction`). `initial` is only evaluated once the
-  // closed element has moved out.
+  // For an element whose copy costs more than its construction
+  // (`StreamPartial._streamOpensByConstruction`). `initial` is only evaluated once the closed
+  // element has moved out.
   @inlinable
   @inline(__always)
   mutating func _openElement(
@@ -813,29 +752,19 @@ extension StreamArray {
 // MARK: - Closed appends
 
 extension StreamArray {
-  /// Appends a whole value, for the whole-value routes: a number is delivered once and entire
-  /// (`emitBufferedNumber` holds one straddling a chunk), so no snapshot can see it half-written,
-  /// which is all `pending` buys. The `drainPending` inside keeps order after a hand-made append.
-  /// Measured: the `_openElement` round trip cost four stores and a load-compare where this is one.
+  // Appends a complete value without opening `pending` (e.g., numbers delivered whole).
   @inlinable
   @inline(__always)
   public mutating func _appendClosed(_ element: Element) {
-    // `appendSealed` is `@inline(__always)` for this call site; see its note.
     self.appendSealed(element)
   }
 }
 
 // MARK: - Appends into a tail the sink already proved unique
 
-// A tail stays unique until something copies the array, and nothing can between two tokens of one
-// parse call: the only caller code that runs inside the call is an `onFieldRecognized` hook, and
-// the sink never copies a destination (template copies are made *from* storage no append targets;
-// closed elements move). So the sink proves a tail unique once per call and remembers the block's
-// address in `known`; `PartialSink.commit()`, `reset()` and the return from a field hook forget
-// it, which is where a caller can copy again.
-// Measured: the per-element `swift_isUniquelyReferenced_native` call, through a dyld stub, was ~9%
-// of typed Mesh. PROGRESSION.md, "Landed: ordinary copy-on-write on streaming collection tails",
-// names this as a follow-up.
+// Reuses a tail address proved unique earlier in the parse call (~9% on typed Mesh); cleared on
+// `commit()`, `reset()`, and `onFieldRecognized` hooks. See PROGRESSION.md, "Landed: the sink's
+// array appends prove the tail unique once per parse call".
 extension StreamArray {
   // The tail's object address as a word, read off the stored optional with no reference formed;
   // zero for no tail.
@@ -847,14 +776,11 @@ extension StreamArray {
     }
   }
 
-  // `nextSlot` against a remembered unique tail. `known` is never zero (the sink's empty value is
-  // `PartialSink.noKnownUniqueTail`), so a hit implies a tail exists. A miss runs the ordinary
-  // path, and whatever tail that leaves -- checked, copied or freshly allocated -- is unique.
+  // `known` is never zero (`PartialSink.noKnownUniqueTail`), so a hit implies a non-nil unique tail.
   @inlinable
   @inline(__always)
   mutating func nextSlot(knownUniqueTail known: inout UInt) -> UnsafeMutablePointer<Element> {
     if self.tailBits == known, self.tailCount < self.tail.unsafelyUnwrapped.slotCapacity {
-      // Debug builds ask the runtime anyway, so every test that appends checks the claim.
       assert(isKnownUniquelyReferenced(&self.tail), "A remembered unique tail is shared")
       if !_isPOD(Element.self) { self.tail.unsafelyUnwrapped.headerPointer.pointee.allTrivial = 0 }
       return self.tail.unsafelyUnwrapped.base + self.tailCount
@@ -864,8 +790,7 @@ extension StreamArray {
     return slot
   }
 
-  // `nextSlot(knownUniqueTail:)` for elements known to hold no references (trivial `StreamValue`
-  // cases): preserves `allTrivial` on existing tails and marks freshly allocated tails `allTrivial`.
+  // The tail keeps `allTrivial`: the caller stores a trivial element, or clears the flag itself.
   @inlinable
   @inline(__always)
   mutating func nextTrivialSlot(knownUniqueTail known: inout UInt) -> UnsafeMutablePointer<Element> {
@@ -883,7 +808,6 @@ extension StreamArray {
     return slot
   }
 
-  // `_appendClosed` for the sink's homogeneous number routes.
   @inlinable
   @inline(__always)
   mutating func appendClosed(_ element: Element, knownUniqueTail known: inout UInt) {
@@ -892,16 +816,14 @@ extension StreamArray {
     self.advance()
   }
 
-  // `appendClosed` when nothing but the store is left to do: no open element to drain, and room in
-  // the tail `known` already proved unique. Otherwise false with nothing written, and the caller
-  // takes the full path. No call on any path, which is what lets `PartialSink.number` run frameless.
+  // Call-free fast path so `PartialSink.number` stays frameless; returns false without writing if
+  // anything beyond a store is needed.
   @inlinable
   @inline(__always)
   mutating func appendClosedIfReady(_ element: Element, knownUniqueTail known: UInt) -> Bool {
     guard self.pending == nil, self.tailBits == known,
       self.tailCount < self.tail.unsafelyUnwrapped.slotCapacity
     else { return false }
-    // Debug builds ask the runtime anyway, as `nextSlot(knownUniqueTail:)` does.
     assert(isKnownUniquelyReferenced(&self.tail), "A remembered unique tail is shared")
     if !_isPOD(Element.self) { self.tail.unsafelyUnwrapped.headerPointer.pointee.allTrivial = 0 }
     (self.tail.unsafelyUnwrapped.base + self.tailCount).initialize(to: element)
@@ -909,7 +831,7 @@ extension StreamArray {
     return true
   }
 
-  // `appendClosedIfReady` for trivial elements (no references): preserves `allTrivial`.
+  // The caller guarantees `element` is trivial: the tail keeps `allTrivial`.
   @inlinable
   @inline(__always)
   mutating func appendTrivialClosedIfReady(
@@ -924,9 +846,8 @@ extension StreamArray {
     return true
   }
 
-  // `openElement(_:knownUniqueTail:)` when it needs no call: the first open, or the open element
-  // draining into room in the tail `known` already proved unique. Otherwise nil with nothing
-  // written, and the caller takes the full open.
+  // `openElement(_:knownUniqueTail:)` when it needs no call; otherwise nil with nothing written,
+  // and the caller takes the full open.
   @inlinable
   @inline(__always)
   mutating func openElementIfReady(
@@ -943,16 +864,14 @@ extension StreamArray {
     return withUnsafeMutablePointer(to: &self.pending) { UnsafeMutableRawPointer($0) }
   }
 
-  // `_openElement(_:)` for the sink's fixed-width element opens.
   @inlinable
   @inline(__always)
   mutating func openElement(
     _ initial: Element, knownUniqueTail known: inout UInt
   ) -> UnsafeMutableRawPointer {
     if self.pending != nil { self.movePending(to: self.nextSlot(knownUniqueTail: &known)) }
-    // `pending` is `nil` here (already `nil` or just re-marked `nil` by `movePending`), so
-    // initialising directly skips an `assign` destroy witness on non-trivial elements like
-    // `StreamValue`.
+    // `pending` is `nil` here, so initialising skips the destroy that assigning would run on a
+    // non-trivial element.
     return withUnsafeMutablePointer(to: &self.pending) { box in
       box.initialize(to: initial)
       return UnsafeMutableRawPointer(box)

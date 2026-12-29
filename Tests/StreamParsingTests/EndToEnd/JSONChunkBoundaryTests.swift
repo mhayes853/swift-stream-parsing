@@ -7,8 +7,6 @@ struct `JSON chunk boundary tests` {
     #"{"id":4,"name":"Blob Johnson","email":"blob@example.com","age":42,"score":98.25,"isActive":true}"#,
     #"{"id":0,"name":"","email":"","age":0,"score":0,"isActive":false}"#,
     #"  {  "id" : 4 , "name" : "Blob"  }  "#,
-    // A negative integer and an exponent, an unknown key whose value straddles the cut, and the
-    // empty object -- carried over from the corpus sweep this replaced.
     #"{"id":-17,"score":-1.5e3}"#,
     #"{"unknown":1,"id":9}"#,
     #"{}"#,
@@ -35,8 +33,6 @@ struct `JSON chunk boundary tests` {
     try expectChunkBoundaryEquivalence(json, as: ChunkUserList.Partial.self)
   }
 
-  // Escapes carry state across a boundary in a way plain content does not: the backslash, the
-  // escape selector and the four hex digits can each land in a different chunk.
   @Test(arguments: [
     #"{"text":"a\nb"}"#,
     #"{"text":"a\\b"}"#,
@@ -44,9 +40,6 @@ struct `JSON chunk boundary tests` {
     #"{"text":"Aé€"}"#,
     #"{"text":"😀"}"#,
     #"{"text":"tab\there and A mixed"}"#,
-    // A `\u` escape is decoded whole when all six of its bytes are in the chunk and byte by byte
-    // when they are not, and a surrogate pair the same at twelve, so both forms have to agree at
-    // every one of those boundaries -- including the two inside the pair.
     #"{"text":"\u0041"}"#,
     #"{"text":"\u00e9"}"#,
     #"{"text":"\u20ac"}"#,
@@ -63,7 +56,6 @@ struct `JSON chunk boundary tests` {
     try expectChunkBoundaryEquivalence(json, as: ChunkText.Partial.self)
   }
 
-  // A number is the one token whose value depends on digits accumulated across chunks.
   @Test(arguments: [
     #"{"value":0}"#,
     #"{"value":-1}"#,
@@ -122,9 +114,6 @@ struct `JSON chunk boundary tests` {
     expectChunkBoundaryFailureEquivalence(json, as: ChunkProfile.Partial.self)
   }
 
-  // The registration based parser accepted an unknown escape and took the escaped character
-  // literally, where RFC 8259 requires rejecting it. That gap is closed: the escape is rejected,
-  // and rejected at the same point no matter where the chunk boundary falls.
   @Test
   func `Unknown escape sequences are rejected`() {
     expectChunkBoundaryFailureEquivalence(

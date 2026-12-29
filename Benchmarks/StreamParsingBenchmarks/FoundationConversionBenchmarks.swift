@@ -3,11 +3,6 @@ import Foundation
 import StreamParsing
 import StreamParsingCore
 
-// The Foundation conversions beside the floor each one adds to: the same document parsed into the
-// source type with no conversion (`[StreamString]`, `[Double]`). 2,000 values each, so the
-// per-value work dominates the parse. ISO 8601 also runs against `Date.ISO8601FormatStyle` over
-// the same strings, which is what a hand-written strategy would otherwise call.
-
 @StreamParseable
 struct FoundationDatesDocument {
   @StreamParseableMember(completedConversion: ISO8601Date.Array.self)
@@ -43,7 +38,6 @@ struct FoundationUUIDDocument {
 private enum FoundationPayloads {
   static let count = 2_000
 
-  // Spread over 2000-2030 with a fraction on every third, the shapes APIs write.
   static let timestamps: [String] = (0..<count).map { index in
     let seconds: Int = 946_684_800 + (index &* 2_654_435_761) % 946_080_000
     let date = Date(timeIntervalSince1970: TimeInterval(seconds))
@@ -98,7 +92,6 @@ func foundationConversionBenchmarks() {
   let urls = FoundationPayloads.quoted(FoundationPayloads.urls)
   let uuids = FoundationPayloads.quoted(FoundationPayloads.uuids)
 
-  // Validated once at registration, outside every measured region.
   let dates: FoundationDatesDocument = expectParses {
     try timestamps.parse(FoundationDatesDocument.self, from: .json())
   }
@@ -124,8 +117,7 @@ func foundationConversionBenchmarks() {
   }
   precondition(parsedMilliseconds.values.count == FoundationPayloads.count)
 
-  // To the partial, where every conversion here has already run: each value converts as it closes.
-  // Stopping there keeps the model conversion's copy of the array out of the comparison.
+  // Stops at the partial (where conversions already ran) to exclude whole-array model conversion.
   func row<Value: StreamParseable>(_ name: String, _ payload: [UInt8], _ type: Value.Type) {
     Benchmark("Foundation \(name)", configuration: payloadConfiguration) { benchmark in
       measurePayloadThroughput(benchmark, payload: payload) {
@@ -136,7 +128,6 @@ func foundationConversionBenchmarks() {
 
   row("2000 ISO 8601 - StreamString", timestamps, FoundationTextDocument.self)
   row("2000 ISO 8601 - ISO8601Date", timestamps, FoundationDatesDocument.self)
-  // The same strings through Foundation's parser, after the same parse into `StreamString`.
   let plain = Date.ISO8601FormatStyle()
   Benchmark("Foundation 2000 ISO 8601 - ISO8601FormatStyle", configuration: payloadConfiguration) {
     benchmark in
@@ -162,10 +153,6 @@ func foundationConversionBenchmarks() {
 }
 
 // MARK: - GitHub events with Foundation members
-
-// `BenchmarkGitHubEvent` with its timestamps as `Date` and its URLs as `URL`: 30 ISO 8601
-// timestamps and 90 URLs (actor, avatar, repository) converted, plus each commit's URL. The
-// `- bulk discarding` row of the String model is the floor.
 
 // swiftlint:disable identifier_name
 @StreamParseable
@@ -218,8 +205,7 @@ struct BenchmarkGitHubFoundationCommit {
 
 func gitHubFoundationBenchmarks() {
   let payload = Payloads.githubEvents
-  // Partials, as the String model's rows parse: most events have no `commits`, so the strict model
-  // conversion would fail. The conversions still run, as each value closes.
+  // Partials rather than whole models: most events lack `commits`, so strict conversion would fail.
   typealias Events = StreamArray<BenchmarkGitHubFoundationEvent.Partial>
   let events: Events = expectParses { try payload.parse(Events.self, from: .json()) }
   precondition(events.count == 30)

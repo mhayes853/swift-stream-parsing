@@ -2,12 +2,6 @@ import Benchmark
 import StreamParsing
 import StreamParsingCore
 
-// What converting the finished partial into the model costs, which the real-world rows never pay:
-// their models are partials, whose strict conversion is the identity. Each document is parsed to
-// the partial (`- partial`) and to the model (`- model`, through `parse(_:from:)`), so the gap is
-// the standard-library conversion of 2,000 elements: `Array` and `Dictionary`'s
-// `init?(streamPartial:)`, and a macro-generated struct's per element.
-
 @StreamParseable
 struct ModelDoubles {
   var values: [Double] = []
@@ -64,7 +58,6 @@ private enum ModelPayloads {
 
 func modelConversionBenchmarks() {
   func rows<Value: StreamParseable>(_ name: String, _ payload: [UInt8], _ type: Value.Type) {
-    // Validated once at registration: a document the model stopped accepting would time a throw.
     let model: Value = expectParses { try payload.parse(Value.self, from: .json()) }
     blackHole(model)
 

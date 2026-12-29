@@ -18,10 +18,6 @@ struct RootSIMDValues {
   var points: [SIMD2<Double>] = []
 }
 
-// A JSON document is not required to be an object, and the public parsing entry points have
-// always accepted a scalar, an array or a dictionary as the destination. The root's shape comes
-// from its schema, which a generic caller reaches through StreamPartial rather than
-// through the overloads the macro uses, because an overload resolves where it is written.
 @Suite
 struct `Partial sink root tests` {
   private func parse<Root: StreamPartial>(

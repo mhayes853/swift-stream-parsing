@@ -5,9 +5,6 @@ import StreamParsingCore
 import Testing
 
 // MARK: - 6. Grammar and errors
-//
-// The parser accepts exactly RFC 8259 JSON. Being lenient is not a kindness here: a structured
-// output consumer that accepts a malformed document acts on data that was never valid.
 
 @Suite
 struct `Grammar and errors` {
@@ -26,8 +23,6 @@ struct `Grammar and errors` {
     #expect(rawParsingError(bytes, chunking: .fixed(1)) == nil)
   }
 
-  // Duplicate keys are legal JSON (RFC 8259 leaves their meaning to the receiver), so the parser
-  // delivers both members and leaves the policy to the sink.
   @Test
   func `Duplicate keys are accepted and both members are delivered`() throws {
     var sink = KeyCountingSink()
@@ -37,18 +32,12 @@ struct `Grammar and errors` {
 
   // GR-2
   @Test(arguments: [
-    // Structure
     "", " ", "[", "]", "{", "}", "[1,]", "[,1]", "[1,,2]", #"{"a":1,}"#, #"{,"a":1}"#, "[1 2]",
     #"{"a" 1}"#, #"{"a":}"#, #"{"a"}"#, #"{1:1}"#, "{a:1}", "[1}", #"{"a":1]"#, "[1]]",
-    // Content after the root value
     "1 2", "[] []", "{}x", "null,", #""a" "b""#,
-    // Numbers
     "01", "-", "+1", ".5", "1.", "1.e1", "1e", "1e+", "0x10", "NaN", "Infinity", "-Infinity", "1_000",
-    // Literals
     "tru", "nul", "True", "NULL", "falsey",
-    // Strings
     "'a'", #""a"#, #""\x""#, #""\u12""#, #""\u12G4""#, #""\"#,
-    // Things other formats allow
     "// c\n1", "/* c */1", "[1] // c",
   ])
   func `Malformed documents are rejected, in bulk and byte by byte`(json: String) {
@@ -58,8 +47,6 @@ struct `Grammar and errors` {
   }
 
   // GR-3
-  // A stream that ends early is the normal failure of a network or an LLM: every proper prefix of
-  // a real document is accepted by `next` (it could still be completed) and refused by `finish`.
   @Test
   func `Every truncation of a real document is accepted mid-stream and refused at finish`() throws {
     let bytes = try firstGitHubEvent()
@@ -76,9 +63,6 @@ struct `Grammar and errors` {
         Issue.record("prefix of \(end) bytes finished successfully")
         return
       } catch let error as JSONParsingError {
-        // The reason varies with where the cut fell (`.unterminatedString` inside a string,
-        // `.invalidLiteral` inside `tru`, `.unexpectedToken` after a comma or colon), but it is
-        // always a grammar error within the bytes actually given.
         #expect(error.byteOffset <= end, "prefix \(end): \(error)")
         #expect(
           [.unterminatedContainer, .unterminatedString, .invalidLiteral, .invalidNumber,
@@ -90,8 +74,6 @@ struct `Grammar and errors` {
   }
 
   // GR-4
-  // Nesting is capped at 64 levels in every container kind, whatever the chunking -- and an
-  // attacker's 100 000 open brackets fail cleanly instead of exhausting the stack.
   @Test(arguments: [Chunking.whole, .fixed(1), .fixed(3)])
   func `Nesting is capped at 64 levels and deep input fails cleanly`(chunking: Chunking) {
     func arrays(_ depth: Int) -> [UInt8] {
@@ -110,15 +92,12 @@ struct `Grammar and errors` {
   }
 
   // GR-5
-  // An error's byte offset is absolute in the document -- counted across every chunk fed so far --
-  // and identifies the offending byte (for a number, the delimiter that completed the bad token),
-  // so a consumer can point at it.
   @Test(arguments: [
     (#"{"a":[1,2,x]}"#, 10, JSONParsingError.Reason.unexpectedToken),
-    (#"{"a":tru}"#, 8, .invalidLiteral),  // the byte that cannot continue the literal
+    (#"{"a":tru}"#, 8, .invalidLiteral),
     (#"{"a":"\q"}"#, 7, .invalidEscape),
     (#"[1,2]   ,"#, 8, .trailingContent),
-    (#"[01]"#, 3, .invalidNumber),  // a number is judged whole, at the delimiter that ends it
+    (#"[01]"#, 3, .invalidNumber),  // numbers are validated at their closing delimiter
   ])
   func `An error reports the absolute offset of the offending byte under every chunking`(
     json: String, offset: Int, reason: JSONParsingError.Reason
@@ -132,7 +111,6 @@ struct `Grammar and errors` {
   }
 }
 
-/// Records the keys it is given, in order.
 struct KeyCountingSink: StreamParseSink {
   var keys = [String]()
   var streamFailure: StreamSinkFailure?

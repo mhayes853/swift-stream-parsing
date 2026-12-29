@@ -16,7 +16,7 @@ private struct Attachment: Equatable {
 
 @Suite
 struct `StreamBase64Data tests` {
-  // RFC 4648, section 10: every padding case, and a string split at each byte in turn.
+  // RFC 4648, section 10.
   private static let vectors: [(text: String, decoded: String)] = [
     ("", ""), ("Zg==", "f"), ("Zm8=", "fo"), ("Zm9v", "foo"),
     ("Zm9vYg==", "foob"), ("Zm9vYmE=", "fooba"), ("Zm9vYmFy", "foobar"),
@@ -32,8 +32,6 @@ struct `StreamBase64Data tests` {
     }
   }
 
-  // Each group of four characters shows up decoded as soon as its last character arrives, and not
-  // before: the bytes of an unfinished group are not guessed at.
   @Test
   func `A partial holds each finished group`() throws {
     var stream = PartialsStream<StreamBase64Data>(from: .json())
@@ -62,8 +60,6 @@ struct `StreamBase64Data tests` {
     }
   }
 
-  // Lengths through several vector blocks (eight groups on x86_64, sixteen on arm64) and every
-  // count of groups left over, with each padding; whole, and split mid-block.
   @Test(arguments: [Int.max, 33, 5])
   func `Every length decodes, across vector blocks and the groups after them`(chunk: Int) throws {
     let bytes = (0..<400).map { UInt8(truncatingIfNeeded: $0 &* 167 &+ 13) }
@@ -75,14 +71,11 @@ struct `StreamBase64Data tests` {
     }
   }
 
-  // Inside a vector block, in the groups after the last one, and in a block a chunk boundary cuts:
-  // the vector tier hands the block back and the scalar loop finds the character. `\n` is the JSON
-  // escape, which reaches the decoder as a line feed. `*`, `.`, `:`, `[`, `` ` `` and `{` each share
-  // a four-byte bucket of arm64's lookup with characters of the alphabet.
+  // `*`, `.`, `:`, `[`, `` ` `` and `{` each share a 4-byte bucket in arm64's lookup with alphabet
+  // characters.
   @Test(arguments: ["=", "-", " ", "@", "\u{7F}", "é", #"\n"#, "*", ".", ":", "[", "`", "{"])
   func `A character outside the alphabet is rejected wherever it falls`(bad: String) {
     let text = Array(base64((0..<255).map { UInt8($0) }).utf8)
-    // `=` in the last place is the padding of a three-character group.
     for position in 0..<(bad == "=" ? text.count - 1 : text.count) {
       var characters = text
       characters.replaceSubrange(position...position, with: Array(bad.utf8))
@@ -97,8 +90,6 @@ struct `StreamBase64Data tests` {
     }
   }
 
-  // A copy, and a `bytes` view, keep the bytes they were taken with while the value goes on
-  // decoding into storage of its own, a group at a time and a block at a time.
   @Test
   func `Copies keep their bytes while the value goes on decoding`() throws {
     var stream = PartialsStream<StreamBase64Data>(from: .json())
@@ -119,7 +110,6 @@ struct `StreamBase64Data tests` {
     )
   }
 
-  // Past a few tens of KiB the storage grows in place (`realloc`), streamed or whole.
   @Test(arguments: [Int.max, 1_400])
   func `A value of hundreds of KiB decodes`(chunk: Int) throws {
     let bytes = (0..<300_000).map { UInt8(truncatingIfNeeded: $0 &* 131 &+ $0 >> 9) }
@@ -135,7 +125,6 @@ struct `StreamBase64Data tests` {
     expectNoDifference(Array(value.bytes), Array("f".utf8))
   }
 
-  // Without its padding a string ends inside a group, which only the lenient conversion accepts.
   @Test
   func `An unpadded string does not finish into a value`() throws {
     var stream = PartialsStream<StreamBase64Data>(from: .json())
@@ -192,8 +181,7 @@ struct `StreamBase64Data tests` {
     )
   }
 
-  // Standard, padded: what the decoder accepts. Independent of Foundation, so these tests run
-  // without the trait.
+  // Independent of Foundation, so these tests run without the trait.
   private func base64(_ bytes: [UInt8]) -> String {
     let alphabet = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".utf8)
     var text = [UInt8]()
@@ -211,7 +199,6 @@ struct `StreamBase64Data tests` {
   }
 
   #if Foundation && canImport(Foundation)
-    // Thousands of groups, with every byte value, against Foundation's encoder.
     @Test(arguments: [Int.max, 4_099, 1_000, 7, 1])
     func `A long payload decodes as Foundation encodes it`(chunk: Int) throws {
       let bytes = (0..<10_000).map { UInt8(truncatingIfNeeded: $0 &* 31 &+ $0 >> 8) }

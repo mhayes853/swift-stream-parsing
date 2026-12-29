@@ -1,9 +1,8 @@
 export type Theme = "dark" | "light";
 
-/** The colour scheme the site is designed in, and what it opens in until the reader chooses. */
 export const DEFAULT_THEME: Theme = "dark";
 
-/** Where the reader's choice is remembered. The script in index.html reads it too. */
+// Duplicated in index.html's pre-paint script; verified by theme.test.ts.
 export const THEME_KEY = "theme";
 
 export function parseTheme(value: string | null | undefined): Theme | null {

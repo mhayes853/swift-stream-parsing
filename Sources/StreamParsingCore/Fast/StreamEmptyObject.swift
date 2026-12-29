@@ -1,7 +1,5 @@
-// An object partial with no members, recording only that a `{...}` arrived: the shape `Codable`
-// gives an enum case without associated values (`{"live":{}}`), which `@StreamParseable` lowers to
-// one optional member of this type per case. `.object`-shaped rather than schema-less, so
-// `{"live":5}` is a type mismatch.
+// Empty object partial for payload-less enum cases (`{"live":{}}`). `.object`-shaped so non-object
+// tokens (e.g. `{"live":5}`) fail with a type mismatch.
 public struct StreamEmptyObject: Sendable, Hashable, BitwiseCopyable {
   public init() {}
 }

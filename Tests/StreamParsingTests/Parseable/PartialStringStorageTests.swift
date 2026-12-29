@@ -2,9 +2,7 @@ import CustomDump
 import StreamParsing
 import Testing
 
-// `partialStrings: .string` stores a model's `String` leaves as Swift `String`s. Each model is
-// checked for its storage by assigning a member to an explicitly typed local, so a lowering that
-// fell back to `StreamString` fails to compile rather than passing on equal contents.
+// Explicit local types turn a fallback to `StreamString` into a compile error.
 
 @StreamParseable(partialStrings: .string)
 private struct StringMessage: Equatable {
@@ -29,7 +27,6 @@ private struct InitialValueStrings: Equatable {
   var note: String?
 }
 
-// Opted into per member, with `Swift.String` spelled out.
 @StreamParseable
 private struct MemberStrings: Equatable {
   @StreamParseableMember(partialStrings: .string)
@@ -83,7 +80,6 @@ struct `Partial String Storage Tests` {
     try stream.next(Array(#"tant","tags":["a","b"#.utf8))
     expectNoDifference(stream.current.role, "assistant")
     expectNoDifference(stream.current.tags.map(Array.init), ["a", "b"])
-    // The snapshot shared the string's buffer; the append copied it rather than writing through.
     expectNoDifference(early.role, "assis")
     expectNoDifference(early.tags, nil)
   }
@@ -187,8 +183,6 @@ struct `Partial String Storage Tests` {
 
   @Test
   func `Multibyte text fed byte by byte reassembles whole scalars`() throws {
-    // The parser holds an incomplete sequence back until it completes, so every append is whole
-    // UTF-8: no replacement characters at the cuts.
     var stream = PartialsStream(initialValue: StringMessage.Partial(), from: .json())
     let json = #"{"role":"é🙂 ñ \u00e9 中文","body_text":"x"}"#
     var seen: [String] = []
@@ -210,17 +204,13 @@ struct `Partial String Storage Tests` {
     expectNoDifference(appended("a", Array("bé🙂".utf8)), "abé🙂")
     expectNoDifference(appended("a", []), "a")
     expectNoDifference(appended("a", [0xFF, 0x62]), "a\u{FFFD}b")
-    // A sequence cut at the end of the bytes.
     expectNoDifference(appended("a", [0x62, 0xF0, 0x9F]), "ab\u{FFFD}")
-    // An overlong encoding and a surrogate, both well-formed in shape only.
     expectNoDifference(appended("", [0xC0, 0xAF]).unicodeScalars.allSatisfy { $0 == "\u{FFFD}" }, true)
     expectNoDifference(appended("", [0xED, 0xA0, 0x80]).unicodeScalars.allSatisfy { $0 == "\u{FFFD}" }, true)
-    // From 32 bytes: all ASCII copies in unchecked; one stray byte at the end still repairs.
     let ascii = Array(String(repeating: "abcdefgh", count: 5).utf8)
     expectNoDifference(appended("x", ascii), "x" + String(repeating: "abcdefgh", count: 5))
     expectNoDifference(appended("", ascii + [0xFF]), String(repeating: "abcdefgh", count: 5) + "\u{FFFD}")
     expectNoDifference(appended("", ascii + [0xE4, 0xB8]), String(repeating: "abcdefgh", count: 5) + "\u{FFFD}")
-    // Long enough to take the validator's block loop rather than its short tail.
     let long = Array(String(repeating: "abcdefghé", count: 20).utf8)
     expectNoDifference(appended("", long), String(repeating: "abcdefghé", count: 20))
     expectNoDifference(appended("", long + [0xFF]), String(repeating: "abcdefghé", count: 20) + "\u{FFFD}")

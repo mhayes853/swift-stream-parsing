@@ -1,9 +1,9 @@
 import Foundation
 @_spi(Benchmarking) import StreamParsingCore
 
-// Set STREAM_PARSING_COLLISION_REPORT=1 on any benchmark command to print this report during
-// registration. It replays the production table's growth policy from the parsed insertion order,
-// so measuring it adds no counters or storage to StreamDictionary itself.
+// Set STREAM_PARSING_COLLISION_REPORT=1 on any benchmark command to print this during registration.
+// It replays the production table's growth policy from the parsed insertion order, so
+// StreamDictionary itself needs no counters.
 func reportRealWorldDictionaryCollisions() {
   let citm = expectParses {
     try streamBulkDiscarding(Payloads.citmCatalog, as: BenchmarkCITM.Partial.self)

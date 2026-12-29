@@ -4,9 +4,6 @@ import { mark } from "../lib/scene";
 import { ContainerBits, Stack, StatePill } from "../parts";
 import type { SceneOf } from "../types";
 
-// One rung of the ladder: a structural byte moves the parser from one state to another and, for a
-// bracket, pushes or pops one bit of the container register.
-
 function note(scene: SceneOf<"transition">, context: SceneContext): string {
   const t = scene.transition;
   const byte = String.fromCharCode(t.byte);

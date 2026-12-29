@@ -175,7 +175,6 @@ private struct Gen {
     case 6, 7: number(&out)
     case 8: out += Array(["true", "false", "null"][int(3)].utf8)
     default:
-      // number arrays, the fused path
       out.append(0x5B)
       let n = int(30)
       let indent = chance(0.5)
@@ -229,7 +228,6 @@ private func randomRanges(_ count: Int, _ g: inout Gen) -> [Range<Int>] {
   return out
 }
 
-// Canonical tree text from our log, for oracle comparison.
 private func oracleAccepts(_ bytes: [UInt8]) -> Bool {
   (try? JSONSerialization.jsonObject(with: Data(bytes), options: [.fragmentsAllowed])) != nil
 }
@@ -246,7 +244,6 @@ struct ZZScratchFuzz {
       var doc: [UInt8] = []
       g.ws(&doc)
       if g.chance(0.15) {
-        // deep nest around the 64 cap
         let d = 58 + g.int(10)
         var closes: [UInt8] = []
         for _ in 0..<d {
@@ -281,7 +278,6 @@ struct ZZScratchFuzz {
           print("ORACLE it=\(it) foundation=\(oa) ours=\(whole)\n  doc=\(String(decoding: doc, as: UTF8.self).debugDescription)")
         }
       }
-      // Skip at a random depth: chunking invariance of the skip path, valid or not.
       do {
         let sd = 1 + g.int(4)
         let a = run(doc, ranges: [0..<doc.count], skipAt: sd)
@@ -298,7 +294,6 @@ struct ZZScratchFuzz {
           if skipIssues < 15 { print("SKIPREJ it=\(it) sd=\(sd)\n  doc=\(String(decoding: doc, as: UTF8.self).debugDescription)\n  whole=\(a)") }
         }
       }
-      // Small buffer: when neither run exhausts, results must match.
       do {
         let a = run(doc, ranges: [0..<doc.count], cap: 64)
         let rs = randomRanges(doc.count, &g)
@@ -309,7 +304,6 @@ struct ZZScratchFuzz {
           if invariance < 15 { print("CAP64 it=\(it)\n  doc=\(String(decoding: doc, as: UTF8.self).debugDescription)\n  whole=\(a)\n  chunks=\(b)\n  default=\(whole)") }
         }
       }
-      // reset(): a parser used on a prefix, reset, must behave as fresh.
       do {
         var parser = JSONParser()
         var sink = LogSink()
@@ -328,7 +322,6 @@ struct ZZScratchFuzz {
           if invariance < 15 { print("RESET it=\(it) cut=\(cut)\n  doc=\(String(decoding: doc, as: UTF8.self).debugDescription)\n  fresh=\(whole)\n  reset=\(out)") }
         }
       }
-      // Skip path: a sink skipping at depth 2 must agree on accept/reject for valid docs.
       if whole.accepted {
         let sk = run(doc, ranges: [0..<doc.count], skipAt: 2)
         let skb = run(doc, ranges: nil, skipAt: 2)

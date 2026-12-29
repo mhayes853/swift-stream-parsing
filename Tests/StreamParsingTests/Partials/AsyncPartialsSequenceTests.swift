@@ -50,9 +50,6 @@ struct `AsyncPartialsSequence Tests` {
     expectNoDifference(partials, [0, 1])
   }
 
-  // The iterator holds the stream in a box, since PartialsStream owns a parser buffer and an
-  // allocation the sink points into and cannot be copied. Iterating to completion is what proves
-  // the box hands back the same stream each time rather than a fresh one.
   @Test
   func `Parses A Model Across Async Chunks`() async throws {
     let byteStream = AsyncStream<[UInt8]> { continuation in
@@ -100,7 +97,6 @@ struct `AsyncPartialsSequence Tests` {
     }
     var iterator = bytes.partials(initialValue: 0, from: .json()).makeAsyncIterator()
     await #expect(throws: CancellationError.self) { _ = try await iterator.next() }
-    // In particular, do not attempt to finish the empty JSON document after the error.
     #expect(try await iterator.next() == nil)
   }
 
@@ -131,9 +127,8 @@ struct `AsyncPartialsSequence Tests` {
     expectNoDifference(end, nil)
   }
 
-  // `AsyncStream` answers a cancelled consumer with `nil`, which is not the end of the document:
-  // finishing on it reported `12` of a `123` still in flight as the completed value, and an
-  // unfinished object as a syntax error rather than a cancellation.
+  // Pins a bug where `AsyncStream` yielding `nil` on cancellation triggered `finish()`, reporting
+  // partial `12` of `123` as complete.
   @Test
   func `Cancellation Is Not Reported As Document Completion`() async throws {
     let (input, continuation) = AsyncStream<[UInt8]>.makeStream()

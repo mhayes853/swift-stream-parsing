@@ -1,26 +1,15 @@
-/// A binary floating-point type with a fast decimal conversion path.
+/// Binary floating-point type with a fast decimal conversion hook.
 ///
-/// The default number initializer tries Clinger's exact conversion, then
-/// ``streamConvertDecimal(magnitude:exponent:negative:)``, and finally the library's
-/// complete-token fallback, normally using `LosslessStringConvertible`. An
-/// overflowed decimal accumulator goes directly to that fallback.
-///
-/// The default fast conversion uses Eisel–Lemire with the shared powers of ten
-/// from 10^-342 through 10^308. It supports finite binary formats with up to 64 bits
-/// of precision, including `Float16`, `Float`, `Double`, and `Float80` where available.
-/// Zero is accepted for every exponent.
-/// Other formats can provide their own conversion or use the complete-token fallback.
+/// Parsing tries Clinger's exact path, ``streamConvertDecimal(magnitude:exponent:negative:)``
+/// (defaulting to Eisel–Lemire for up to 64-bit significands), and finally a complete-token
+/// `LosslessStringConvertible` fallback (used directly on accumulator overflow).
 public protocol StreamFastFloatConvertible:
   BinaryFloatingPoint, LosslessStringConvertible, StreamNumberConvertible
 {
-  /// Attempts conversion of `(-1)^negative * magnitude * 10^exponent`.
+  /// Converts `(-1)^negative * magnitude * 10^exponent`, finite and rounded to nearest-even
+  /// (preserving `-0.0` and allowing underflow to signed zero).
   ///
-  /// A successful conversion must be finite and correctly rounded to nearest,
-  /// ties to even. Preserve negative zero and permit underflow to signed zero.
-  ///
-  /// Return `nil` when the fast path cannot determine a finite result, for example
-  /// when a nonzero input's exponent is outside its range. This requests the complete-token
-  /// fallback; it does not establish that the input is invalid or unrepresentable.
+  /// Return `nil` to defer to the complete-token fallback rather than rejecting the input.
   static func streamConvertDecimal(
     magnitude: UInt64,
     exponent: Int,

@@ -2,9 +2,7 @@
 
 import PackageDescription
 
-// The benchmark suite lives in its own package because `ordo-one/benchmark` requires a
-// higher minimum deployment target than `swift-stream-parsing` itself supports, and SwiftPM
-// applies platform requirements package-wide rather than per-target.
+// Separate package because `ordo-one/benchmark` needs macOS 14+, and SwiftPM platforms are package-wide.
 let package = Package(
   name: "swift-stream-parsing-benchmarks",
   platforms: [.macOS(.v14)],
@@ -25,8 +23,6 @@ let package = Package(
     .package(url: "https://github.com/mattt/swift-yyjson.git", from: "0.6.0")
   ],
   targets: [
-    // Models parsed from `StreamParsingBenchmarks` across a module boundary, the way a library
-    // user's models are. See `CrossModuleModels.swift`.
     .target(
       name: "StreamParsingBenchmarkModels",
       dependencies: [

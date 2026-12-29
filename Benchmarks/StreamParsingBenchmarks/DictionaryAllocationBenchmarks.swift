@@ -32,10 +32,7 @@ private struct SpanDictionaryAllocationSink: StreamParseSink {
   mutating func null() {}
 }
 
-// The materialising comparison sink this file used to carry has been removed: it was a prototype
-// of what the parser would cost without `_openValue`, and that comparison is settled and recorded
-// in PROGRESSION.md. The span row below is kept as a malloc-count regression guard on the
-// shipped path — a repeated long key must not allocate per occurrence.
+// A malloc-count guard: a repeated long key must not allocate per occurrence.
 func dictionaryAllocationBenchmarks() {
   let configuration = Benchmark.defaultConfiguration
 

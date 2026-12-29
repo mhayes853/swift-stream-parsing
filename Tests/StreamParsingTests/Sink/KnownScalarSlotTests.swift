@@ -4,12 +4,6 @@ import Testing
 import StreamParsing
 import StreamParsingCore
 
-// Scalars that reach an array element, a dictionary value, a SIMD lane or an `InlineArray` slot
-// of a kind the library knows are written by a typed store at the slot, with no schema closure
-// in between. These pin the array, dictionary and SIMD kinds end to end (`InlineArray` slots are
-// pinned in Support/InlineArrayTests.swift), alongside the routes that still go through the
-// closures (a custom scalar), so the two agree on values, nulls and refusals.
-
 @StreamParseable
 private struct KindContainers: Equatable {
   var bytes: [Int8] = []
@@ -26,7 +20,6 @@ private struct KindContainers: Equatable {
   var directions: [SIMD3<Float>] = []
 }
 
-// A scalar the library has no layout for: it must still arrive through the closures.
 private struct Celsius: StreamNumberConvertible, StreamInitializable, Equatable {
   var degrees: Double
   static func streamInitialValue() -> Self { Self(degrees: 0) }

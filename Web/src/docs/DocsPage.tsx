@@ -94,7 +94,6 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
   }
 ];
 
-// `section` is the part of the route after `#/docs/`, or null at the top of the guide.
 export function DocsPage({ section }: { section: string | null }) {
   useEffect(() => {
     if (SECTIONS.some(({ id }) => id === section)) {

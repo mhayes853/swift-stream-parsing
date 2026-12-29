@@ -53,7 +53,6 @@
   margin: 8px 0 0;
 }
 .chart-legend div { position: relative; padding-left: 22px; line-height: 1.45; }
-/* The mark the chart draws for this series. */
 .chart-legend div::before {
   content: "";
   position: absolute;
@@ -114,7 +113,6 @@
 .chart-bar { height: 10px; translate: 0 -50%; border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
 .chart-point { box-sizing: border-box; height: 11px; width: 11px; border: 2px solid var(--ink); background: var(--fill, var(--ink)); translate: -50% -50%; border-radius: var(--radius-pill); }
 .chart-reading[data-series="0"] i { box-shadow: var(--glow-2); }
-/* A reader that was not run on this payload says why where its mark would be. */
 .chart-track:has(em) { background: none; }
 .chart-track em { position: absolute; left: 0; top: 50%; translate: 0 -50%; padding-right: 10px; background: var(--surface-1); font-style: normal; color: var(--text-secondary); white-space: nowrap; }
 /* One bar a payload, so there is no series to name. */

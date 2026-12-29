@@ -30,9 +30,7 @@ struct ValueBox<Content: StreamParseable & Equatable>: Equatable {
 
 extension ValueToolCall.Partial: Equatable {}
 
-// The value a stream holds after `prefix`, fed whole and then one byte at a time. Both are returned
-// because they take different routes through the sink: a whole feed never writes an open container
-// back, and a byte feed does it after every byte.
+// Whole feed never writes open containers back; byte feed does after every byte.
 private func values(afterPrefix prefix: String) throws -> (whole: StreamValue, byteFed: StreamValue) {
   var whole = PartialsStream<StreamValue>(from: .json())
   try whole.next(Array(prefix.utf8))
@@ -45,7 +43,6 @@ private func values(afterPrefix prefix: String) throws -> (whole: StreamValue, b
 struct `StreamValue tests` {
   // MARK: - Whole documents
 
-  // Each scalar is its own document, so this is the root route: no frame is ever pushed.
   @Test(arguments: [
     ("null", StreamValue.null),
     ("true", .bool(true)),
@@ -67,8 +64,6 @@ struct `StreamValue tests` {
     expectNoDifference(try json.utf8.parse(StreamValue.self, from: .json()), expected)
   }
 
-  // An integer is `.int` exactly when it fits `Int`; one digit past `Int.max` is the nearest
-  // `Double`, and so is anything written with more than nineteen digits.
   @Test
   func `An integer too large for Int is a rounded double`() throws {
     expectNoDifference(
@@ -87,7 +82,6 @@ struct `StreamValue tests` {
     )
   }
 
-  // A number no `Double` holds is the one token a `StreamValue` refuses.
   @Test
   func `A number out of Double's range is rejected`() {
     #expect(streamFailureReason("1e999", as: StreamValue.self) == .typeMismatch)
@@ -112,10 +106,6 @@ struct `StreamValue tests` {
     expectNoDifference(try json.utf8.parse(StreamValue.self, from: .json()), expected)
   }
 
-  // An array that has held only numbers widens its first block where it would have sealed it, so
-  // each count is one side of a block boundary before or after that. The second document ends the
-  // run of numbers with a string at the same position and carries on, which is the array that
-  // widened and then has to seal a block holding something that needs destroying.
   @Test(arguments: [1, 31, 32, 33, 127, 128, 129, 300])
   func `A long array of numbers keeps every element in order`(count: Int) throws {
     let numbers = (0..<count).map { StreamValue.int($0) }
@@ -149,8 +139,6 @@ struct `StreamValue tests` {
 
   // MARK: - Mid-stream
 
-  // What a reader sees at each prefix, which is the type's contract: a key with no value yet is
-  // `null`, a number appears when its token ends, a string shows the bytes so far.
   @Test(arguments: [
     ("{", StreamValue.object([:])),
     (#"{"a":"#, ["a": nil]),
@@ -170,8 +158,6 @@ struct `StreamValue tests` {
     expectNoDifference(byteFed, expected)
   }
 
-  // Every split point of a document that has each token kind at more than one depth, escapes and
-  // multi-byte text included: the open containers are written back at each boundary and resumed.
   @Test
   func `Every chunk boundary produces the same value`() throws {
     try expectChunkBoundaryEquivalence(
@@ -182,9 +168,6 @@ struct `StreamValue tests` {
     try expectChunkBoundaryEquivalence(#""just a string, long enough to leave the inline bytes of a StreamString and spill into a block""#, as: StreamValue.self)
   }
 
-  // A state taken mid-parse must not change as the parse continues. An open container is copied
-  // into the value at the end of every call and keeps being written beside it, so this is the
-  // test that the copy and the container do not share anything a later write touches.
   @Test
   func `A state taken mid-stream does not change afterwards`() throws {
     let long = String(repeating: "abcdefghij", count: 30)
@@ -208,8 +191,6 @@ struct `StreamValue tests` {
     expectNoDifference(finished, try json.utf8.parse(StreamValue.self, from: .json()))
   }
 
-  // The write-back is the sink's and the parser's between them, not the stream's: a sink fed by
-  // the parser directly has to read the same value after every call that a stream reads.
   @Test
   func `A sink fed without a stream reads the same states`() throws {
     let json =
@@ -242,7 +223,6 @@ struct `StreamValue tests` {
 
   // MARK: - Repeated keys
 
-  // A typed container resumes on a repeated key; a `StreamValue` is whatever arrived last.
   @Test
   func `A repeated key keeps the last value`() throws {
     let cases: [(String, StreamValue)] = [
@@ -259,10 +239,6 @@ struct `StreamValue tests` {
 
   // MARK: - Repeated shapes
 
-  // An object adopts the key list of an earlier object with the same first key and shares its
-  // storage, so each of these is a way the two can then differ: not at all, shorter, longer,
-  // diverging part way, two variants alternating, a key repeated inside the adopted list, and wide
-  // enough to carry a slot table. The expected values are literals, which never share anything.
   @Test(arguments: [
     (
       #"[{"a":1,"b":2,"c":3},{"a":4,"b":5,"c":6},{"a":7,"b":8,"c":9}]"#,
@@ -321,9 +297,6 @@ struct `StreamValue tests` {
     try expectChunkBoundaryEquivalence(json, as: StreamValue.self)
   }
 
-  // The second object holds a prefix of the first one's key list. The keys past the prefix are in
-  // the storage they share and must not be readable through it: not counted, not iterated, not
-  // found by key -- with and without a slot table, which indexes the whole list.
   @Test(arguments: [3, 12])
   func `An object shorter than the list it adopted has only its own keys`(width: Int) throws {
     let keys = (0..<width).map { "key\($0)" }
@@ -341,9 +314,6 @@ struct `StreamValue tests` {
     #expect(short.hashValue == (["key0": 100, "key1": 101] as StreamDictionary<StreamValue>).hashValue)
   }
 
-  // Writing to an object that shares its key list must not reach the object it shares it with,
-  // whichever of the two is written and whether the key is new, present, or one of the shared
-  // list's keys this object does not have.
   @Test
   func `Writing to an object that shares a key list leaves the other alone`() throws {
     let json = #"[{"a":1,"b":2,"c":3},{"a":4,"b":5,"c":6},{"a":7}]"#
@@ -366,8 +336,6 @@ struct `StreamValue tests` {
     )
   }
 
-  // Keys are bytes. A key that is canonically equivalent to the predicted one but spelled with
-  // different bytes is a different key, and must be stored as it arrived.
   @Test
   func `A key equivalent to the predicted one but spelled differently is its own key`() throws {
     let json = "[{\"a\":1,\"\u{E9}\":2},{\"a\":3,\"e\u{301}\":4},{\"a\":5,\"\u{E9}\":6}]"
@@ -380,9 +348,6 @@ struct `StreamValue tests` {
     #expect(try #require(parsed[1]?.objectValue)["\u{E9}"] == nil)
   }
 
-  // Every state on the way through objects that share a key list, against a stream fed the same
-  // prefix whole: an object mid-way through an adopted list is copied into the value at the end of
-  // each call, and the copy has to stay what it was while the list goes on being matched.
   @Test
   func `A state taken while a key list is being matched does not change afterwards`() throws {
     let json =
@@ -410,8 +375,6 @@ struct `StreamValue tests` {
     expectNoDifference(finished, try json.utf8.parse(StreamValue.self, from: .json()))
   }
 
-  // The key lists outlive the document: a reused stream starts the next one with the last one's
-  // shapes, including after a reset mid-object, and must read it no differently for that.
   @Test
   func `A reused stream parses objects it has seen the shape of`() throws {
     let first = #"[{"id":1,"name":"a","on":true},{"id":2,"name":"b","on":false}]"#
@@ -435,7 +398,6 @@ struct `StreamValue tests` {
     )
   }
 
-  // The typed containers of values take the same route as a value's own.
   @Test
   func `Typed containers of values share key lists like a value's own`() throws {
     let json =
@@ -452,8 +414,6 @@ struct `StreamValue tests` {
 
   // MARK: - Depth, failure and reuse
 
-  // The cells an open container lives in are indexed by frame depth, so the deepest legal
-  // document uses the last one, and one level deeper must fail without opening anything.
   @Test
   func `The deepest legal nesting parses and one level deeper is rejected`() throws {
     let depth = 64
@@ -471,8 +431,6 @@ struct `StreamValue tests` {
     expectNoDifference(whole, byteFed)
   }
 
-  // A document abandoned with containers open, then the same stream reused: the open containers
-  // are dropped by `reset`, and the cells are reused by the next document.
   @Test
   func `A stream reset mid-document parses the next one cleanly`() throws {
     var stream = PartialsStream<StreamValue>(from: .json())
@@ -483,7 +441,6 @@ struct `StreamValue tests` {
     expectNoDifference(finished, [["c": 2]])
   }
 
-  // A grammar error inside open containers leaves them to the sink's teardown.
   @Test
   func `A malformed document inside open containers fails without leaking its partial`() {
     func fails(_ json: String) -> Bool {
@@ -523,8 +480,6 @@ struct `StreamValue tests` {
     }
   }
 
-  // The optional member the default partial gives it: a `null` clears it to `nil`, where the
-  // value itself, anywhere it is not optional, reads `.null`.
   @Test
   func `A null clears an optional member and is a case everywhere else`() throws {
     var cleared = PartialsStream<ValueToolCall>(from: .json())
@@ -566,8 +521,6 @@ struct `StreamValue tests` {
     try expectChunkBoundaryEquivalence(json, as: ValueEnvelope.self)
   }
 
-  // Elements and dictionary values of a typed container: the slot is the container's own open
-  // element, so the value is written back into storage that is not a `StreamValue`'s.
   @Test
   func `Typed arrays and dictionaries hold values of mixed shape`() throws {
     let json = #"{"items":[1,"two",[3],{"four":4},null],"lookup":{"a":[1],"b":{"c":"d"},"e":5}}"#
@@ -583,7 +536,6 @@ struct `StreamValue tests` {
     try expectChunkBoundaryEquivalence(#"{"x":[1,{"y":null}]}"#, as: [String: StreamValue].self)
   }
 
-  // A generic member is routed without the macro seeing its type, through the delegated schema.
   @Test
   func `A generic member bound to StreamValue takes every shape of value`() throws {
     let json = #"{"content":{"a":[1,"b"]}}"#
@@ -608,8 +560,6 @@ struct `StreamValue tests` {
     try expectChunkBoundaryEquivalence(#"{"a":[1,{"b":null}]}"#, as: StreamValue?.self)
   }
 
-  // A schema that is not a `StreamValue`'s still refuses a container it cannot hold: the branch
-  // that now opens one is the branch that reported this.
   @Test
   func `Other destinations still reject a container they cannot hold`() {
     #expect(streamFailureReason("[1]", as: Int.self) == .typeMismatch)
@@ -644,8 +594,7 @@ struct `StreamValue tests` {
   @Test
   func `A value round-trips through Codable as the JSON it stands for`() throws {
     let value: StreamValue = ["a": [1, 2.5, "s", true, nil], "b": ["c": [:]]]
-    // Sorted, so the parse below reads the members in the order the literal declares them:
-    // object equality is order sensitive, and `JSONEncoder`'s default order is not stable.
+    // `StreamValue` object equality is order-sensitive and `JSONEncoder`'s default order is unstable.
     let encoder = JSONEncoder()
     encoder.outputFormatting = .sortedKeys
     let data = try encoder.encode(value)

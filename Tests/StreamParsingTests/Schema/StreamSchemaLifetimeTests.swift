@@ -7,10 +7,8 @@ import Testing
   import Dispatch
 #endif
 
-// A container root's schema is a *computed* property (a generic type cannot hold a stored
-// static), and `PartialsStream.init` reads it. Two things followed from that and are pinned here:
-// the element template the schema captures used to be leaked outright, once per stream init; and
-// the whole schema -- field table, closure contexts, template -- used to be rebuilt per init.
+// Pins two bugs in computed generic `streamSchema`: template leaks and full schema rebuilds per
+// stream init.
 @Suite
 struct `Stream Schema Lifetime Tests` {
   @Test
@@ -23,7 +21,6 @@ struct `Stream Schema Lifetime Tests` {
     @Test
     func `Stream Init Reuses The Cached Schema`() throws {
       let schema = StreamArray<Int>.streamSchema
-      // Warms every other allocation the first stream makes, so the count below covers the loop.
       _ = PartialsStream(initialValue: StreamArray<Int>(), from: .json())
       let before = _streamTemplateStorageCounts.total
 
@@ -35,11 +32,8 @@ struct `Stream Schema Lifetime Tests` {
       }
 
       #expect(StreamArray<Int>.streamSchema === schema)
-      // Other suites run concurrently and each new element type they touch allocates one template,
-      // so this is a growth-rate assertion rather than an equality. A rebuild per init would
-      // allocate `iterations` templates; concurrent noise is bounded by the number of distinct
-      // element types the other suites touch (tens), so half the iterations separates the two
-      // by a wide margin on either side.
+      // Concurrent suites allocate templates for other element types, so assert bounded growth
+      // rather than zero.
       let allocated = _streamTemplateStorageCounts.total - before
       #expect(
         allocated * 2 < iterations,
@@ -88,7 +82,6 @@ struct `Stream Schema Lifetime Tests` {
   }
 }
 
-// `_StreamLock` guards the generic schema caches above, so it is pinned alongside them.
 @Suite
 struct `Stream Lock Tests` {
   #if canImport(Dispatch) && !hasFeature(Embedded)

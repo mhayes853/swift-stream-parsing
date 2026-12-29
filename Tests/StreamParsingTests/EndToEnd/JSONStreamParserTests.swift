@@ -353,8 +353,6 @@ struct `JSONStreamParser tests` {
       )
     }
 
-    // A number contributes nothing until its token ends: `12` is not a prefix of `1234` in any
-    // useful sense, so a chunk boundary mid-token leaves the member `nil`.
     @Test
     func `A Number Split Across Chunks Reports Nothing Until It Ends`() throws {
       var stream = PartialsStream(
@@ -697,12 +695,8 @@ struct `JSONStreamParser tests` {
       )
     }
 
-    // Three runs, not two, and the middle one is the point: an entry exists from the moment its
-    // key does, holding the value type's initial value until the document supplies one. A
-    // dictionary is the only container with a window there — a key arrives, and the value follows
-    // — and this is what a non-optional value has always shown in it. An optional shows the same
-    // thing now that its slot is opened materialised, where it used to show `nil` because
-    // `Optional.streamInitialValue()` happens to be `nil`.
+    // An optional dictionary entry opens materialized with its initial value (`0`) as soon as its
+    // key lands, before `null` arrives.
     @Test
     func `Streams JSON Object With Nullable Value Into Dictionary`() throws {
       let json = "{\"maybe\":null}"
@@ -1039,10 +1033,6 @@ struct `JSONStreamParser tests` {
       )
     }
 
-    // Every one of these parses as a number and is then refused by the destination, which is the
-    // same rejection with a different destination type each time. The scalar roots are the point:
-    // an `Int32`, a `UInt32`, an `Int8`, a `Float` and a `Double` as a *root* resolve through
-    // paths no container test reaches.
     @Test(arguments: [
       TypeMismatchCase("[18446744073709551616]", as: StreamArray<UInt64>.self),
       TypeMismatchCase("2147483648", as: Int32.self),
@@ -1098,9 +1088,6 @@ struct `JSONStreamParser tests` {
       )
     }
 
-    // A token whose kind the destination cannot hold, at a root and at an object field. The
-    // array-element pairings live in `PartialSinkFailureTests`, which runs them at three chunk
-    // sizes rather than in bulk only.
     @Test(arguments: [
       TypeMismatchCase("\"123\"", as: Int.self),
       TypeMismatchCase("{\"value\": \"123\"}", as: IntValueContainer.Partial.self),
@@ -1191,7 +1178,6 @@ struct `JSONStreamParser tests` {
 
 }
 
-// The helpers below take the type being parsed, for a destination that is not its own partial.
 private func expectJSONStreamedValues<T: StreamParseable>(
   _ json: String,
   format: JSONStreamFormat = .json(),
@@ -1256,8 +1242,6 @@ private func expectJSONParsingError<T: StreamParseable>(
   }
 }
 
-// The runs form, for sequences where most entries repeat their predecessor. The flat form below
-// stays for short sequences, where spelling out every state is clearer than compressing it.
 private func expectJSONStreamedValues<T: StreamParseable & Equatable>(
   _ json: String,
   format: JSONStreamFormat = .json(),
@@ -1287,8 +1271,7 @@ private func expectJSONStreamedValues<T: StreamParseable & Equatable>(
   line: UInt = #line
 ) throws where T.Partial == T {
   let values = try json.utf8.partials(initialValue: initialValue, from: format)
-  // Recording mode, for regenerating these sequences when the parser's timing changes on
-  // purpose. It skips the assertion, so it must never be set in CI.
+  // Recording mode for regenerating expectations when timing changes intentionally; unset in CI.
   if ProcessInfo.processInfo.environment["STREAM_PARSING_RECORD"] != nil {
     print("STREAM_RECORD|\(line)|\(String(reflecting: T.self))|\(swiftLiteral(values))")
     return
@@ -1321,9 +1304,7 @@ private func expectJSONStreamedValuesBeforeError<T: StreamParseable & Equatable>
   expectNoDifference(partials, expected)
 }
 
-// A type-mismatch rejection is the same assertion with a different destination type each time, so
-// the destination travels with the case rather than forcing one eight-line test per type. The
-// closure keeps the value out of the argument list, where a non-`Sendable` root could not go.
+// Closure keeps non-`Sendable` roots out of the `Sendable` test argument list.
 struct TypeMismatchCase: @unchecked Sendable, CustomStringConvertible {
   let description: String
   private let body: () throws -> Void
@@ -1452,10 +1433,6 @@ struct RawNumbers: RawRepresentable, Hashable, Sendable {
   }
 }
 
-// A `RawRepresentable` whose initializer can decline has no total conversion of its own, so it
-// names the value it would rather fall back to. This is the migration for the `init(orInitial:)`
-// requirement: `Partial == Self` and `StreamInitializable` conformers get it for free, and a
-// failable `RawRepresentable` is the case that has to say what it wants.
 extension RawNumbers: StreamInitializable {
   static func streamInitialValue() -> RawNumbers { RawNumbers(rawValue: [])! }
 }
@@ -1600,8 +1577,6 @@ struct `JSONDump tests` {
   private let url64Kb = Bundle.module.url(forResource: "64KB", withExtension: "json")!
   private let url512Kb = Bundle.module.url(forResource: "512KB", withExtension: "json")!
 
-  // Both partial member modes, byte fed and chunked, encode to the same JSON once every member has
-  // arrived, so each corpus has one snapshot and every row is held to it.
   @Test
   func `Small JSON Dump Optional`() throws {
     try self.assertSnapshot(of: StreamArray<ProfileOptional.Partial>.self, from: self.url64Kb)

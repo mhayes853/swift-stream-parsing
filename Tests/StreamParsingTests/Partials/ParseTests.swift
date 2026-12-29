@@ -20,8 +20,7 @@ struct `Parse Tests` {
     expectNoDifference(profile, Profile(id: 4, name: "Blob", tags: ["a", "é"]))
   }
 
-  // `String.UTF8View` has contiguous storage only for native strings, and a `LazySequence`
-  // never does: this is the byte-at-a-time fallback inside `PartialsStream.next(_:)`.
+  // `LazySequence` lacks contiguous storage, exercising the byte-at-a-time fallback in `next(_:)`.
   @Test
   func `Parses A Non Contiguous Sequence Into The Model`() throws {
     let bytes = Self.document.utf8.lazy.map { $0 }
@@ -35,8 +34,6 @@ struct `Parse Tests` {
     expectNoDifference(profile, Profile(id: 4, name: "Blob", tags: ["a", "é"]))
   }
 
-  // Every split, including the ones inside "é"'s two bytes, so a chunk boundary inside a token
-  // or a scalar is exercised by the chunked overload rather than only by `PartialsStream`.
   @Test
   func `Parses Chunks Split At Every Offset`() throws {
     let bytes = Array(Self.document.utf8)
@@ -114,7 +111,6 @@ struct `Parse Tests` {
     expectNoDifference(profile, Profile(id: 4, name: "Blob", tags: ["a", "é"]))
   }
 
-  // Thrown on the chunk that provokes it: the second chunk is never requested.
   @Test
   func `Async Parse Throws Before The Sequence Ends`() async throws {
     let (chunks, continuation) = AsyncStream<[UInt8]>.makeStream()
@@ -136,8 +132,6 @@ struct `Parse Tests` {
     }
   }
 
-  // A sequence that is not `Sendable`, iterated from the main actor: what the `#isolation`
-  // parameter is for.
   @MainActor
   @Test
   func `Async Parse Accepts A Non Sendable Sequence`() async throws {

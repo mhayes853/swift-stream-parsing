@@ -4,7 +4,6 @@ import SwiftSyntax
 import SwiftSyntaxBuilder
 import SwiftSyntaxMacros
 
-/// A downstream macro supplies its own field model and adds its own view API.
 struct SupportPartialMacro: MemberMacro {
   static func expansion(
     of node: AttributeSyntax,
@@ -140,10 +139,8 @@ struct SupportFullPartialMacro: MemberMacro {
   }
 }
 
-/// A downstream macro that also makes the whole type `StreamParseable`.
-///
-/// `total` is internal on a public type, so this host knows `streamPartialValue` cannot be
-/// inlined and says so; the plan itself only sees the partial's access.
+// `total` is internal on a public type, so this host knows `streamPartialValue` cannot be inlined
+// and says so; the plan itself only sees the partial's access.
 struct SupportModelMacro: ExtensionMacro {
   static func expansion(
     of node: AttributeSyntax,
@@ -184,8 +181,8 @@ struct SupportModelMacro: ExtensionMacro {
   }
 }
 
-/// A downstream enum macro using what `@StreamParseable` cannot spell: a converted associated
-/// value, a custom payload name, and partial hooks.
+// Uses what `@StreamParseable` cannot spell: a converted associated value, a custom payload name,
+// and partial hooks.
 struct SupportActivityMacro: ExtensionMacro {
   static func expansion(
     of node: AttributeSyntax,

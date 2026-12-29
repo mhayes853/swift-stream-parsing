@@ -2,24 +2,17 @@ import SwiftDiagnostics
 import SwiftSyntax
 import SwiftSyntaxMacros
 
-/// A macro argument written in a spelling `StreamMacroArguments` cannot read.
-///
-/// Collected rather than emitted. A macro with more than one role reads the same arguments in
-/// each, and has to diagnose from only one of them, or every message is emitted twice.
+/// Unparseable macro argument error collected by `StreamMacroArguments`.
+/// Collected rather than emitted so multi-role macros can diagnose from a single role.
 public struct StreamMacroArgumentError: Error, Sendable, CustomStringConvertible {
-  /// Where the error is diagnosed: the argument's expression, or the attribute for a combination
-  /// of arguments.
   public let node: Syntax
-  /// The explanation, naming the argument as it is written at the use site.
   public let message: String
 
-  /// Creates an error diagnosed at `node`.
   public init(node: some SyntaxProtocol, message: String) {
     self.node = Syntax(node)
     self.message = message
   }
 
-  /// An error diagnostic at `node`.
   public var diagnostic: Diagnostic {
     Diagnostic(node: self.node, message: MacroExpansionErrorMessage(self.message))
   }
@@ -27,47 +20,20 @@ public struct StreamMacroArgumentError: Error, Sendable, CustomStringConvertible
   public var description: String { self.message }
 }
 
-/// The stream generation options an attribute writes, read from their spelling, never evaluated.
-///
-/// Reading is best effort: an argument the attribute does not write stays `nil`, as does one
-/// written in a spelling that cannot be read, which adds to `errors` instead. Arguments with other
-/// labels are ignored, so a macro that accepts some of these options beside its own can read its
-/// attribute directly, and every macro reads the same spellings and explains a wrong one the same
-/// way. An explicit `nil` counts as unwritten, as the optional parameters it defaults are.
-///
-/// | Label | Accepted spelling |
-/// | --- | --- |
-/// | `partialMembers:` | `.optional`, `.initialValue` |
-/// | `partialStrings:` | `.streamString`, `.string` |
-/// | `keyDecodingStrategy:` | any expression; see `StreamGenerationConfiguration` |
-/// | `schemaCache:` | any expression; see `StreamGenerationConfiguration` |
-/// | `key:` | a nonempty string literal |
-/// | `keyNames:` | a nonempty array of nonempty string literals |
-/// | `initialCapacity:` | an integer literal, in any radix |
-/// | `completedConversion:` | `Strategy.self` |
-///
-/// A member spelling may name its type (`StreamPartialStrings.string`). A string literal may not
-/// interpolate: `"a\(1)b"` is an error, not the key `ab`.
+/// Stream generation options parsed syntactically from a macro attribute (best effort, never evaluated).
+/// Unknown labels and explicit `nil` are ignored; malformed known labels (`partialMembers:`,
+/// `partialStrings:`, `keyDecodingStrategy:`, `schemaCache:`, `key:`, `keyNames:`, `initialCapacity:`, `completedConversion:`) record into `errors`.
 public struct StreamMacroArguments: Sendable {
-  /// For `StreamObjectGeneration(partialMembers:)`.
   public var partialMembers: StreamPartialMembers?
-  /// For `StreamParseableField.partialStrings`.
   public var partialStrings: StreamPartialStrings?
-  /// For `StreamGenerationConfiguration.keyDecodingStrategy`.
   public var keyDecodingStrategy: ExprSyntax?
-  /// For `StreamGenerationConfiguration.schemaCache`.
   public var schemaCache: ExprSyntax?
-  /// `key:` or `keyNames:`, for `StreamParseableField.explicitKeys` or
-  /// `StreamParseableEnumCase.explicitKeys`, which a key decoding strategy does not convert.
+  /// Parsed from `key:` or `keyNames:` (not transformed by `keyDecodingStrategy`).
   public var explicitKeys: [String]?
-  /// For `StreamParseableField.initialCapacity`.
   public var initialCapacity: Int?
-  /// The strategy type, for `StreamParseableField.completedConversion`.
   public var completedConversion: TypeSyntax?
-  /// The arguments written in a spelling that cannot be read, in source order.
   public var errors: [StreamMacroArgumentError]
 
-  /// Creates a set of options directly, for a macro that spells them its own way.
   public init(
     partialMembers: StreamPartialMembers? = nil,
     partialStrings: StreamPartialStrings? = nil,
@@ -88,8 +54,7 @@ public struct StreamMacroArguments: Sendable {
     self.errors = errors
   }
 
-  /// Reads the options `attribute` writes. Error messages name it as written:
-  /// `@StreamParseable(partialStrings:) requires .streamString or .string.`
+  /// Parses known stream options from `attribute`, naming it as written in any `errors`.
   public init(parsing attribute: AttributeSyntax) {
     let arguments = attribute.arguments?.as(LabeledExprListSyntax.self) ?? []
     self.init(
@@ -99,8 +64,6 @@ public struct StreamMacroArguments: Sendable {
     )
   }
 
-  // Error messages name each argument `@<attributeName>(<label>:)`; one about a combination of
-  // arguments is diagnosed at `node`.
   private init(parsing arguments: LabeledExprListSyntax, attributeName: String, at node: some SyntaxProtocol) {
     self.init()
     func written(_ label: String) -> ExprSyntax? {
@@ -186,8 +149,7 @@ extension StreamMacroArguments {
     return TypeSyntax(stringLiteral: base.trimmedDescription)
   }
 
-  // A negative number is a prefix operator applied to a literal, not a literal, so it is an
-  // error, as is a literal too large for `Int`.
+  // Negative numbers are prefix operator expressions, not literals, so they are rejected here.
   private static func initialCapacity(
     _ expression: ExprSyntax,
     label: String
@@ -237,8 +199,7 @@ extension StreamMacroArguments {
     return keys
   }
 
-  /// The member an option's spelling names, with or without a base: `.string` and
-  /// `StreamPartialStrings.string` both read as `string`.
+  // Accepts bare or qualified member spellings (`.string`, `StreamPartialStrings.string`).
   private static func memberName(_ expression: ExprSyntax) -> String? {
     guard let member = expression.as(MemberAccessExprSyntax.self),
       member.declName.argumentNames == nil

@@ -3,9 +3,6 @@ import Testing
 
 import StreamParsingCore
 
-// Records every key and where its span pointed. A key that arrives whole inside a chunk is a
-// borrow into the parser's input; one the chunk cuts is reassembled in the parser's buffer. Both
-// deliver the same bytes, and the test below pins which is which.
 struct KeyRecordingSink: StreamParseSink {
   var streamFailure: StreamSinkFailure?
   private(set) var keys = [String]()
@@ -88,8 +85,6 @@ struct `JSON parser buffer tests` {
 
   // MARK: - Buffer exhaustion
 
-  // A key contained in one chunk is handed over in place, like a number, so the buffer size does
-  // not limit it. Spanning a chunk boundary is what forces the copy, and there the size applies.
   @Test
   func `A key longer than the buffer parses when it arrives whole`() throws {
     let storage = UnsafeMutableBufferPointer<UInt8>.allocate(capacity: 64)
@@ -116,8 +111,6 @@ struct `JSON parser buffer tests` {
     expectNoDifference(error?.reason, .bufferExhausted)
   }
 
-  // A number contained in one chunk is already contiguous and is handed over in place, so the
-  // buffer size does not limit it.
   @Test
   func `A number longer than the buffer parses when it arrives whole`() throws {
     let storage = UnsafeMutableBufferPointer<UInt8>.allocate(capacity: 64)
@@ -129,7 +122,6 @@ struct `JSON parser buffer tests` {
     try parse("[\(digits)]", into: &sink, buffer: storage)
   }
 
-  // Spanning a chunk boundary is what forces the copy, and there the buffer size does apply.
   @Test
   func `A number spanning chunks beyond the buffer fails cleanly`() throws {
     let storage = UnsafeMutableBufferPointer<UInt8>.allocate(capacity: 64)

@@ -20,7 +20,6 @@ import { framesOf, moduleFor } from "./scenes";
 import type { Scene, Step, WalkthroughTrace } from "./types";
 import "./walkthrough.css";
 
-/** The home page's centrepiece: one document, fed to the parser a chunk at a time. */
 export function Walkthrough({ trace, failure }: { trace: WalkthroughTrace | null; failure: string | null }) {
   if (failure !== null) {
     return (
@@ -33,13 +32,11 @@ export function Walkthrough({ trace, failure }: { trace: WalkthroughTrace | null
   return <WalkthroughPlayer trace={trace} start={startFrom(window.location.search)} />;
 }
 
-/** Playback rates on offer. */
 const SPEEDS = [1, 2, 4];
 
 const frameCount = (trace: WalkthroughTrace) => (scene: Scene, step: Step) => framesOf(scene, { trace, step }).length;
 
 export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughTrace; start?: Start | null }) {
-  // Two lists over the same trace: a beat per scene, or a beat per frame of every scene.
   const [detail, setDetail] = useState(start?.frame !== undefined);
   const lists = useMemo(
     () => ({ overview: beats(trace, frameCount(trace), false), detail: beats(trace, frameCount(trace), true) }),
@@ -51,7 +48,6 @@ export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughT
   const beatMs = (detail ? 1000 : 1500) / speed;
   const player = usePlayer(list.length, beatMs, initial);
   const beat = list[player.index];
-  // Which way the last move went, so what leaves the stage goes that way and what arrives follows.
   const [moved, setMoved] = useState<{ index: number; way: Direction }>({ index: player.index, way: 1 });
   if (moved.index !== player.index) setMoved({ index: player.index, way: direction(moved.index, player.index, moved.way) });
   const swap = { direction: moved.way, ms: swapMs(beatMs) };
@@ -59,7 +55,6 @@ export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughT
   const scene = beat.scene >= 0 ? step.scenes[beat.scene] : undefined;
   const context: SceneContext = { trace, step };
   const current: SceneFrame = scene ? framesOf(scene, context)[beat.frame] : { ...plainNote(step), marks: [] };
-  // The step's effects are shown on its last beat.
   const shown = panelState(trace, step, list[player.index + 1]?.step !== beat.step);
   const segments = useMemo(() => chunkSegments(trace, list), [trace, list]);
 
@@ -71,8 +66,7 @@ export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughT
   const seekStep = (index: number, sceneIndex = 0) =>
     player.seek(locate(list, { step: index, scene: trace.steps[index].scenes.length === 0 ? -1 : sceneIndex }));
 
-  // Stepped through, a drawing too tall for the stage follows the row in hand. Drawn finished, it
-  // is read from the top.
+  // In detail mode, scroll overflowing drawings to keep the active row in view.
   const stage = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const drawing = stage.current?.querySelector(".wt-swap-item:not(.out) > .vec-stack");
@@ -200,8 +194,6 @@ export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughT
 
       <div className="wt-body">
         <div ref={stage} className="wt-stage">
-          {/* Three slots, each replaced only when what it holds is: the title with the step, the
-              note with the beat, the drawing with the scene. */}
           <Swap id={`${step.index}`} {...swap}>
             <header className="wt-stage-head">
               <h2>
@@ -221,8 +213,6 @@ export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughT
           <Swap id={`${step.index}-${beat.scene}-${beat.frame}`} className="wt-swap-note" live {...swap}>
             <StepNote op={current.op}>{current.note}</StepNote>
           </Swap>
-          {/* A scene is one drawing from its first frame to its last, and never inherits the
-              animation state of the one before. */}
           <Swap id={`${step.index}-${beat.scene}`} className="wt-swap-drawing" {...swap}>
             {scene && View ? (
               <View scene={scene} frame={beat.frame} context={context} />
@@ -258,7 +248,6 @@ export function WalkthroughPlayer({ trace, start = null }: { trace: WalkthroughT
   );
 }
 
-/** The last beat: the value the parse ended on, as the recording printed it. */
 function Finished({ trace }: { trace: WalkthroughTrace }) {
   return (
     <div className="wt-finish" role="status">
@@ -270,7 +259,6 @@ function Finished({ trace }: { trace: WalkthroughTrace }) {
   );
 }
 
-/** A step that ran no kernel: the bytes it consumed and the state it left. */
 function PlainStep({ trace, step }: { trace: WalkthroughTrace; step: Step }) {
   const bytes = trace.bytes.slice(step.offset, step.offset + step.length);
   const text = utf8Glyphs(bytes).every((g) => g !== "·") ? bytes.map(glyph).join("") : bytes.map(hex).join(" ");

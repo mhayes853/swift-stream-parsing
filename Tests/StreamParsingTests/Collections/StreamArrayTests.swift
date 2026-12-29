@@ -5,7 +5,7 @@ import Testing
 
 @Suite
 struct `Stream array tests` {
-  // Printed as `Array` prints: debug-form elements. Interpolated, `["a, b", "c"]` read as three.
+  // Printing interpolated rather than debug-form elements made `["a, b", "c"]` read as three.
   @Test
   func `Description prints like Array`() {
     let values: StreamArray<String> = ["a, b", "c"]
@@ -27,8 +27,7 @@ struct `Stream array tests` {
 
   @Test
   func `Large Capacity Hints Adapt The Block Size`() {
-    // `Int` is trivial and eight bytes, so its default block is the byte target, not 32
-    // elements; a hint never asks for less than that. A non-trivial element keeps 32.
+    // Trivial `Int` uses the byte-target block size (256), not the 32-element default.
     expectNoDifference(StreamArray<Int>().currentBlockCapacity, 256)
     expectNoDifference(StreamArray<String>().currentBlockCapacity, 32)
     expectNoDifference(StreamArray<Int>(initialCapacity: 2_048).currentBlockCapacity, 256)
@@ -70,10 +69,8 @@ struct `Stream array tests` {
     expectNoDifference(Array(array), [1])
   }
 
-  // A smaller late hint used to re-pick the schedule while refusing to replace the tail the
-  // larger hint had already allocated, leaving a 512-slot block under a 256-slot `blockCapacity`.
-  // `nextSlot` fills against the block, `prepareSlot` grows against the schedule, and the move
-  // out ran 512 elements into 256 slots.
+  // Pins a bug where a smaller late hint shrank `blockCapacity` under an existing 512-slot tail,
+  // causing `prepareSlot` to overflow on move-out.
   @Test
   func `A Smaller Late Reservation Does Not Shrink The Schedule Under An Allocated Tail`() {
     var array = StreamArray<Int>()
@@ -113,11 +110,6 @@ struct `Stream array tests` {
     expectNoDifference(Array(array), Array(0..<100))
   }
 
-  // The open element is not in a block: it sits in the array's inline slot until the next one
-  // opens and moves it into place. So the first tail is allocated by the *second* open, holds
-  // eight, is promoted to a full block when a ninth closes into it, and seals when the block
-  // capacity is exceeded. `Int`'s default block capacity is the byte target rather than 32, so
-  // the boundaries are written in terms of it.
   @Test
   func `Tail Grows From Eight To Block Capacity`() {
     let capacity = StreamArray<Int>.defaultBlockCapacity
@@ -152,9 +144,6 @@ struct `Stream array tests` {
     expectNoDifference(Array(array), Array(0...(capacity + 1)))
   }
 
-  // The open element is the one piece of storage the parser writes that a copy taken mid-element
-  // also reads, and it is held inline for exactly that reason: copying the array copies it, so
-  // the two diverge with nothing asked of either side.
   @Test
   func `A Copy Taken While An Element Is Open Is Not Written Through`() {
     var array = StreamArray<Int>()
@@ -175,7 +164,6 @@ struct `Stream array tests` {
     expectNoDifference(Array(array), [2, 4, 5])
   }
 
-  // A copy initially shares closed elements; subsequent commits must detach its filling block.
   @Test
   func `Elements Committed After A Copy Are Not The Copy's`() {
     var array = StreamArray<Int>()
@@ -190,7 +178,6 @@ struct `Stream array tests` {
     expectNoDifference(Array(array), Array(0..<40))
   }
 
-  // A snapshot per element, every one kept.
   @Test
   func `Every Snapshot Kept While Parsing Stays Right`() {
     var array = StreamArray<Int>()
@@ -208,7 +195,6 @@ struct `Stream array tests` {
     }
   }
 
-  // Writing into an element copies only the block that element is in.
   @Test
   func `Writing Into A Shared Element Copies One Block`() {
     var array = StreamArray<Int>()
@@ -238,8 +224,6 @@ struct `Stream array tests` {
     expectNoDifference(Array(array), [8, 9])
   }
 
-  // `StreamArray` declares these instead of taking `Collection`'s defaults, so they have to agree
-  // with the subscript wherever the last element is: open, in the tail, or ending a sealed block.
   @Test
   func `Count, Is Empty And Last Agree With The Elements While Parsing`() throws {
     let total = StreamArray<String>.defaultBlockCapacity * 2 + 1
@@ -250,7 +234,6 @@ struct `Stream array tests` {
     expectNoDifference(stream.current.last, nil)
 
     for index in 0..<total {
-      // Open and half written, then closed.
       for bytes in [index == 0 ? "\"\(index)" : ",\"\(index)", "\""] {
         try stream.next(Array(bytes.utf8))
         let array = stream.current
@@ -265,7 +248,6 @@ struct `Stream array tests` {
     expectNoDifference(array.last, "\(total - 1)")
   }
 
-  // `append` adds after the open element rather than replacing it, and closes it on the way.
   @Test
   func `Appending Adds After The Open Element`() {
     var array = StreamArray<Int>()
@@ -277,9 +259,8 @@ struct `Stream array tests` {
   }
 }
 
-// A class element, so that ownership transfers are observable. A `moveInitialize` out of a block
-// someone else still holds leaves that holder's bits intact, so an `Int` array cannot tell a move
-// from a copy by reading it -- only by watching what gets destroyed and when.
+// A class element makes ownership transfers observable: a `moveInitialize` out of a block someone
+// else holds leaves that holder's bits intact, so an `Int` array cannot tell a move from a copy.
 private final class TrackedElement {
   static nonisolated(unsafe) var deinitCount = 0
   let value: Int
@@ -287,7 +268,6 @@ private final class TrackedElement {
   deinit { TrackedElement.deinitCount += 1 }
 }
 
-// Sharing and ownership at specific points in the tail's growth.
 @Suite
 struct `Stream array sharing tests` {
   @Test
@@ -315,10 +295,6 @@ struct `Stream array sharing tests` {
     expectNoDifference(kept.count, 5)
   }
 
-  // The small first tail is promoted to a full block the first time it fills. When something else
-  // holds it that promotion has to copy: moving would hand the elements' ownership to the new
-  // block while the holder still points at the old one, which reads as correct right up until the
-  // filling array is released and takes the elements with it.
   @Test
   func `Promoting a shared first tail copies its elements rather than moving them`() {
     TrackedElement.deinitCount = 0
@@ -329,7 +305,6 @@ struct `Stream array sharing tests` {
       expectNoDifference(array.tail?.slotCapacity, 8, "still the small first tail")
 
       let snapshot = array
-      // The ninth element fills the small tail, so the next slot promotes it.
       array.append(TrackedElement(8))
       array.drainPending()
       expectNoDifference(
@@ -338,9 +313,7 @@ struct `Stream array sharing tests` {
       expectNoDifference(snapshot.count, 8)
       expectNoDifference(TrackedElement.deinitCount, 0, "nothing should have been destroyed yet")
 
-      // Releasing the filling array must not take the snapshot's elements with it: under a move
-      // the promoted block owns all eight and destroys them here, leaving `snapshot` pointing at
-      // objects that are gone.
+      // Under a move the promoted block would own all eight and destroy them here.
       array = StreamArray<TrackedElement>()
       expectNoDifference(
         TrackedElement.deinitCount, 1,

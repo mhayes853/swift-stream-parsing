@@ -2,9 +2,8 @@ import CustomDump
 import StreamParsing
 import Testing
 
-// Public and package models, so the `@inlinable` expansion is type-checked here: an inlinable body
-// may only name public, package or `@usableFromInline` declarations, and nothing else in this
-// target is public. The cross-module use itself is `Benchmarks/StreamParsingBenchmarkModels`.
+// Compile-time check: `@inlinable` expansion may only reference public, package, or
+// `@usableFromInline` symbols.
 
 @StreamParseable
 public struct InlinablePerson: Equatable {

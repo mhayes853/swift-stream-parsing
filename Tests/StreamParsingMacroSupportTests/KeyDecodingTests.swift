@@ -5,8 +5,8 @@ import SwiftSyntax
 import SwiftSyntaxMacroExpansion
 import Testing
 
-// The conversion rules, name by name. `StreamKeyDecodingStrategy.key(for:)` runs the same
-// implementation, so `StreamParsingTests.KeyDecodingStrategyTests` only checks it reaches it.
+// `StreamKeyDecodingStrategy.key(for:)` runs the same implementation, so
+// `StreamParsingTests.KeyDecodingStrategyTests` only checks it reaches it.
 private let conversions:
   [(name: String, snake: String, screaming: String, kebab: String, pascal: String)] = [
   ("createdAt", "created_at", "CREATED_AT", "created-at", "CreatedAt"),

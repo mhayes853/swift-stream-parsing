@@ -13,20 +13,11 @@ import {
 import { Flags } from "./numberWalk";
 import "./numbers.css";
 
-// Turning a magnitude and a power of ten into the member's stored value. An integer is the
-// magnitude with its sign. A double is one exact multiply or divide when both halves are exact,
-// and Eisel-Lemire when they are not: a 64-bit multiply by a tabulated power of ten, whose top
-// bits are the mantissa.
-
 const plain = (op: string, note: string): SceneFrame => ({ op, note, marks: [] });
 
 // MARK: Bit strips
 
-/**
- * A 64-bit word, one cell per bit, bit 63 on the left, so that strips stacked in a scene share
- * their columns. `slide` is how many columns to the right of its own the bits came from, which is
- * where they start from when the strip is computed.
- */
+// MSB (bit 63) is on the left so stacked strips align; `slide` is the pre-shift column offset.
 function BitStrip({
   op,
   note,

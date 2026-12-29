@@ -10,11 +10,7 @@ export interface Player {
 
 const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-/**
- * A position in a list of `count` beats that can advance on its own. Under reduced motion "play"
- * advances one beat and stops: the reader still gets every state, without the page moving by
- * itself.
- */
+// Under reduced motion, "play" advances one beat at a time instead of running a timer.
 export function usePlayer(count: number, intervalMs: number, initial = 0): Player {
   const [raw, setRaw] = useState(initial);
   const [playing, setPlaying] = useState(false);
@@ -41,8 +37,7 @@ export function usePlayer(count: number, intervalMs: number, initial = 0): Playe
   };
   const seek = (to: number) => {
     setPlaying(false);
-    // Not clamped to `last` here: a seek made while the list is being swapped for a longer one is
-    // in the new list's coordinates. The read above clamps.
+    // Unclamped on write so seeks during a mode switch preserve new-list indices; clamped on read.
     setRaw(Math.max(to, 0));
   };
   return { index, count, playing, toggle, seek };

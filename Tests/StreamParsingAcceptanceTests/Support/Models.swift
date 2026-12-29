@@ -1,14 +1,8 @@
 import Foundation
 import StreamParsing
 
-// Models for the real-world corpora, each both `@StreamParseable` and `Codable`, so the stream
-// parser's answer can be checked against `JSONDecoder`'s for the very same declaration. They are
-// the benchmark package's models (`Benchmarks/StreamParsingBenchmarks/Models.swift`), renamed:
-// keeping the two in step means a benchmark row and an acceptance row describe the same work.
-//
-// The stream models default every member, because an incomplete stream is valid input. Codable
-// synthesis ignores those defaults when a key is absent, so the few heterogeneous objects in the
-// corpora get the same default-on-missing behaviour explicitly at the bottom of this file.
+// Dual `@StreamParseable` + `Codable` copies of `Benchmarks/StreamParsingBenchmarks/Models.swift`; keep in step.
+// Codable ignores member defaults on absent keys, so heterogeneous types decode defaults explicitly below.
 
 @StreamParseable
 struct CorpusCanada: Hashable, Sendable, Codable {
@@ -373,9 +367,6 @@ struct CorpusTwitterUserMatched: Equatable, Codable {
 
 // MARK: - LLM message
 
-// The corpus is an assistant message in the Anthropic Messages wire format: the shape a
-// structured-output consumer of this library actually streams. `role` and `stop_reason` are
-// string-raw enums so the real document exercises enum resolution, not just strings.
 @StreamParseable
 struct CorpusLLMMessage: Equatable, Codable {
   var id: String = ""
@@ -406,9 +397,7 @@ enum CorpusLLMStopReason: String, Equatable, Codable {
   case tool_use
 }
 
-// 546 `text` blocks and 90 `tool_use` blocks (`id`, `name`, and an arbitrary `input` object the
-// model does not name, so it is skipped). Members only one kind carries are optional, so the
-// strict conversion can succeed on the whole message.
+// `tool_use`'s arbitrary `input` object is omitted so the skip path runs.
 @StreamParseable
 struct CorpusLLMContentBlock: Equatable, Codable {
   var type: String = ""
@@ -427,8 +416,6 @@ struct CorpusLLMUsage: Equatable, Codable {
 
 // MARK: - GitHub events, through a key decoding strategy
 
-// The same corpus as `CorpusGitHubEvent`, declared with Swift-cased names and read through
-// `.convertFromSnakeCase`, so it can be checked against `JSONDecoder`'s own strategy.
 @StreamParseable(keyDecodingStrategy: .convertFromSnakeCase)
 struct CorpusGitHubEventCamel: Equatable, Codable {
   var type: String = ""
@@ -524,7 +511,6 @@ extension CorpusGitHubPayload {
   }
 }
 
-// `entities.media` is present on only a minority of statuses.
 extension CorpusTwitterEntities {
   private enum CodingKeys: String, CodingKey {
     case hashtags, symbols, urls, user_mentions, media
@@ -554,7 +540,6 @@ extension CorpusTwitterEntities {
 
 // MARK: - Partial equality
 
-// Snapshots are compared directly in the streaming-semantics suite.
 extension CorpusCanada.Partial: Equatable {}
 extension CorpusCanadaFeature.Partial: Equatable {}
 extension CorpusCanadaProperties.Partial: Equatable {}

@@ -403,7 +403,6 @@ extension CompletedValueConversionTests {
     var stream = PartialsStream<ConversionModel.Partial>(from: .json())
     try stream.next(chunks[0])
     try stream.next(chunks[1])
-    // Numbers have no partial typed source updates; the earlier completed value stays cached.
     #expect(stream.current.count?.value == 4)
     try stream.next(chunks[2])
     #expect(try stream.finish().count?.value == 24)
@@ -421,8 +420,6 @@ extension CompletedValueConversionTests {
 
 extension CompletedValueConversionTests {
   @Test func completedSourcesConvertAsParsingCompletesThem() throws {
-    // Each source is the one parsing leaves; built from it, the partial and the value must match
-    // what parsing cached, including failures and a completed object source missing a member.
     expectCompletedSourceMatchesParsing(NumberConversion.self, "4")
     expectCompletedSourceMatchesParsing(NumberConversion.self, "-1")
     expectCompletedSourceMatchesParsing(BooleanConversion.self, "true")
@@ -523,8 +520,6 @@ private struct ConvertedGeometry {
   var optional: ConvertedPoint?
 }
 
-// A converted member's destination type needs no stream conformance of its own: the conversion's
-// source is what parses, and the destination is only ever produced from it.
 extension CompletedValueConversionTests {
   @Test func destinationNeedsNeitherParseableNorInitializableConformance() throws {
     var stream = PartialsStream<ConvertedGeometry.Partial>(from: .json())

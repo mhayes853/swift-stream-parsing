@@ -8,8 +8,7 @@ import { Home } from "./pages/Home";
 
 const REPOSITORY_URL = "https://github.com/mhayes853/swift-stream-parsing";
 const HOME = formatRoute({ page: "home" });
-// Nothing on the site links to the guide for now. It still opens at `#/docs`, and is only
-// downloaded there.
+// Unlinked for now, but still reachable at `#/docs` as its own lazy chunk.
 const DocsPage = lazy(() => import("./docs/DocsPage").then((module) => ({ default: module.DocsPage })));
 
 export function App() {
@@ -18,7 +17,6 @@ export function App() {
   const { page } = route;
   const section = route.page === "docs" ? route.section : null;
 
-  // A section of the home page asked for from the guide, to scroll to once that page is there.
   const wanted = useRef<SectionId | null>(null);
   const openSection = (id: SectionId) => {
     if (page === "home") return scrollToSection(id);

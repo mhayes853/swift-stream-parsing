@@ -3,20 +3,10 @@ import StreamParsingShims
 
 @testable import StreamParsingCore
 
-// The kernels, stepped out over the bytes the parser actually ran them on.
-//
-// Each function here takes the buffer a `parse` call was handed (or the parser's own buffer, for a
-// token a chunk cut) and the offset the parser called the kernel at. The intermediates are
-// mirrored with the same `package` primitives the kernel is built from, and every one of these
-// also calls the shipped kernel over the same bytes; the caller compares that answer with what
-// the parse did.
-
-/// The bytes one kernel call could see: `count` real bytes, then slack the kernels' whole-register
-/// loads may touch but never report on.
+// `count` real bytes plus 32B slack for whole-register loads.
 struct KernelBytes {
   var storage: [UInt8]
   var count: Int
-  /// Where byte 0 sits in the document, or nil for the parser's buffer.
   var origin: Int?
 
   init(_ bytes: some Sequence<UInt8>, origin: Int?) {
@@ -38,8 +28,7 @@ typealias W = WalkthroughTrace
 enum WalkthroughScenes {
   // MARK: - Whitespace
 
-  /// The whitespace table, recovered from the shipped predicate rather than copied: entry `n` is
-  /// the whitespace byte whose low nibble is `n`, or zero.
+  // Probed from `streamIsWhitespace` rather than copied so parser table changes flow through.
   static let whitespaceTable: [UInt8] = {
     var entries = [UInt8](repeating: 0, count: 16)
     for byte in UInt8.min...UInt8.max where streamIsWhitespace(byte) {
@@ -67,8 +56,6 @@ enum WalkthroughScenes {
 
   // MARK: - String run
 
-  /// Mirrors `streamStringRun` block by block. `shipped` is the real kernel's answer over the
-  /// same bytes; `agrees` is the mirror reaching it.
   static func stringRun(_ bytes: KernelBytes, from: Int) -> (
     scene: W.StringRun, shipped: StreamStringRun, agrees: Bool
   ) {
@@ -88,7 +75,6 @@ enum WalkthroughScenes {
       var i = from
       var finished = false
 
-      // The one-byte peel at the top of the kernel: a terminator in lane 0 never reaches a vector.
       if from < to {
         let first = bytes[from]
         if first == quote || first == backslash || first < space {
@@ -109,7 +95,6 @@ enum WalkthroughScenes {
 
         var scannedAfter = scanned
         if anyHit {
-          // Only the bytes before the terminator count towards the non-ASCII answer.
           let lanes = SIMD16<UInt8>(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)
           let beforeHit = lanes .< SIMD16<UInt8>(repeating: UInt8(truncatingIfNeeded: lane))
           scannedAfter = scanned | SIMD16<UInt8>.zero.replacing(with: chunk, where: beforeHit)
@@ -179,16 +164,13 @@ enum WalkthroughScenes {
     ]
   }()
 
-  /// The first block of a non-ASCII run through the validator's three lookups. `agrees` is the
-  /// mirror's verdict matching the shipped block test and the shipped whole-run validator.
   static func utf8(_ bytes: KernelBytes, from: Int, to: Int) -> (scene: W.UTF8, agrees: Bool) {
     let previousHigh = streamUTF8PreviousHighTable
     let previousLow = streamUTF8PreviousLowTable
     let currentHigh = streamUTF8CurrentHighTable
     let length = min(16, to - from)
 
-    // Three leading zero bytes, the layout `streamValidateUTF8Scalar` builds, so the shifted views
-    // are loads at -1, -2 and -3. Bytes past the run are zero: ASCII, which ends any sequence.
+    // Three leading zero bytes match `streamValidateUTF8Scalar`'s lookback layout.
     var scratch: [UInt8] = [0, 0, 0] + (from..<(from + length)).map { bytes[$0] }
     scratch.append(contentsOf: repeatElement(0x00, count: 32))
 
@@ -229,8 +211,7 @@ enum WalkthroughScenes {
         name: name, indexedBy: indexedBy, entries: (0..<16).map { v[$0] },
         bitLabels: Self.utf8ClassNames.map(\.1))
     }
-    // A block cut at sixteen bytes can end inside a sequence the next block completes, so the
-    // block verdict is only held to the run's when the run fits in the block.
+    // A 16-byte block may end mid-sequence, so compare against the whole run only when it fits.
     let comparable = to - from <= 16
     return (
       W.UTF8(
@@ -257,8 +238,6 @@ enum WalkthroughScenes {
 
   // MARK: - Escapes
 
-  /// One escape, from its backslash. `source` is the escape's bytes as written, which may sit in
-  /// two chunks; the decode goes through the shipped table, hex-quad kernel and UTF-8 encoder.
   static func escape(source: [UInt8], fused: Bool) -> (scene: W.Escape, decoded: [UInt8])? {
     guard source.count >= 2, source[0] == 0x5C else { return nil }
     let selector = source[1]
@@ -298,7 +277,6 @@ enum WalkthroughScenes {
         second.value <= 0xDFFF
       else { return nil }
       quads.append(second)
-      // The same combination `JSONParser.unicodeEscape` makes.
       scalar = 0x10000 + ((UInt32(first.value) - 0xD800) << 10) + (UInt32(second.value) - 0xDC00)
       form = "surrogatePair"
     } else if source.count != 6 {
@@ -351,9 +329,6 @@ enum WalkthroughScenes {
       })
   }
 
-  /// One key resolved against a scanned table: `streamMatchField` stepped out, then the shipped
-  /// function run over the same entries. Returns nil for an indexed table, which the walkthrough's
-  /// model never builds.
   static func keyMatch(
     _ key: [UInt8], table: StreamFieldTable, tableIndex: Int, inPlace: Bool, shipped: Int
   ) -> (scene: W.KeyMatch, agrees: Bool)? {
@@ -365,7 +340,6 @@ enum WalkthroughScenes {
 
     key.withUnsafeBufferPointer { buffer in
       let span = buffer.span
-      // An empty key has no base address; the padded word of nothing is zero.
       if let start = buffer.baseAddress {
         word = streamPaddedWord(base: UnsafeRawPointer(start), from: 0, to: buffer.count)
       }
@@ -425,7 +399,6 @@ enum WalkthroughScenes {
         hit: hi & lo != 0, live: live)
     }
     let end = bytes.withBase { streamNumberRunEnd(base: $0, from: from, to: to) }
-    // Within the first block, the run ends at the first live lane the two tables miss.
     let firstMiss = lanes.first(where: { !$0.live || !$0.hit })?.lane ?? 16
     let agrees = end - from >= 16 ? firstMiss == 16 : firstMiss == end - from
     let labels = ["digit", "dot", "plus", "dash", "e/E"]
@@ -443,7 +416,6 @@ enum WalkthroughScenes {
     )
   }
 
-  /// `emitNumber`'s gate for the eight-digit kernel, spelled as the parser spells it.
   static func takesShortInteger(_ bytes: KernelBytes, from: Int, end: Int) -> Bool {
     end - from <= 8 && end >= 8 && (bytes[from] != UInt8(ascii: "0") || end - from == 1)
   }
@@ -492,8 +464,6 @@ enum WalkthroughScenes {
       overflowed: info.flags.contains(.overflowed))
   }
 
-  /// `emitGeneralNumber`'s walk: the grammar is the order of the segments, and each digit segment
-  /// goes through the shipped `streamAccumulateDigits`.
   static func numberWalk(_ bytes: KernelBytes, from: Int, end: Int) -> (
     scene: W.NumberWalk, info: NumberInfo
   )? {
@@ -588,9 +558,6 @@ enum WalkthroughScenes {
     )
   }
 
-  /// The `Double` tiers in the order the sink asks them: Clinger's exact path, then Eisel-Lemire.
-  /// Returns nil when neither answers (the `String` fallback), which the walkthrough's document
-  /// does not reach.
   static func doubleConversion(member: String, info: NumberInfo, stored: Double) -> (
     scene: W.Conversion, agrees: Bool
   )? {
@@ -617,8 +584,6 @@ enum WalkthroughScenes {
         magnitude: info.magnitude, exponent: exponent, negative: negative, as: Double.self)
     else { return nil }
 
-    // `streamEiselLemire` for `Double`, with each intermediate kept. The table row and the product
-    // come from the shipped table and the shipped `streamPow10Product`.
     let mantissaBits = Double.significandBitCount
     let leadingZeros = info.magnitude.leadingZeroBitCount
     let normalized = info.magnitude << UInt64(leadingZeros)
@@ -673,9 +638,6 @@ enum WalkthroughScenes {
 
   // MARK: - Skipped subtrees
 
-  /// Walks a skipped subtree the way `consumeSkipRun` does, with the same `package` scanners in
-  /// the same order, then runs `consumeSkipRun` itself from the same state over the same bytes.
-  /// `from` is the first byte inside the refused container.
   static func skip(
     _ bytes: KernelBytes, key: String, from: Int, startDepth: Int, containers seed: UInt64
   ) throws -> (scene: W.Skip, end: Int, completed: Bool, agrees: Bool) {
@@ -773,7 +735,6 @@ enum WalkthroughScenes {
   }
 }
 
-/// Counts what a skipped subtree delivers: exactly one close, and nothing else.
 struct CountingSink: StreamParseSink {
   var closes = 0
   var others = 0

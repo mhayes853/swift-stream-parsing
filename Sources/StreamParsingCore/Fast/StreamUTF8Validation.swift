@@ -6,8 +6,8 @@ import StreamParsingShims
 package func streamValidateUTF8Scalar(base: UnsafeRawPointer, from: Int, to: Int) -> Bool {
   let count = to &- from
   guard count > 0 else { return true }
-  // A sequence cut by the end of the run: the block test never sees the missing continuation, so
-  // the last three bytes are checked against what may legally sit there.
+  // The block test never sees the continuation missing from a sequence cut by the end of the run,
+  // so the last three bytes are checked against what may legally sit there.
   if base.load(fromByteOffset: to &- 1, as: UInt8.self) >= .utf8TwoByteFloor { return false }
   if count >= 2, base.load(fromByteOffset: to &- 2, as: UInt8.self) >= .utf8ThreeByteFloor {
     return false
@@ -85,11 +85,9 @@ package func streamValidateUTF8Scalar(base: UnsafeRawPointer, from: Int, to: Int
   }
 }
 
-// The validator the parser calls: table lookups and overlapping loads where the platform has
-// them (see `StreamParsingShims.h`, where lane shifting in the run loop was measured 10% slower
-// and dropped; only a block with nothing before it is shifted in, from zero).
-// Out of line by name for the tests; the parser inlines `streamValidateUTF8Inline` into its own
-// out-of-line `validateNonASCIIRun` instead, so a valid run costs one call, not two.
+// Out of line for the tests and `String.streamAppend`. The parser inlines
+// `streamValidateUTF8Inline` into its own out-of-line `validateNonASCIIRun` instead, so a valid run
+// costs one call, not two.
 @inlinable
 @inline(never)
 package func streamValidateUTF8(base: UnsafeRawPointer, from: Int, to: Int) -> Bool {
@@ -102,9 +100,8 @@ package func streamValidateUTF8Inline(base: UnsafeRawPointer, from: Int, to: Int
   #if arch(arm64)
     return streamValidateUTF8Shimmed(base: base, from: from, to: to)
   #elseif arch(x86_64)
-    // The whole run loop is in the shim: `pshufb`/`vpshufb` need a target attribute Swift cannot
-    // spell, and Clang will not inline such a function into a caller without it. Every caller is
-    // `@inline(never)` and runs once per non-ASCII run, so the boundary adds no call.
+    // Whole loop lives in the shim because Swift can't spell AVX2 target attributes and Clang won't
+    // inline across them.
     guard streamHasAVX2 else { return streamValidateUTF8Scalar(base: base, from: from, to: to) }
     return stream_parsing_utf8_validate(base, from, to) != 0
   #else
@@ -121,9 +118,8 @@ package func streamValidateUTF8Portable(base: UnsafeRawPointer, from: Int, to: I
 
 
 #if arch(x86_64)
-// A lazily initialised global: every read is a once-token compare, then a load (x86_64
-// disassembly). Read it only behind `@inline(never)`, as here -- in an inlined scan loop the
-// accessor cost CITM -9.9% (PROGRESSION.md).
+// A lazily initialised global: every read is a once-token check and a load. Read it only behind
+// `@inline(never)`; `streamStringRun` has the measurement.
 @usableFromInline
 let streamHasAVX2: Bool = stream_parsing_has_avx2() != 0
 

@@ -6,8 +6,6 @@ import * as snippets from "./snippets";
 // vitest runs from Web/.
 const read = (path: string) => readFileSync(`../${path}`, "utf8");
 
-// The body of the first multi-line Swift string literal after `label`, with the closing
-// delimiter's indentation removed as Swift does.
 function literalAfter(source: string, label: string): string {
   const from = source.indexOf(label);
   if (from === -1) throw new Error(`no ${label}`);

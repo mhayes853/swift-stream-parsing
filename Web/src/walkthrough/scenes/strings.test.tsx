@@ -87,7 +87,6 @@ describe("UTF-8 validation", () => {
   it("says which bytes a cut character kept back", () => {
     const { scene, context } = at("utf8", 25);
     expect(utf8.frames(scene, context)[0].note).toContain("first 2 bytes are held back");
-    // The parser's own field after that chunk is the same two bytes.
     expect(trace.chunks[context.step.chunk].after.pendingUTF8).toHaveLength(2);
   });
 
@@ -152,7 +151,6 @@ describe("escape", () => {
     const context = { trace, step: trace.steps[22] };
     const frames = escape.frames(constructedPair, context);
     expect(frames).toHaveLength(5);
-    // No origin, so nothing in the document is marked.
     expect(frames.flatMap((f) => f.marks)).toEqual([]);
     const { rerender } = render(<escape.View scene={constructedPair} frame={2} context={context} />);
     expect(screen.queryByText("U+1F600")).toBeNull();

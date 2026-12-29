@@ -30,8 +30,6 @@ enum BenchmarkObjectEnum: Equatable {
   case finished
 }
 
-// The four-case enums above resolve in four member tests; this one prices the same resolve where
-// the case count is what costs, which is what a discriminator has to beat.
 @StreamParseable
 enum BenchmarkWideObjectEnum: Equatable {
   @StreamParseableDefault
@@ -79,8 +77,6 @@ struct BenchmarkWideObjectEnumDocument: Equatable {
   var values: [BenchmarkWideObjectEnum] = []
 }
 
-// The payloads keep the enum case distribution mixed so conversion cannot specialize to one
-// case. They are generated before registration, outside every measured region.
 enum EnumBenchmarkPayloads {
   static let string = makeArray(count: 20_000) { index in
     let value: String
@@ -134,9 +130,7 @@ enum EnumBenchmarkPayloads {
   }
 }
 
-// The parser produces a partial document. Running the generated total conversion afterwards is
-// intentional: it exercises the enum's raw-value/object discriminator and, for the associated
-// form, its generated payload conversion as well.
+// Includes `Value(orInitial:)` so enum raw-value and payload conversions are priced too.
 private func parseEnumPayload<Value: StreamParseable>(
   _ payload: [UInt8], as type: Value.Type
 ) throws -> Value {

@@ -4,14 +4,6 @@ import StreamParsing
 
 @testable import StreamParsingCore
 
-// The kernel answers or declines; it never guesses. So the oracle is the standard library's own
-// correctly rounded parser, and the property is exact bit equality on every case the kernel
-// accepts. A declined case proves nothing about the kernel and everything about the fallback,
-// so declines are counted rather than ignored -- a change that silently started declining
-// everything would still pass a "no mismatches" assertion.
-//
-// The sweeps read the table's bounds rather than literals; `Full Double exponent range stays on
-// the kernel` pins that the built extent is -342...308.
 @Suite
 struct `Eisel-Lemire tests` {
   private struct Outcome {
@@ -37,8 +29,6 @@ struct `Eisel-Lemire tests` {
     }
   }
 
-  // A xorshift, so the sweep is identical on every machine and every run: a differential test
-  // that samples a different space each time cannot be bisected when it fails.
   private struct Random {
     var state: UInt64 = 0x2026_0821_5EED_1234
 
@@ -72,9 +62,6 @@ struct `Eisel-Lemire tests` {
     #expect(outcome.accepted > 150_000)
   }
 
-  // The shape `canada.json` is made of, which is the payload this kernel was written for: 16-19
-  // significand digits against a small negative exponent, where the old exact path could not
-  // reach and every token built a String instead.
   @Test
   func `Canada shaped significands are bit exact`() {
     var outcome = Outcome()
@@ -94,7 +81,6 @@ struct `Eisel-Lemire tests` {
     #expect(outcome.accepted > 150_000)
   }
 
-  // Subnormals, the overflow boundary, and the powers of two the rounding step turns on.
   @Test
   func `Boundary values are bit exact`() {
     var outcome = Outcome()
@@ -113,9 +99,6 @@ struct `Eisel-Lemire tests` {
     #expect(outcome.mismatches.isEmpty, "\(outcome.mismatches)")
   }
 
-  // Pin both the intended table extent and representative rows that used to decline. These
-  // values must be answered by the kernel itself; equality-only differential tests otherwise
-  // permit a regression that silently sends the full range back through String.
   @Test
   func `Full Double exponent range stays on the kernel`() {
     #expect(streamPow10MinExponent == -342)
@@ -140,8 +123,6 @@ struct `Eisel-Lemire tests` {
     }
   }
 
-  // A zero significand is a signed zero, not a decline: the fallback would allocate a String to
-  // reach the same answer.
   @Test
   func `Zero keeps its sign without declining`() {
     #expect(streamEiselLemire(magnitude: 0, exponent: 0, negative: false, as: Double.self) == 0.0)
@@ -151,8 +132,6 @@ struct `Eisel-Lemire tests` {
     )
   }
 
-  // Past the table in either direction the kernel declines rather than saturating, so the caller
-  // reaches the fallback and the document's own value decides.
   @Test
   func `Exponents outside the table decline`() {
     let above = streamPow10MaxExponent + 1

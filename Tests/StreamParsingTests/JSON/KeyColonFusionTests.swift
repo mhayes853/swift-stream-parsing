@@ -3,15 +3,6 @@ import Testing
 
 import StreamParsingCore
 
-// The structural run reads a key in place and then walks to the value through the colon. Any
-// shortcut across that stretch has to hold for every spelling of it, not just the one every
-// pretty printer emits — `"key": value` is universal in the corpus but not in the grammar, and a
-// peel that assumes one space is a correctness bug the corpus cannot show.
-//
-// Every case is asserted as a whole tree rather than as "did not throw", because the failure a
-// fusion produces is a value attached to the wrong key, not an exception. Every case runs at every
-// chunk boundary and again one byte at a time, since the peel is exactly what a chunk cut
-// disables.
 @Suite
 struct `Key colon fusion tests` {
   private static func tree(_ bytes: [UInt8], splitAt: Int) throws -> TreeSink.Node? {
@@ -79,8 +70,6 @@ struct `Key colon fusion tests` {
     try Self.expect(#"{"a": "b"}"#, Self.member("a", .string("b")))
   }
 
-  // Not in any corpus document, and legal. The peel reaches the colon through the whitespace
-  // scanner rather than a bare compare precisely so this case stays correct *and* fast.
   @Test
   func `Whitespace before the colon`() throws {
     try Self.expect(#"{"a" : "b"}"#, Self.member("a", .string("b")))
@@ -91,8 +80,6 @@ struct `Key colon fusion tests` {
     try Self.expect("{\"a\" \t\r\n : \t\r\n \"b\"}", Self.member("a", .string("b")))
   }
 
-  // Longer than a SIMD16 window, so the whitespace between key and colon spans a vector and the
-  // scan's wide tier runs where the fast path would have answered.
   @Test
   func `Whitespace longer than a vector`() throws {
     let gap = String(repeating: " ", count: 40)
@@ -121,8 +108,6 @@ struct `Key colon fusion tests` {
 
   // MARK: Keys the in place read cannot take
 
-  // An escape in the key sends it through `consumeKeyRun`'s buffered path, which never reaches
-  // the peel — so this is the case that proves the peel is not the only way to the colon.
   @Test
   func `An escaped key still reaches its value`() throws {
     try Self.expect("{\"a\\\"b\": \"c\"}", Self.member("a\"b", .string("c")))
@@ -134,9 +119,6 @@ struct `Key colon fusion tests` {
     try Self.expect(#"{"": "b"}"#, Self.member("", .string("b")))
   }
 
-  // Longer than one SIMD16 window and longer than the x86 narrow tier's 32 byte escalation
-  // bound, so the key's own scan ends in the wide tier and the colon that follows it is not in
-  // the vector the scan last loaded.
   @Test
   func `A key longer than the scanner's tiers`() throws {
     let key = String(repeating: "k", count: 70)
@@ -192,8 +174,6 @@ struct `Key colon fusion tests` {
     Self.expectRejected(#"{"a": : "b"}"#)
   }
 
-  // A colon is only legal after a key. The peel sets `.value` directly, so a stray colon must
-  // still be caught by the state it lands in rather than by the arm that consumed it.
   @Test
   func `A colon where a value belongs`() {
     Self.expectRejected(#"[:]"#)

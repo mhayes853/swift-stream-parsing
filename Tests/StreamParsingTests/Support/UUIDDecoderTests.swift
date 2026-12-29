@@ -5,10 +5,8 @@
 
   @testable import StreamParsingCore
 
-  // The three ways a UUID string decodes -- the platform's vector kernel (`takeWhole`), the SWAR
-  // words it falls back to without one (`takeWords`), and one character at a time (`take`, through
-  // `streamAppend` in two spans) -- must agree on every input, valid or not. Only one vector
-  // kernel runs on a given machine, and on an AVX2 machine nothing else reaches `takeWords`.
+  // Exercises `takeWhole`, `takeWords`, and scalar `take` directly; AVX2 machines otherwise never
+  // reach `takeWords`.
   @Suite
   struct `UUID Decoder Tests` {
     private static func decoded(_ text: [UInt8]) -> (vector: UUID?, words: UUID?, scalar: UUID?) {
@@ -50,9 +48,8 @@
       }
     }
 
-    // Every byte value at every position, against the strict form: a hyphen where one belongs, a
-    // hex digit of either case everywhere else. Not against `UUID(uuidString:)`: on Linux it is
-    // sscanf-like and accepts whitespace and a sign inside a group (194 of these 9,216 inputs).
+    // Checked against the strict form rather than `UUID(uuidString:)`, which on Linux is
+    // sscanf-like and accepts whitespace and a sign inside a group.
     @Test
     func `Every Decoder Agrees On Every Byte At Every Position`() {
       let valid = Array("E621E1F8-C36C-495A-93FC-0C247A3E6E5F".utf8)

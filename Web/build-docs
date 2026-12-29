@@ -1,16 +1,6 @@
 #!/bin/bash
-# Builds one DocC archive for the three library targets and puts it at Web/dist/api, where the
-# site links to it. `npm run build` empties Web/dist, so run this after it.
-#
-#   ./Web/build-docs                             # site served at the web root
-#   ./Web/build-docs swift-stream-parsing/api    # site served at /swift-stream-parsing/
-#
-# DOCS_SCRATCH  SwiftPM scratch path (default: .build)
-#
-# This runs the steps of `swift package generate-documentation` itself. That command extracts
-# symbols with every package trait enabled, whatever --traits says, which documents the
-# LifetimeView form of the View types and needs dependencies Package.resolved does not pin.
-# Here the default traits apply, as they do for a package that names none.
+# Runs symbolgraph-extract + docc directly instead of `swift package generate-documentation`,
+# which enables every trait (including LifetimeView and unpinned dependencies) instead of defaults.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -44,7 +34,6 @@ WORK="$SCRATCH/site-docs"
 rm -rf "$WORK"
 mkdir -p "$WORK"
 
-# archive <module> [docc options]
 archive() {
   local module="$1"
   shift

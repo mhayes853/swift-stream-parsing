@@ -11,7 +11,6 @@ private struct OptionalSIMDArrays: Equatable {
   var quads: [SIMD4<Double>?] = []
   var nested: [[SIMD2<Double>?]] = []
   var optionalArray: [SIMD2<Double>]? = nil
-  // Controls: element shapes with no closed route must stay generic.
   var floatPairs: [SIMD2<Float>?] = []
   var points: [OptionalSIMDPoint?] = []
   var lists: [[Double]?] = []
@@ -23,9 +22,6 @@ private struct OptionalSIMDPoint: Equatable {
   var x: Double = 0
 }
 
-// An array of optional SIMD vectors takes the same closed lane-store route as a root
-// `StreamArray<SIMD2<Double>?>`, whichever builder made its schema; every other non-scalar
-// optional element stays on the generic route.
 @Suite
 struct `Optional SIMD array route tests` {
   private func route(_ key: String) -> _StreamLeafRoute? {

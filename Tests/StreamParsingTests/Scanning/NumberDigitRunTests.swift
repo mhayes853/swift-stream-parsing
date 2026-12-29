@@ -3,21 +3,8 @@ import Testing
 import StreamParsing
 @testable import StreamParsingCore
 
-// `streamAccumulateDigits` finishes a digit run with one eight-byte word instead of a byte loop:
-// the word at the run's position when eight bytes remain before the token's end, else the word
-// *ending* at the token's end, shifted down. Both find the run's end with one SWAR subtraction
-// whose borrows and carries are only harmless above the first non-numeral, and the backward one
-// reads bytes before the run. So it is held at two levels against byte-at-a-time oracles:
-//
-// - the run alone, at every `from`/`to` in short buffers of numerals broken by hostile bytes, in
-//   allocations that end exactly at the buffer; and
-// - the parser, against an independent transliteration of the grammar walk, with the token at
-//   every offset from the chunk start (both sides of the backward load's `to >= 8`), behind
-//   earlier tokens, bulk, split at every byte (the carry-over buffer) and byte-fed, where every
-//   number and every rejection must come out as the walk reports it.
 @Suite
 struct `Number digit run tests` {
-  // A fixed xorshift, so the sweep is identical on every run and a failure can be bisected.
   private struct Random {
     var state: UInt64 = 0x5EED_2026_1109_000B
 
@@ -31,7 +18,6 @@ struct `Number digit run tests` {
     mutating func below(_ bound: Int) -> Int { Int(self.next() % UInt64(bound)) }
   }
 
-  // The walk as it stood before the word paths, byte for byte: nil is `.invalidNumber`.
   static func reference(_ token: [UInt8]) -> NumberInfo? {
     var flags = NumberInfo.Flags()
     var i = 0
@@ -99,8 +85,6 @@ struct `Number digit run tests` {
   private static let numberClass = Array("0123456789-+.eE".utf8)
   private static let junk: [UInt8] = Array(0x20...0x7E) + [0x0A, 0x09, 0x0D, 0x00, 0x80, 0xFF]
 
-  // A well-formed token most of the time, then mutated at random: a byte replaced, inserted or
-  // dropped, from the number class.
   private static func token(_ random: inout Random) -> [UInt8] {
     var out: [UInt8] = []
     if random.below(2) == 0 { out.append(0x2D) }
@@ -132,7 +116,6 @@ struct `Number digit run tests` {
 
   // MARK: The digit run
 
-  // The digit run of `bytes[from..<to]`, one numeral at a time.
   private static func referenceRun(
     _ bytes: [UInt8], from: Int, to: Int, magnitude: UInt64
   ) -> [UInt64] {
@@ -145,8 +128,7 @@ struct `Number digit run tests` {
     return [UInt64(i), magnitude]
   }
 
-  // `streamAccumulateDigits` over an allocation of exactly `bytes.count`, so a load past either
-  // end reads outside the allocation (ASan names it; a plain run may not).
+  // Exact-sized allocation so out-of-bounds reads trip ASan.
   private static func run(
     _ bytes: [UInt8], from: Int, to: Int, magnitude: UInt64
   ) -> [UInt64] {
@@ -158,9 +140,6 @@ struct `Number digit run tests` {
     return [UInt64(end), magnitude]
   }
 
-  // Every `from`/`to` pair, so the forward partial word, the backward word (and the shift that
-  // drops the bytes before `from`), the full blocks and the byte loop below eight bytes each meet
-  // every run length, terminator and prefix.
   @Test
   func `The digit run agrees with the byte walk at every extent`() {
     var random = Random()
@@ -184,8 +163,6 @@ struct `Number digit run tests` {
     }
   }
 
-  // Long runs: the wrapping accumulate across blocks and the final word past nineteen digits,
-  // where the magnitude is only congruent mod 2^64.
   @Test
   func `Long runs wrap exactly as the byte walk does`() {
     var random = Random()
@@ -202,8 +179,6 @@ struct `Number digit run tests` {
     }
   }
 
-  // Every byte value as the terminator after every partial length, so the first non-numeral is
-  // found under a borrow (below `'0'`) or a carry (at or above `0x8A`) from each possible byte.
   @Test
   func `Every byte value ends the run where the byte walk does`() {
     for terminator in UInt8.min...UInt8.max {
@@ -230,8 +205,7 @@ struct `Number digit run tests` {
     case failed(JSONParsingError.Reason, Int)
   }
 
-  // `[` + spaces + earlier members + token + `]`, so the token's chunk offset sweeps both sides
-  // of `to >= 8`. Offsets come back relative to the token.
+  // `pad` sweeps the token across `to >= 8`; returned offsets are token-relative.
   private static func outcome(
     _ token: [UInt8], before: [UInt8], pad: Int, split: Int? = nil, byByte: Bool = false
   ) -> Outcome {
@@ -274,7 +248,6 @@ struct `Number digit run tests` {
           expected = got
         }
       }
-      // The value itself, when the walk accepts the token.
       if let info = Self.reference(token), case .numbers(let infos)? = expected {
         #expect(infos.last == info, "\(String(decoding: token, as: UTF8.self))")
       }

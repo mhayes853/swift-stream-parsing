@@ -1,9 +1,7 @@
 import StreamParsing
 import Testing
 
-// `StreamSchemaCache` and `@StreamParseable(schemaCache:)`. Suites run concurrently, so every test
-// that counts entries owns its cache, and each generated type below is bound to a cache no other
-// test counts.
+// Suites run concurrently, so entry-counting tests each use an isolated cache.
 
 // MARK: - Declarations
 
@@ -40,13 +38,11 @@ private struct CachedDocument: Equatable {
   var tags: [String]
 }
 
-// A leading dot resolves, because the argument is coerced to `StreamSchemaCache` in the `Partial`.
 @StreamParseable(schemaCache: .shared)
 private struct ExplicitlyShared: Equatable {
   var id: Int
 }
 
-// A generated `Partial` may name a cache only its file can see.
 @StreamParseable(schemaCache: fileScopedCache)
 private struct FileScoped: Equatable {
   var id: Int
@@ -57,7 +53,7 @@ private struct DefaultCached: Equatable {
   var id: Int
 }
 
-// Counts builds from a `@Sendable` closure; the tests that use it run on one thread.
+// Used only on one thread inside `@Sendable` closures.
 private final class BuildCounter: @unchecked Sendable {
   var count = 0
 }
@@ -125,19 +121,16 @@ struct `Schema Cache Tests` {
       return StreamSchema(shape: .scalar)
     }
     #expect(cache.count == 0)
-    // The first closure for a key is kept; a later one gets the same entry and is dropped.
     #expect(cache.entry(for: Int.self) { fatalError("the first build is kept") } === entry)
     #expect(cache.entry(for: Int.self, usage: .arrayElement) { StreamSchema(shape: .scalar) } !== entry)
 
     let first = entry.schema
     #expect(entry.schema === first)
     #expect(builds.count == 1)
-    // Read by type or through the entry, it is the same schema.
     #expect(cache.schema(for: Int.self) { fatalError("already cached") } === first)
     #expect(cache.contains(Int.self))
     #expect(cache.count == 1)
 
-    // After removal a read by type rebuilds with the entry's closure, not its own.
     #expect(cache.removeSchema(for: Int.self) === first)
     let rebuilt = cache.schema(for: Int.self) { fatalError("the entry's build is used") }
     #expect(rebuilt !== first)
@@ -185,7 +178,6 @@ struct `Schema Cache Tests` {
 
     #expect(TestSchemaCaches.generated.contains(CachedProfile.Partial.self))
     #expect(!StreamSchemaCache.shared.contains(CachedProfile.Partial.self))
-    // A member's schema belongs to its own type's cache, and the parent's schema owns it.
     #expect(!TestSchemaCaches.generated.contains(StreamArray<Int>.self))
     #expect(TestSchemaCaches.generated.count == 1)
 
@@ -215,7 +207,6 @@ struct `Schema Cache Tests` {
 
     #expect(TestSchemaCaches.enumPayloads.contains(CachedEvent.Partial.self))
     #expect(!StreamSchemaCache.shared.contains(CachedEvent.Partial.self))
-    // The enum's own `Partial` and the `message` payload's.
     #expect(TestSchemaCaches.enumPayloads.count == 2)
   }
 
@@ -232,7 +223,6 @@ struct `Schema Cache Tests` {
     #expect(
       CachedDocument(streamPartial: partial) == CachedDocument(title: "Stream", tags: ["a", "b"])
     )
-    // Rebuilt on the next read, into the same cache.
     #expect(CachedDocument.Partial.streamSchema !== schema)
     #expect(TestSchemaCaches.midStream.count == 1)
   }
@@ -253,7 +243,6 @@ struct `Schema Cache Tests` {
     #expect(StreamSchemaCache.shared.contains(SIMD2<Float>.self))
   }
 
-  // An optional element's schema differs from its root schema, so the two are cached apart.
   @Test
   func `Optional Caches Its Element Schema Under Its Own Usage`() {
     let element = Int?.streamArrayElementSchema

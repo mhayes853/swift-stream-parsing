@@ -1,67 +1,50 @@
 // MARK: - Macros
 
-/// Generates a ``StreamParseable`` conformance and `Partial` helper for a struct or enum.
+/// Generates a ``StreamParseable`` conformance and `Partial` type for a struct or enum.
 ///
 /// ```swift
 /// @StreamParseable struct Payload { var id: Int }
 /// ```
 ///
-/// An enum parses what `Codable` produces: `enum S: String` from `"live"`, `enum S: Int` from `5`,
-/// and `enum S` from `{"live":{}}`, associated values keyed by label or `_0`, `_1`, .... Raw types
-/// other than `String`, integers and floating point are diagnosed. Each enum names a fallback case
-/// with ``StreamParseableDefault()`` or `StreamInitializable`. A partial `String`-raw value resolves
-/// to the shortest case it prefixes (`live` may become `livestream`); `Partial.View.resolved` reads
-/// whichever case has arrived so far.
+/// Enums parse `Codable` shapes (`String`/numeric raw values, or `{"case":{...}}` keyed by label
+/// or `_0`, `_1`, ...); name a fallback case with ``StreamParseableDefault()`` or
+/// `StreamInitializable`. Partial `String`-raw values resolve to the shortest matching prefix via
+/// `Partial.View.resolved`.
 ///
-/// A generic struct, or a struct nested in a generic type, is supported; a generic enum is not.
-/// A parameter a parsed property uses must be constrained to ``StreamParseable``. Its `Partial` is
-/// not `Sendable`, because the members' partials are not known to be and a macro cannot add a
-/// conditional conformance to a nested type; declare it where it holds:
+/// Generic structs (and structs nested in generics) require parsed type parameters to conform to
+/// ``StreamParseable``; generic enums are unsupported. Declare conditional `Sendable` on `Partial`
+/// manually if needed:
 ///
 /// ```swift
 /// @StreamParseable struct Page<Item: StreamParseable> { var items: [Item] }
 /// extension Page.Partial: Sendable where Item.Partial: Sendable {}
 /// ```
 ///
-/// A `null` for a property typed by the parameter is the parameter's own, so `Page<Int?>` reads
-/// one as a present `nil`, as `Codable` does.
+/// - Parameters:
+///   - partialMembers: Initializer mode for generated partial properties (``PartialMembersMode``).
+///   - partialStrings: Storage for `String` leaves of this type's own members
+///     (``PartialStringStorage``); overridden per member by
+///     ``StreamParseableMember(key:keyNames:initialCapacity:partialStrings:)``:
 ///
-/// The generated schema is built once and kept in `schemaCache`, ``StreamSchemaCache/shared`` by
-/// default. Name another stored instance to control those schemas' lifetime; it is evaluated
-/// inside the generated `Partial`, so qualify it fully or use a leading dot (`Self` would name the
-/// `Partial`):
+///     ```swift
+///     @StreamParseable(partialStrings: .string)
+///     struct Message {
+///       var role: String      // Partial: String?
+///       var tags: [String]    // Partial: StreamArray<String>?
+///     }
+///     ```
+///   - keyDecodingStrategy: Derives JSON keys for members/cases without explicit keys
+///     (``StreamKeyDecodingStrategy``). Built-in strategies expand at compile time; custom
+///     expressions run at schema build time. Unsupported on raw-value enums.
+///   - schemaCache: Cache storing the generated schema (defaults to ``StreamSchemaCache/shared``).
+///     Evaluated inside `Partial`, so qualify fully or use a leading dot; public generics require a
+///     `public` or `@usableFromInline` cache. Unsupported on raw-value enums:
 ///
-/// ```swift
-/// enum ToolSchemas { static let cache = StreamSchemaCache() }
+///     ```swift
+///     enum ToolSchemas { static let cache = StreamSchemaCache() }
 ///
-/// @StreamParseable(schemaCache: ToolSchemas.cache) struct ToolCall { var name: String }
-/// ```
-///
-/// A public generic type's schema property is `@inlinable`, so its cache must be `public` or
-/// `@usableFromInline`. An enum with a raw type has no generated schema, and rejects the argument.
-///
-/// `keyDecodingStrategy` derives the key of each property, case and associated value label that
-/// does not name its own with ``StreamParseableMember(key:keyNames:initialCapacity:partialStrings:)``; see
-/// ``StreamKeyDecodingStrategy``. A built-in strategy is applied as the macro expands, so its keys
-/// are checked for collisions at compile time. Any other expression is evaluated when the schema is
-/// built, like `schemaCache`. An enum with a raw type has no keys to convert, and rejects it.
-///
-/// `partialStrings` picks how the `Partial` stores the type's `String` members; see
-/// ``PartialStringStorage``. `.string` stores them as Swift `String`s, trading append and snapshot
-/// cost for a partial that reads like the model:
-///
-/// ```swift
-/// @StreamParseable(partialStrings: .string)
-/// struct Message {
-///   var role: String      // Partial: String?
-///   var tags: [String]    // Partial: StreamArray<String>?
-/// }
-/// ```
-///
-/// ``StreamParseableMember(key:keyNames:initialCapacity:partialStrings:)`` overrides it per member. Arrays and dictionaries stay
-/// ``StreamArray`` and ``StreamDictionary`` either way. It reaches `String` leaves of each member's
-/// own type, not the members of nested `@StreamParseable` types, which choose for themselves. An
-/// enum applies it to its associated values; an enum with a raw type has none, and rejects it.
+///     @StreamParseable(schemaCache: ToolSchemas.cache) struct ToolCall { var name: String }
+///     ```
 @attached(
   extension,
   conformances: StreamParseable,
@@ -78,10 +61,9 @@ public macro StreamParseable(
 ) =
   #externalMacro(module: "StreamParsingMacros", type: "StreamParseableMacro")
 
-/// Configures how `@StreamParseable` reads one stored property, or one enum case.
+/// Configures how `@StreamParseable` reads a stored property or enum case.
 ///
-/// Every argument is optional, and an attribute has to write at least one. Arguments are written
-/// in this order, and an attribute repeated on one declaration may split them:
+/// Write at least one argument in declaration order (multiple attributes may split them):
 ///
 /// ```swift
 /// @StreamParseable
@@ -98,16 +80,12 @@ public macro StreamParseable(
 /// ```
 ///
 /// - Parameters:
-///   - key: The JSON key the member is read from, in place of its name. A key a member names is
-///     never converted by the type's ``StreamKeyDecodingStrategy``.
-///   - keyNames: Several JSON keys that all route to the member. Not combined with `key`.
-///   - initialCapacity: Reserves storage when the parser first enters an array, dictionary, or
-///     string member. The value is an expected element count for arrays and expected unique-key
-///     count for dictionaries. For strings it is the expected decoded UTF-8 byte count, not the
-///     JSON wire byte count. It is a performance hint, not a limit.
-///   - partialStrings: Overrides the type's `@StreamParseable(partialStrings:)` for this member.
-///     It applies to every `String` leaf of the member's type, so `[String: [String]]` becomes
-///     `StreamDictionary<StreamArray<String>>` under `.string`.
+///   - key: Explicit JSON key (bypasses ``StreamKeyDecodingStrategy``).
+///   - keyNames: Alias JSON keys routing to this member; mutually exclusive with `key`.
+///   - initialCapacity: Pre-allocation hint (element count for arrays, key count for dictionaries,
+///     decoded UTF-8 byte count for strings).
+///   - partialStrings: Overrides `@StreamParseable(partialStrings:)` for every `String` leaf of
+///     this member's type.
 @attached(peer)
 public macro StreamParseableMember(
   key: String? = nil,
@@ -117,7 +95,8 @@ public macro StreamParseableMember(
 ) =
   #externalMacro(module: "StreamParsingMacros", type: "StreamParseableMemberMacro")
 
-/// Names the enum case a partial falls back to when the stream produced no representable value.
+/// Marks the fallback enum case used by ``StreamParseable/init(orInitial:)`` when no valid value
+/// arrived; strict `init(streamPartial:)` still returns `nil`.
 ///
 /// ```swift
 /// @StreamParseable
@@ -127,13 +106,11 @@ public macro StreamParseableMember(
 ///   case live
 /// }
 /// ```
-///
-/// Supplies an enum's total ``StreamParseable/init(orInitial:)``; strict still declines.
 @attached(peer)
 public macro StreamParseableDefault() =
   #externalMacro(module: "StreamParsingMacros", type: "StreamParseableDefaultMacro")
 
-/// Marks a stored property as ignored when deriving the `Partial`.
+/// Excludes a stored property from the generated `Partial`.
 ///
 /// ```swift
 /// struct Payload {
@@ -147,34 +124,23 @@ public macro StreamParseableIgnored() =
 
 // MARK: - Helpers
 
-/// Controls how the generated partial struct initializes its properties.
-///
-/// The macro reads the argument's spelling (`.optional`, `.initialValue`), never its value,
-/// so it must be written as one of the two cases.
+/// Controls how generated `Partial` properties are initialized. Must be spelled as a literal case.
 public enum PartialMembersMode: Hashable, Sendable {
-  /// The generated `Partial` exposes optional members and defaults them to `nil`.
+  /// Optional members defaulting to `nil`.
   case optional
-
-  /// Members are initialized to their ``StreamInitializable/streamInitialValue()`` result.
+  /// Non-optional members initialized via ``StreamInitializable/streamInitialValue()``.
   case initialValue
 }
 
-/// How a generated `Partial` stores the model's `String` members.
-///
-/// The macro reads the argument's spelling (`.streamString`, `.string`), never its value, so it
-/// must be written as one of the two cases.
+/// Controls how a generated `Partial` stores `String` members. Must be spelled as a literal case.
 public enum PartialStringStorage: Hashable, Sendable {
-  /// ``StreamString``, the default. Appends take raw UTF-8 and decode once at read; a snapshot
-  /// shares sealed blocks, so an append after one copies at most the tail.
+  /// ``StreamString`` (default): stores raw UTF-8 with shared sealed blocks for O(1) snapshots.
   case streamString
-
-  /// Swift `String`. Each chunk is decoded into a `String` and appended, and an append after a
-  /// snapshot copies the whole string, so reading every chunk of a long string is quadratic.
-  /// Suited to short members, or to a partial read once at the end.
+  /// Swift `String`: decodes on each chunk and copies whole on append after a snapshot.
   case string
 }
 
-/// Converts a member's source representation once its JSON value completes.
+/// Converts a member from a completed JSON source representation via `ConvertedPartial<Conversion>`.
 ///
 /// ```swift
 /// @StreamParseable struct Event {
@@ -188,21 +154,10 @@ public enum PartialStringStorage: Hashable, Sendable {
 ///   var checkpoints: [Date?] = []
 /// }
 /// ```
-/// A collection is named on the element's strategy (`.Array`, `.Dictionary`, `.Optional`, which
-/// chain): the macro does not look inside the member's type, so `[Date]` with a plain
-/// `UnixSecondsDate` is a type error rather than an element-wise conversion.
 ///
-/// The strategy's `Value` must match the member's unwrapped type. The generated partial
-/// stores `ConvertedPartial<Conversion>` and exposes incremental `source` and cached `value`.
-/// Nonoptional members require an explicit default for `init(orInitial:)`. Null clears an
-/// optional partial; use `observeField` to distinguish null from missing input. Capacity hints
-/// and `partialStrings:` are not supported on converted members: the partial stores the
-/// strategy's `Source`.
-///
-/// - Parameters:
-///   - key: The JSON key the member is read from, in place of its name.
-///   - keyNames: Several JSON keys that all route to the member. Not combined with `key`.
-///   - completedConversion: The two-way, completed-value conversion strategy.
+/// Chain `.Array`, `.Dictionary`, or `.Optional` on the element's strategy for collections.
+/// Non-optional members require a default value for `init(orInitial:)`; `initialCapacity` and
+/// `partialStrings` are not supported.
 @attached(peer)
 public macro StreamParseableMember<Conversion: StreamCompletedValueConversion>(
   key: String? = nil,

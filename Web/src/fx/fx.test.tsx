@@ -21,7 +21,6 @@ describe("glyphState", () => {
     expect(glyphState(3, lands).state).toBe("noise");
     expect(glyphState(3, lands + NOISE_MS)).toEqual({ state: "in" });
     expect(glyphState(11, arrivalDuration(12))).toEqual({ state: "in" });
-    // The noise changes while it shows.
     const glyphs = new Set<string>();
     for (let ms = lands; ms < lands + NOISE_MS; ms += 10) {
       const state = glyphState(3, ms);

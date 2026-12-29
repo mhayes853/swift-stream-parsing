@@ -27,13 +27,40 @@ Perform rigourous analysis on the underlying assembly whenever you make a change
 
 Feel free to use whatever advanced features (including underscored attributes) in Swift that you need to achieve maximum performance.
 
-Liberal comments are fine here, especially if readability must be sacrified in exchange for performance.
-
 We have dedicated data types for streaming collections which includes dictionaries, arrays, and strings. These types prioritize speed whilst trying to keep a semblance of convenience.
 
 The convenience layer is zero-copy by default as one can produce snapshots of the parsed data on-demand (down to the individual field level). However, various convenience APIs (such as the async sequences) will generally take a full snapshot of the value. This is because each parseable type is required to have a `~Copyable` and `~Escapable` view associated type, which generally is a container for a typed unsafe pointer to the value.
 
 We rely on SIMD heavily to scan and process multiple bytes at a time using various known algorithms. In some cases where we don't have enough data to fill a full SIMD register, SWAR can be faster. Make sure to always benchmark SIMD vs SWAR if you consider using either approach.
+
+## Comments
+
+A comment says **why**: what the reader cannot get from the code under it. Most code needs none.
+
+Write one for:
+
+- A decision that looks wrong or arbitrary, and what it was chosen over. Performance code is full
+  of these. Give the reason and at most the one number that settled it, then name the
+  `PROGRESSION.md` section if there is one. The measurements stay in the log.
+- An invariant or a precondition that the code relies on and does not check.
+- A constraint from outside: a compiler bug, a CPU's behaviour, a rule of the JSON grammar.
+- A trick that cannot be read off the code (a bit hack, a packed layout). Name the algorithm, or
+  say what it computes, in a line.
+
+Do not write one that restates the code, narrates its steps, repeats a declaration's name, says
+what the code used to be, or repeats a reason given elsewhere. If a comment is needed to follow
+ordinary code, rename or restructure the code.
+
+Keep it to a sentence or two. When a change makes a comment stale, fix or delete it in the same
+change.
+
+- `///` on public API is documentation: say what it does for the caller, its preconditions, what it
+  throws, and keep usage examples. Everything else takes `//`, under the rule above.
+- A test's name says what it checks. Comment on why the case exists when that is not obvious, such
+  as the bug it pins.
+- `// MARK:` headings are fine.
+- `Web/src/docs/Person.expansion.swift` is exempt: its comments are the guide's prose (see
+  [The docs](#the-docs)).
 
 ## The measurement log
 

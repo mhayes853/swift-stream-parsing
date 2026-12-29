@@ -2,8 +2,7 @@ import SwiftDiagnostics
 import SwiftSyntax
 import SwiftSyntaxMacros
 
-/// The member-annotating attributes exist only so `@StreamParseable` can read them off the
-/// declaration they are attached to; none of them generates anything of its own.
+// Marker attributes read by `@StreamParseable`; emit nothing of their own.
 public protocol NoOpPeerMacro: PeerMacro {}
 
 extension NoOpPeerMacro {
@@ -16,16 +15,14 @@ extension NoOpPeerMacro {
   }
 }
 
-/// Reads like a no-op, but every argument of `@StreamParseableMember` is optional so that one
-/// declaration can spell any combination of them, which leaves `@StreamParseableMember` alone
-/// legal to the compiler. An attribute that writes nothing is a mistake, and is diagnosed here.
+// Diagnoses bare `@StreamParseableMember` since all parameters are optional.
 public enum StreamParseableMemberMacro: PeerMacro {
   public static func expansion(
     of node: AttributeSyntax,
     providingPeersOf declaration: some DeclSyntaxProtocol,
     in context: some MacroExpansionContext
   ) throws -> [DeclSyntax] {
-    // An explicit `nil` counts as unwritten, as it does when the arguments are read.
+    // Explicit `nil` counts as unwritten, matching argument parsing.
     let arguments = node.arguments?.as(LabeledExprListSyntax.self) ?? []
     if arguments.allSatisfy({ $0.expression.is(NilLiteralExprSyntax.self) }) {
       context.diagnose(

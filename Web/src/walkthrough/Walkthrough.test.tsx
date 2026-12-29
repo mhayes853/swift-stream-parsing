@@ -77,13 +77,11 @@ describe("WalkthroughPlayer", () => {
     render(<WalkthroughPlayer trace={trace} />);
     expect(value().getAllByText("nil").length).toBe(trace.model.members.filter((m) => m.kind !== "object").length);
     const scrubber = screen.getByRole("slider", { name: "Position in the parse" });
-    // The last beat: `finish()`.
     fireEvent.change(scrubber, { target: { value: (scrubber as HTMLInputElement).max } });
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("finish()");
     expect(value().queryByText("nil")).toBeNull();
     expect(value().getByText("0.9876543210987654")).toBeInTheDocument();
     expect(screen.getByText(`${trace.bytes.length} of ${trace.bytes.length} bytes arrived`)).toBeInTheDocument();
-    // The last beat prints the value the recording ended on.
     expect(screen.getByRole("status")).toHaveTextContent(trace.result);
   });
 
@@ -96,7 +94,6 @@ describe("WalkthroughPlayer", () => {
     expect(sink.getAllByRole("listitem")[0]).toHaveTextContent('number("4821")→ id');
     expect(container.querySelector(".wt-feed")).toHaveClass("on");
     expect([...container.querySelectorAll(".wt-field.chg .wt-field-key")].map((key) => key.textContent)).toEqual(["id"]);
-    // The comma after it calls nothing.
     await user.click(screen.getByRole("button", { name: "Next token" }));
     expect(sink.getByText("no call in this step")).toBeInTheDocument();
     expect(sink.getAllByRole("listitem")[0]).toHaveTextContent('number("4821")');
@@ -121,14 +118,12 @@ describe("WalkthroughPlayer", () => {
     const { container } = render(<WalkthroughPlayer trace={trace} />);
     const first = screen.getByRole("heading", { level: 2 }).textContent;
     fireEvent.click(screen.getByRole("button", { name: "Next step" }));
-    // The explanation that was there is still drawn, leaving; only the new one is announced.
     const leaving = [...container.querySelectorAll(".wt-stage .wt-swap-item.out")];
     expect(leaving.map((item) => item.querySelector("h2")?.textContent).filter(Boolean)).toEqual([first]);
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Object opens");
     expect(container.querySelector(".wt-swap-note")).toHaveAttribute("aria-live", "polite");
     act(() => void vi.advanceTimersByTime(SWAP_MS));
     expect(container.querySelector(".wt-swap-item.out")).toBeNull();
-    // Going back, it leaves the other way.
     fireEvent.click(screen.getByRole("button", { name: "Previous step" }));
     expect(container.querySelector<HTMLElement>(".wt-stage .wt-swap")!.style.getPropertyValue("--wt-way")).toBe("-1");
   });
@@ -149,7 +144,6 @@ describe("WalkthroughPlayer", () => {
     expect(screen.getByLabelText(/^frame 2 of/)).toBeInTheDocument();
     expect(container.querySelector(".wt-swap-drawing > .wt-swap-item.out")).toBeNull();
     expect(container.querySelector(".wt-swap-drawing > .wt-swap-item")).toBe(drawing);
-    // The note is the frame's, so it does change.
     expect(container.querySelector(".wt-swap-note > .wt-swap-item.out")).not.toBeNull();
   });
 

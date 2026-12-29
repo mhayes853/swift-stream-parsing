@@ -2,22 +2,7 @@ import Benchmark
 import StreamParsing
 import StreamParsingCore
 
-// The same documents written in the three separator styles producers actually emit, so a change to
-// the structural run can be judged on shapes the corpus does not happen to contain. The corpus
-// covers these unevenly: Mesh is the only `, `-separated number array, Canada the only minified
-// one, Twitter spaced the only Python-style object, and no payload is a minified array of strings
-// or of literals. Which path a separator takes depends on the style -- a comma followed by
-// indentation or by `space quote` sends the ladder to the block walk, a lone space before a
-// number stays on the ladder, a minified comma never leaves it -- so a fusion or a walk-signal
-// change can win on one style and lose on another with the corpus none the wiser.
-//
-// Each shape is one value tree serialized three ways, so within a shape the styles differ only in
-// their separator bytes. Each style gets a raw counting row and a typed row; typed is the
-// acceptance criterion, raw says whether a typed delta is the parser's.
-//
-//   minified   `,` and `:`             JSON.stringify(x), json.dumps(x, separators=(",", ":"))
-//   spaced     `, ` and `: `           json.dumps(x), the Python default
-//   indented   newline + 2 per level   JSON.stringify(x, null, 2), json.dumps(x, indent=2)
+// Compares minified, spaced, and indented separators across identical values, since real corpora cover them unevenly.
 
 // MARK: - Serializer
 
@@ -28,9 +13,7 @@ enum SeparatorStyle: String, CaseIterable {
 }
 
 indirect enum SeparatorValue {
-  // A number as its token text, so every style writes the same bytes for it.
   case number(String)
-  // Written unescaped: the generators only produce ASCII names.
   case string(String)
   case bool(Bool)
   case null
@@ -88,9 +71,7 @@ indirect enum SeparatorValue {
 
 // MARK: - Shapes
 
-// Sized so the minified form lands at 300-400 KB, the scale of the other synthetic shape rows.
 enum SeparatorShapes {
-  // Embedding-like values: sign, `0.`, eight digits -- the shape of Mesh and of an LLM's vectors.
   static let numbers = SeparatorValue.object([
     (
       "values",
@@ -98,7 +79,6 @@ enum SeparatorShapes {
     )
   ])
 
-  // Short identifiers: tags, enum cases, ids-as-strings.
   static let strings = SeparatorValue.object([
     (
       "values",
@@ -106,12 +86,10 @@ enum SeparatorShapes {
     )
   ])
 
-  // Flags: the literal arm's run, with nothing between the tokens but separators.
   static let literals = SeparatorValue.object([
     ("values", .array(Self.generate(count: 60_000) { digits in .bool(digits.next() & 1 == 0) }))
   ])
 
-  // Canada's geometry: `[x, y]` pairs, where half the commas sit between a `]` and a `[`.
   static let numberPairs = SeparatorValue.object([
     (
       "values",
@@ -123,8 +101,6 @@ enum SeparatorShapes {
     )
   ])
 
-  // An API response's rows: one member per value kind, so every member separator follows a
-  // number, a string, a literal, a `null` or a closing bracket.
   static let records = SeparatorValue.object([
     (
       "rows",
@@ -144,7 +120,6 @@ enum SeparatorShapes {
     )
   ])
 
-  // A fixed-seed LCG, so every build writes the same documents.
   struct Digits {
     var state: UInt64 = 0x9E37_79B9_7F4A_7C15
 
@@ -227,9 +202,7 @@ private func addSeparatorRows<Value: StreamParseable>(
   var reference: String?
   for style in SeparatorStyle.allCases {
     let payload = value.json(style)
-    // Every style must build the same value, or the rows are not comparing separators. The
-    // partials are not `Equatable`, so each shape names its count and its end elements, and the
-    // minified parse is the reference for the other two.
+    // Guard that all styles parse to the same fingerprint (partials are not Equatable).
     let parsed = expectParses { try streamBulkDiscarding(payload, as: Value.self) }
     let seen = fingerprint(parsed)
     let ends = seen.ends.map { String(describing: $0) }.joined(separator: " ")

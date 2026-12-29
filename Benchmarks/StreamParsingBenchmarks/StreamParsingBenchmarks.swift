@@ -11,8 +11,7 @@ let payloadMegabytesPerSecond = BenchmarkMetric.custom(
   useScalingFactor: false
 )
 
-// Re-decoding every prefix can take more than a second per MB. The histogram records
-// integers, so the streaming comparison needs a finer unit.
+// Finer integer unit for streaming rows whose re-decode competitors fall under 1 MB/s.
 let payloadKilobytesPerSecond = BenchmarkMetric.custom(
   "Payload kB/s",
   polarity: .prefersLarger,
@@ -20,12 +19,8 @@ let payloadKilobytesPerSecond = BenchmarkMetric.custom(
 )
 
 let benchmarks: @Sendable () -> Void = {
-  // Every payload is a `static let`, so an unloaded one initializes the first time a benchmark
-  // reads it — inside a measured region, and for the corpus payloads that means `Bundle.module`
-  // and `URL` resource loading counted against the first iteration's wall clock and mallocs.
-  // Touching them here moves that to registration. It also stops the suite crashing: three runs
-  // died in `NSURL` resource caching and in the runtime's conformance cache, each time in whatever
-  // row happened to trip the lazy load, which reads as a parser crash and is not one.
+  // Initialize static payloads eagerly so Bundle/URL loading isn't charged to the first row
+  // (and doesn't crash in NSURL/conformance caches during measurement).
   Payloads.warmUp()
   if ProcessInfo.processInfo.environment["STREAM_PARSING_COLLISION_REPORT"] == "1" {
     reportRealWorldDictionaryCollisions()
@@ -122,9 +117,6 @@ let benchmarks: @Sendable () -> Void = {
     }
   }
 
-  // The `Scaling` axis is user count and nothing else. 100 users is the payload every
-  // `Stream Array of structs` row above uses, so its two scaling rows were literal duplicates of
-  // them and are gone; these are the other two points.
   for (name, payload) in [
     ("10 users", Payloads.userList10),
     ("400 users", Payloads.userList400)
@@ -180,7 +172,6 @@ func expectParses<Value>(_ work: () throws -> Value) -> Value {
   }
 }
 
-/// Returns the nanoseconds the measured iterations took.
 @discardableResult
 func measurePayloadThroughput(
   _ benchmark: Benchmark,

@@ -5,9 +5,6 @@ import StreamParsingCore
 import Testing
 
 // MARK: - 4. Typed layer
-//
-// The convenience layer's contract: macro models, conversions back to whole values, enums in the
-// wire formats `Codable` uses, optionality, and rejection of what a declaration cannot hold.
 
 @StreamParseable
 struct TypedOptionals: Equatable {
@@ -71,15 +68,11 @@ struct TypedKeys: Equatable {
 @Suite
 struct `Typed layer` {
   // TL-1
-  // The strict conversion is the "do I have everything?" question: on a real document it declines
-  // through the megabyte before the last required member, and answers with JSONDecoder's value
-  // once the document is whole.
   @Test
   func `Strict conversion declines until every required member arrives, then equals JSONDecoder's`()
     throws
   {
     let bytes = try Corpus.llmMessage.bytes
-    // `usage` is the last member in the document; nothing before its key can satisfy it.
     let usageKey = Array(#""usage""#.utf8)
     let cutoff = try #require(
       bytes.indices.reversed().first { bytes[$0...].starts(with: usageKey) }
@@ -98,7 +91,6 @@ struct `Typed layer` {
   }
 
   // TL-2
-  // The total conversion keeps what arrived and fills only what did not.
   @Test
   func `Total conversion keeps what arrived and fills the rest with initial values`() throws {
     let partial = try parse(Array(#"{"label":"draft"}"#.utf8), as: TypedOptionals.self)
@@ -110,9 +102,6 @@ struct `Typed layer` {
   }
 
   // TL-3
-  // `null` and absence are different facts and both are representable. A `null` for a member that
-  // cannot be null leaves it absent -- so the strict conversion declines -- and is rejected
-  // outright when the partial's members are initial values rather than optionals.
   @Test
   func `Null and absence are distinct, and null never fills a non-optional member`() throws {
     let explicitNull = try parse(
@@ -135,8 +124,6 @@ struct `Typed layer` {
   }
 
   // TL-4
-  // A token the member cannot hold is rejected at that token, and where is a property of the
-  // document: every chunking reports the same byte.
   @Test(arguments: [
     #"{"required":true}"#,
     #"{"required":1,"label":42}"#,
@@ -156,7 +143,6 @@ struct `Typed layer` {
   }
 
   // TL-5
-  // An out-of-range integer is an error, never a wrapped, truncated, or rounded value.
   @Test(arguments: [
     #"{"small":128,"unsigned":0,"wide":0,"widest":0}"#,
     #"{"small":-129,"unsigned":0,"wide":0,"widest":0}"#,
@@ -182,8 +168,6 @@ struct `Typed layer` {
   }
 
   // TL-6
-  // The decimal-to-binary corner cases that broke real parsers, against the standard library's
-  // correctly rounded `Double(String)`, compared by bit pattern so the sign of zero counts.
   @Test(arguments: [
     "0", "-0", "-0.0", "0e10", "1", "-1", "0.1", "0.30000000000000004",
     "9007199254740993",  // 2^53 + 1: rounds to even
@@ -201,15 +185,12 @@ struct `Typed layer` {
     #expect(partial.value?.bitPattern == expected.bitPattern, "\(literal)")
   }
 
-  // RFC 8259 numbers have no infinities, so a literal that overflows must not become one.
   @Test
   func `A double that overflows to infinity is rejected`() {
     #expect(parsingError(Array(#"{"value":1e400}"#.utf8), as: TypedFloats.self) != nil)
   }
 
   // TL-7
-  // The README's rule for string-raw enums mid-value: the shortest case the bytes so far are still
-  // a prefix of -- which means a case can be superseded as more bytes arrive.
   @Test
   func `A string enum resolves to the shortest case its bytes are still a prefix of`() throws {
     let cases: [(String, TypedStage?)] = [
@@ -221,22 +202,18 @@ struct `Typed layer` {
     }
     #expect(TypedStage(orInitial: StreamString("livid")) == .unknown)
 
-    // And streamed: the value seen after each byte of `"livestream"`.
     var stream = PartialsStream<TypedStage>(from: .json())
     var seen = [TypedStage?]()
     for byte in #""livestream""#.utf8 {
       try stream.next(byte)
       seen.append(TypedStage(streamPartial: stream.current))
     }
-    // The opening quote resolves nothing; "l" through "live" are `.live`; "lives" supersedes it.
     expectNoDifference(
       seen, [nil] + Array(repeating: .live, count: 4) + Array(repeating: .livestream, count: 7)
     )
   }
 
   // TL-8
-  // Enums with associated values read exactly what `JSONEncoder` writes for the same declaration:
-  // labeled payloads by label, unlabeled ones as `_0`, `_1`, ... counted over every parameter.
   @Test(arguments: [
     TypedBlock.text(TypedTextBlock(body: "hello")),
     .image(url: "https://example.com/a.png", width: 640),
@@ -252,7 +229,6 @@ struct `Typed layer` {
   }
 
   // TL-9
-  // Explicit key names, aliases, and non-ASCII keys all route to their member, bulk and byte-fed.
   @Test(arguments: [Chunking.whole, .fixed(1)])
   func `Explicit keys, aliases, and non-ASCII keys route to their members`(
     chunking: Chunking
@@ -264,7 +240,7 @@ struct `Typed layer` {
       let partial = try parse(Array(json.utf8), as: TypedKeys.self, chunking: chunking)
       expectNoDifference(TypedKeys(streamPartial: partial), TypedKeys(text: "hi", color: color, cafe: 1))
     }
-    // The Swift name is not a key once a key is named; NFD "café" is a different key from NFC.
+    // Explicit keys replace the Swift name; NFD and NFC are distinct keys.
     let partial = try parse(
       Array(#"{"text":"no","cafe\#u{301}":2,"full_text":"hi","color":"c","café":1}"#.utf8),
       as: TypedKeys.self, chunking: chunking

@@ -2,12 +2,7 @@ import Foundation
 
 @testable import StreamParsingCore
 
-// The value the walkthrough parses into, and the sink that reports what the real one did.
-//
-// The model is hand-built rather than macro-generated, because the site tool depends on
-// `StreamParsingCore` and the macro lives a layer up. What the macro emits is a `[StreamField]`
-// and a `StreamSchema` over it, which is what these are: the scalar members are optional, as a
-// generated `Partial`'s are, so a member reads `nil` until the parser writes it.
+// Mirrors macro output by hand because `StreamParsingSiteTool` depends only on `StreamParsingCore`.
 
 struct WalkUsage {
   var input: Int?
@@ -67,7 +62,6 @@ enum WalkModel {
 
   static let reply = StreamSchema(shape: .object, fields: Self.replyFields)
 
-  /// Schemas by the index the trace names them with.
   static let schemas: [(schema: StreamSchema, name: String, prefix: String)] = [
     (WalkModel.reply, "Reply", ""), (WalkModel.usage, "Usage", "usage.")
   ]
@@ -76,7 +70,6 @@ enum WalkModel {
     Self.schemas.firstIndex { $0.schema === schema } ?? -1
   }
 
-  /// Every leaf member, in declaration order, by the path the trace names it with.
   static let paths = ["id", "model", "text", "usage.in", "usage.out", "score", "done"]
 
   static func size(of kind: StreamFieldKind) -> Int {
@@ -112,7 +105,6 @@ enum WalkModel {
     return out
   }
 
-  /// The members the parse has written, printed. A member the parser has not reached is absent.
   static func values(_ reply: WalkReply) -> [String: String] {
     var out: [String: String] = [:]
     if let id = reply.id { out["id"] = String(id) }
@@ -140,11 +132,9 @@ enum WalkModel {
   }
 }
 
-/// One call the parser made, with what the real sink held once it returned.
 struct WalkCall {
   var method: String
   var bytes: [UInt8]? = nil
-  /// Where the span sits in the chunk that was being parsed, when it points into it.
   var offset: Int? = nil
   var disposition: String? = nil
   var info: NumberInfo? = nil
@@ -161,13 +151,10 @@ struct WalkCall {
   }
 }
 
-/// Forwards every call to a real `PartialSink`, then reads the sink's frame stack and the value it
-/// is writing straight back out. Nothing is reconstructed.
 struct WalkSink: ~Copyable, StreamParseSink {
   var inner: PartialSink
   var root: UnsafeMutablePointer<WalkReply>
   var calls: [WalkCall] = []
-  /// The buffer handed to the current `parse` call.
   var base: UnsafeRawPointer?
   var count = 0
 

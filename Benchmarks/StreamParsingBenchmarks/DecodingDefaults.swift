@@ -1,8 +1,6 @@
 import Foundation
 
-// The stream parser models intentionally default absent members because an incomplete stream is
-// valid input. Codable synthesis does not use those defaults when a key is absent, so the few
-// heterogeneous real-world objects below get the same default-on-missing behavior explicitly.
+// Codable synthesis ignores member defaults when a key is absent; the stream parser applies them.
 private extension KeyedDecodingContainer {
   func decodeDefault<T: Decodable>(_ type: T.Type, forKey key: Key, default value: T) throws -> T {
     try decodeIfPresent(type, forKey: key) ?? value
@@ -69,9 +67,7 @@ extension BenchmarkGitHubPayload {
   }
 }
 
-// `entities.media` is present on only a minority of statuses in the corpus, and every other
-// member of the `BenchmarkTwitterFull` tree is either always present or already optional, so this
-// is the one place the tree needs a default-on-missing decode.
+// Only `entities.media` is ever absent in `BenchmarkTwitterFull`.
 extension BenchmarkTwitterEntities {
   private enum CodingKeys: String, CodingKey {
     case hashtags, symbols, urls, user_mentions, media

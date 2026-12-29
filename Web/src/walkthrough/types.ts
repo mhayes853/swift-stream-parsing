@@ -1,6 +1,5 @@
-// The shape of `generated/walkthrough.json`, field for field what
-// `Sources/StreamParsingSiteTool/Trace/WalkthroughTrace.swift` encodes. A Swift optional that is
-// nil is absent from the JSON, so it is `?` here.
+// Mirrors `Sources/StreamParsingSiteTool/Trace/WalkthroughTrace.swift` field for field.
+// Swift `nil` optionals are omitted from JSON and typed as `?`.
 
 export interface WalkthroughTrace {
   document: string;
@@ -8,7 +7,6 @@ export interface WalkthroughTrace {
   chunks: Chunk[];
   model: Model;
   steps: Step[];
-  /** The finished value, printed. */
   result: string;
   verified: Checks;
 }
@@ -29,11 +27,10 @@ export interface Chunk {
   after: ParserFields;
 }
 
-/** What the parser holds between calls, read off the shipped `JSONParser`. */
 export interface ParserFields {
   state: string;
   depth: number;
-  /** One entry per open container, outermost first: 1 for an object, 0 for an array. */
+  // 1 = object, 0 = array, outermost first.
   containers: number[];
   buffer: number[];
   pendingUTF8: number[];
@@ -55,7 +52,6 @@ export interface Model {
 }
 
 export interface Member {
-  /** `usage.in` for a nested member. */
   path: string;
   key: string;
   kind: string;
@@ -104,9 +100,7 @@ export interface Step {
   index: number;
   chunk: number;
   kind: StepKind;
-  /** The chunk ended inside this token; a later step of the same kind finishes it. */
   cut: boolean;
-  /** The bytes of the document this step consumes. */
   offset: number;
   length: number;
   label: string;
@@ -116,7 +110,6 @@ export interface Step {
   containersAfter: number[];
   calls: Call[];
   scenes: Scene[];
-  /** The value and frame stack once this step's calls have been made. */
   value: ValueMember[];
   frames: Frame[];
   storage?: Storage;
@@ -125,11 +118,10 @@ export interface Step {
 export interface Call {
   method: string;
   text?: string;
-  /** Where the span sits in the document; absent when it points into the parser's own buffer. */
+  // Absent when the span points into the parser's internal buffer.
   offset?: number;
   length?: number;
   disposition?: string;
-  /** The member the call stored into. */
   wrote?: string;
   info?: NumberInfo;
 }
@@ -151,13 +143,11 @@ export interface Frame {
 
 export interface ValueMember {
   path: string;
-  /** Absent until the parser has written the member. */
   text?: string;
   changed: boolean;
   streaming: boolean;
 }
 
-/** The physical storage of the one long string member, read off the `StreamString`. */
 export interface Storage {
   member: string;
   inlineCount: number;
@@ -171,8 +161,7 @@ export interface Storage {
 // MARK: Scenes
 
 interface SceneBase {
-  /** The document offset that offset 0 of the scene's bytes sits at; absent when the kernel ran
-   *  over the parser's buffer rather than the caller's. */
+  // Document offset of scene byte 0; absent when run over the parser's buffer.
   origin?: number;
   verified: boolean;
 }
@@ -195,7 +184,6 @@ export type Scene =
 export type SceneKind = Scene["kind"];
 export type SceneOf<K extends SceneKind> = Extract<Scene, { kind: K }>;
 
-/** A structural byte: one rung of the ladder. */
 export interface Transition {
   byte: number;
   before: string;
@@ -205,7 +193,6 @@ export interface Transition {
   containers: number[];
 }
 
-/** A chunk boundary: what `parse` left in the parser, and what the next call picks up. */
 export interface Carry {
   fields: ParserFields;
   arriving: number;
@@ -217,7 +204,6 @@ export interface Whitespace {
   from: number;
   to: number;
   end: number;
-  /** `scalar` under sixteen bytes to the chunk end, `vector` otherwise. */
   path: string;
   lanes: WhitespaceLane[];
   table: number[];
@@ -235,7 +221,6 @@ export interface StringRun {
   from: number;
   to: number;
   end: number;
-  /** The byte at `from` already ends the run, so no vector is loaded. */
   peeled: boolean;
   blocks: StringRunBlock[];
   tail: StringRunTail[];
@@ -296,13 +281,11 @@ export interface Escape {
   form: "simple" | "unicode" | "surrogatePair";
   source: number[];
   selector: number;
-  /** The simple-escape table's cell for the selector, when the form is `simple`. */
   tableEntry?: number;
   quads: HexQuad[];
   scalar?: string;
   decoded: number[];
   decodedText: string;
-  /** Whether the whole escape was in the chunk, so it decoded in one call. */
   fused: boolean;
 }
 
@@ -319,11 +302,9 @@ export interface KeyMatch {
   bytes: number[];
   wordBytes: number[];
   length: number;
-  /** The key's bytes came from the caller's buffer, not the parser's. */
   inPlace: boolean;
   steps: KeyMatchStep[];
   matched: number;
-  /** The frame's pending field after the real `key` call. */
   shipped: number;
 }
 
@@ -342,7 +323,6 @@ export interface NumberScan {
   end: number;
   tables: LookupTable[];
   lanes: NumberLane[];
-  /** The run reached the end of the chunk, so the token may continue in the next one. */
   cut: boolean;
 }
 
@@ -370,7 +350,6 @@ export interface SWARStep {
   hex: string;
 }
 
-/** `emitGeneralNumber`: the grammar walked as segments, accumulating one magnitude. */
 export interface NumberWalk {
   text: string;
   segments: NumberSegment[];
@@ -388,7 +367,7 @@ export interface NumberSegment {
 
 export interface Conversion {
   member: string;
-  /** `exact` is Clinger's case: one multiply or divide by an exactly representable power of ten. */
+  // `exact` is Clinger's fast path.
   tier: "int" | "exact" | "eiselLemire";
   info: NumberInfo;
   stored: string;
@@ -435,11 +414,9 @@ export interface EiselLemire {
 export interface Literal {
   text: string;
   bytes: number[];
-  /** The whole literal was in the chunk: one unaligned 32-bit load compared against a constant. */
   whole: boolean;
   word?: string;
   expected?: string;
-  /** The literal's bytes matched so far, when the chunk cut it. */
   indexBefore: number;
   indexAfter: number;
   literalLength: number;

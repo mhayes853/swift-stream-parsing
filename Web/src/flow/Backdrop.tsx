@@ -1,6 +1,6 @@
 import { useId } from "react";
 
-/** Two tile sizes keep the glints and the finer points from repeating together. */
+// Two tile sizes prevent the glints and fine dots from aligning in a visible grid.
 export function Backdrop() {
   const id = useId();
   return (

@@ -12,8 +12,7 @@ const total = trace.bytes.length;
 const [first, second] = trace.chunks;
 const changes = links(trace);
 
-/** Stands in for the browser's frames and timers. Several loops run at once here, so every
- *  pending callback is called on each frame. */
+// Multiple rAF loops run concurrently, so drain every queued callback each tick.
 function clock() {
   vi.useFakeTimers();
   let due = new Map<number, FrameRequestCallback>();
@@ -34,7 +33,6 @@ function clock() {
   };
   return {
     run,
-    /** Runs until `bytes` are in and the reading has come to rest there. */
     until(bytes: number) {
       for (let spent = 0; spent < 20000; spent += 20) {
         run(20);
@@ -55,7 +53,6 @@ const values = () => [...document.querySelectorAll(".flow-val:not(.sizer)")].map
 const expected = (bytes: number) =>
   valueRows(trace.model.members, demoValue(trace, bytes)).filter((row) => !row.container).map((row) => valueText(row) ?? "nil");
 const lit = () => [...document.querySelectorAll(".flow-cell-b.lit")].map((element) => element.textContent).join("");
-/** From the demo being in view to the first byte being read. */
 const OPEN_MS = 240 + ENTER_MS;
 
 describe("FlowDemo", () => {
@@ -72,7 +69,6 @@ describe("FlowDemo", () => {
     const time = clock();
     render(<FlowDemo trace={trace} />);
     time.run(240 + ENTER_MS / 2);
-    // On its way in: the packet is there and none of it counts yet.
     expect(packet(0)).toHaveClass("now");
     expect(count(0)).toBeInTheDocument();
     expect(document.querySelectorAll(".flow-cell-b.read")).toHaveLength(0);
@@ -133,7 +129,6 @@ describe("FlowDemo", () => {
     expect(status()).toHaveTextContent("reading chunk 1");
     time.until(first.length);
     expect(status()).toHaveTextContent(/^chunk 1 read$/);
-    // The second chunk ends part-way through an escape.
     time.until(second.offset + second.length);
     expect(trace.steps.find((step) => step.offset + step.length === second.offset + second.length && step.length > 0)!.cut).toBe(true);
     expect(status()).toHaveTextContent("chunk 2 read, inside an escape");
@@ -148,7 +143,6 @@ describe("FlowDemo", () => {
     expect(count(trace.chunks[2].offset)).toBeInTheDocument();
     expect(values()).toEqual(expected(trace.chunks[2].offset));
     time.until(trace.chunks[3].offset);
-    // Pressed while the finished document is clearing, it is not cleared.
     fireEvent.click(packet(trace.chunks.length - 1));
     time.until(total);
     time.run(FINISHED_MS + 100);
@@ -161,7 +155,7 @@ describe("FlowDemo", () => {
 
   it("carries what a change added from its bytes to its field, and drops it once it has landed", () => {
     const time = clock();
-    // The page has no layout here: every box is given one, so there is a line to draw.
+    // jsdom has no layout; mock non-zero rects so beam paths are computed.
     const box = { left: 10, top: 10, right: 110, bottom: 30, width: 100, height: 20, x: 10, y: 10, toJSON: () => ({}) };
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(box);
     render(<FlowDemo trace={trace} />);
@@ -171,14 +165,12 @@ describe("FlowDemo", () => {
     expect(carry).toHaveTextContent(change.changes[0].after);
     expect(document.querySelector(".flow-beam")!.getAttribute("d")).toMatch(/^M/);
     expect(document.querySelector(".flow-fresh")).toHaveClass("carried");
-    // It goes when it has landed and its line has faded. The mark it left stays as it is.
     time.run(HOLD_MS + 500);
     expect(document.querySelector(".flow-carry")).toBeNull();
     expect(document.querySelector(".flow-beam")).toBeNull();
     expect(document.querySelector(`[data-path="${change.changes[0].path}"] .flow-fresh`)).toHaveClass("carried");
     fireEvent.click(packet(6));
     time.until(trace.chunks[7].offset);
-    // The changes the jump passed land too, before the next chunk is read.
     time.run(HOLD_MS + 500);
     expect(document.querySelector(".flow-carry")).toBeNull();
     vi.restoreAllMocks();

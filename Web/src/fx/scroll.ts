@@ -1,8 +1,5 @@
-// How fast the page is being scrolled, for the things that speed up with it. One listener and
-// one frame loop for the whole page; the loop stops when the page has come to rest.
+// One listener and one frame loop for the whole page; the loop stops when the page is at rest.
 
-/** A velocity eased toward a new sample: `tau` is the time, in milliseconds, it takes to close
- *  about two thirds of the gap. */
 export function easeVelocity(previous: number, sample: number, dtMs: number, tau = 140): number {
   if (dtMs <= 0) return previous;
   const eased = previous + (sample - previous) * (1 - Math.exp(-dtMs / tau));
@@ -32,8 +29,6 @@ function wake() {
   handle = requestAnimationFrame(frame);
 }
 
-/** Calls `listener` with the scroll position and its eased velocity, in pixels a second, on
- *  every frame the page is moving, and once at rest. */
 export function onScrollSignal(listener: Listener): () => void {
   if (listeners.size === 0) {
     last = { y: window.scrollY, time: performance.now() };

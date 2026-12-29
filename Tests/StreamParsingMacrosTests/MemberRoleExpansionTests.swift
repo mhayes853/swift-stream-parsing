@@ -5,8 +5,8 @@ import SwiftSyntaxMacroExpansion
 import SwiftSyntaxMacros
 import Testing
 
-// The member role, expanded directly. `assertMacro` stops at the diagnostics when the extension
-// role reports an error, so what the member role adds alongside that error is only visible here.
+// `assertMacro` stops at the diagnostics when the extension role reports an error, so what the
+// member role adds alongside that error is only visible here.
 @Suite
 struct `Member role expansion tests` {
   @Test

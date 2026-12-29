@@ -1,14 +1,9 @@
 import type { Scene, Step, WalkthroughTrace } from "../types";
 
-// The walkthrough is one list of beats. In the overview a beat is a whole scene, drawn finished;
-// stepping in splits each scene into its frames. Both lists are derived from the same trace, so
-// switching between them keeps the place.
-
 export interface Beat {
   step: number;
-  /** Index into the step's scenes, or -1 for a step that ran no kernel. */
+  // -1 for a step that ran no kernel.
   scene: number;
-  /** The frame drawn, and how many the scene has. */
   frame: number;
   frames: number;
 }
@@ -34,7 +29,6 @@ export function beats(trace: WalkthroughTrace, frameCount: FrameCount, detail: b
   return out;
 }
 
-/** The beat to show after switching lists: the same scene, at its first frame when stepping in. */
 export function locate(list: Beat[], at: { step: number; scene: number }): number {
   const exact = list.findIndex((b) => b.step === at.step && b.scene === at.scene);
   if (exact !== -1) return exact;
@@ -42,8 +36,6 @@ export function locate(list: Beat[], at: { step: number; scene: number }): numbe
   return step === -1 ? 0 : step;
 }
 
-/** A place in the walkthrough written into a link: `?step=38&scene=0`, and `&frame=3` to open it
- *  stepped in. */
 export interface Start {
   step: number;
   scene: number;
@@ -62,20 +54,17 @@ export function startFrom(search: string): Start | null {
   return { step, scene: number("scene") ?? 0, frame: number("frame") };
 }
 
-/** The beat a link names, in a list built with `detail` set when the link has a frame. */
 export function locateStart(list: Beat[], start: Start): number {
   const exact = list.findIndex((b) => b.step === start.step && b.scene === start.scene && b.frame === (start.frame ?? b.frame));
   return exact !== -1 ? exact : locate(list, start);
 }
 
-/** The first beat of the step after `index`'s, or the last beat when there is none. */
 export function nextStep(list: Beat[], index: number): number {
   const step = list[index]?.step ?? 0;
   const next = list.findIndex((b, i) => i > index && b.step !== step);
   return next === -1 ? list.length - 1 : next;
 }
 
-/** The first beat of this step, or of the step before when already on it. */
 export function previousStep(list: Beat[], index: number): number {
   const step = list[index]?.step ?? 0;
   const first = list.findIndex((b) => b.step === step);
@@ -86,12 +75,10 @@ export function previousStep(list: Beat[], index: number): number {
 
 export interface ChunkSegment {
   chunk: number;
-  /** Beat indices, half-open. */
   from: number;
   to: number;
 }
 
-/** Where each `parse` call sits on the scrubber. The closing `finish()` is its own segment. */
 export function chunkSegments(trace: WalkthroughTrace, list: Beat[]): ChunkSegment[] {
   const out: ChunkSegment[] = [];
   list.forEach((beat, index) => {
@@ -103,7 +90,6 @@ export function chunkSegments(trace: WalkthroughTrace, list: Beat[]): ChunkSegme
   return out;
 }
 
-/** The step that consumes the byte at `offset`: the last one whose span covers it. */
 export function stepAtOffset(trace: WalkthroughTrace, offset: number): number | undefined {
   let found: number | undefined;
   for (const step of trace.steps) {

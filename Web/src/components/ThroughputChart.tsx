@@ -5,7 +5,6 @@ import { Arrive } from "../fx/Arrive";
 import "./throughput.css";
 
 const repository = `https://github.com/mhayes853/swift-stream-parsing/blob/${data.source.revision}`;
-// What is timed or counted, said before the numbers.
 const measures = {
   decode: {
     title: "A whole document into a Swift model",

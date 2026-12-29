@@ -2,12 +2,6 @@ import CustomDump
 import StreamParsing
 import Testing
 
-// The inverse direction: `Partial` back to the whole value it describes.
-//
-// Two conversions, and the difference between them is the whole point. `init?(streamPartial:)`
-// declines when the stream did not produce something the type cannot do without;
-// `init(orInitial:)` fills those in and keeps whatever did arrive.
-
 @StreamParseable
 private struct Author: Equatable {
   var name: String
@@ -55,23 +49,20 @@ private struct WithIgnored: Equatable {
   var counted: Int = 7
 }
 
-// `partial` is also the name of the strict initializer's parameter, and it is not the last member,
-// so a generated local named after it would shadow the parameter `text` is then read from.
+// Member named `partial` before another member; pins against shadowing the strict initializer parameter.
 @StreamParseable
 private struct Chunk: Equatable {
   var partial: Bool
   var text: String
 }
 
-// A lazy member is derived, like a computed one: it is not parsed, and its initializer sets it.
 @StreamParseable
 private struct WithLazy {
   var id: Int
   lazy var label: String = "#\(id)"
 }
 
-// Declared in access-modified extensions with no modifier of their own, so both types (and their
-// conformances) take the extension's access, and the generated members have to match it.
+// Access comes from the extension rather than the declaration, testing macro access inheritance.
 public struct AccessOuter {}
 
 public extension AccessOuter {
@@ -90,8 +81,7 @@ package extension AccessOuter {
   }
 }
 
-// Deliberately does not call `finish()`: a truncated document is exactly what the strict
-// conversion is there to decline, and finishing would reject it before the conversion saw it.
+// Omits `finish()` so truncated documents reach the strict conversion.
 private func parse<T: StreamParseable>(_ json: String, as type: T.Type) throws -> T.Partial {
   var stream = PartialsStream<T>(from: .json())
   for byte in Array(json.utf8) {
@@ -136,10 +126,6 @@ struct `Partial Conversion Tests` {
 
   @Test
   func `Declines A Partial Whose Nested Object Is Half Formed`() {
-    // `author` is optional, so its *absence* converts. Its presence in a state the type cannot
-    // describe does not: reporting a document that omitted the author and one that truncated
-    // inside it as the same `nil` would lose the distinction the parser went to the trouble of
-    // keeping.
     let partial = Post.Partial(
       id: 1,
       body: "hello",
@@ -173,8 +159,6 @@ struct `Partial Conversion Tests` {
 
   @Test
   func `Declines A Partial Whose Enum Member Matches No Case`() {
-    // A raw value no case declares has no whole value, so the strict conversion declines the
-    // parent rather than inventing one.
     let partial = Job.Partial(stage: "nope")
 
     #expect(Job(streamPartial: partial) == nil)
@@ -192,8 +176,6 @@ struct `Partial Conversion Tests` {
 
   @Test
   func `Keeps The Members That Did Arrive`() {
-    // The distinguishing property: this is member-wise, so a partial carrying an `id` and nothing
-    // else keeps that `id` rather than defaulting the whole value.
     let partial = Post.Partial(id: 7, body: nil, tags: nil, author: nil, reactions: nil)
 
     expectNoDifference(
@@ -217,8 +199,6 @@ struct `Partial Conversion Tests` {
 
   @Test
   func `Leaves A Declared Optional Absent Rather Than Defaulting It`() {
-    // `handle` is declared optional, so absence is representable and the fallback must not fire.
-    // `name` is not, so it does.
     expectNoDifference(
       Author(orInitial: Author.Partial()),
       Author(name: "", handle: nil)
@@ -235,7 +215,6 @@ struct `Partial Conversion Tests` {
 
   @Test
   func `Converts Without Failing When Members Start At Their Initial Values`() {
-    // Absence is not expressible in this mode, so the total conversion has nothing to default.
     expectNoDifference(
       Counter(orInitial: Counter.Partial()), Counter(hits: 0, label: "", note: nil)
     )
@@ -297,8 +276,7 @@ struct `Partial Conversion Tests` {
 
   @Test
   func `Library Conformances Leave Unapplied Initializers To Their Types`() {
-    // `init(orInitial:)` takes the same argument as these types' own `init(_:)`; an unapplied
-    // reference has no label to tell them apart, so the library's is disfavored.
+    // `init(orInitial:)` matches `init(_:)` arity; disfavoring it keeps unapplied `Type.init` unambiguous.
     expectNoDifference(Optional(StreamString("s")).map(String.init), "s")
     expectNoDifference([StreamArray([1, 2])].map(Array.init), [[1, 2]])
     expectNoDifference(String(orInitial: StreamString("t")), "t")

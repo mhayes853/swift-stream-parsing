@@ -1,27 +1,19 @@
 import type { Lines, World } from "./course";
 import { bankFade, noise } from "./course";
 
-// The lines of the river. Each is a ribbon on the graphics card: a canvas's own strokes are masks
-// the size of the page, and fifty of them a frame were the whole cost of the river.
+// Drawn as WebGL ribbons: 50 2D-canvas strokes per frame held integrated GPUs to 15 fps.
 
-/** The lines drawn along the water, bank to bank. One in eight is bright. */
 export const LANES = Array.from({ length: 51 }, (_, i) => -1.12 + (i * 2.24) / 50);
 const isBright = (lane: number) => lane % 8 === 0;
-/** How far apart a line's points are, in pixels: closer on a narrow page, where it turns tighter. */
 export const stepFor = (width: number) => Math.min(Math.max(width / 100, 4), 12);
 
-/** How a line is drawn: how strong, how wide, how far its light reaches, and whether bytes run
- *  along it. */
 export const lineStyles = LANES.map((at, lane) => {
-  // Less light toward the banks.
   const intensity = 1 - 0.55 * Math.abs(at);
   return isBright(lane)
     ? { alpha: 0.7 * intensity, width: 1.5, reach: 15, runs: true }
     : { alpha: (0.12 + noise(lane) * 0.34) * intensity, width: 0.75, reach: 3, runs: lane % 2 === 0 };
 });
 
-/** What is quick in a line: a short stretch of it, again every `period`, that far `along` it. The
- *  stretch grows with the current. */
 export function quickOf(lane: number, { current, travelled }: World) {
   const length = 3 + noise(lane) * 40 + Math.min(Math.abs(current) / 500, 1) * 70;
   const period = length + 270 + lane * 11;
@@ -37,14 +29,12 @@ export interface Ink {
   strength: number;
 }
 
-/** The three channels of a `#rrggbb` colour, from 0 to 1. */
 export function channels(colour: string): [number, number, number] {
   const bits = Number.parseInt(colour.slice(1), 16);
   return [(bits >> 16) / 255, ((bits >> 8) & 255) / 255, (bits & 255) / 255];
 }
 
-// An instance is the stretch of a line between two of its points, and reads the point before and
-// the one after as well, so that neighbours turn the same way where they meet.
+// Each segment reads its two neighbours so adjacent ribbon miters share a tangent.
 const VERTEX = `#version 300 es
 precision highp float;
 layout(location = 0) in float before;
@@ -120,7 +110,6 @@ export interface Water {
   draw(lines: Lines, world: World, ink: Ink, narrow: boolean): void;
 }
 
-/** The lines' own canvas, or null where there is no WebGL to draw them with. */
 export function createWater(canvas: HTMLCanvasElement): Water | null {
   const gl = canvas.getContext("webgl2", { antialias: false, depth: false });
   const program = gl?.createProgram();

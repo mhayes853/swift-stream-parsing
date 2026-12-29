@@ -2,29 +2,11 @@ import Benchmark
 import StreamParsing
 import StreamParsingCore
 
-// What the convenience layer costs, measured against the parse it sits on.
-//
-// Every other row in the suite measures one tier: `Fast ...` drives a counting sink, `Stream ...`
-// and `Real ... discarding` drive a `PartialsStream`, and outside the counting tier the two sets
-// do not agree on payloads, chunk sizes or models, so no pair of them subtracts. These do: one
-// payload, one chunking, one configuration, so the difference between two rows is the tier and
-// nothing else.
-//
-//   null sink      the parser with its events thrown away — the floor a sink is measured against
-//   partial sink   `JSONParser` + `PartialSink` directly, routing every token into a real value
-//   stream         `PartialsStream`, which is `PartialSink` plus the wrapper's owned storage,
-//                  throw latch and `Sequence` entry point
-//
-// partial sink − null sink is what routing a token into a value costs. stream − partial sink is
-// what the wrapper around it costs. A counting-sink tier used to sit between them; it drove
-// `FastCountingSink` through the same `JSONParser(bufferCapacity: 4096)` the `Fast ...` and
-// `Real ...` rows use, so all sixteen of its rows were re-measurements of rows that already
-// exist. Read that tier off `Fast <shape> - ...` / `Real <corpus> - ...` instead.
+// Shares payload, chunking, and config across null sink, partial sink, and PartialsStream so tiers subtract cleanly.
 
 // MARK: - Null sink
 
-// Conforms and does nothing. The collapsed `key` and `string` are overridden, as every serious
-// sink overrides them, so the floor is not measuring three calls where a sink would take one.
+// Overrides collapsed `key`/`string` like real sinks so the floor isn't inflated by 3-call delivery.
 struct NullSink: StreamParseSink {
   var streamFailure: StreamSinkFailure? { nil }
 
@@ -61,7 +43,6 @@ enum LayerFeed {
   }
 }
 
-// One feeding loop for the two sink tiers, so a chunk boundary falls in the same place for both.
 private func feed<Sink: StreamParseSink & ~Copyable>(
   _ payload: [UInt8],
   _ mode: LayerFeed,
@@ -94,8 +75,6 @@ func runLayerNullSink(_ payload: [UInt8], _ mode: LayerFeed) throws {
   blackHole(sink.streamFailure)
 }
 
-// `PartialSink` without the stream around it: the same allocated root storage a `PartialsStream`
-// owns, but fed from the parser directly, so the wrapper's per call cost is not in this row.
 func runLayerPartialSink<Value: StreamPartial>(
   _ payload: [UInt8],
   _ mode: LayerFeed,
@@ -109,10 +88,7 @@ func runLayerPartialSink<Value: StreamPartial>(
   }
   var sink = PartialSink(root: storage)
   try feed(payload, mode, into: &sink)
-  // A sink rejection is recorded rather than thrown, so without this a model that does not fit
-  // its payload measures the bail-out path and reads as a fast row. The structure-only models are
-  // exactly the ones at risk: they are hand-edited to stop matching, and a rename that turns an
-  // ignored key into a type mismatch is invisible otherwise.
+  // Trap sink rejections so a mismatched structure-only model cannot score as fast.
   precondition(sink.streamFailure == nil, "Partial sink rejected the payload: \(sink.streamFailure!)")
   blackHole(storage.pointee)
 }
@@ -174,12 +150,7 @@ private func addLayerRows<Value: StreamParseable>(
   }
 }
 
-// Where the partial sink's time goes: routing, or the values themselves.
-//
-// The structure model has the same containers as the matched one and no scalar key that matches,
-// so both rows enter every container, append every element and match every key, and only the
-// matched row writes a value. The pair is bulk only, because a difference between two sinks does
-// not need to be measured at three chunk sizes to be read.
+// Structure-only control: enters the same containers with no matching scalar keys to isolate routing cost.
 private func addValueMaterializationRows<Value: StreamPartial>(
   _ name: String,
   _ payload: [UInt8],
@@ -194,10 +165,6 @@ private func addValueMaterializationRows<Value: StreamPartial>(
 }
 
 func layerOverheadBenchmarks() {
-  // Small payloads carry a byte by byte row, where the per call cost of a tier is a larger share
-  // of the total than anywhere else. The two large ones carry a 16 KB row instead, which is the
-  // granularity they would actually arrive at, and `LLM message` carries both because it is the
-  // document the convenience layer exists for.
   addLayerRows(
     "Flat struct", Payloads.flat, as: BenchmarkProfile.Partial.self,
     modes: [.bulk, .byteByByte]
@@ -234,10 +201,6 @@ func layerOverheadBenchmarks() {
     "LLM message", Payloads.llmMessage, structureOnly: BenchmarkLLMMessageStructure.Partial.self
   )
 
-  // The three payloads whose counting-to-partial gap is widest and whose split was never
-  // measured. `CITM catalog` and `Dictionary` are the ones worth having: both are dictionary
-  // routed, and a dictionary's control removes only the scalar conversion, so a row that barely
-  // moves says the cost is in `enterKey` and the entry rather than in the value.
   addValueMaterializationRows(
     "Array of structs", Payloads.userList, structureOnly: BenchmarkUserListStructure.Partial.self
   )

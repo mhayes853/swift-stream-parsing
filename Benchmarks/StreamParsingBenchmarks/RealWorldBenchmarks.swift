@@ -3,30 +3,7 @@ import Foundation
 import StreamParsing
 import StreamParsingCore
 
-// Real datasets, not shapes chosen to isolate a code path.
-//
-// `twitter.json` was the only one of these for a long time, and it is the friendly member of its
-// corpus. The rest of `yyjson_benchmark`'s set is here now because each covers something the
-// synthetic payloads only approximate, and because it is the corpus every comparable parser
-// publishes against, so these numbers can be read next to somebody else's.
-//
-//   canada           float-heavy geometry, ~2.1 MB — coordinate pairs and almost nothing else
-//   citm_catalog     deep nesting and heavily repeated keys, ~1.6 MB
-//   gsoc-2018        large with long string values, ~3.2 MB
-//   twitterescaped   the same document as twitter with every non-ASCII byte as a \u escape
-//   twitterspaced    the same document as Python's `json.dumps` writes it: one-space separators,
-//                    no indentation, ~481 KB
-//   github_events    a small API response, ~64 KB
-//   llm_message      an assistant message: long escaped markdown, tool-use objects, small ints
-//   qwen3 calls      small and medium Hermes-style tool arguments, including nested source edits
-//
-// Three of these are larger than any cache level the parse runs in, which nothing else in the
-// suite was. Validation is unconditional now, so there is no configuration axis here any more —
-// these rows measure the parser as it ships.
-
-// 16 KB is a TLS record, which is the granularity a document this size actually arrives at. Below
-// that the "chunked" feed is one slice, i.e. the bulk row under a different name, so it is gated on
-// the payload being larger than one chunk.
+// 16 KB (full TLS record); smaller payloads skip chunking since one slice equals bulk.
 private let chunkSize = 16_384
 
 private let realWorldPayloads: [(String, [UInt8])] = [
@@ -44,10 +21,6 @@ private let realWorldPayloads: [(String, [UInt8])] = [
   ("Mesh", Payloads.mesh)
 ]
 
-// Mirrors each fast-layer real-world row through the convenience layer. The models deliberately
-// retain the corpus's characteristic values rather than merely reproducing its container spine.
-// Capacity and storage alternatives only need a bulk control. Their dedicated retention
-// and snapshot rows still cover writes to shared storage.
 private func addPartialBulkRow<Value: StreamParseable>(
   _ name: String, payload: [UInt8], as type: Value.Type
 ) {
@@ -67,11 +40,7 @@ private func addRealWorldConvenienceRows<Value: StreamParseable>(
 ) {
   addPartialBulkRow(name, payload: payload, as: type)
 
-  // The amortized variant: one stream, re-armed by `finishAndReset(to:)` between
-  // documents. Deliberately NOT a row the library's headline numbers come from — the canonical
-  // rows measure from-scratch parsing, allocations included. This one exists for the payloads
-  // small enough that per-parse setup dominates (tool calls), where the agent-loop caller
-  // reuses one stream against one schema.
+  // Reused stream for small payloads where per-parse setup dominates; not a headline row.
   if includeReusedStream {
     Benchmark(
       "Real \(name) - bulk discarding, reused stream", configuration: payloadConfiguration
@@ -112,8 +81,6 @@ private func addRealWorldConvenienceRows<Value: StreamParseable>(
 }
 
 private func validateRealWorldModels() {
-  // A model that silently stops matching turns a convenience benchmark into a discard benchmark.
-  // Validate every root once during registration, outside every measured region.
   let twitter = expectParses {
     try streamBulkDiscarding(Payloads.twitter, as: BenchmarkTwitterMatched.Partial.self)
   }
@@ -252,9 +219,7 @@ private func addRealWorldFastRows() {
     }
   }
 
-  // Byte by byte on the two documents whose content is hardest for the resume path — every
-  // non-ASCII byte in `twitterescaped` arrives as a six byte `\u` escape — rather than on all
-  // payload, where it would measure the same per-byte state machine repeatedly.
+  // Byte-by-byte only on the two escape/UTF-8-heavy corpora hardest for resume.
   for (name, payload) in [
     ("Twitter escaped", Payloads.twitterEscaped),
     ("LLM message", Payloads.llmMessage)
@@ -274,12 +239,7 @@ private func addAllRealWorldConvenienceRows() {
   addRealWorldStreamValueRows()
 }
 
-// The same corpora with no model: every value in the document is retained in a `StreamValue` tree.
-// These are not comparable to the matched-model rows above, which skip what the model does not
-// declare — the comparator is a parser that also builds the whole tree, which is the
-// `JSONSerialization` row registered beside each one. Byte by byte is on the LLM message because
-// that is the feed a dynamic value is most likely to see (tool arguments of unknown shape), and it
-// is the worst case for the per-call write-back of the open containers.
+// Retains every value in `StreamValue` (compare against `JSONSerialization`, not skipping models).
 private func addRealWorldStreamValueRows() {
   for (name, payload, byteByByte) in [
     ("Twitter", Payloads.twitter, false),
@@ -422,9 +382,7 @@ private func addRealWorldCapacityConvenienceRows() {
   )
 }
 
-// `partialStrings: .string` twins of `Twitter full` and `LLM message`, read against those rows: what
-// storing each string as a Swift `String` costs. The snapshot rows are the case `.string` documents
-// as quadratic, a `current` per chunk forcing the next append to copy the whole string.
+// Compares `partialStrings: .string` against `StreamString`; snapshots exercise quadratic COW.
 private func addRealWorldStringStorageRows() {
   addPartialBulkRow(
     "Twitter full String storage",
@@ -456,9 +414,7 @@ private func addRealWorldStringStorageRows() {
   }
 }
 
-// 1400 B is a TLS record under an Ethernet MTU and 16384 B is a full one: the two granularities a
-// streamed document actually arrives at. The 65536 B point sat past the knee, and the
-// `string capacity hint` twin of all six rows answered a question that is settled and recorded.
+// 1400 B (Ethernet MTU) and 16 KB (full TLS record).
 private func addRealWorldViewRows() {
   for chunk in [1_400, 16_384] {
     addRealWorldViewRows(for: chunk)

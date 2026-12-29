@@ -4,11 +4,6 @@ import Testing
 import StreamParsing
 import StreamParsingCore
 
-// These payloads were the differential against the registration based parser, which ran the same
-// input through both and required the same Partial. That parser is gone, so what survives is the
-// corpus it covered and the answers it settled, now asserted directly. The two places the parsers
-// disagreed are at the bottom, where the old one was wrong.
-
 @StreamParseable
 struct DiffProfile: Equatable {
   var id: Int = 0
@@ -121,8 +116,7 @@ struct `Parser corpus tests` {
     expectNoDifference(value.text.map(String.init), expected as String?)
   }
 
-  // An empty string produced nil until the differential caught it: the parser emits begin and end
-  // with no chunk between them, and nothing materialized the destination.
+  // Pins a bug where begin/end with no chunk left the destination `nil`.
   @Test
   func `An empty string is an empty value rather than nil`() throws {
     var value = DiffText.Partial()
@@ -130,11 +124,9 @@ struct `Parser corpus tests` {
     expectNoDifference(value.text, "")
   }
 
-  // MARK: - Where the registration based parser was wrong
+  // MARK: - Regressions
 
-  // It appended the trailing byte of a multi byte sequence as its own scalar, so U+20AC arrived
-  // as U+00AC. The chunk boundary tests missed it because a consistently wrong value satisfies
-  // "the same at every split".
+  // Pins a bug where multi-byte trailing bytes were appended as standalone scalars (U+20AC -> U+00AC).
   @Test(arguments: [
     (#"{"text":"unicode Aé€"}"#, "unicode Aé€"),
     (#"{"text":"raw Aé€😀"}"#, "raw Aé€😀")
@@ -145,8 +137,6 @@ struct `Parser corpus tests` {
     expectNoDifference(value.text.map(String.init), expected as String?)
   }
 
-  // It materialized a nested partial only when a leaf wrote into one, leaving an empty object as
-  // nil. Materializing on entry reports that the key was present and its value was an object.
   @Test(arguments: [#"{"company":{}}"#, #"{"company":{"address":{}}}"#])
   func `An empty nested object is materialized`(json: String) throws {
     var value = DiffEmployee.Partial()

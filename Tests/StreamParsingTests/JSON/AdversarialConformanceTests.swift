@@ -4,13 +4,6 @@ import Testing
 import StreamParsing
 import StreamParsingCore
 
-// Cases aimed at the seams the existing corpus does not cover: escapes at the start of a key,
-// invalid UTF-8 split across chunk boundaries, and surrogate escape sequences that are almost
-// pairs. Every expectation states what a correct parser should do, so a failure here is a bug
-// being reported rather than behaviour being pinned.
-//
-// JSON escape sequences are built from an explicit backslash constant so the source reads
-// unambiguously as bytes handed to the parser.
 private let esc = "\u{5C}"
 
 @Suite
@@ -36,7 +29,6 @@ struct `Adversarial conformance tests` {
       ) {
         try Self.parse(bytes, splitAt: split)
       }
-      // One accepted split is the finding; the rest would repeat it.
       guard error != nil else { return }
     }
     #expect(
@@ -134,11 +126,8 @@ struct `Adversarial conformance tests` {
   // MARK: - Surrogate escape sequences
 
   @Test(arguments: [
-    // High, high, low: the first high surrogate is lone.
     "\"\(esc)uD800\(esc)uD800\(esc)uDC00\"",
-    // An escape between the pair makes the high surrogate lone.
     "\"\(esc)uD800\(esc)n\(esc)uDC00\"",
-    // Reversed pair.
     "\"\(esc)uDC00\(esc)uD800\"",
   ])
   func `Rejects surrogate escapes that do not form a pair`(json: String) {
@@ -155,11 +144,8 @@ struct `Adversarial conformance tests` {
 
   // MARK: - A lone high surrogate must not survive its own token
 
-  // A lone high surrogate is an error, full stop. This used to have two unchecked siblings —
-  // one pinning the WTF-8 the unchecked path emitted, one pinning that a severed surrogate did
-  // not leave `highSurrogate` set and thereby disable `fusedEscapeEnd` for the rest of the
-  // document. Both went with `JSONParserConfiguration`: with validation unconditional the field
-  // is either completed into a pair or thrown on, so it cannot go stale.
+  // A severed surrogate that left `highSurrogate` set would disable `fusedEscapeEnd` for the rest
+  // of the document.
   @Test
   func `A lone high surrogate is rejected in its own token`() {
     let json = Array("[\"\(esc)uD83D\",\"\(esc)uDE00\"]".utf8)
@@ -176,8 +162,6 @@ struct `Adversarial conformance tests` {
 
 }
 
-// Concatenates each string token's chunks, so a token's whole decoded content can be compared
-// without depending on how the parser split it.
 private struct StringCollectingSink: StreamParseSink {
   var streamFailure: StreamSinkFailure?
   var strings: [[UInt8]] = []

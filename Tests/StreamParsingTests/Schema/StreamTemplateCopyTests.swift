@@ -2,15 +2,10 @@ import Testing
 
 @testable import StreamParsingCore
 
-// `_streamCopyInitializeSome` writes `.some` over a `nil` slot by copying only the payload through
-// its own witness and then the tag bytes behind it, so a payload with spare bits and one without
-// both have to come out `.some`, equal to the template, and owning their own references. The field
-// table holds each prepare closure in a box retained once; releasing the table must release it.
 @Suite
 struct `Stream Template Copy Tests` {
   final class Token: @unchecked Sendable {}
 
-  // Small enough for the staged copy (48 bytes or fewer).
   struct Small: Equatable {
     var token: Token?
     var count = 0
@@ -20,7 +15,6 @@ struct `Stream Template Copy Tests` {
     }
   }
 
-  // Past every threshold: takes the witness call.
   struct Large: Equatable {
     var token: Token?
     var name: String? = nil
@@ -71,7 +65,6 @@ struct `Stream Template Copy Tests` {
   func `Copies A Payload Without Spare Bits Along With Its Tag`() {
     #expect(MemoryLayout<NoSpareBits?>.size > MemoryLayout<NoSpareBits>.size)
     #expect(copyRoundTrip(NoSpareBits(a: 1, b: 2, c: 3, d: 4, e: 5, f: 6, g: 7)))
-    // A nested optional whose payload is `.none` is still a present `.some(nil)`.
     #expect(copyRoundTrip(Int?.none))
     #expect(copyRoundTrip(Int?.some(3)))
   }

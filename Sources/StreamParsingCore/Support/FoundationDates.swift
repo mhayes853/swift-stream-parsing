@@ -2,14 +2,12 @@
   import Foundation
 
   // MARK: - Dates
-  //
-  // `Date` has no conformance of its own: how a document writes a date is a property of the
-  // document, not of `Date`. The benchmark corpus alone has three spellings -- ISO 8601 in
-  // github_events, Unix milliseconds in citm_catalog, `Sun Aug 31 00:29:15 +0000 2014` in twitter
-  // -- and `JSONDecoder`'s default, seconds since 2001, is none of them. So a member names its
-  // spelling with a strategy, as a base64 member names `StreamBase64Data`.
 
-  /// Reads a date written as an RFC 3339 timestamp, the profile of ISO 8601 that JSON APIs use.
+  // `Date` has no default conformance because JSON has no single date format; members name a
+  // strategy.
+
+  /// Parses RFC 3339 timestamps (`YYYY-MM-DDTHH:MM:SS[.fff](Z|±HH:MM)`) in the proleptic Gregorian
+  /// calendar (years 0000–9999, nanosecond precision, no leap seconds).
   ///
   /// ```swift
   /// @StreamParseable
@@ -20,27 +18,14 @@
   /// }
   /// ```
   ///
-  /// Accepts `YYYY-MM-DDTHH:MM:SS`, then optional fractional seconds of any length, then `Z` or a
-  /// `±HH:MM` offset. `T` and `Z` may be lowercase, as RFC 3339 allows. Fractional seconds are kept
-  /// to the nanosecond, then rounded to what `Date` holds. Anything else -- a date without a time,
-  /// a missing offset, ISO 8601's basic, week or ordinal forms, a leap second -- fails the parse
-  /// with ``StreamSinkFailure/Reason/conversionFailed`` and leaves the reason in the partial's
-  /// `conversionError`.
-  ///
-  /// Dates count in the proleptic Gregorian calendar, as RFC 3339 specifies. Foundation's
-  /// `ISO8601FormatStyle` uses the Julian calendar before 1582-10-15, so the two read earlier
-  /// dates days apart.
-  ///
-  /// `convertFromValue(_:)` writes UTC with `Z`, with as many fractional digits as the value needs.
-  /// It covers the years 0000 through 9999, which is what four digits can spell.
+  /// Malformed inputs fail with ``StreamSinkFailure/Reason/conversionFailed`` and store the
+  /// offending byte offset in `conversionError`.
   public enum ISO8601Date: StreamCompletedValueConversion {
     public typealias Source = StreamString
     public typealias Value = Date
 
-    /// Why a timestamp was rejected: the offset of the first byte that does not fit the format,
-    /// or of the field whose value is out of range.
+    /// Reports the first invalid byte or out-of-range field offset in the timestamp.
     public struct ConversionError: Error, Hashable, Sendable {
-      /// The byte offset into the timestamp.
       public var byteOffset: Int
 
       public init(byteOffset: Int) {
@@ -52,8 +37,6 @@
       -> Date
     {
       let text = source.value
-      // A timestamp is at most a few dozen bytes, so it is always in the inline buffer; a string
-      // long enough to have left it is read through a copy, and rejected by the walk all the same.
       let parsed: StreamTimestamp?
       let failure: Int
       if text.usesInlineStorage {
@@ -75,9 +58,7 @@
     }
   }
 
-  /// Reads a date written as seconds since 1970, fractional or not: `1357804710`, `1357804710.5`.
-  ///
-  /// The same reading as `JSONDecoder.DateDecodingStrategy.secondsSince1970`.
+  /// Parses a `Date` from seconds since 1970 (matching `JSONDecoder.DateDecodingStrategy.secondsSince1970`).
   public enum UnixSecondsDate: StreamCompletedValueConversion {
     public typealias Source = Double
     public typealias Value = Date
@@ -91,10 +72,7 @@
     }
   }
 
-  /// Reads a date written as milliseconds since 1970: `1372701600000`.
-  ///
-  /// The same reading as `JSONDecoder.DateDecodingStrategy.millisecondsSince1970`, including a
-  /// fractional part.
+  /// Parses a `Date` from milliseconds since 1970 (matching `JSONDecoder.DateDecodingStrategy.millisecondsSince1970`).
   public enum UnixMillisecondsDate: StreamCompletedValueConversion {
     public typealias Source = Double
     public typealias Value = Date
@@ -110,14 +88,12 @@
 
   // MARK: - RFC 3339
 
-  // A point in time as whole seconds since 1970 and a nanosecond remainder (0 ..< 1e9), so neither
-  // the parse nor the format goes through `Double` until the `Date` is built.
+  // Whole seconds since 1970 plus nanosecond remainder (0..<1e9), avoiding `Double` until `Date`.
   struct StreamTimestamp: Equatable {
     var seconds: Int64
     var nanoseconds: Int32
 
-    // The reference date is 2001-01-01, 978307200 seconds after 1970: subtracting in integers
-    // first keeps the fraction's digits that a `timeIntervalSince1970` sum would round away.
+    // Subtract 2001-01-01 (978307200) in integers so fractional precision is not rounded away.
     var date: Date {
       Date(
         timeIntervalSinceReferenceDate: Double(self.seconds &- 978_307_200)
@@ -143,9 +119,7 @@
     }
   }
 
-  // Days from 1970-01-01 to a proleptic Gregorian date, and back: Howard Hinnant's
-  // `days_from_civil` / `civil_from_days`, which count in 400-year eras so every division is of a
-  // non-negative number.
+  // Howard Hinnant's `days_from_civil` / `civil_from_days` (proleptic Gregorian, 400-year eras).
   func streamDaysFromCivil(year: Int, month: Int, day: Int) -> Int {
     let y = month <= 2 ? year &- 1 : year
     let era = (y >= 0 ? y : y &- 399) / 400
@@ -169,13 +143,10 @@
     return (year, month, day)
   }
 
-  // Parses one whole timestamp. Returns the timestamp, or `nil` and the offset of the first byte
-  // that does not fit (or of the field out of range). Fixed positions up to the seconds, so the
-  // first nineteen bytes are read without a cursor.
+  // Returns the timestamp, or `nil` and the first failing byte or field offset.
   func streamParseRFC3339(_ bytes: UnsafeBufferPointer<UInt8>) -> (StreamTimestamp?, Int) {
     let count = bytes.count
 
-    // The value of the ASCII digit at `offset`, or nil past the end or for any other byte.
     @inline(__always) func digit(_ offset: Int) -> Int? {
       guard offset < count else { return nil }
       let value = bytes[offset] &- UInt8(ascii: "0")
@@ -184,7 +155,6 @@
     @inline(__always) func byte(_ offset: Int) -> UInt8 {
       offset < count ? bytes[offset] : 0
     }
-    // Reads `width` digits at `offset`, or names the first offset that is not one.
     @inline(__always) func number(_ offset: Int, _ width: Int) -> (Int?, Int) {
       var value = 0
       for index in offset..<(offset &+ width) {
@@ -194,7 +164,6 @@
       return (value, offset)
     }
 
-    // YYYY-MM-DDTHH:MM:SS
     let (yearValue, yearFailure) = number(0, 4)
     guard let year = yearValue else { return (nil, yearFailure) }
     guard byte(4) == UInt8(ascii: "-") else { return (nil, 4) }
@@ -224,10 +193,9 @@
     guard (1...monthDays).contains(day) else { return (nil, 8) }
     guard hour < 24 else { return (nil, 11) }
     guard minute < 60 else { return (nil, 14) }
-    // 60 is a leap second, which `Date` cannot hold, so it is rejected rather than rolled over.
+    // Leap second (60) is rejected rather than rolled over because `Date` cannot represent it.
     guard second < 60 else { return (nil, 17) }
 
-    // Fraction: one digit or more, the first nine kept.
     var cursor = 19
     var nanoseconds = 0
     if byte(cursor) == UInt8(ascii: ".") {
@@ -242,7 +210,6 @@
       guard cursor > start else { return (nil, cursor) }
     }
 
-    // Offset: `Z`, or a sign and HH:MM, and then the end.
     var offsetSeconds = 0
     let designator = byte(cursor)
     if designator | 0x20 == UInt8(ascii: "z") {
@@ -268,16 +235,14 @@
     return (StreamTimestamp(seconds: Int64(seconds), nanoseconds: Int32(nanoseconds)), count)
   }
 
-  // Writes `YYYY-MM-DDTHH:MM:SS[.fraction]Z` in UTC, the fraction trimmed of trailing zeros.
   func streamFormatRFC3339(_ timestamp: StreamTimestamp, into bytes: inout [UInt8]) {
     let seconds = Int(timestamp.seconds)
-    // Floor division, so a moment before 1970 lands on the day it falls in.
+    // Floor division so pre-1970 timestamps land on the right calendar day.
     let days = seconds >= 0 ? seconds / 86_400 : (seconds &- 86_399) / 86_400
     let secondOfDay = seconds &- days &* 86_400
     let (year, month, day) = streamCivilFromDays(days)
 
-    // Zero-padded to `width`, or wider for a value that needs it (a year past 9999, which the
-    // parse then rejects: four digits is the format).
+    // Zero-padded to `width` (wider past year 9999, which the parser rejects).
     func write(_ value: Int, width: Int) {
       var divisor = 1
       for _ in 1..<width { divisor &*= 10 }

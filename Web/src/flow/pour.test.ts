@@ -68,14 +68,12 @@ describe("links", () => {
     const spelled = (link: (typeof changes)[number]) => decoder.decode(new Uint8Array(trace.bytes.slice(link.offset, link.end)));
     const link = changes.find((each) => each.changes[0].after.endsWith('"au lait" ') && !each.changes[0].before!.includes("au lait"))!;
     expect(spelled(link)).toBe('\\"au lait\\" ');
-    // A change that is one step's work covers that step and no more.
     for (const each of changes) {
       const step = trace.steps[each.step];
       expect(each.end).toBe(step.offset + step.length);
       expect(each.offset).toBeLessThanOrEqual(step.offset);
       if (step.kind === "number" || step.kind === "literal" || step.kind === "string") expect(each.offset).toBe(step.offset);
     }
-    // No two overlap.
     changes.forEach((each, i) => expect(each.offset).toBeGreaterThanOrEqual(changes[i - 1]?.end ?? 0));
   });
 
@@ -132,7 +130,6 @@ describe("freshSplit and valueParts", () => {
     expect(valueParts(text, { path: "text", before: "Caf", after: "Café" })).toEqual({ held: '"Caf', fresh: "é", tail: "" });
     expect(valueParts({ ...text, text: "" }, { path: "text", after: "" })).toEqual({ held: "", fresh: '"', tail: "" });
     expect(valueParts({ ...text, streaming: false })).toEqual({ held: '"Café', fresh: "", tail: '"' });
-    // A change that is no longer the member's text marks nothing.
     expect(valueParts(text, { path: "text", before: "", after: "Caf" })).toEqual({ held: '"Café', fresh: "", tail: "" });
     expect(valueParts({ kind: "Int", streaming: false })).toBeNull();
   });

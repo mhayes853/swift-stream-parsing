@@ -20,16 +20,6 @@ struct ReentryModel: Equatable {
 
 extension ReentryInner.Partial: Equatable {}
 
-// What happens when a container is entered a second time.
-//
-// JSON allows a key to repeat, and a destination that already holds a container has to do
-// something with the second one. `enterField` materialises a container only when absent and never
-// resets one (see its doc comment); these pin what a repeated key does in each position.
-//
-// The answer is the same in all four places: **the second occurrence resumes the container the
-// first one built, rather than replacing it.** That is a consequence of entry materialising a
-// container only when it is absent, and it is why a repeated key differs from a repeated scalar,
-// which does overwrite.
 @Suite
 struct `Container re-entry tests` {
   private func parse<Root: StreamPartial>(
@@ -48,13 +38,8 @@ struct `Container re-entry tests` {
 
   // MARK: - Scalars, which are not one rule either
 
-  // A repeated string **concatenates**, because applying a string appends to whatever is already
-  // there and a second occurrence is indistinguishable from a second chunk of the first. A
-  // repeated number replaces, because applying a number assigns.
-  //
-  // Recorded rather than endorsed. These are two different answers to the same question and
-  // nothing chose either of them deliberately; `"first"` followed by `"second"` reading back as
-  // `"firstsecond"` is the kind of thing a caller would report as a bug.
+  // Documents current behavior rather than endorsing it: a second string occurrence appends into
+  // the existing buffer.
   @Test(arguments: [Int.max, 7, 1])
   func `A repeated string field concatenates`(chunk: Int) throws {
     let model = try self.parse(
@@ -105,7 +90,6 @@ struct `Container re-entry tests` {
     expectNoDifference(model.counts, ["a": 1, "b": 2], "the second dictionary merges")
   }
 
-  // A field repeated with a value that is a container both times, where the inner key repeats too.
   @Test
   func `A repeated dictionary field with a repeated inner key keeps the last inner value`() throws {
     let model = try self.parse(
@@ -116,8 +100,6 @@ struct `Container re-entry tests` {
 
   // MARK: - Dictionary values
 
-  // A repeated key resumes in the slot it already occupies, so its value continues and its
-  // position does not move.
   @Test(arguments: [Int.max, 7, 1])
   func `A repeated dictionary key with an array value resumes that array`(chunk: Int) throws {
     let counts = try self.parse(
@@ -150,10 +132,6 @@ struct `Container re-entry tests` {
     expectNoDifference(nested["x"], ["a": 1, "b": 2])
   }
 
-  // A repeated key whose second value is a scalar where the first was a container. The
-  // destination matched the key and cannot hold the token, which is a type mismatch rather than
-  // an ignorable unknown key, so the parser throws. It is not specific to a repeat — the first
-  // occurrence would fail the same way — but it is the case a repeated key most easily produces.
   @Test
   func `A repeated dictionary key that changes to a scalar is a type mismatch`() throws {
     let error = #expect(throws: JSONParsingError.self) {
@@ -167,11 +145,6 @@ struct `Container re-entry tests` {
   }
 
   // MARK: - A container arriving at a destination that cannot hold it
-
-  // A known destination rejects an incompatible container just as it rejects an incompatible
-  // scalar. Object fields remain able to ignore unknown keys: a matched scalar field has a
-  // nonnegative field identifier even though `enterField` cannot return a frame for it, which
-  // distinguishes it from a key the schema never matched.
 
   @Test(arguments: [Int.max, 7, 1])
   func `A container at a scalar object field is rejected`(chunk: Int) {
@@ -247,8 +220,6 @@ struct `Container re-entry tests` {
 
   // MARK: - Array elements
 
-  // Elements are never re-entered, since every element opens a fresh slot. Recorded because it is
-  // the property that makes `_openElement` safe to hand out a pointer to.
   @Test(arguments: [Int.max, 7, 1])
   func `Array elements are never re-entered`(chunk: Int) throws {
     let rows = try self.parse(

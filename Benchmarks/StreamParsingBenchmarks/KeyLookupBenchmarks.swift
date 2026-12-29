@@ -1,29 +1,11 @@
 import Benchmark
 import StreamParsingCore
 
-// What the index costs, on the shipped type only.
-//
-// This file used to carry six prototype tables — a materialising scan, a span scan, a leading
-// word scan, a hash scan, a `Dictionary` index and a chained bucket index — measured against each
-// other to choose an implementation. That choice shipped as `StreamDictionary`'s open addressed
-// table, so the losers are archaeology and the tables they produced live in PROGRESSION.md.
-// What remains measures the real type through both of its entry points.
-//
-// The span route is what the parser takes: `_openValue(forKey:)` matches the span against the
-// stored keys directly and materialises a `String` only for a key it has not seen. The `String`
-// route is what a consumer takes through the public subscript. The prototype file only ever
-// measured the second, which is not the one on the hot path.
-//
-// Two key sets, because the cost depends entirely on the keys. `prefixed` keys share their first
-// eight bytes, which is the worst case for any leading-word prefilter and the shape a counts
-// style payload produces; `diverse` keys differ from the first byte, which is what an object's
-// field names look like. Absent keys are generated in the same shape and length as present ones,
-// so a miss is not rejected for free by a length check.
+// Span route mimics parser `_openValue` (allocates String on new keys only); String route mimics public subscript.
 
 // MARK: - Storage
 
-// Allocated once at registration and never freed, so no sample pays for the setup. The process
-// exits when the run does.
+// Never freed, so no sample pays for the setup.
 private func keyPointers(_ keys: [[UInt8]]) -> [UnsafeBufferPointer<UInt8>] {
   keys.map { key in
     let copy = UnsafeMutableBufferPointer<UInt8>.allocate(capacity: key.count)
@@ -86,17 +68,13 @@ private enum KeyShape: CaseIterable {
   }
 }
 
-// The two ends of `Payloads.keyCounts`. The key tables are settled, so the 32 and 128 points
-// were interpolation between rows that already bracket them.
 private let keyLookupCounts = [8, 512]
 
 func keyLookupBenchmarks() {
   var configuration = Benchmark.defaultConfiguration
   configuration.maxDuration = .seconds(1)
 
-  // The span route has no non-inserting probe: `_openValue` opens a slot for a key it has not
-  // seen, so a "miss" on this route is an insert and `build` already measures it. The two rows
-  // here are the two things it actually does — fill a table, and resume a key already in it.
+  // The span route has no non-inserting probe, so a "miss" is an insert and `build` measures it.
   for shape in KeyShape.allCases {
     for count in keyLookupCounts {
       let present = keyPointers(shape.keys(count))
@@ -106,8 +84,6 @@ func keyLookupBenchmarks() {
         for _ in b.scaledIterations { blackHole(buildBySpan(present)) }
       }
 
-      // A repeated key resumes the value already stored under it, which is the path a duplicate
-      // key in a document takes and the one that must not materialise a `String`.
       Benchmark("Keys \(shape.label) span - hit \(count)", configuration: configuration) { b in
         for _ in b.scaledIterations {
           for key in present {
@@ -118,9 +94,6 @@ func keyLookupBenchmarks() {
     }
   }
 
-  // The public subscript, which a consumer reads a parsed dictionary through. Swept on diverse
-  // keys only: the span rows above already carry the prefix-collision axis, and this route pays
-  // for a `String` on every lookup regardless of key shape.
   for count in keyLookupCounts {
     let present = keyPointers(KeyShape.diverse.keys(count))
     let absent = keyPointers(KeyShape.diverse.absentKeys(count))
@@ -143,8 +116,6 @@ func keyLookupBenchmarks() {
     }
   }
 
-  // Past fifteen bytes a key is heap allocated, which the span route pays only on a new key and
-  // the `String` route pays on every lookup.
   let longKeys = keyPointers(Payloads.countKeys(128, prefix: Payloads.longKeyPrefix))
   var longBuilt = buildBySpan(longKeys)
 

@@ -34,15 +34,12 @@ struct `PartialsStream Tests` {
     }
   }
 
-  // An incomplete document is only an error at the end, which is the whole point of a streaming
-  // parser: every prefix is a legitimate state until the caller says there is no more input.
   @Test
   func `Finish Throws On An Incomplete Document`() throws {
     var stream = PartialsStream(initialValue: StreamArray<Int>(), from: .json())
     for byte in "[1,2".utf8 {
       try stream.next(byte)
     }
-    // The trailing 2 is still an open token, so it is not part of any state yet.
     expectNoDifference(stream.current, [1])
     do {
       _ = try stream.finish()
@@ -83,7 +80,6 @@ struct `PartialsStream Tests` {
     let first = try stream.finishAndReset(to: StreamArray<StreamArray<Int>>())
     expectNoDifference(first, [[1], [2, 3]])
 
-    // The reused stream starts clean: no leftover containers, buffer bytes, or failure state.
     expectNoDifference(stream.current, [])
     for byte in "[[7,8,9]]".utf8 {
       try stream.next(byte)
@@ -110,8 +106,6 @@ struct `PartialsStream Tests` {
     expectNoDifference(finished, [4, 5])
   }
 
-  // A sink rejection is a parser throw with a `streamFailure` left on the sink. The reset must
-  // clear it: left set, the next document's first token re-reports the stale failure.
   @Test(arguments: [false, true])
   func `Reset Recovers A Stream Whose Sink Rejected A Token`(byteFed: Bool) throws {
     var stream = PartialsStream(initialValue: StreamArray<Int>(), from: .json())
@@ -132,8 +126,6 @@ struct `PartialsStream Tests` {
     expectNoDifference(try stream.finishAndReset(to: StreamArray<Int>()), [6])
   }
 
-  // The same, with the rejected token only completed by `finishAndReset(to:)`, which throws
-  // rather than resetting.
   @Test
   func `Reset Recovers After Finish Value Resetting Reports A Sink Rejection`() throws {
     var stream = PartialsStream(initialValue: Int8(0), from: .json())
@@ -155,8 +147,6 @@ struct `PartialsStream Tests` {
   @Test
   func `Reset Discards A Document Mid Parse`() throws {
     var stream = PartialsStream(initialValue: StreamArray<Int>(), from: .json())
-    // Stop inside an open number token so the parser holds buffered bytes, an open container,
-    // and the sink an open element.
     for byte in "[1,2,34".utf8 {
       try stream.next(byte)
     }

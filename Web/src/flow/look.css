@@ -1,15 +1,11 @@
-/* The river runs through the headline's braces. The panels below it keep the colours of the
- * stream for the bytes and fields in use. Nested under the root so that a rule here outranks the
- * one it adjusts in a component's own sheet, whichever order the two are loaded in. */
+/* Nested under `:root` so these overrides outrank component sheets regardless of load order. */
 
 :root {
-  /* Bytes come in from outside the page, and may not make it wider. Not on the body: the viewport
-     would take it as a page that can be panned. */
+  /* Clips off-screen incoming bytes without `body` overflow turning the viewport pannable. */
   #root { overflow-x: clip; }
 
   * { scrollbar-width: thin; scrollbar-color: var(--axis) transparent; }
 
-  /* Keep the light at the edges and around the river, away from the copy. */
   .flow-backdrop {
     position: fixed;
     inset: 0;
@@ -22,7 +18,6 @@
   }
   &[data-theme="light"] .flow-backdrop { opacity: 0.38; }
 
-  /* The canvas extends beyond the braces. Its left bank fades before the heading (`River.tsx`). */
   .flow-art {
     position: relative;
     grid-column: 2;
@@ -79,7 +74,7 @@
     background-clip: text;
     color: transparent;
   }
-  /* A single soft edge travels downstream. Drop the mask entirely once it has passed. */
+  /* The mask is dropped entirely once its edge has passed. */
   @media (prefers-reduced-motion: no-preference) {
     .hero h1 { animation: flow-reveal 720ms cubic-bezier(0.22, 0.68, 0.32, 1); }
   }
@@ -110,7 +105,6 @@
 
   /* MARK: Controls */
 
-  /* Hovering fills the control from below; the surface tilts as it rises. */
   .cta, .wt-controls .wt-play {
     position: relative;
     isolation: isolate;
@@ -148,15 +142,12 @@
     border-color: var(--frame-border);
     box-shadow: var(--flow-sheen), var(--frame-shadow);
   }
-  /* Straight on the page: its panels are the glass. */
   .walkthrough { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
   .wt-tape, .vec-stack, .wt-panel { border-radius: 14px; }
   .wt-tape { background: var(--flow-pool); }
   .wt-tape-count { margin-left: auto; }
   .wt-tape-head .wt-switch button { height: 30px; }
 
-  /* Keep one cell per byte in both views. Clamp the translation at the first and last
-     bytes so the reader never overshoots either end, even while resizing. */
   .following .wt-tape-strip { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
   .wt-byte-labels {
     display: grid;

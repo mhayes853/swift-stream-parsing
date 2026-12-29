@@ -1,13 +1,7 @@
 import Foundation
 import Testing
 
-// The real-world corpora live in the benchmark package, which the library's test targets do not
-// depend on, so they are read by path from the package root rather than bundled as resources.
-// Each is loaded once per process through a `static let` (lazy, `swift_once`-guarded, so safe from
-// the parallel runner); `canada.json` alone is 2.2 MB and several suites read it.
-//
-// A checkout without the benchmark resources fails loudly at `Corpus.bytes` rather than letting a
-// row pass having parsed nothing.
+// Read by path from Benchmarks/StreamParsingBenchmarks/Resources since test targets don't depend on Benchmarks.
 enum Corpus: String, CaseIterable, CustomTestStringConvertible, Sendable {
   case canada = "canada.json"
   case citmCatalog = "citm_catalog.json"

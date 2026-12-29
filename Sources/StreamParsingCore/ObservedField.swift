@@ -1,6 +1,5 @@
-/// A selected field's state in the input document, independently of document completion.
-/// `incomplete(nil)` means a token has started without a representable partial value yet.
-/// Container completion means the closing delimiter arrived, not that every model member exists.
+/// A selected field's state in the input; `incomplete(nil)` means a token started without a
+/// partial value yet, and `complete` means its closing delimiter arrived.
 public enum ObservedField<Value> {
   case missing
   case null
@@ -13,28 +12,24 @@ extension ObservedField: Sendable where Value: Sendable {}
 
 /// Failures configuring or reading a field observation.
 public enum FieldObservationError: Error, Equatable, Sendable {
-  /// Select a direct stored member registered in an object root's field table.
+  /// The path is not a direct stored member in an object root's field table.
   case unsupportedField
-  /// Observation must be installed before any input has been parsed.
+  /// Observation must be installed before any input is parsed.
   case alreadyStarted
-  /// A custom schema accepted a non-null token but did not populate the selected member.
+  /// A custom schema accepted a non-null token without populating the member.
   case unavailableValue
 }
 
-// Key paths are not supported by Embedded Swift. The event tracker below has
-// no such dependency; only the typed selection and its public drivers need this gate.
+// Key paths are not supported by Embedded Swift.
 #if !hasFeature(Embedded)
-  /// A validated, reusable selection of one direct stored object field.
-  ///
-  /// The path is rooted at the parseable type's partial, whichever spelling names the type:
+  /// Validated, reusable selection of a direct stored object field on `Parseable.Partial`.
   ///
   /// ```swift
   /// let title = try ObservedFieldPath<Response, StreamString>(\.title)
   /// ```
   ///
-  /// Key aliases are resolved by the schema, not the Swift property name. Computed/nested paths,
-  /// ignored members, and roots without a field table throw `unsupportedField`.
-  /// Validation uses `Parseable.Partial.streamObservationFields`; reuse a path across documents.
+  /// Resolves aliases through the schema; throws `unsupportedField` for computed/nested/ignored
+  /// paths or roots without a field table.
   public struct ObservedFieldPath<Parseable: StreamParseable, Field: StreamPartial>: Sendable {
     let offset: Int
     let optional: Bool
@@ -50,8 +45,7 @@ public enum FieldObservationError: Error, Equatable, Sendable {
       self.optional = false
     }
 
-    /// Re-roots a validated path at another spelling of the same partial, such as the model type
-    /// for a path validated against its `Partial`. The selection is the same field either way.
+    /// Re-roots a validated path at another spelling of the same `Partial` type.
     public init<Other: StreamParseable>(_ path: ObservedFieldPath<Other, Field>)
     where Other.Partial == Parseable.Partial {
       self.offset = path.offset
@@ -62,8 +56,7 @@ public enum FieldObservationError: Error, Equatable, Sendable {
       _ path: PartialKeyPath<Parseable.Partial>,
       optional: Bool
     ) throws -> Int {
-      // An offset alone is insufficient: a nested stored key path can have the same offset as
-      // its containing field. Check identity against the root's direct stored paths first.
+      // Offset alone is insufficient: a nested stored key path can share its containing field's.
       let schema = Parseable.Partial.streamSchema
       guard let offset = MemoryLayout<Parseable.Partial>.offset(of: path),
         schema.shape == .object, let entries = schema.fieldEntries
@@ -74,8 +67,7 @@ public enum FieldObservationError: Error, Equatable, Sendable {
       guard fields.contains(path),
         fields.lazy.filter({ MemoryLayout<Parseable.Partial>.offset(of: $0) == offset }).count == 1
       else {
-        // Zero-sized members can have equal offsets and even equal key paths. The schema
-        // cannot distinguish these overlapping members, so reject them during setup.
+        // Reject zero-sized overlapping members that share an offset.
         throw FieldObservationError.unsupportedField
       }
       for index in 0..<schema.fieldCount {
@@ -95,8 +87,7 @@ public enum FieldObservationError: Error, Equatable, Sendable {
       case .null: return .null
       case .incompleteScalar: return .incomplete(nil)
       case .incompleteValue, .complete:
-        // The key path validated this exact stored type/offset. Reading only its slot avoids
-        // copying the root and preserves nested Optional payloads rather than flattening them.
+        // Validated slot read avoids copying the root and preserves nested `Optional` payloads.
         let address = UnsafeRawPointer(root).advanced(by: self.offset)
         let value: Field? =
           self.optional
@@ -110,7 +101,6 @@ public enum FieldObservationError: Error, Equatable, Sendable {
   }
 #endif
 
-// Constant-size state for one root member. Ordinary partials/sinks carry none of this state.
 struct FieldObservationState {
   enum Phase { case missing, null, incompleteScalar, incompleteValue, complete }
   let offset: Int
@@ -145,17 +135,15 @@ struct FieldObservationState {
   }
 
   mutating func settle(parserState: JSONParser.State) {
-    // Number/literal starts have no sink event. At a successful chunk boundary the parser's
-    // actual lexical state distinguishes a token in progress from a key awaiting ':'/a value.
+    // Numbers/literals have no start event; check parser state at chunk boundaries.
     if self.depth == 1, self.pending, parserState == .number || parserState == .literal {
       self.phase = .incompleteScalar
     }
   }
 }
 
-// The base pointer is borrowed only for one parse/finish call. Never retained by the driver.
-// Forward skip dispositions and failure polling exactly as PartialSink does; skipped subtrees
-// still deliver their closing event, so depth remains balanced without observing their interior.
+// `base` is borrowed for one parse or finish call and must not be retained. Skipped subtrees still
+// deliver their closing event, so depth stays balanced without observing their interior.
 struct FieldObservationSink: ~Copyable, StreamParseSink {
   let base: UnsafeMutablePointer<PartialSink>
   var observation: FieldObservationState

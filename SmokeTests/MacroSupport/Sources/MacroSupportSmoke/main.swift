@@ -34,7 +34,7 @@ struct Lookup {}
 @SupportFullPartial
 public struct CustomCustomer {}
 
-/// Whole cents on the wire, doubled to half-cents in the model.
+// Whole cents on the wire, doubled to half-cents in the model.
 public enum Cents: StreamCompletedValueConversion {
   public typealias Source = Int
   public static func convertToValue(_ source: borrowing Source.View) -> Int { source.value * 2 }

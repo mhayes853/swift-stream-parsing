@@ -1,17 +1,12 @@
-// A frame whose schema is borrowed, so nothing the sink holds retains and push/pop is a store and a
-// decrement. Sound because every schema a frame can carry is owned by one that outlives it: a child
-// the parent's field table or `children` holds, a container's element schema, a converted value's
-// source, `rootSchema`, `ignoredStreamSchema`. A `StreamFrame` names its schema by position in the
-// entering schema's `children` for exactly that reason. PROGRESSION.md, "Routing: frames
-// borrow their schema".
+// Borrows its schema so push/pop avoid ARC; sound because every frame's schema is owned by
+// `rootSchema`, its parent's table/`children`, or `ignoredStreamSchema`. PROGRESSION.md,
+// "Routing: frames borrow their schema".
 @usableFromInline
 struct BorrowedFrame {
   @usableFromInline var storage: UnsafeMutableRawPointer
   @usableFromInline unowned(unsafe) var schema: StreamSchema
   @usableFromInline var pendingField: Int32
-  // In the 24-byte frame's padding: the schema's `routeBits` (leaf route, element kind and
-  // optionality), copied when a container opens so a scalar tests a word on the frame rather than
-  // chasing cold leaf metadata.
+  // Copied from `schema.routeBits` into the 24-byte frame's padding so scalars avoid chasing cold metadata.
   @usableFromInline var routeBits: UInt32
 
   @usableFromInline var leafRoute: _StreamLeafRoute { StreamRouteBits.leafRoute(self.routeBits) }
@@ -26,8 +21,7 @@ struct BorrowedFrame {
     self.routeBits = 0
   }
 
-  // From a schema's object address, as the field table and a container schema hold it. The bits
-  // become the unowned field directly; no reference is formed, so nothing is retained.
+  // Avoids forming a retained reference.
   @usableFromInline
   @inline(__always)
   init(storage: UnsafeMutableRawPointer, schemaBits: UnsafeRawPointer) {
@@ -37,16 +31,12 @@ struct BorrowedFrame {
     self.routeBits = 0
   }
 
-  // The unowned field back out as bits, for a `ScalarTarget` built from a frame: a bitcast is
-  // a plain load, where `Unmanaged.passUnretained` of the field would first form a guaranteed
-  // reference — which is the retain this type exists to avoid.
+  // Plain load; `Unmanaged.passUnretained` on `unowned(unsafe)` first forms a retained reference.
   @usableFromInline
   @inline(__always)
   var schemaBits: UnsafeRawPointer { unsafeBitCast(self.schema, to: UnsafeRawPointer.self) }
 
-  // The zero-ARC closure call, same idiom as `ScalarTarget.withSchema`: a stored closure called
-  // off the unowned field directly is copied first — a retain and a release of its context box
-  // per call. Inside the guaranteed-ref scope the property call borrows.
+  // Borrows stored closures inside the guaranteed-ref scope instead of copying/retaining them.
   @usableFromInline
   @inline(__always)
   func withSchema<R>(_ body: (StreamSchema) -> R) -> R {
@@ -54,42 +44,30 @@ struct BorrowedFrame {
   }
 }
 
-// At file scope on purpose: nested in a generic `PartialSink`, its metadata depended on `Root` and
-// `scalarTarget = nil` lowered to a value-witness destroy (20-30% on every string element). Kept
-// here so re-introducing a type parameter cannot re-create the trap.
+// File-scope on purpose: nested in a generic `PartialSink`, `scalarTarget = nil` lowered to a
+// value-witness destroy (-20-30% on string elements).
 @usableFromInline
 struct ScalarTarget {
   var storage: UnsafeMutableRawPointer
-  // Raw bits, not a reference of any strength. Measured: a strong field made `scalarTarget = nil`
-  // a value-witness destroy (4% of a small typed parse); `unowned(unsafe)` moved the retain/release
-  // to every scalar use (4-5% byte-fed). Bits read through `Unmanaged` are +0; the root schema the
-  // sink holds strong owns the graph.
+  // Raw bits, not strong/`unowned(unsafe)`: strong made `= nil` a witness destroy, `unowned(unsafe)`
+  // cost 4-5% byte-fed. `rootSchema` owns the graph.
   var schemaBits: UnsafeRawPointer
   var field: Int32
 
-  // The only zero-ARC read: a computed strong `schema` costs a retain/release per scalar token;
-  // the guaranteed-ref scope hands the reference over borrowed.
   @inline(__always)
   func withSchema<R>(_ body: (StreamSchema) -> R) -> R {
     Unmanaged<StreamSchema>.fromOpaque(self.schemaBits)._withUnsafeGuaranteedRef(body)
   }
-  // The table entry the target came from, or nil for a target the closures apply: an array
-  // element, a dictionary value, a scalar root, or a `custom`/`container` field. For a table
-  // target `storage` is already the member's address.
+  // When non-nil, `storage` is the member address except for `.custom`/`.container` (`tableTarget`).
   var entry: UnsafePointer<StreamFieldEntry>?
 }
 
-// One open `StreamValue` container on the sink's dynamic stack: where the container will be written
-// back, which cell holds it while open, its frame's byte offset from `frames` (so closing compares
-// a single pointer difference rather than dividing by the 24-byte frame stride), and whether it is
-// an array or an object.
+// `frameByteOffset` compares pointer differences on close instead of dividing by the 24-byte stride.
 @usableFromInline
 struct DynamicContainerRecord {
   @usableFromInline var destination: UnsafeMutableRawPointer
   @usableFromInline var cell: UnsafeMutableRawPointer
-  // The parent container's `knownUniqueTail` before this child opened, restored on close so
-  // nested containers (Canada's 56K coordinate pairs, CITM's arrays of objects) do not force
-  // `swift_isUniquelyReferenced` on every enclosing element. Cleared by `unsealDynamicState()`.
+  // Restored on close so nested containers don't force uniqueness checks on outer elements; cleared on unseal.
   @usableFromInline var savedKnownUniqueTail: UInt
   @usableFromInline var frameByteOffset: Int32
   @usableFromInline var isArray: Bool
@@ -110,92 +88,57 @@ struct DynamicContainerRecord {
   }
 }
 
-// Routes parse events into a value described by a `StreamSchema`. Frames point into the value:
-// only the innermost open container is mutated, and each holds its open element inline at a fixed
-// offset, so neither an outer append nor a copy between parse calls invalidates a frame. Not
-// generic over the root: a phantom parameter cost ~30% in metadata accessors on the table route.
+// Non-generic on purpose: a phantom root type parameter cost ~30% in metadata accessors. Frames
+// stay valid across appends and snapshots because containers hold their open element at a fixed offset.
 
-/// A ``StreamParseSink`` that writes the tokens it receives into a value, routed by a
-/// ``StreamSchema``.
-///
-/// ``PartialsStream`` owns one. Build your own to parse into a value without the stream around it,
-/// feeding it from a ``JSONParser``.
+/// A ``StreamParseSink`` that writes tokens into storage routed by a ``StreamSchema``.
 public struct PartialSink: ~Copyable, StreamParseSink {
-  // Strings accumulate into `StreamString`, paying per chunk call rather than per byte copied --
-  // the sink escaped-value coalescing (`JSONParser.coalescedEscapedStringTail`) was built for.
   public private(set) var streamFailure: StreamSinkFailure?
 
   @usableFromInline var root: UnsafeMutableRawPointer
   @usableFromInline var rootSchema: StreamSchema
   @usableFromInline var started = false
-  // The top frame's `routeBits`, cached next to `started`, so the common scalar route tests a
-  // fixed word rather than calling out to rediscover the top frame and its schema.
+  // Cached top frame's `routeBits` so scalar entries avoid loading the top frame first.
   @usableFromInline var activeRouteBits: UInt32 = 0
   @usableFromInline var activeLeafRoute: _StreamLeafRoute {
     StreamRouteBits.leafRoute(self.activeRouteBits)
   }
-  // Non-zero when a scalar arriving at the top frame has a typed slot: an element, value or
-  // lane of a kind the table writes.
   @usableFromInline var activeElementKindBits: UInt32 {
     self.activeRouteBits & StreamRouteBits.elementKindMask
   }
-  // The slot `enterKey` opened for the value after the last dictionary key, written through the
-  // dictionary schema's `elementSchema`. Consumed by the value that follows.
   @usableFromInline var pendingDictionaryStorage: UnsafeMutableRawPointer?
 
-  // The address of a `StreamArray` tail block this parse call has already proved unique, so the
-  // number and fixed-width element appends skip the runtime uniqueness call on it; see
-  // `StreamArray.nextSlot(knownUniqueTail:)` for why that holds within a call. Forgotten by
-  // `commit()` -- the end of every parse call, and so before any copy a caller can take -- by
-  // `reset()`, and after an `onFieldRecognized` hook, which runs mid-call. A driver that feeds this sink without a parser must call `commit()` before
-  // copying the destination.
+  // Address of a `StreamArray` tail proved unique during this parse call; must be cleared by
+  // `commit()`, `reset()`, and `onFieldRecognized` before any caller can copy the destination.
   @usableFromInline var knownUniqueTail: UInt = PartialSink.noKnownUniqueTail
 
-  // Never an object address, and never equal to the zero a missing tail reads as.
+  // Sentinel: never a valid object pointer and distinct from nil (`0`).
   @usableFromInline static var noKnownUniqueTail: UInt { 1 }
 
-  // The frame stack: one fixed allocation (the parser caps depth), sparing `key(_:)` the uniqueness
-  // and bounds checks an `Array` charged per key. Capacity is the cap plus one: the cap is checked
-  // *after* the sink is told a container opened, so the rejected depth's frame arrives first.
+  // Fixed allocation avoids `Array` uniqueness/bounds checks per key; `frameEnd` is stored instead
+  // of a count to avoid a 24-byte `madd` on every entry point.
   @usableFromInline let frames: UnsafeMutablePointer<BorrowedFrame>
-  // One past the top frame, `frames` when the stack is empty. Stored instead of a count: a frame is
-  // 24 bytes, so `frames + (count - 1)` was a `mov #24` and a three-cycle `madd` at the head of
-  // every entry point, on the chain to the top frame's schema. From the end pointer the top frame's
-  // fields are negative offsets of a plain load. Same slot in the sink, same frame addresses.
   @usableFromInline var frameEnd: UnsafeMutablePointer<BorrowedFrame>
 
-  // Frames there was no room for, kept balanced for a caller that catches the depth error and keeps
-  // feeding. Only containers past the *first* overflow count: that one is pushed as `ignoredFrame`
-  // into the reserved slot, because `key(_:)` and the scalar entries have no depth test and would
-  // otherwise write an over-deep key into the parent.
+  // Depth overflows past the first (which pushes `ignoredFrame` into the extra overflow slot so
+  // unchecked `key`/scalar paths don't write into the parent).
   @usableFromInline var droppedFrameCount = 0
 
+  // Cap + 1 because the parser checks depth after notifying the sink.
   @usableFromInline
   static var frameCapacity: Int { JSONParser.maximumDepth + 1 }
 
-  // Derived, for the paths that need a depth -- completed values, `deinit`, `reset` -- none of
-  // which runs more than once per container.
   @usableFromInline
   var frameCount: Int { self.frames.distance(to: self.frameEnd) }
 
-  // One slot past every frame a legal document can produce, reserved for the ignored frame that
-  // absorbs an over-deep subtree. Nothing the parser feeds ever reaches it -- the parser rejects
-  // the depth first -- so it costs one 24-byte frame in an allocation that already exists.
+  // One extra slot for `ignoredFrame` on overflow.
   @usableFromInline
   static var overflowCapacity: Int { Self.frameCapacity + 1 }
 
-  // A document whose root is an array, a dictionary or a bare scalar is as valid as one rooted
-  // in an object, so the root's shape comes from its schema rather than from a constraint.
-  /// Creates a sink that writes into the value at `root`, routing tokens by `schema`.
+  /// Creates a sink writing into an initialized value at `root` routed by `schema`.
   ///
-  /// - Parameters:
-  ///   - root: The address of an initialized value of the type `schema` describes. The sink does not
-  ///     check that the two agree, and the value must stay at this address for the sink's lifetime.
-  ///   - schema: How tokens are routed into the value.
-  ///   - validatedUTF8: Whether every string span the sink receives is well-formed UTF-8 on its
-  ///     own, as ``JSONParser`` guarantees. Destinations may then skip validating it, so pass
-  ///     `true` only for a producer that does: a `String` built from bytes that are not UTF-8
-  ///     breaks its invariants.
+  /// `root` must match `schema`'s type and stay pinned at this address for the sink's lifetime.
+  /// Pass `validatedUTF8: true` only if the producer guarantees every string span is valid UTF-8.
   public init(root: UnsafeMutableRawPointer, schema: StreamSchema, validatedUTF8: Bool = false) {
     self.root = root
     self.rootSchema = schema
@@ -213,23 +156,16 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     self.frames.deallocate()
   }
 
-  /// Rewinds the sink to its freshly initialized state while keeping the frame allocation.
-  ///
-  /// The root pointer and schema stay: a reused sink writes the next document into the same
-  /// slot the stream re-initializes. Legal in any state, including mid-document and after a
-  /// recorded failure.
+  /// Resets sink state while keeping its frame buffer, `root`, and `schema`; legal in any state.
   public mutating func reset() {
     self.streamFailure = nil
     self.started = false
     self.activeRouteBits = 0
     self.pendingDictionaryStorage = nil
-    // Before the frames go: a `StreamValue` container or string still open lives in `dynamicStorage`.
     if self.dynamicState != 0 {
       Self.destroyDynamicState(self.dynamicStorage, state: self.dynamicState)
       self.dynamicState = 0
     }
-    // Frames are trivially destroyable, so this is bookkeeping rather than work — kept in the
-    // same shape as `deinit` so a frame that ever grows a non-trivial field is still correct.
     self.frames.deinitialize(count: self.frameCount)
     self.frameEnd = self.frames
     self.droppedFrameCount = 0
@@ -240,17 +176,8 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     self.knownUniqueTail = Self.noKnownUniqueTail
   }
 
-  /// Marks the end of a parse call. The sink forgets the storage it proved unique during the call,
-  /// so a copy of the destination taken after this is never written into.
-  ///
-  /// A `StreamValue` container or string still open is written back into its value here, so the
-  /// destination reads whole between calls.
-  //
-  // `@inlinable`, and the write-back behind a `@usableFromInline` call: the parser commits after
-  // every byte of a byte-fed string, and a body the client cannot see is a call there.
-  // `dynamicState > 0` holds only when dynamic state is open and unsealed (dirty): a typed parse
-  // leaves it 0, and a sealed dynamic parse leaves it negative so whitespace/key/number-digit
-  // bytes skip sealing altogether.
+  /// Flushes open dynamic containers and invalidates uniqueness assumptions so snapshots stay safe.
+  // `@inlinable` so byte-fed commits avoid a cross-module call on every byte.
   @inlinable
   public mutating func commit() {
     self.knownUniqueTail = Self.noKnownUniqueTail
@@ -266,8 +193,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
 
   @usableFromInline
   mutating func pushFrame(_ initialFrame: BorrowedFrame) {
-    // `<`, not `!=`: once the ignored frame fills the overflow slot, `frameEnd` sits one past
-    // `frameCapacity`, and an equality test would let the next container push out of bounds.
+    // `<`, not `!=`: once the overflow slot is occupied, `frameEnd` sits past `frameCapacity`.
     guard self.frameEnd < self.frames + Self.frameCapacity else {
       self.pushOverflowFrame()
       return
@@ -278,8 +204,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     }
     frame.routeBits = frame.schema.routeBits
     if frame.leafRoute.usesFrameElementIndex {
-      // Objects use this field for a matched member. A fixed-width array has no keys, so the same
-      // four bytes are its element cursor without increasing the 24-byte frame.
+      // Reuses `pendingField` as the fixed-array element cursor to keep the frame 24 bytes.
       frame.pendingField = 0
     }
     self.frameEnd.initialize(to: frame)
@@ -287,15 +212,11 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     self.activeRouteBits = frame.routeBits
   }
 
-  // The cold half of `pushFrame`, outlined so the depth check stays a predicted-not-taken branch
-  // over a call rather than inlining the overflow bookkeeping into every container open.
   @usableFromInline
   @inline(never)
   mutating func pushOverflowFrame() {
     self.recordFailure(.depthExceeded)
     guard self.frameEnd < self.frames + Self.overflowCapacity else {
-      // Already inside an ignored subtree: the top frame discards, so deeper containers only have
-      // to stay balanced against `popFrame`.
       self.droppedFrameCount &+= 1
       return
     }
@@ -357,8 +278,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
   }
 
   public mutating func beginArray() -> StreamContainerDisposition {
-    // A SIMD element of a `[SIMD2/3/4<Double>]` opens here with no call when its slot is ready, as
-    // `number` stores a lane; the full open is a tail call.
     switch self.activeLeafRoute {
     case .arraySIMD2Double:
       if self.openSIMDDoubleElementIfReady(SIMD2<Double>.self, lanes: .simd2Double) {
@@ -385,16 +304,11 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     return self.enterContainer(shape: .array)
   }
 
-  // The element open and frame push of `openKnownSIMDDoubleElement` for a non-optional element,
-  // when neither needs a call: room on the frame stack, and an element slot `openElementIfReady`
-  // can fill. The frame's schema is the array schema's element schema -- the exact SIMD schema, the
-  // only one whose route maps to this array route -- so the global's lazy accessor stays off the
-  // path. False, with nothing changed, otherwise.
+  // Uses `elementSchemaBits` directly to avoid the global SIMD schema's lazy accessor.
   @inline(__always)
   private mutating func openSIMDDoubleElementIfReady<Vector: SIMD>(
     _ type: Vector.Type, lanes route: _StreamLeafRoute
   ) -> Bool where Vector.Scalar == Double {
-    // The route word is the top frame's, so the stack is not empty.
     let top = self.frameEnd - 1
     guard self.frameEnd < self.frames + Self.frameCapacity,
       let schemaBits = top.pointee.schema.elementSchemaBits,
@@ -421,11 +335,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
   }
 
   public mutating func endArray() {
-    // A `SIMD2/3/4<Double>` lane frame (Canada's every coordinate pair): the route word says it is
-    // the top frame, so nothing was dropped above it, and the arity is the route's rather than a
-    // load through the frame's schema. The pop is `popFrame`'s with those two tests settled, and
-    // with no completed value pending it makes no call, so this path needs no frame; anything
-    // else is a tail call.
+    // Frameless fast pop for `SIMD2/3/4<Double>` lane frames; everything else tail-calls.
     let lane = self.activeLeafRoute.rawValue &- _StreamLeafRoute.simd2Double.rawValue
     if lane < 3, self.completedValues.isEmpty {
       let top = self.frameEnd - 1
@@ -453,7 +363,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     if self.droppedFrameCount == 0, self.activeLeafRoute.usesFrameElementIndex,
       let top = self.topFrame, top.pointee.pendingField != top.pointee.schema.fixedElementCount
     {
-      // A fixed array -- an `InlineArray`, a SIMD vector -- that closes short of its arity.
       self.recordFailure(.typeMismatch)
     }
     self.popFrame()
@@ -484,23 +393,16 @@ public struct PartialSink: ~Copyable, StreamParseSink {
 
     let hasKnownDestination = self.hasKnownValueDestination
     guard let target = self.valueTarget() else {
-      // A container under an unknown object key is ignored. Every other missing target describes
-      // a known destination whose schema cannot accept a container — that stays `.stream` so the
-      // failure just recorded surfaces at the opening bracket, exactly as before.
       if hasKnownDestination {
         self.recordFailure(.typeMismatch)
         self.pushFrame(self.ignoredFrame)
         return .stream
       }
-      // The ignored frame is pushed even though the answer is `.skip`: the disposition is
-      // advisory, so the interior may still arrive (a deliverer that cannot skip), and the
-      // matching end call always does. Either way the frame is popped exactly once.
+      // Pushed even when returning `.skip`: the disposition is advisory and `end*` always arrives.
       self.pushFrame(self.ignoredFrame)
       return .skip
     }
     guard target.schema.shape.canHold(container: shape) else {
-      // A `StreamValue` holds whichever container arrives; every other schema that gets here
-      // has just been handed a shape it cannot hold.
       if target.schema.isDynamicValue {
         return self.openDynamicContainer(
           storage: target.storage,
@@ -527,8 +429,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     }
   }
 
-  // The slot for the next element of the array frame at `top`: addressed from the cursor when
-  // the schema declares a stride, opened by the schema's `appendElement` otherwise.
   @inline(__always)
   private static func openElement(
     _ top: UnsafeMutablePointer<BorrowedFrame>, _ index: Int32
@@ -537,16 +437,13 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     if stride != 0 {
       return top.pointee.storage + Int(index) &* Int(stride)
     }
-    // In a guaranteed-ref scope, as in `ScalarTarget.withSchema`: loading `appendElement` off the
-    // unowned schema copied the closure, a retain/release per element.
+    // Guaranteed-ref scope avoids copying/retaining `appendElement` off the unowned schema.
     return Unmanaged<StreamSchema>.fromOpaque(top.pointee.schemaBits)._withUnsafeGuaranteedRef {
       $0.appendElement(top.pointee.storage, index)
     }
   }
 
-  // The array and dictionary arms `valueTarget` and `resolveScalarTarget` share: open the next
-  // element slot and pair it with the element schema. `dictionary` is a literal at all four call
-  // sites, so each copy folds to the arm it asked for.
+  // `dictionary` is a literal at every call site so each copy folds to one arm.
   @inline(__always)
   private mutating func openElementSlot(
     _ top: UnsafeMutablePointer<BorrowedFrame>, dictionary: Bool
@@ -560,8 +457,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       let indexed = top.pointee.leafRoute == .inlineArray
       let index = indexed ? top.pointee.pendingField : -1
       if indexed, index >= top.pointee.schema.fixedElementCount {
-        // More elements than the fixed array declares: bounded storage overflowing. An array
-        // that closes *short* of its arity is still a mismatch, checked in `endArray`.
         self.recordFailure(.capacityExceeded)
         return nil
       }
@@ -572,14 +467,10 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       if indexed { top.pointee.pendingField = index &+ 1 }
       slot = opened
     }
-    // A slot with nothing to describe it -- a hand-written schema that declared no element
-    // schema -- is a destination the sink cannot write, and is ignored.
     guard let bits = top.pointee.schema.elementSchemaBits else { return nil }
     return (slot, bits)
   }
 
-  // The frame a value is written through, appending an array element first. Whether that frame
-  // can hold the arriving value is the caller's question.
   private mutating func valueTarget() -> BorrowedFrame? {
     guard let top = self.topFrame else { return nil }
     switch top.pointee.schema.shape {
@@ -591,18 +482,11 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       var field = top.pointee.pendingField
       if top.pointee.schema.keyRouting == .table {
         let entry = top.pointee.schema.fieldEntries.unsafelyUnwrapped + Int(field)
-        // A scalar member cannot hold a container; the caller reads nil against a known
-        // destination as the mismatch it is. The exception is a `StreamValue` member, which is
-        // `delegated` for its scalars and entered here for its containers.
         guard entry.pointee.kind == .container else { return Self.dynamicMemberTarget(top, entry) }
-        // The entry names the child's schema: the frame is the member's address and that schema,
-        // once the member is prepared -- an optional materialised, a capacity reserved. No
-        // closure for a member that needs neither, and never a `StreamFrame` to lower.
         if let bits = entry.pointee.schemaBits {
           let member = top.pointee.storage + Int(entry.pointee.offset)
           if entry.pointee.hasPrepare {
-            // Through a guaranteed reference to the box: a closure loaded out of the table's
-            // memory was a copy, a retain/release around every call. See `_StreamFieldPrepareBox`.
+            // Guaranteed-ref borrows the prepare closure without retaining it. See `_StreamFieldPrepareBox`.
             let box = top.pointee.schema.fieldPrepares.unsafelyUnwrapped[Int(field)].unsafelyUnwrapped
             Unmanaged<_StreamFieldPrepareBox>.fromOpaque(box)._withUnsafeGuaranteedRef {
               $0.body(member, entry.pointee.capacity)
@@ -629,12 +513,8 @@ public struct PartialSink: ~Copyable, StreamParseSink {
 
   // MARK: Keys
 
-  // One load and one switch over the schema's precomputed routing. `ignore` spares the closure call
-  // (load, retain, indirect call, release) on frames over undeclared subtrees, which see most keys
-  // of a partly modelled document -- 52% of `twitter.json`'s.
-  //
-  // Outlined on purpose: frameless, it is small enough that the walk inlined it, which grew
-  // `consumeStructuralBlocks<PartialSink>` from 1383 to 1550 instructions and cost every typed row.
+  // Outlined so the block walk doesn't inline it (which bloated `consumeStructuralBlocks` and
+  // regressed every typed row). PROGRESSION.md, "Rejected: `key` with a frame, or inlined into the walk".
   @inline(never)
   public mutating func key(_ bytes: Span<UInt8>) {
     guard let top = self.topFrame else { return }
@@ -650,11 +530,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     }
   }
 
-  // `matchTable` for `key`, writing the result. The scan stops at the first entry whose first word
-  // and length match; a key of at most a word is then matched, and a longer one hands its tail to
-  // `matchTableKeyTail`. Nothing in the scan is a call, so `key` keeps no frame: with the tail
-  // compare called from inside the loop, nine values lived across it and `key` saved twelve
-  // registers per key for every arm.
+  // Call-free so `key` stays frameless; calling the tail compare inside the loop saved 12 registers per key.
   @inline(__always)
   private static func matchTableKey(_ top: UnsafeMutablePointer<BorrowedFrame>, _ key: Span<UInt8>) {
     let length = key.count
@@ -703,8 +579,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     top.pointee.pendingField = -1
   }
 
-  // The rest of `matchTableKey` for a key longer than a word, from its first candidate: the tail
-  // compare is inline here, so the walk is a leaf too.
+  // The tail compare is inline here, so this walk is a leaf too.
   @inline(never)
   private static func matchTableKeyTail(
     _ top: UnsafeMutablePointer<BorrowedFrame>, _ key: Span<UInt8>, linearFrom start: Int
@@ -756,8 +631,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     }
   }
 
-  // `streamFieldTailMatches`'s compare, inline: the key is longer than a word and its first word
-  // already matched, so words from offset 8, then the last word ending at both keys' ends.
+  // Precondition: `key.count > 8` with its first word already matched.
   @inline(__always)
   private static func longKeyTailMatches(
     _ entry: UnsafePointer<StreamFieldEntry>, keyBytes: UnsafePointer<UInt8>, _ key: Span<UInt8>
@@ -780,8 +654,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     }
   }
 
-  // `key`'s arms that call out, each outlined so `key` itself does not save the registers they
-  // need.
+  // Outlined so `key` stays frameless.
   @inline(never)
   private mutating func dictionaryKey(_ top: UnsafeMutablePointer<BorrowedFrame>, _ bytes: Span<UInt8>) {
     switch self.activeLeafRoute {
@@ -795,7 +668,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
       let dictionary = top.pointee.storage
         .assumingMemoryBound(to: StreamDictionary<StreamValue>.self)
-      // No storage yet only for a typed `[String: StreamValue]` that has held no container.
       guard let base = self.dynamicStorage else {
         self.pendingDictionaryStorage = dictionary.pointee._openValue(
           forKey: bytes, constructingSome: .some(.null), knownUniqueTail: &self.knownUniqueTail
@@ -810,10 +682,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     default:
       break
     }
-    // The key span does not outlive this call, so the value's slot is opened now rather than
-    // remembered and opened when the value arrives.
-    // Read through the frame each time, not bound to a local: a local passed to `enterKey` kept the
-    // schema alive across the call, a retain per dictionary entry. In place it is a borrow.
+    // Accessed through `top`, not a local: binding the schema locally retained it across `enterKey`.
     self.pendingDictionaryStorage = top.pointee.withSchema { $0.enterKey(top.pointee.storage, bytes) }
   }
 
@@ -841,10 +710,8 @@ public struct PartialSink: ~Copyable, StreamParseSink {
           $0.onFieldRecognized!(top.pointee.storage, _streamFieldID(field))
         }
       }
-      // The hook is caller code running on the partial mid-call, and may copy a member.
       self.knownUniqueTail = Self.noKnownUniqueTail
     case .table, .dictionary, .ignore:
-      // `key` handles these before calling here.
       return
     }
   }
@@ -878,7 +745,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     self.scalarTarget = target
     guard let target else { return }
     if let entry = target.entry {
-      // A table member: materialised and reserved here, appended to in place by the chunks.
       let result = self.openTableString(entry, target.storage)
       if result != .applied {
         self.scalarTarget = nil
@@ -891,8 +757,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       self.openDynamicString(target.storage)
       return
     }
-    // The empty span both materializes the destination and settles whether it accepts strings at
-    // all, so a mismatch is reported at the opening quote rather than at the first chunk.
+    // Empty `.begin` span materializes the slot and surfaces mismatches at the opening quote.
     let info = StringInfo(flags: self.stringFlags.union(.begin))
     let result = target.withSchema { $0.applyString(target.storage, target.field, Span(), info) }
     if result != .applied {
@@ -901,9 +766,8 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     }
   }
 
-  // An element, value or lane of a kind the table knows: a string slot is opened in place and
-  // the chunks append to it; any other kind cannot hold a string. Outlined so `stringBegin`'s
-  // object path keeps its instruction stream; inlined, it doubled the function.
+  // Outlined so `stringBegin`'s object path keeps its instruction stream; inlined, it doubled the
+  // function.
   @inline(never)
   private mutating func openKnownStringSlot() {
     self.scalarTarget = nil
@@ -926,9 +790,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       return
     }
     guard let target = self.scalarTarget else { return }
-    // Deliberately not a branch. Measured: checking the result here cost Twitter discarding 8.7%
-    // (the compare kept the schema live and broke the tail call); the `max` fold is at parity, and
-    // sticky since `applied` is zero. The failure surfaces at the closing quote, same token.
+    // Branchless `max` fold (branching here cost Twitter discarding 8.7%); surfaced in `stringEnd`.
     // PROGRESSION.md, "The chunk check that cost 8.7%".
     let info = StringInfo(flags: self.stringFlags)
     let result = target.withSchema { $0.applyString(target.storage, target.field, bytes, info) }
@@ -939,7 +801,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     if _slowPath(self.dynamicState != 0) {
       if self.closeDynamicStringIfOpen() { return }
     }
-    // The closing quote's call, which a destination that already refused a chunk does not get.
     if self.stringResultRaw == 0, let target = self.scalarTarget {
       let info = StringInfo(flags: self.stringFlags.union(.end))
       let result = target.withSchema { $0.applyString(target.storage, target.field, Span(), info) }
@@ -947,7 +808,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     }
     self.homogeneousStringStorage = nil
     self.scalarTarget = nil
-    // Once per string value rather than per chunk, which is what makes the fold above worth it.
     if self.stringResultRaw != 0 {
       self.recordFailure(
         Self.failureReason(for: StreamApplyResult(rawValue: self.stringResultRaw)!)
@@ -956,9 +816,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     }
   }
 
-  // The whole-string form: a table entry writes the member in place, a matched field takes the
-  // string in one call carrying both `.begin` and `.end`. Elements, dictionary values and roots
-  // unroll into the chunked triple.
   public mutating func string(_ bytes: Span<UInt8>) {
     if self.activeElementKindBits == 0, let top = self.topFrame,
       top.pointee.schema.shape == .object
@@ -995,8 +852,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     }
     self.stringBegin()
     if self.streamFailure != nil {
-      // Clear what `stringBegin` set, as `stringEnd` would minus the report: left live, a driver
-      // that keeps feeding after a recorded failure routes the next string to this destination.
+      // Clear string state so a driver that keeps feeding after failure doesn't route to this slot.
       self.homogeneousStringStorage = nil
       self.scalarTarget = nil
       self.stringResultRaw = 0
@@ -1006,12 +862,9 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     self.stringEnd()
   }
 
-  // The three homogeneous routes (`[Double]`, `[Int]`, a `SIMD2/3/4<Double>` lane) finish here when
-  // the token converts exactly and the slot is ready -- room in a tail this call already proved
-  // unique, a lane inside the vector's arity -- with no call on that path, so `number` needs no
-  // frame. Everything else, including those routes' own misses, is a tail call into an outlined
-  // full path that repeats the work from the start. Before, the object arms inline here made every
-  // element pay a twelve-register prologue, and the conversion was two more frames.
+  // Frameless fast path for exact `[Double]`/`[Int]` appends; everything else tail-calls out of
+  // line to avoid a 12-register prologue. PROGRESSION.md, "Landed: typed array numbers and SIMD
+  // lanes finish in a frameless `PartialSink.number`".
   public mutating func number(_ bytes: Span<UInt8>, info: NumberInfo) {
     let route = self.activeLeafRoute
     if route == .arrayDouble {
@@ -1034,16 +887,13 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       self.appendHomogeneousInt(bytes, info: info)
       return
     }
-    // `simd2Double ... simd4Double` are contiguous, and the arity is the distance from two below.
     let lane = route.rawValue &- _StreamLeafRoute.simd2Double.rawValue
     if lane < 3 {
       self.storeSIMDDoubleLaneByKernel(bytes, info: info)
       return
     }
     #if arch(arm64)
-      // On arm64, `StreamArray<StreamValue>` and `StreamDictionary<StreamValue>` numbers tail-call
-      // directly instead of bouncing through `numberRouted`. Kept off x86-64 where adding a branch
-      // to `PartialSink.number` shifted loop alignment on Canada.
+      // Kept off x86-64, where an extra branch here shifted loop alignment on Canada.
       if route == .arrayStreamValue {
         self.appendDynamicArrayNumberFast(bytes, info: info)
         return
@@ -1053,7 +903,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
         return
       }
     #endif
-    // SIMD lanes included: the frame carries the lane kind and the schema the lane stride.
     if self.activeElementKindBits != 0 {
       self.applyKnownNumber(bytes, info: info)
       return
@@ -1061,10 +910,8 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     self.numberRouted(bytes, info: info)
   }
 
-  // A SIMD lane, converted by Eisel-Lemire first rather than after Clinger's `<= 2^53` test: the
-  // lanes are coordinates, and in Canada 9% of them are exact at random positions, so that test
-  // mispredicted on the way to the kernel 91% of them need anyway. Call-free when the kernel answers
-  // and the lane is inside the arity; anything else is a tail call into the full lane path.
+  // Calls Eisel-Lemire directly: coordinate lanes are mostly non-exact (91% in Canada), so
+  // testing Clinger's exact tier first mispredicted.
   @inline(never)
   private mutating func storeSIMDDoubleLaneByKernel(_ bytes: Span<UInt8>, info: NumberInfo) {
     let lanes = Int32(self.activeLeafRoute.rawValue &- _StreamLeafRoute.simd2Double.rawValue) &+ 2
@@ -1080,14 +927,8 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     self.storeSIMDDoubleLane(bytes, info: info)
   }
 
-  // The object and closure number routes, outlined so `number` is entered with no frame: inline,
-  // the table arm's twelve-register frame was paid by every `[Double]` element and SIMD lane too.
-  // The entry tail-calls this, and the typed slots (`applyKnownNumber`) directly.
   @inline(never)
   private mutating func numberRouted(_ bytes: Span<UInt8>, info: NumberInfo) {
-    // A scalar under an object frame always directly follows its key, so the matched field is
-    // fresh and the value is a typed store at the member's offset: no frame resolution, no
-    // `ScalarTarget`.
     if let top = self.topFrame, top.pointee.schema.shape == .object {
       let field = top.pointee.pendingField
       switch top.pointee.schema.keyRouting {
@@ -1144,7 +985,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
         self.applyKnownBoolean(value)
         return
       }
-      // The pairing, as in `number` above.
       if let top = self.topFrame, top.pointee.schema.shape == .object {
         let field = top.pointee.pendingField
         switch top.pointee.schema.keyRouting {
@@ -1202,8 +1042,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
         self.applyKnownNull()
         return
       }
-      // The pairing, as in `number` above. `container` joins `custom` on the closure route: a
-      // null for a container member nils the optional through the schema.
       if let top = self.topFrame, top.pointee.schema.shape == .object {
         let field = top.pointee.pendingField
         switch top.pointee.schema.keyRouting {
@@ -1241,47 +1079,20 @@ public struct PartialSink: ~Copyable, StreamParseSink {
 
   @usableFromInline var homogeneousStringStorage: UnsafeMutableRawPointer?
 
-  // The open string value's worst result so far, as a raw value so chunks can fold into it
-  // without branching. Read and reset once per value in `stringEnd`.
   @usableFromInline var stringResultRaw: UInt8 = 0
 
-  // `.validatedUTF8` when the producer vouches for its string bytes, else empty; folded into the
-  // `StringInfo` of every string call. Configuration, so `reset()` keeps it.
+  // Configuration; `reset()` preserves it.
   @usableFromInline var stringFlags: StringInfo.Flags = []
 
-  // Kept after the existing hot fields. Ordinary parsing never allocates this stack.
+  // Kept after hot fields: ordinary parses never touch this stack.
   @usableFromInline var completedValues: [_StreamPendingCompletedValue] = []
 
   // MARK: Dynamic values
-  //
-  // A `StreamValue` learns its shape from the token that arrives, and it is an enum: its string,
-  // array and object cases are `indirect`, so each payload lives in a compiler-owned box with no
-  // address to point a frame at. Open containers and an open chunked string therefore live beside
-  // the value in one sink-owned allocation (`dynamicStorage`), allocated on first dynamic use and
-  // kept across `reset()`:
-  //
-  //   [0]               destination pointer of the open dynamic string (`UnsafeMutableRawPointer`)
-  //   [16]              open dynamic `StreamString` cell
-  //   [recordsOffset]   `frameCapacity` `DynamicContainerRecord`s (stack indexed by `0..<count`)
-  //   [cellsOffset]     `frameCapacity` container cells (`StreamArray` / `StreamDictionary`)
-  //   [shapesOffset]    `StreamDictionaryShape.cacheCount` key lists of closed objects, which the
-  //                     objects after them adopt (`StreamDictionary._openValue(forKey:shapes:)`).
-  //                     Not part of the open state: kept across `reset()`, since a reused sink
-  //                     mostly sees the shapes it saw last time, and released only in `deinit`.
-  //
-  // `dynamicState` packs the stack count (bits 0..7) and open-string flag (bit 8) into one signed
-  // word:
-  //   - `0`: nothing dynamic is open.
-  //   - `> 0`: unsealed (dirty) — `commit()` writes open string and containers back into their
-  //     `StreamValue` destinations (innermost first) and negates `dynamicState`.
-  //   - `< 0`: sealed — destinations already hold copies from the last `commit()`. `commit()` does
-  //     nothing until a dynamic route actually mutates state, which lazily unseals (`dynamicState =
-  //     -dynamicState` and drops the sealed copies so the live cells stay uniquely referenced).
-  //
-  // Because unsealing is lazy on dynamic routes only, `StreamParseSink` needs no `resume()` call
-  // and typed parses pay zero per-call checks outside `commit()`. Whitespace, key bytes, number
-  // digits and literal bytes in byte-fed `StreamValue` input also skip sealing/unsealing.
 
+  // `StreamValue` boxes string/array/object payloads indirectly, so open dynamic values live in one
+  // sink-owned slab (`dynamicStorage`, kept across `reset()` along with cached shapes).
+  // `dynamicState` packs container count (bits 0..7) and open-string flag (bit 8); positive =
+  // unsealed, negative = sealed by `commit()` and lazily unsealed on the next dynamic mutation.
   @usableFromInline var dynamicStorage: UnsafeMutableRawPointer?
   @usableFromInline var dynamicState = 0
 
@@ -1331,7 +1142,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     (base + Self.dynamicShapesOffset).assumingMemoryBound(to: StreamDictionaryShape.self)
   }
 
-  // Out of line: once per sink.
   @inline(never)
   private static func allocateDynamicStorage() -> UnsafeMutableRawPointer {
     let raw = UnsafeMutableRawPointer.allocate(
@@ -1387,9 +1197,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     base + (Self.dynamicCellsOffset &+ index &* Self.dynamicCellStride)
   }
 
-  // Writes `newValue` into a `StreamValue` slot without calling the out-of-line destroy witness
-  // when the slot currently holds `.null` (every fresh dictionary value, array element, and open
-  // container destination on the non-repeated path).
+  // Avoids the out-of-line destroy witness when overwriting a fresh `.null` slot.
   @inline(__always)
   private static func assignDynamicValue(
     _ slot: UnsafeMutablePointer<StreamValue>, _ newValue: consuming StreamValue
@@ -1445,7 +1253,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     self.activeRouteBits = routeBits
   }
 
-  // Opens a `StreamValue` container at root, on a typed struct member, or in an optional element.
   @inline(never)
   private mutating func openDynamicContainer(
     storage: UnsafeMutableRawPointer,
@@ -1457,7 +1264,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       return .stream
     }
     if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
-    // An optional slot is materialised, so the write-back assigns over a value that is there.
+    // Materialize optional slots before write-back assigns over them.
     Unmanaged<StreamSchema>.fromOpaque(schemaBits)._withUnsafeGuaranteedRef {
       $0.prepareRoot(storage)
     }
@@ -1465,8 +1272,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     return .stream
   }
 
-  // Opens a nested `StreamValue` container directly from an enclosing `StreamArray<StreamValue>`
-  // or `StreamDictionary<StreamValue>` without `valueTarget` or schema closures.
   @inline(never)
   private mutating func openNestedDynamicContainer(
     shape: StreamSchema.Shape
@@ -1493,9 +1298,8 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     return .stream
   }
 
-  // Closes the top frame when its route is `.arrayStreamValue` or `.dictionaryStreamValue`.
-  // Falls through to `popFrame()` when the container is a typed `[StreamValue]` /
-  // `[String: StreamValue]` rather than an open dynamic container cell.
+  // Typed `[StreamValue]` / `[String: StreamValue]` share this route without a dynamic cell and
+  // fall through to `popFrame()`.
   @inline(never)
   private mutating func closeTopDynamicContainer() {
     let active = self.dynamicState < 0 ? -self.dynamicState : self.dynamicState
@@ -1540,8 +1344,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     self.activeRouteBits = top == self.frames ? 0 : (top - 1).pointee.routeBits
   }
 
-  // Opens a chunked `StreamValue` string in the sink's string cell and points
-  // `homogeneousStringStorage` at it so every chunk appends in place without re-boxing.
   @inline(never)
   private mutating func openDynamicString(_ destination: UnsafeMutableRawPointer) {
     if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
@@ -1570,9 +1372,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     self.openDynamicString(slot)
   }
 
-  // Reached when a byte-fed or cross-chunk dynamic string was sealed by the prior `commit()`
-  // (which cleared `homogeneousStringStorage` so typed strings stay untouched). Unseals and
-  // appends in place.
   @inline(never)
   private mutating func appendSealedDynamicStringChunk(_ bytes: Span<UInt8>) {
     self.unsealDynamicState()
@@ -1582,8 +1381,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     }
   }
 
-  // Moves an open dynamic string out of its cell into its `StreamValue` destination. Returns true
-  // when a dynamic string was closed.
   @inline(never)
   private mutating func closeDynamicStringIfOpen() -> Bool {
     let active = self.dynamicState < 0 ? -self.dynamicState : self.dynamicState
@@ -1606,11 +1403,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
   }
 
   #if arch(arm64)
-  // Frameless fast path for `StreamArray<StreamValue>` numbers on arm64: checks that a unique tail
-  // with room is already live *before* parsing the number (so element 0 of a fresh array, like
-  // half of Canada's coordinate pairs, does not parse twice), then stores exact ints, Clinger
-  // doubles or Eisel-Lemire doubles directly into the slot. Everything else tail-calls
-  // `appendDynamicArrayNumber`.
+  // Check for a unique tail with room before parsing so fresh arrays don't parse element 0 twice.
   @inline(never)
   private mutating func appendDynamicArrayNumberFast(_ bytes: Span<UInt8>, info: NumberInfo) {
     if _fastPath(self.dynamicState >= 0), let top = self.topFrame {
@@ -1639,11 +1432,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
   }
   #endif
 
-  // Whole-value scalar routes for `StreamArray<StreamValue>` and `StreamDictionary<StreamValue>`:
-  // bypass `resolveScalarTarget`, schema closures, `pending` round-trips (arrays append directly
-  // via `knownUniqueTail`), and the `stringBegin`/`stringChunk`/`stringEnd` triple. Obtaining one
-  // trivial slot and initialising the chosen trivial case directly avoids both duplicating
-  // `nextSlot` and marking the block non-trivial, so number-only blocks skip `swift_arrayDestroy`.
+  // Uses `nextTrivialSlot` so number-only blocks stay trivial and skip `swift_arrayDestroy`.
   @inline(never)
   private mutating func appendDynamicArrayNumber(_ bytes: Span<UInt8>, info: NumberInfo) {
     if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
@@ -1714,7 +1503,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     }
   }
 
-  // Called only with trivial `StreamValue` cases (`.bool`, `.null`), so trivial blocks stay trivial.
+  // Precondition: `value` is a trivial `StreamValue` case so trivial blocks stay trivial.
   @inline(never)
   private mutating func appendDynamicArrayScalar(_ value: consuming StreamValue) {
     if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
@@ -1736,8 +1525,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     Self.assignDynamicValue(slot.assumingMemoryBound(to: StreamValue.self), consume value)
   }
 
-  // A fresh dictionary entry already starts at `.null`, so a non-repeated `null` value only clears
-  // `pendingDictionaryStorage` without writing or destroying the slot.
+  // Fresh dictionary slots start `.null`, so only repeated keys need a write.
   @inline(never)
   private mutating func storeDynamicDictionaryNull() {
     if _slowPath(self.dynamicState < 0) { self.unsealDynamicState() }
@@ -1749,9 +1537,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     }
   }
 
-  // Innermost first: the open string (if any) into its destination, then each open container into
-  // its destination. Clears `homogeneousStringStorage` when an open string is sealed so the next
-  // `stringChunk` lazily unseals before appending.
+  // Innermost first; clears `homogeneousStringStorage` so the next `stringChunk` lazily unseals.
   @usableFromInline
   @inline(never)
   mutating func sealDynamicState() {
@@ -1793,9 +1579,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     self.dynamicState = -state
   }
 
-  // Drops the copies `sealDynamicState` left in every open destination (outermost first) so each
-  // live cell is uniquely referenced again, and restores `homogeneousStringStorage` for an open
-  // string.
+  // Drops sealed copies outermost first so live cells become uniquely referenced again.
   @usableFromInline
   @inline(never)
   mutating func unsealDynamicState() {
@@ -1817,7 +1601,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     }
   }
 
-  // For `reset()` and `deinit`: drops any open string and open containers left in `dynamicStorage`.
   @usableFromInline
   @inline(never)
   static func destroyDynamicState(_ storage: UnsafeMutableRawPointer?, state: Int) {
@@ -1841,9 +1624,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     }
   }
 
-  // A `delegated` member whose schema is a `StreamValue`'s, as a frame over the member: the one
-  // scalar-kinded entry a container can enter. Nil for every other entry, which is the mismatch
-  // `valueTarget` answered here before.
   @inline(never)
   private static func dynamicMemberTarget(
     _ top: UnsafeMutablePointer<BorrowedFrame>, _ entry: UnsafePointer<StreamFieldEntry>
@@ -1861,9 +1641,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
   ) -> UnsafeMutableRawPointer? {
     guard let top = self.topFrame else { return nil }
     switch route {
-    // Constructed in the space the closed element vacates. `_openElement(_:)` re-marked the box
-    // `nil` and then assigned over it, destroying that `nil` out of line through the optional's
-    // metadata on every element.
+    // Constructs in place rather than assigning over `nil`, avoiding an out-of-line destroy per element.
     case .arrayStreamString:
       return top.pointee.storage.assumingMemoryBound(to: StreamArray<StreamString>.self)
         .pointee._openElement(constructing: StreamString())
@@ -1947,8 +1725,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     forKey key: Span<UInt8>
   ) -> UnsafeMutableRawPointer {
     switch route {
-    // Initialised over the `nil` the drain leaves, as `_openElement(constructing:)` does for an
-    // element: assigning destroyed that `nil` out of line through the optional's metadata.
     case .dictionaryStreamString:
       return storage.assumingMemoryBound(to: StreamDictionary<StreamString>.self).pointee
         ._openValue(
@@ -1972,13 +1748,10 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     }
   }
 
-  // Returns `.stream`, so `beginArray` tail-calls it.
   @inline(never)
   private mutating func openKnownSIMDDoubleElement(
     _ route: _StreamLeafRoute
   ) -> StreamContainerDisposition {
-    // `activeRouteBits` is zero with an empty stack, so the top frame is this array. Asserted, not
-    // tolerated: returning without pushing would let the matching `endArray` pop the parent.
     guard let top = self.topFrame else {
       preconditionFailure("A SIMD array element opened with no frame for the array itself")
     }
@@ -2019,9 +1792,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     return .stream
   }
 
-  // `pushFrame` for one of the three exact SIMD schemas, with what it would read off the schema
-  // written as constants: they carry no completed value, their route word is fixed, and a lane
-  // frame's cursor starts at zero. Leaves only the depth test, whose overflow arm is `pushFrame`'s.
   @inline(__always)
   private mutating func pushSIMDDoubleFrame(
     _ storage: UnsafeMutableRawPointer, _ schema: StreamSchema, lanes route: _StreamLeafRoute
@@ -2040,8 +1810,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     self.activeRouteBits = bits
   }
 
-  // The full `[Double]` element path, tail-called by `number` when its call-free attempt declines:
-  // a token past Clinger's tier, a tail to seal, grow or prove unique, an open element to drain.
   @inline(never)
   private mutating func appendHomogeneousDouble(_ bytes: Span<UInt8>, info: NumberInfo) {
     guard let value = streamParseDoubleInline(bytes, info: info) else {
@@ -2053,8 +1821,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       .appendClosed(value, knownUniqueTail: &self.knownUniqueTail)
   }
 
-  // The full `[Int]` element path, on the same terms as `appendHomogeneousDouble`. (Inlined into
-  // `number` it needed `@_transparent` to stay there; outlined, the fast path above replaced it.)
   @inline(never)
   private mutating func appendHomogeneousInt(_ bytes: Span<UInt8>, info: NumberInfo) {
     guard let value = Int(streamParsing: bytes, info: info) else {
@@ -2066,17 +1832,13 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       .appendClosed(value, knownUniqueTail: &self.knownUniqueTail)
   }
 
-  // The lane store for a `SIMD2/3/4<Double>` frame (Canada's coordinates). These routes exist only
-  // for non-optional `.double` elements, so `knownScalarSlot` and `storeNumber`'s twelve-way switch
-  // collapse to a bounds check and a scaled store. The cursor is bumped before the conversion so a
-  // refused token leaves the frame where `knownScalarSlot` would. The full path; `number` stores an
-  // exact lane itself and tail-calls this for the rest (Canada: the 91% past 2^53).
+  // Bumps cursor before conversion to match `knownScalarSlot` on rejection. PROGRESSION.md,
+  // "The SIMD lane store bypasses the known-slot resolution".
   @inline(never)
   private mutating func storeSIMDDoubleLane(_ bytes: Span<UInt8>, info: NumberInfo) {
     guard let top = self.topFrame else { return }
     let index = top.pointee.pendingField
     guard index < top.pointee.schema.fixedElementCount else {
-      // Past the vector's arity: the same mismatch the lane path has always reported.
       self.recordFailure(.typeMismatch)
       return
     }
@@ -2089,8 +1851,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       .assumingMemoryBound(to: Double.self).pointee = value
   }
 
-  // The typed slot paths and the closure routes below, each outlined behind one word test in its
-  // entry point, so the entry tail-calls a route without saving the closure branch's registers.
   @inline(never)
   private mutating func applyKnownNumber(_ bytes: Span<UInt8>, info: NumberInfo) {
     guard let (slot, kind) = self.knownScalarSlot() else { return }
@@ -2181,9 +1941,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
 
   // MARK: Known scalar slots
 
-  // The slot and kind for a scalar at the top frame when its child kind is one the table writes:
-  // an array element (opened here), a dictionary value (opened by the key), a SIMD lane or
-  // `InlineArray` slot (from the cursor). Nil sends it down the closure path.
   @inline(__always)
   private mutating func knownScalarSlot() -> (UnsafeMutableRawPointer, StreamFieldKind)? {
     guard let top = self.topFrame else { return nil }
@@ -2194,8 +1951,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       if top.pointee.leafRoute.usesFrameElementIndex {
         let index = top.pointee.pendingField
         guard index < top.pointee.schema.fixedElementCount else {
-          // Past the arity: bounded storage overflowing for an `InlineArray`, a mismatch for a
-          // vector, which is what each reported before the lanes were typed.
           self.recordFailure(
             top.pointee.leafRoute == .inlineArray ? .capacityExceeded : .typeMismatch
           )
@@ -2221,8 +1976,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
 
   // MARK: Table writes
 
-  // The key match against the top frame's table, through the schema's raw views: nothing here
-  // loads a reference, so nothing is retained per key.
   @inline(__always)
   private static func matchTable(
     _ frame: UnsafeMutablePointer<BorrowedFrame>, _ key: Span<UInt8>
@@ -2244,9 +1997,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     )
   }
 
-  // A table entry's target. For a kind the table writes, `storage` is the member's own address,
-  // as it is for a `delegated` one, whose schema takes the member; a `custom` or `container` entry
-  // keeps the object's storage, which is what its closures take.
+  // `.custom`/`.container` pass the parent object's storage; all other kinds take the member address.
   @inline(__always)
   private static func tableTarget(
     _ entry: UnsafePointer<StreamFieldEntry>,
@@ -2263,9 +2014,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     )
   }
 
-  // The typed store behind every number kind: convert, then write the value or its `.some`. The
-  // optional store is a typed assignment rather than a raw write because `Optional`'s tag is
-  // laid out per payload type, and the compiler knows where.
   @inline(__always)
   private static func storeNumber<T: StreamNumberConvertible>(
     _ type: T.Type,
@@ -2291,9 +2039,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     return .applied
   }
 
-  // The kinds the table writes, at the member's own address. `custom` is the caller's to route to
-  // the closure, so the schema never comes through here, and `delegated` to its own schema
-  // (`delegateNumber`); both are refused if they arrive.
   @inline(never)
   private static func writeTableNumber(
     _ entry: UnsafePointer<StreamFieldEntry>,
@@ -2304,9 +2049,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     Self.storeNumber(entry.pointee.kind, optional: entry.pointee.isOptional, at: member, bytes, info)
   }
 
-  // A number of `kind` at `member`, or `.unsupported` for a kind that is not a number. One switch
-  // shared by the table, the element, the value and the lane paths. Inlined: as an outlined call
-  // it cost the SIMD lane path 3% against the direct Double store it replaced.
+  // Inlined: outlining cost the SIMD lane path 3% vs a direct Double store.
   @inline(__always)
   private static func storeNumber(
     _ kind: StreamFieldKind,
@@ -2355,9 +2098,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     return .applied
   }
 
-  // A null clears an optional member of any kind the table writes. A container member is nulled
-  // through the closure, which knows the container's type; a non-optional member is a mismatch,
-  // as `_streamApplyNull`'s disfavoured overload always reported it.
   @inline(never)
   private static func writeTableNull(
     _ entry: UnsafePointer<StreamFieldEntry>,
@@ -2391,17 +2131,13 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     }
   }
 
-  // Opens a string member for in-place appends: materialises an optional, reserves the hinted
-  // capacity, and points the chunk path at the storage. `storage` is the member's own address
-  // for a kind the table writes and the object's for `custom`.
   @inline(never)
   private mutating func openTableString(
     _ entry: UnsafePointer<StreamFieldEntry>,
     _ storage: UnsafeMutableRawPointer
   ) -> StreamApplyResult {
-    // Ahead of the switch, as in `number`, and behind the schema word rather than the kind: a
-    // fourth arm, or a kind test SimplifyCFG folds into one, turns its compare chain into a jump
-    // table. No string kind the table writes carries a schema.
+    // Gated on `schemaBits != nil` ahead of the switch so SimplifyCFG keeps a compare chain instead
+    // of a jump table.
     if entry.pointee.schemaBits != nil, entry.pointee.kind == .delegated {
       return self.openDelegatedString(entry, storage)
     }
@@ -2418,7 +2154,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       self.scalarTarget = nil
       return .applied
     case .custom:
-      // The closure route, exactly as before the table: the empty span materialises and settles.
       let target = self.scalarTarget.unsafelyUnwrapped
       let field = entry.pointee.index
       let info = StringInfo(flags: self.stringFlags.union(.begin))
@@ -2428,7 +2163,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     }
   }
 
-  // The whole-string form of `openTableString`, written from the frame.
   @inline(never)
   private mutating func writeTableString(
     _ entry: UnsafePointer<StreamFieldEntry>,
@@ -2450,7 +2184,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       if entry.pointee.capacity > 0 {
         string.pointee.streamReserve(utf8ByteCount: Int(entry.pointee.capacity))
       }
-      // `appendWhole`, not `streamAppend`: the whole-string append without `memmove` calls.
       string.pointee.appendWhole(utf8: bytes)
       return .applied
     case .custom:
@@ -2463,8 +2196,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     }
   }
 
-  // A `delegated` entry's own schema, borrowed: zero-ARC, as `ScalarTarget.withSchema`. The table
-  // owns it for as long as the parent schema lives.
   @inline(__always)
   private static func withDelegate<R>(
     _ entry: UnsafePointer<StreamFieldEntry>, _ body: (StreamSchema) -> R
@@ -2473,12 +2204,8 @@ public struct PartialSink: ~Copyable, StreamParseSink {
       ._withUnsafeGuaranteedRef(body)
   }
 
-  // A `delegated` entry's scalars, which the table writers refuse (their switches answer
-  // `.unsupported` for the kind). Tested by the callers ahead of the writer rather than inside it:
-  // in `writeTableNumber`, even a test calling out of line cost the inlining of every integer
-  // conversion (8 calls where the baseline has none), and a retry after the writer's refusal kept
-  // the token live across the call, three spills on every table number. Ahead of it, the call into
-  // the writer is the baseline's instruction for instruction, behind one byte compare.
+  // Callers check `.delegated` before `writeTableNumber`: putting the check inside prevented
+  // inlining integer conversions and added three spills per table number.
   @inline(never)
   private static func delegateNumber(
     _ entry: UnsafePointer<StreamFieldEntry>, _ member: UnsafeMutableRawPointer,
@@ -2494,9 +2221,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     Self.withDelegate(entry) { $0.applyBoolean(member, StreamSchema.wholeValueField, value) }
   }
 
-  // Retargeted at the child with no entry, so the chunks and `stringEnd` take the closure route
-  // through `scalarTarget`, as an element or a dictionary value does. For a `StreamValue` member,
-  // materialise an optional and open the dynamic string cell directly.
   @inline(never)
   private mutating func openDelegatedString(
     _ entry: UnsafePointer<StreamFieldEntry>, _ member: UnsafeMutableRawPointer
@@ -2523,8 +2247,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     return target.withSchema { $0.applyString(member, StreamSchema.wholeValueField, Span(), info) }
   }
 
-  // The whole-string form: one call carrying `.begin` and `.end`, as `writeTableString` makes
-  // for `custom`.
   @inline(never)
   private static func delegateString(
     _ entry: UnsafePointer<StreamFieldEntry>, _ member: UnsafeMutableRawPointer,
@@ -2537,7 +2259,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     }
   }
 
-  // The child decides what a null means, optional member or not.
   @inline(never)
   private static func delegateNull(
     _ entry: UnsafePointer<StreamFieldEntry>, _ member: UnsafeMutableRawPointer
@@ -2548,8 +2269,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
 
   private mutating func resolveScalarTarget() -> ScalarTarget? {
     guard let top = self.topFrame else {
-      // A bare scalar document never opens a container, so no frame was ever pushed and the
-      // root is the destination.
       guard !self.started else { return nil }
       guard self.rootSchema.shape == .scalar else {
         self.recordFailure(.typeMismatch)
@@ -2591,10 +2310,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     }
   }
 
-  // A nil target means the destination has no such field, which is not an error: unknown keys
-  // have always been ignored. A target that refuses the token is a type mismatch, because the
-  // key matched something that cannot hold this kind of value. `table` writes a target that is a
-  // field entry; `body` is the closure route for everything else.
   private mutating func withScalarTarget(
     table: (UnsafePointer<StreamFieldEntry>, UnsafeMutableRawPointer, StreamSchema) -> StreamApplyResult,
     _ body: (UnsafeMutableRawPointer, Int32, StreamSchema) -> StreamApplyResult
@@ -2611,9 +2326,6 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     }
   }
 
-  // The sink reports one reason per failed apply. `unsupported` and anything a later version of
-  // the enum adds read as a mismatch, which is what this sink could always say about a token a
-  // destination refused; only capacity has a distinct answer.
   @usableFromInline
   static func failureReason(for result: StreamApplyResult) -> StreamSinkFailure.Reason {
     switch result {
@@ -2629,9 +2341,7 @@ public struct PartialSink: ~Copyable, StreamParseSink {
     self.streamFailure = StreamSinkFailure(reason: reason)
   }
 
-  // A frame over a subtree the destination has no field for, whose schema discards everything;
-  // without it an unknown key's nested object routes to the parent. Built from bits: storing the
-  // global as a reference was a retain/release per ignored container.
+  // Built from raw bits: referencing the global retained/released per ignored container.
   @usableFromInline
   var ignoredFrame: BorrowedFrame {
     BorrowedFrame(storage: self.root, schemaBits: ignoredStreamSchemaBits)
@@ -2644,10 +2354,10 @@ public struct PartialSink: ~Copyable, StreamParseSink {
 )
 
 extension PartialSink {
-  /// Creates a sink that writes into the value at `root`, routed by the schema its type declares.
+  /// Creates a sink writing into an initialized `Root` at `root` using `Root.streamSchema`.
   ///
-  /// `root` must point to an initialized value, which has to stay at that address for the sink's
-  /// lifetime.
+  /// `root` must stay pinned at this address for the sink's lifetime; see
+  /// ``init(root:schema:validatedUTF8:)`` for `validatedUTF8`.
   public init<Root: StreamPartial>(root: UnsafeMutablePointer<Root>, validatedUTF8: Bool = false) {
     self.init(
       root: UnsafeMutableRawPointer(root), schema: Root.streamSchema, validatedUTF8: validatedUTF8
