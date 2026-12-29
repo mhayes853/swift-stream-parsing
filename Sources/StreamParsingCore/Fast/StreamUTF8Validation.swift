@@ -100,9 +100,8 @@ package func streamValidateUTF8Inline(base: UnsafeRawPointer, from: Int, to: Int
   #if arch(arm64)
     return streamValidateUTF8Shimmed(base: base, from: from, to: to)
   #elseif arch(x86_64)
-    // The whole run loop is in the shim: `pshufb`/`vpshufb` need a target attribute Swift cannot
-    // spell, and Clang will not inline such a function into a caller without it. Every caller is
-    // `@inline(never)` and runs once per non-ASCII run, so the boundary adds no call.
+    // Whole loop lives in the shim because Swift can't spell AVX2 target attributes and Clang won't
+    // inline across them.
     guard streamHasAVX2 else { return streamValidateUTF8Scalar(base: base, from: from, to: to) }
     return stream_parsing_utf8_validate(base, from, to) != 0
   #else

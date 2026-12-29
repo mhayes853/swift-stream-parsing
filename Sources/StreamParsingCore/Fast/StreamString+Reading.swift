@@ -1,5 +1,3 @@
-// `StreamString`'s read surface above its byte primitives. The public methods forward here.
-
 // MARK: - Scalar traversal
 
 extension StreamString {
@@ -30,9 +28,8 @@ extension StreamString {
       let window = self.decode(in: offset..<windowEnd)
       let first = window.first ?? "\u{FFFD}"
       var end = offset &+ first.utf8.count
-      // A decode that did not round-trip its byte count repaired something, so the character's
-      // decoded length is not its byte length: walk its scalars back through the same repair. All
-      // of them, or a multi-scalar character's tail is read again as the next character.
+      // Length mismatch means UTF-8 repair occurred; walk every scalar of `first` through
+      // `decodeScalar` to find the true byte end.
       if window.utf8.count != windowEnd &- offset {
         end = offset
         for _ in first.unicodeScalars { end &+= self.decodeScalar(at: end).length }
@@ -49,15 +46,10 @@ extension StreamString {
 
 // MARK: - Comparison as `String` compares
 
-// `==`, `<` and hashing follow `String`: canonical equivalence, ordered by normalized scalars. Most
-// comparisons never decode. Two texts whose bytes agree up to some offset and are ASCII from there
-// on normalize to the shared prefix's normalization followed by their own ASCII tails: no ASCII
-// byte composes with what precedes it, and one ends any sequence the prefix left open, which then
-// repairs alike on both sides. So the byte order at that offset is `String`'s order. Any other pair
-// is decoded.
+// Follows `String` canonical equivalence without decoding when both tails after a shared prefix
+// are ASCII: ASCII never composes backwards and closes any open sequence identically on both sides.
 
-// For two texts whose bytes agree up to an offset and are ASCII from there. Each argument is one
-// text's byte at that offset, `nil` where it has ended; the result is negative, zero or positive.
+// Compares the first differing byte (or `nil` at end) once both tails are known ASCII.
 func streamASCIITailOrdering(_ left: UInt8?, _ right: UInt8?) -> Int {
   switch (left, right) {
   case (nil, nil): 0
@@ -67,12 +59,8 @@ func streamASCIITailOrdering(_ left: UInt8?, _ right: UInt8?) -> Int {
   }
 }
 
-// Whether the last bytes alone, `nil` for an empty text, prove two texts unequal.
-//
-// An ASCII last byte is the last scalar of the normalized text as well: nothing composes with it or
-// reorders past it, and it ends any sequence left open before it. No text normalizes to nothing, so
-// an empty text differs from any other. This keeps a deduplicated stream's comparison, a value
-// against its own snapshot from one append earlier, O(1).
+// O(1) inequality fast path for streaming snapshot diffs: an ASCII last byte never composes or
+// reorders, and no non-empty text normalizes to empty.
 func streamLastBytesDiffer(_ left: UInt8?, _ right: UInt8?) -> Bool {
   switch (left, right) {
   case (nil, nil): false

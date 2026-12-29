@@ -1,9 +1,7 @@
 import StreamParsingShims
 
-// Eisel-Lemire takes what the Clinger exact path cannot. It declines (`nil`) rather than guesses on
-// an all-ones low word and on an unseparable halfway value (~0.2% of random input, left to the
-// `String` fallback). Generic over the binary format, so `Float` is correctly rounded, not narrowed
-// from `Double`.
+// Eisel-Lemire fast float conversion; declines (`nil`) on an all-ones low word or unseparable
+// halfway tie (~0.2%), leaving those to the `String` fallback.
 
 @inlinable
 package var streamPow10MinExponent: Int { Int(STREAM_PARSING_POW10_128_MIN_EXPONENT) }
@@ -13,16 +11,15 @@ package var streamPow10MaxExponent: Int { Int(STREAM_PARSING_POW10_128_MAX_EXPON
 
 // MARK: - Binary format
 
-// These describe the logical encoding, including Float80's implicit leading bit at this API
-// boundary; none of them requires a packed storage word. On specialization they must fold away,
-// leaving the Double/Float kernels scalar integer arithmetic.
+// Logical format properties (including Float80's implicit leading bit); must constant-fold on
+// specialization.
 extension BinaryFloatingPoint {
-  // Negative bias, not the exponent of the smallest normal (which is 1 - bias).
+  // Negative bias (smallest normal exponent is 1 - bias).
   @inlinable static var streamMinExponent: Int { -((1 << (Self.exponentBitCount &- 1)) &- 1) }
   @inlinable static var streamInfinitePower: Int { (1 << Self.exponentBitCount) &- 1 }
 
-  // fast_float's tight windows for 53/24-bit precision. Other precisions conservatively decline
-  // every potentially ambiguous halfway value, which changes coverage, never rounding.
+  // fast_float's round-to-even windows for Double/Float; other precisions conservatively decline
+  // ambiguous halfways.
   @inlinable static var streamMinRoundToEven: Int {
     switch Self.significandBitCount {
     case 52: -4
@@ -39,7 +36,6 @@ extension BinaryFloatingPoint {
   }
 
   // floor((1 - bias) * log10(2)): -308 / -38 / -5 for Double/Float/Float16.
-  // If the bias exceeds the table's binary range, this cutoff is below every row.
   @inlinable static var streamSubnormalCutoff: Int {
     ((Self.streamMinExponent &+ 1) &* 19_728) >> 16
   }
@@ -59,16 +55,15 @@ func streamFloatFromParts<T: BinaryFloatingPoint>(
 
 // MARK: - Kernel
 
-// The second multiply runs only when the first cannot decide. The mask keeps the
-// `64 - (mantissa + 3)` unused bits (implicit bit, rounding bit, `upperBit` shift): 0x1FF for
-// `Double`, 0x3F_FFFF_FFFF for `Float`.
+// Second multiply runs only when the top product's `64 - (mantissa + 3)` unused bits are all ones
+// (0x1FF for Double, 0x3F_FFFF_FFFF for Float).
 @inlinable
 @inline(__always)
 package func streamPow10Product(
   _ exponent: Int, _ significand: UInt64, precisionMask: UInt64
 ) -> (high: UInt64, low: UInt64) {
   let index = 2 &* (exponent &- streamPow10MinExponent)
-  // Always a static `.rodata` address: the unsafe unwrap keeps a null check out of the kernel.
+  // Static `.rodata` address; unsafe unwrap omits a null check.
   let table = stream_parsing_pow10_128().unsafelyUnwrapped
   let (firstHigh, firstLow) = significand.multipliedFullWidth(by: table[index])
   guard firstHigh & precisionMask == precisionMask else { return (firstHigh, firstLow) }
@@ -98,7 +93,7 @@ func streamEiselLemire<T: BinaryFloatingPoint>(
     T.exponentBitCount >= 2, T.exponentBitCount < Int.bitWidth - 16
   else { return nil }
 
-  // The narrow kernel needs mantissa + 3 bits in one word.
+  // Narrow kernel requires mantissa + 3 bits in one 64-bit word.
   if mantissaBits >= 62 {
     return streamEiselLemireWide(
       magnitude: magnitude, exponent: exponent, negative: negative, as: T.self
@@ -115,24 +110,20 @@ func streamEiselLemire<T: BinaryFloatingPoint>(
   guard product.low != UInt64.max else { return nil }
 
   let upperBit = Int(product.high >> 63)
-  // `mantissa + 3` significant bits, from the top of the product.
   var mantissa = product.high >> UInt64(upperBit &+ (64 &- mantissaBits &- 3))
 
-  // Unreachable above the cutoff (even `1e-307` is normal), and guarding it keeps the power
-  // calculation off ordinary exponents' dependency chain, which recovered half of a 2% Canada
-  // regression; out of line was worse. See PROGRESSION.md, "Follow-up: the Eisel-Lemire table
-  // covers all of `Double`".
+  // Guard keeps subnormal power math off normal exponents' dependency chain (recovered half of a
+  // 2% Canada regression; out of line was worse). See PROGRESSION.md, "Follow-up: the Eisel-Lemire
+  // table covers all of `Double`".
   if exponent <= T.streamSubnormalCutoff {
     let subnormalPower2 =
       streamPowerOfTwoExponent(exponent) &+ upperBit &- leadingZeros &- T.streamMinExponent
     if subnormalPower2 <= 0 {
-      // Subnormal, or rounds to zero: the mantissa takes the shift the exponent cannot express.
       guard -subnormalPower2 &+ 1 < 64 else { return negative ? -T.zero : T.zero }
       mantissa >>= UInt64(-subnormalPower2 &+ 1)
       mantissa &+= mantissa & 1
       mantissa >>= 1
-      // Rounding up out of the subnormal range lands on the smallest normal (biased exponent one),
-      // and the carried value already has exactly the right low bits.
+      // Carrying out of subnormal lands on biased exponent 1 with the right low bits.
       let biased = mantissa < (1 << UInt64(mantissaBits)) ? 0 : 1
       return streamFloatFromParts(
         negative: negative, power: biased,
@@ -141,8 +132,7 @@ func streamEiselLemire<T: BinaryFloatingPoint>(
     }
   }
 
-  // The one case the approximation cannot separate: an exact halfway value where only the product's
-  // low word distinguishes round-up from round-down.
+  // Exact halfway case where only the low word separates round-up from round-down.
   if product.low <= 1, exponent >= T.streamMinRoundToEven, exponent <= T.streamMaxRoundToEven,
     mantissa & 3 == 1
   { return nil }
@@ -164,8 +154,7 @@ func streamEiselLemire<T: BinaryFloatingPoint>(
 
 // MARK: - 63/64-bit precision
 
-// An exact 64 x 128 -> 192-bit product. The narrow path omits the bottom word and usually the
-// second multiply; Float80 needs them to separate rounding at 64-bit precision.
+// Exact 64x128 -> 192-bit product needed to separate rounding at 63/64-bit precision (Float80).
 @inlinable
 @inline(__always)
 package func streamPow10WideProduct(
@@ -179,8 +168,8 @@ package func streamPow10WideProduct(
   return (carried ? firstHigh &+ 1 : firstHigh, middle, secondLow)
 }
 
-// `shift` must be 127, 128 or 129, the window for normal values with 63/64-bit precision. The carry
-// is returned separately so rounding to 2^64 can advance the exponent.
+// Precondition: `shift` is 127, 128, or 129. Returns carry separately so rounding to 2^64 advances
+// the exponent.
 @inlinable
 @inline(__always)
 func streamRoundWideProduct(
@@ -217,19 +206,15 @@ func streamEiselLemireWide<T: BinaryFloatingPoint>(
   let upperBit = Int(product.high >> 63)
   var power2 =
     streamPowerOfTwoExponent(exponent) &+ upperBit &- leadingZeros &- T.streamMinExponent
-  // Every Float80 result in the shared table is normal. Other wide formats
-  // use the complete-token fallback for subnormals instead of extending the
-  // three rounding shifts above to cover their entire exponent range.
+  // Every Float80 result in the table is normal; other wide formats fall back for subnormals.
   guard power2 > 0 else { return nil }
   let shift = 190 &+ upperBit &- mantissaBits
   let rounded = streamRoundWideProduct(
     high: product.high, middle: product.middle, low: product.low, shift: shift
   )
 
-  // A normalized row C bounds the true power by C <= power < C + 1,
-  // hence P <= normalized * power < P + normalized. Accept only if BOTH
-  // endpoints round to the same result rather than guessing at table truncation.
-  // Rows 0...55 are exact (5^55 fits in 128 bits), so exact ties can round even.
+  // Table rows bound `C <= power < C + 1`; accept only if both endpoints round identically (rows
+  // 0...55 are exact since 5^55 fits in 128 bits).
   if exponent < 0 || exponent > 55 {
     let (upperLow, lowCarry) = product.low.addingReportingOverflow(normalized)
     let (upperMiddle, middleCarry) = product.middle.addingReportingOverflow(lowCarry ? 1 : 0)

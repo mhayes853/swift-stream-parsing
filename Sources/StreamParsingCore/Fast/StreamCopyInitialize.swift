@@ -1,11 +1,6 @@
-/// Copy-initialises `slot` from `template`: one `initializeWithCopy` and nothing else.
-///
-/// `initialize(to:)` stages anything loadable on the stack, which past a few refcounted fields is
-/// two bitwise copies and a witness call. `initialize(from:count:)` is `swift_arrayInitWithCopy`, a
-/// runtime detour worth 7% on CITM's small elements. The thresholds fold per type and are measured:
-/// 48 bytes instead of 128 cost CITM 4%, and past 1024 the bitwise move `_streamCopyOut` adds costs
-/// more than the runtime's checks (Twitter full -4%). See PROGRESSION.md, "Landed: container
-/// members open with one copy and no closure retain".
+// Size-dispatched copy-init avoiding stack staging above 128 B and `swift_arrayInitWithCopy`
+// overhead below 1024 B (worth 7% on CITM). See PROGRESSION.md, "Landed: container members open
+// with one copy and no closure retain".
 @inlinable
 @inline(__always)
 public func _streamCopyInitialize<T>(_ slot: UnsafeMutablePointer<T>, from template: UnsafePointer<T>) {
@@ -23,12 +18,9 @@ public func _streamCopyInitialize<T>(_ slot: UnsafeMutablePointer<T>, from templ
   }
 }
 
-// A tail call into `T`'s `initializeWithCopy` witness, writing the indirect result.
-//
-// Deliberately unspecialised: specialised, it is the staged copy again, and
-// `initialize(from:count:)` asks the metadata for its type descriptor before reaching the same
-// witness. It returns rather than writing the slot because an unspecialised `slot.initialize(to:)`
-// is a call into the standard library, through a temporary of its own.
+// Deliberately unspecialised tail call to `T`'s `initializeWithCopy` witness, avoiding both
+// specialised stack staging and `initialize(from:count:)`'s type-descriptor lookup. Returns `T`
+// directly because unspecialised `slot.initialize(to:)` routes through an extra stdlib temporary.
 #if !hasFeature(Embedded)
   @usableFromInline
   @inline(never)
@@ -38,10 +30,8 @@ public func _streamCopyInitialize<T>(_ slot: UnsafeMutablePointer<T>, from templ
   }
 #endif
 
-/// Copy-initialises `.some` over a slot holding `nil`, from a template that is `.some`: the payload
-/// through its own copy, then any tag bytes behind it. Copying the `Optional` whole goes through
-/// `Optional`'s generic witness, which asks the payload's metadata for the case first. Relies on
-/// the payload sitting at offset zero, as `_streamMaterializeOptional` does.
+// Copy-initialises `.some` over a `nil` slot via the payload's own copy plus trailing tag bytes,
+// bypassing `Optional`'s generic witness. Relies on single-payload enum layout (payload at offset 0).
 @inlinable
 @inline(__always)
 public func _streamCopyInitializeSome<T>(

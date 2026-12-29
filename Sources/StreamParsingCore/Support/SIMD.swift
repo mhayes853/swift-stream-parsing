@@ -1,5 +1,4 @@
-// The parsing cursor belongs to the sink frame, not the value, so a partially parsed vector remains
-// an ordinary inline value whose completed lanes are immediately observable.
+// The parsing cursor lives on the sink frame, keeping partially parsed vectors plain inline values.
 
 extension SIMD2: StreamInitializable where Scalar: StreamInitializable {
   public static func streamInitialValue() -> Self {

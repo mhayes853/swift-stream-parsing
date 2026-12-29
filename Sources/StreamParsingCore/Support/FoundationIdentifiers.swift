@@ -35,8 +35,7 @@
     }
   }
 
-  // `about:blank` is the URL a total conversion falls back to: `URL` has no empty value, and this
-  // is the one RFC 6694 reserves for "no content".
+  // RFC 6694 "no content" sentinel, since `URL` has no empty value.
   extension URL: StreamInitializable {
     public static func streamInitialValue() -> URL { URL(string: "about:blank")! }
   }
@@ -67,13 +66,11 @@
   /// of 36 characters fails it at the closing quote, both with
   /// ``StreamSinkFailure/Reason/conversionFailed``.
   public struct StreamUUIDPartial: Hashable, Sendable {
-    // The digits so far, most significant first: `high` takes the first sixteen, `low` the rest.
+    // Most significant nibbles first: first 16 in `high`, rest in `low`.
     private var high: UInt64 = 0
     private var low: UInt64 = 0
-    // Characters accepted, hyphens included (0 ... 36).
     private var length: UInt8 = 0
-    // A character was rejected: the sink still hands over the rest of the string, since it reports
-    // the failure at the closing quote, and every later append is refused unread.
+    // Latches failure because the sink still delivers remaining chunks before the closing quote.
     private var rejected = false
 
     /// Creates an empty partial.
@@ -100,17 +97,14 @@
       return UUID(uuid: bytes)
     }
 
-    // The common case, decoded at once because one dependent shift per digit was most of a UUID's
-    // cost: a vector kernel where there is one (`StreamParsingShims.h`, `AVX2.c`, adapted from
-    // swift-uuidv7), eight characters per 64-bit word otherwise. Anything either rejects goes
-    // through `take(_:)`, which finds the exact character and records it.
+    // Whole-UUID fast path (NEON/AVX2 from swift-uuidv7, or 8-byte SWAR) avoids a dependent shift
+    // per digit; failures fall back to `take(_:)`.
     @inline(__always)
     mutating func takeWhole(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {
       let base = UnsafeRawPointer(bytes.baseAddress.unsafelyUnwrapped)
       #if arch(arm64)
         return self.takeDecoded(stream_parsing_uuid_decode_neon(base))
       #elseif arch(x86_64)
-        // Out of line, as every AVX2 kernel is: a call and the feature check per UUID.
         guard streamHasAVX2 else { return self.takeWords(bytes) }
         return self.takeDecoded(stream_parsing_uuid_decode_avx2(base))
       #else
@@ -118,7 +112,7 @@
       #endif
     }
 
-    // The kernels return the bytes in string order, loaded as two little-endian words.
+    // Kernels return bytes in string order as two little-endian words.
     @inline(__always)
     mutating func takeDecoded(_ words: stream_parsing_uuid_words) -> Bool {
       guard words.valid != 0 else { return false }
@@ -128,15 +122,13 @@
       return true
     }
 
-    // Eight characters per 64-bit word (SWAR); a 4-character group is decoded as a word whose
-    // upper half is '0's.
+    // 8-byte SWAR decode; 4-char groups are padded with leading '0's.
     @inline(__always)
     mutating func takeWords(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {
       let base = UnsafeRawPointer(bytes.baseAddress.unsafelyUnwrapped)
       guard bytes[8] == UInt8(ascii: "-"), bytes[13] == UInt8(ascii: "-"),
         bytes[18] == UInt8(ascii: "-"), bytes[23] == UInt8(ascii: "-")
       else { return false }
-      // First character in the top byte, so it lands in the top nibble.
       @inline(__always) func word8(_ offset: Int) -> UInt64 {
         UInt64(bigEndian: base.loadUnaligned(fromByteOffset: offset, as: UInt64.self))
       }
@@ -149,19 +141,18 @@
       )
       var valid = true
       @inline(__always) func decode(_ word: UInt64) -> UInt64 {
-        // Byte-wise constants, spelled out: `&` and `&*` share a precedence, so `word & 0x0F &* ones`
-        // would multiply the masked word.
+        // Spelled out because `&` and `&*` share precedence.
         let high: UInt64 = 0x8080_8080_8080_8080
         let ones: UInt64 = 0x0101_0101_0101_0101
         let nibbles: UInt64 = 0x0F0F_0F0F_0F0F_0F0F
-        // Every byte ASCII, so the biased sums below carry nothing into the next byte.
+        // ASCII check ensures biased additions below cannot carry across lanes.
         let ascii = word & high == 0
-        // b + 0x50 has bit 7 set from '0' up; b + 0x46 from ':' up. Both cases for the letters.
+        // Biased range checks: bit 7 set for '0'...'9' and case-folded 'a'...'f'.
         let digit = (word &+ 0x5050_5050_5050_5050) & ~(word &+ 0x4646_4646_4646_4646) & high
         let folded = word | 0x2020_2020_2020_2020
         let letter = (folded &+ 0x1F1F_1F1F_1F1F_1F1F) & ~(folded &+ 0x1919_1919_1919_1919) & high
         valid = valid && ascii && (digit | letter) == high
-        // A letter's bit 6 is set and a digit's is not: `b & 0xF`, plus 9 for a letter.
+        // Letters have bit 6 set, digits do not: `(b & 0xF) + 9 * bit6`.
         var value = (word & nibbles) &+ ((word &>> 6) & ones) &* 9
         value = (value | (value &>> 4)) & 0x00FF_00FF_00FF_00FF
         value = (value | (value &>> 8)) & 0x0000_FFFF_0000_FFFF
@@ -178,8 +169,6 @@
       return true
     }
 
-    // Hyphens are at 8, 13, 18 and 23; the digits before position 19 (the first sixteen) go to
-    // `high`.
     private mutating func take(_ byte: UInt8) -> Bool {
       let position = self.length
       guard position < 36 else { return false }
@@ -192,7 +181,7 @@
         if decimal < 10 {
           digit = decimal
         } else {
-          // Folding to lowercase maps `A`-`F` onto `a`-`f`, and nothing else onto them.
+          // `| 0x20` maps only `A`-`F` onto `a`-`f`.
           let letter = (byte | 0x20) &- UInt8(ascii: "a")
           guard letter < 6 else { return false }
           digit = letter &+ 10
@@ -216,8 +205,8 @@
       // A string reopened under a repeated key starts over.
       if info.flags.contains(.begin) { self = Self() }
       guard !self.rejected else { return .conversionFailed }
-      // Not gated on `.end`: the parser hands the closing quote over as its own empty call, and a
-      // character after the 36th is still rejected by `take(_:)`.
+      // Not gated on `.end`: the closing quote arrives as an empty call, and extra bytes fail in
+      // `take(_:)`.
       if self.length == 0, bytes.count == 36,
         bytes.withUnsafeBufferPointer({ self.takeWhole($0) })
       {
@@ -241,7 +230,6 @@
     public typealias Partial = Self
   }
 
-  // The nil UUID, all zeros, is what a total conversion falls back to.
   extension UUID: StreamInitializable {
     public static func streamInitialValue() -> UUID {
       UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))

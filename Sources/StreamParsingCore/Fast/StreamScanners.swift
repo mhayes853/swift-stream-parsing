@@ -35,9 +35,8 @@ package func streamIsWhitespace(_ byte: UInt8) -> Bool {
   (streamWhitespaceBitmap >> UInt64(byte)) & 1 != 0
 }
 
-// The lowest set lane, or 16 when there is none. Mask bytes are 0xFF or 0x00, so a word's trailing
-// zero count over eight is its lane, and two empty words give 8 + 8. Combined arithmetically
-// because LLVM's x86 `cmov` converter turns a ternary here back into a branch.
+// Lowest set lane (or 16). Arithmetic combine avoids LLVM's x86 `cmov` pass turning a ternary back
+// into a branch.
 @inlinable
 @inline(__always)
 package func streamFirstHitLane(_ mask: SIMDMask<SIMD16<Int8>>) -> Int {
@@ -97,9 +96,9 @@ package func streamStringRun(base: UnsafeRawPointer, from: Int, to: Int) -> Stre
 
   var scanned = SIMD16<UInt8>.zero
   var i = from
-  // The AVX2 escalation bound, folded into the loop bound because a per-iteration counter cost Qwen
-  // -5.0%. Do not read `streamHasAVX2` here: its lazy-init accessor in this inlined body cost CITM
-  // -9.9%. See PROGRESSION.md, "The x86 escalation bound in `streamStringRun`".
+  // AVX2 escalation bound folded into loop limit (a counter slowed Qwen). Never read
+  // `streamHasAVX2` here: its lazy-init check inlined cost CITM -9.9% (PROGRESSION.md, "The x86
+  // escalation bound in `streamStringRun`").
 #if arch(x86_64)
   let narrowLimit = Swift.min(to, from &+ 2 &* streamScannerVectorWidth)
 #else
@@ -168,11 +167,9 @@ package func streamStringRun(base: UnsafeRawPointer, from: Int, to: Int) -> Stre
   return StreamStringRun(end: to, containsNonASCII: containsNonASCII)
 }
 
-// `streamStringRun` that also stores each block it scans, so string content bound for a buffer is
-// read once and skips a variable-length `memmove`. Whole blocks are stored: only the first `staged`
-// bytes are good, and what follows them is junk. `staging` can take `room` bytes; once a whole
-// block no longer fits in it or before `to`, the rest of the run is scanned without a copy and is
-// the caller's to move.
+// Like `streamStringRun`, storing whole 16-byte blocks into `staging` (up to `room` bytes) to skip
+// a separate `memmove`. Only the first `staged` bytes are valid; any uncopied tail is left to the
+// caller.
 @inlinable
 @inline(__always)
 package func streamStringRunStaging(
@@ -266,10 +263,9 @@ package func streamStringRunStaging(
   )
 }
 
-// Every JSON whitespace byte is <= 0x20 and every byte that may legally follow one is > 0x20. Keep
-// the inlined body this small: inlining the vector scan or peeling a one-byte run cost up to -35%
-// on whitespace-free, escape-dense documents, and sending byte-fed input through the vector cost
-// twitter -20%. See PROGRESSION.md, "Whitespace: one compare in front of the run scan".
+// All JSON whitespace is <= 0x20 and legal followers are > 0x20. Keep this inlined guard tiny:
+// inlining the vector scan or peeling a byte cost up to -35% (PROGRESSION.md, "Whitespace: one
+// compare in front of the run scan").
 @inlinable
 @inline(__always)
 package func streamWhitespaceEnd(base: UnsafeRawPointer, from: Int, to: Int) -> Int {
@@ -316,9 +312,8 @@ package func streamWhitespaceScalarEnd(base: UnsafeRawPointer, from: Int, to: In
   return i
 }
 
-// On arm64 one table lookup instead of four compares: the four whitespace bytes have distinct low
-// nibbles, so the table returns the one whitespace byte a lane could be. The filler must differ
-// from every byte that indexes it: 0x00 does, while 0xFF would match itself at entry fifteen.
+// arm64 low-nibble `tbl` lookup (the 4 whitespace bytes have distinct low nibbles); 0x00 filler
+// avoids matching 0xFF at entry 15.
 @inlinable
 @_transparent
 package func streamWhitespaceMissMask(_ chunk: SIMD16<UInt8>) -> SIMDMask<SIMD16<Int8>> {
@@ -342,8 +337,7 @@ package func streamWhitespaceMissMask(_ chunk: SIMD16<UInt8>) -> SIMDMask<SIMD16
 @inline(never)
 package func streamWhitespaceRunEnd(base: UnsafeRawPointer, from: Int, to: Int) -> Int {
   var i = from
-  // Close to half of most documents' whitespace runs are one byte. Keep to two straight-line tests:
-  // four cost `citm_catalog` -3.3%, eight -10.0%, and a loop form did not unroll.
+  // Keep to two unrolled scalar tests (four cost `citm_catalog` -3.3%; a loop did not unroll).
   if i < to {
     guard streamIsWhitespace(base.load(fromByteOffset: i, as: UInt8.self)) else { return i }
     i &+= 1
@@ -371,10 +365,8 @@ package func streamWhitespaceRunEnd(base: UnsafeRawPointer, from: Int, to: Int) 
   return streamWhitespaceScalarEnd(base: base, from: i, to: to)
 }
 
-// Forced inline for `consumeStructuralRun`, where the call was 16% of `twitter`. LOCKSTEP with
-// `streamWhitespaceRunEnd`: a fix to either body belongs in both. `@_transparent` must stay on the
-// whole chain (the step, `streamWhitespaceEndByte`, this) because it inlines before the size
-// heuristic votes.
+// LOCKSTEP with `streamWhitespaceRunEnd`; forced inline for `consumeStructuralRun` (call was 16%
+// of `twitter`). `@_transparent` must stay across the whole call chain to bypass size heuristics.
 @inlinable
 @_transparent
 package func streamWhitespaceRunEndInline(base: UnsafeRawPointer, from: Int, to: Int) -> Int {
@@ -424,7 +416,6 @@ package func streamStringRunWide(
   return streamStringRunNarrow(base: base, from: from, to: to, nonASCIISoFar: soFar)
 }
 
-// Reached only without AVX2.
 @inlinable
 @inline(never)
 package func streamStringRunNarrow(
@@ -507,9 +498,8 @@ extension Span where Element == UInt8 {
   @inlinable
   @inline(__always)
   public func _streamPaddedWord(at start: Int) -> UInt64 {
-    // A negative start would load from before the span; one past the end is fine, and its word is
-    // zero. Generated matchers pass constants, so the check folds wherever this inlines. Moving it
-    // into a `@_transparent` wrapper reshuffled the matchers' inlining.
+    // Guards against negative `start` (folds for constant matcher offsets); do not wrap in
+    // `@_transparent`, which reshuffled matcher inlining.
     precondition(start >= 0, "_streamPaddedWord(at:) start is negative")
     return self.withUnsafeBufferPointer { buffer in
       streamPaddedWord(
@@ -562,8 +552,7 @@ package func streamHashBytes(base: UnsafeRawPointer, count: Int) -> UInt64 {
     }
   }
 
-  // Avalanche, so that keys differing in one byte land in different buckets rather than in
-  // adjacent ones: the table masks the low bits and linear probing punishes clustering.
+  // Murmur-style avalanche so low-bit table masks don't cluster single-byte-different keys.
   var hash = a ^ b
   hash ^= hash >> 33
   hash = hash &* 0xFF51_AFD7_ED55_8CCD
@@ -596,9 +585,8 @@ package func streamBytesEqual(
   return true
 }
 
-// For dictionary keys, usually under sixteen bytes: both ends are loaded and overlap in the middle,
-// so every length in a tier costs the same. The word tail of `streamBytesEqual` was 6% of a
-// `StreamValue` Twitter parse.
+// Overlapping head+tail loads for short keys (`streamBytesEqual`'s word tail was 6% of
+// `StreamValue` Twitter).
 @inlinable
 @inline(__always)
 package func streamKeyBytesEqual(
@@ -788,9 +776,8 @@ package var streamNumberClassLowTable: SIMD16<UInt8> {
       let high = stream_parsing_tbl1q_u8(highTable, chunk &>> 4)
       let low = stream_parsing_tbl1q_u8(lowTable, chunk & nibbleMask)
       let hitBytes = vtstq_u8(high, low)
-      // The bound check *is* the terminator test: an all-ones mask has no terminator, and its
-      // complement's trailing zero count, 64, gives lane 16. Testing the mask first leaves
-      // `mvn`/`rbit`/`clz` after the branch, which a short token pays in full.
+      // Bound check doubles as terminator test (`~all-ones` has 64 trailing zeros -> lane 16);
+      // branching first stalls short tokens on `mvn`/`rbit`/`clz`.
       let lane = (~stream_parsing_movemask_u8(hitBytes)).trailingZeroBitCount &>> 2
       if lane < streamScannerVectorWidth { return i &+ lane }
       i &+= streamScannerVectorWidth
@@ -846,10 +833,9 @@ package func streamNumberRunEndTail(base: UnsafeRawPointer, from: Int, to: Int) 
   return to
 }
 
-// '0'-biased bytes combine pairwise, widening only where the next place value needs it. Every stage
-// is exact, so the block agrees with the scalar loop. `streamAccumulateDigits` uses SWAR instead
-// because its class test is also the conversion's input. See PROGRESSION.md, "Landed: a number's
-// digit runs finish in one SWAR word".
+// Pairwise SIMD digit-combining; `streamAccumulateDigits` uses SWAR instead because its class test
+// feeds conversion directly. See PROGRESSION.md, "Landed: a number's digit runs finish in one SWAR
+// word".
 @inlinable
 @inline(__always)
 package func streamParseEightDigits(_ chunk: SIMD8<UInt8>) -> UInt64 {
@@ -877,12 +863,8 @@ package func streamIsEightDigits(_ chunk: SIMD8<UInt8>) -> Bool {
   return unsafeBitCast(lanes, to: UInt64.self) == 0x0101_0101_0101_0101
 }
 
-// `biased` and `nonDigit` are `streamDigitClass(word)`. The caller guarantees `nonDigit != 0`, so
-// the count returned is 0...7.
-//
-// The leading digits are shifted to the top of the word, the alignment the eight-digit conversion
-// wants, with zeros below. The shift is split in two because a count of zero has to shift by 64,
-// which a masking shift would turn into no shift at all.
+// Precondition: `nonDigit != 0` from `streamDigitClass` (returns 0...7). Left-aligns leading
+// digits in two shifts so a 0-digit count shifts by 64 instead of wrapping to 0.
 @inlinable
 @inline(__always)
 package func streamAccumulateLeadingDigits(
@@ -895,9 +877,8 @@ package func streamAccumulateLeadingDigits(
   return bits &>> 3
 }
 
-// `nonDigit` has bit 7 set in the first byte that is not a numeral, exactly: a byte below `'0'`
-// borrows, and one at or above `0x8A` carries, only into the bytes *above* it. Those may be flagged
-// spuriously, so nothing may read past the first.
+// SWAR digit test: bit 7 is exact only on the *first* non-digit byte (borrows/carries can corrupt
+// higher bytes).
 @inlinable
 @inline(__always)
 package func streamDigitClass(_ word: UInt64) -> (biased: UInt64, nonDigit: UInt64) {
@@ -914,10 +895,8 @@ package func streamEightDigitValue(_ digits: UInt64) -> UInt64 {
   return ((value & 0x0000_FFFF_0000_FFFF) &* 42_949_672_960_001) >> 32
 }
 
-// One class test per word serves both outcomes: a full block, or the run's leading numerals. With
-// fewer than eight bytes left, the eight *ending* at `to` are loaded instead (already consumed
-// input, so readable when `to >= 8`) and shifted down; the zeros shifted in end the run. Only a
-// buffer shorter than eight bytes takes the byte loop.
+// SWAR 8-byte digit accumulation; tails with `to >= 8` load the 8 bytes ending at `to` (already
+// consumed, so in-bounds) and shift down so zero fill terminates the run.
 @inlinable
 @inline(__always)
 package func streamAccumulateDigits(
@@ -968,11 +947,8 @@ package var streamUnicodeEscapePrefix: UInt16 {
   UInt16(UInt8.asciiBackslash) | (UInt16(UInt8.asciiLowerU) << 8)
 }
 
-// SWAR in one general-purpose register, so the result never crosses from a vector register. A range
-// is tested by adding a bias that carries into a byte's top bit exactly when the byte is at or past
-// the bound; a byte at or above 0x80 fails on its own top bit, whatever it carried into its
-// neighbour. Only the letter test folds case: folding the digits would admit 0x10...0x19. Bit 6 is
-// set on letters only, which is where their extra nine comes from.
+// SWAR hex-quad parser in one GP register; bias additions carry into bit 7 at range bounds (only
+// letters fold case, or `0x10...0x19` would pass as digits).
 @inlinable
 @inline(__always)
 package func streamHexQuad(base: UnsafeRawPointer, from: Int) -> UInt32? {
@@ -990,9 +966,8 @@ package func streamHexQuad(base: UnsafeRawPointer, from: Int) -> UInt32? {
   return ((pairs & 0xFF) << 8) | ((pairs >> 16) & 0xFF)
 }
 
-// Zero means "not a simple escape", which is safe because no valid one decodes to NUL; the parser
-// handles `u` first. A `StaticString` puts the 128 bytes in read-only storage, as the
-// one-allocation path and Embedded need.
+// 0 marks invalid escapes (none decode to NUL; `\u` is handled first); `StaticString` stays in
+// read-only memory for Embedded.
 // swift-format-ignore
 @usableFromInline
 let streamSimpleEscapeTable: StaticString = """
@@ -1012,9 +987,8 @@ package func streamDecodeSimpleEscape(_ byte: UInt8) -> UInt8? {
 
 // MARK: - UTF-8 validation
 
-// Keiser and Lemire's lookup validator ("Validating UTF-8 In Less Than One Instruction Per Byte"):
-// three nibble-indexed error-class tables. It answers only valid or not; the scalar walk locates
-// the byte, keeping error offsets where `ErrorOffsetTests` pins them.
+// Keiser–Lemire nibble-table UTF-8 validator (validity only; scalar walk locates the exact byte
+// for error offsets).
 
 @usableFromInline
 package enum StreamUTF8ErrorClass {
@@ -1030,7 +1004,6 @@ package enum StreamUTF8ErrorClass {
   @usableFromInline package static let carry: UInt8 = tooShort | tooLong | twoContinuations
 }
 
-// Indexed by the high nibble of the previous byte.
 @inlinable
 package var streamUTF8PreviousHighTable: SIMD16<UInt8> {
   typealias C = StreamUTF8ErrorClass
@@ -1044,7 +1017,6 @@ package var streamUTF8PreviousHighTable: SIMD16<UInt8> {
   )
 }
 
-// Indexed by the low nibble of the previous byte.
 @inlinable
 package var streamUTF8PreviousLowTable: SIMD16<UInt8> {
   typealias C = StreamUTF8ErrorClass
@@ -1067,7 +1039,6 @@ package var streamUTF8PreviousLowTable: SIMD16<UInt8> {
   )
 }
 
-// Indexed by the high nibble of the current byte.
 @inlinable
 package var streamUTF8CurrentHighTable: SIMD16<UInt8> {
   typealias C = StreamUTF8ErrorClass
@@ -1088,14 +1059,12 @@ package func streamVectorIsNonZero(_ bytes: SIMD16<UInt8>) -> Bool {
   return words[0] | words[1] != 0
 }
 
-// 0xFF where set, 0x00 where not.
 @inlinable
 @inline(__always)
 package func streamMaskBytes(_ mask: SIMDMask<SIMD16<Int8>>) -> SIMD16<UInt8> {
   unsafeBitCast(mask, to: SIMD16<UInt8>.self)
 }
 
-// `previous1`, `previous2` and `previous3` are the views one, two and three bytes before `current`.
 #if arch(arm64)
   @inlinable
   @inline(__always)
@@ -1162,18 +1131,15 @@ package func streamUTF8BlockIsInvalidPortable(
 
 // MARK: - Short integer kernel
 
-// An unsigned integer of one to eight numerals, or `nil` if the token is not that shape. The load
-// is the eight bytes *ending* at the token: already consumed input, so `end >= 8` makes it safe,
-// and the masked-off bytes become leading zeros. Mask before bias, or `0x30` borrows in.
+// SWAR 1..8-digit unsigned int via 8 bytes ending at `end` (precondition: `end >= 8`). Mask before
+// `'0'` bias so `0x30` doesn't borrow in.
 @inlinable
 @inline(__always)
 package func streamShortInteger(base: UnsafeRawPointer, from: Int, end: Int) -> UInt64? {
   let word = UInt64(littleEndian: base.loadUnaligned(fromByteOffset: end &- 8, as: UInt64.self))
   let shift = UInt64(truncatingIfNeeded: 8 &* (8 &- (end &- from)))
-  // `&<<`, not the smart shift: the compiler cannot see that `shift` is 0...56 and emits the
-  // over-shift defence in front of the `and` everything waits on (`Canada` +9.7% without it). The
-  // bounds are asserted, not guarded: hoisting the lower bound into the callers cost `Qwen` -3.3%,
-  // and `end >= 8` lives in their entry guards.
+  // `&<<` avoids the compiler's over-shift guard (`shift` is 0...56; +9.7% on `Canada`). Callers
+  // guarantee `end >= 8` and `1...8` length; keeping bounds debug-only avoids regressing `Qwen`.
   assert(end >= 8 && end > from && end &- from <= 8)
   let keep = UInt64.max &<< shift
   let biased = (word & keep) &- (0x3030_3030_3030_3030 & keep)

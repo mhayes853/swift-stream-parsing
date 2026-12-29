@@ -17,9 +17,7 @@
   #endif
 
   #if canImport(Synchronization) && !canImport(Darwin)
-    // Includes WASI on purpose: a WASI threads SDK supplies `Synchronization`, whose `Mutex` is
-    // thread-aware, and treating all WASI builds as single-threaded would make process-wide caches
-    // unsafe under shared-everything threads.
+    // Includes WASI: a WASI threads SDK supplies thread-aware `Mutex`, needed for shared caches.
     final class _StreamLock<Value>: Sendable {
       private let storage: Mutex<Value>
 
@@ -35,8 +33,7 @@
       }
     }
   #elseif canImport(Darwin) && canImport(Synchronization)
-    // The package supports releases older than `Mutex`'s runtime availability, where this falls
-    // back to `os_unfair_lock`.
+    // Supports Apple OS releases older than `Mutex` via `os_unfair_lock`.
     final class _StreamLock<Value>: Sendable {
       private let storage: _StreamDarwinLockStorage<Value>
 

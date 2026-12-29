@@ -1,15 +1,10 @@
-// Bytes are appended raw and decoded once at read, instead of building a `String` per chunk (see
-// PROGRESSION.md, "StreamString: bytes accumulate, `String` is a read"). Up to 64 bytes live
-// inline; past that, sealed blocks double from 512 bytes (or a size known at promotion) to an 8 KiB
-// cap and are never written again, so a snapshot shares them and an append copies at most the tail.
-// Every block boundary is a multiple of 512, so reads, equality, ordering and hashing walk 512-byte
-// windows whatever the physical layout.
+// Accumulates raw UTF-8 (64 B inline, then 512 B..8 KiB doubling immutable blocks on 512 B
+// boundaries) and decodes on read. See PROGRESSION.md, "StreamString: bytes accumulate, `String` is
+// a read".
 
 @usableFromInline
 struct StreamStringChunkHeader {
-  // The owning value makes the chunk unique before changing anything here.
   @usableFromInline var count: Int
-  // Stored rather than read back from `malloc_size` the way `ManagedBuffer.capacity` does.
   @usableFromInline let capacity: Int
   // The tail's: the sealed blocks ahead of it, in order. Moved out when the tail seals, so no block
   // reaches itself.
@@ -67,10 +62,8 @@ final class StreamStringChunk: ManagedBuffer<StreamStringChunkHeader, UInt8> {
   }
 }
 
-// Copies `count` bytes, 0...64, between non-overlapping ranges without a `memmove` call, by
-// overlapping moves from both ends. Every load stays inside `[source, source + count)`, because a
-// span is exact and nothing past its end is known to be readable, and every store inside
-// `[destination, destination + count)`.
+// Copies 0...64 non-overlapping bytes without `memmove` using overlapping head/tail loads that stay
+// strictly inside `[source, source + count)` and `[destination, destination + count)`.
 @inlinable
 @inline(__always)
 func streamCopyShortBytes(
@@ -157,19 +150,15 @@ public struct StreamString {
     init() {}
   }
 
-  // Held in the value: a copied short string needs no refcount, a short append no allocation.
   @usableFromInline var inlineBytes = InlineBuffer()
-  // Low byte: the inline count (0...64). Bits 8..15: the first block's shift (block `k` holds
-  // `1 << min(shift + k, 13)` bytes). Bits 16..23: the tail block's shift,
-  // `min(first + blocks.count, 13)`, cached because reading `blocks.count` on the append path cost
-  // up to -17% on the byte-fed rows.
+  // Packed layout: bits 0..7 inline count, 8..15 first block shift, 16..23 cached tail shift
+  // (reading `blocks.count` on append cost up to -17% byte-fed).
   @usableFromInline var storageBits =
     (StreamString.blockShift &<< 16) | (StreamString.blockShift &<< 8)
 
-  // `nil` while the bytes are inline, so opening a short value is a zeroed write and dropping it a
-  // null release. Past that, the filling block, the only allocated storage an append touches; its
-  // header holds the sealed blocks. One reference however many blocks, so a copy is one retain. See
-  // PROGRESSION.md, "`StreamString` holds one reference".
+  // Nil while inline; once promoted, the filling tail whose header holds all sealed blocks (one
+  // retain per copy regardless of length). See PROGRESSION.md, "`StreamString` holds one
+  // reference".
   @usableFromInline var tail: StreamStringChunk? = nil
 
   @usableFromInline static var inlineCapacity: Int { 64 }
@@ -227,9 +216,8 @@ public struct StreamString {
     )
   }
 
-  // Every property's value is its declared default. Assigning them here instead built the value on
-  // the stack and copied it, an outlined retain and release of the `nil` tail on every member
-  // opened. See PROGRESSION.md, "The initialiser trap".
+  // Empty body relies on property defaults; assigning here caused an outlined stack copy and `nil`
+  // retain/release per open (PROGRESSION.md, "The initialiser trap").
   public init() {}
 
   public init(_ string: some StringProtocol) {
@@ -285,11 +273,9 @@ public struct StreamString {
     self.appendBlocked(buffer)
   }
 
-  // Sizes the schedule from the *whole* byte count in hand (a reservation uses half), so one big
-  // span lands in one block (LLM bulk +73.7%). Never lowers a reserved shift. `@inline(never)`
-  // because inlined into every `stringChunk` site it flips the parse loop's inlining. See
-  // PROGRESSION.md, "`StreamString`: the first overflow append sizes the schedule from the whole
-  // byte count".
+  // Sizes the schedule from the full span count (LLM bulk +73.7%, never lowering a reserved shift);
+  // `@inline(never)` protects parse-loop inlining. See PROGRESSION.md, "`StreamString`: the first
+  // overflow append sizes the schedule from the whole byte count".
   @inlinable
   @inline(never)
   mutating func promoteSizedInlineStorage(reserving needed: Int) {
@@ -300,13 +286,9 @@ public struct StreamString {
     self.promoteInlineStorage(reserving: needed)
   }
 
-  // A whole string in one call, with neither copy a `memmove`: the call and its size and overlap
-  // dispatch cost more than copying a short value.
-  //
-  // A separate entry because the chunk path inlines `append(utf8:)` into `JSONParser.parse`, where
-  // a byte-fed chunk's constant length folds the `memmove` to a single `strb`. A ladder there cost
-  // typed LLM byte by byte 7-11%. See PROGRESSION.md, "Rejected: a copy ladder on the chunk append
-  // path".
+  // Whole-string fast path using `streamCopyShortBytes` instead of `memmove`; kept separate from
+  // `append(utf8:)` where a copy ladder cost typed LLM byte-fed 7-11% (PROGRESSION.md, "Rejected:
+  // a copy ladder on the chunk append path").
   @inline(__always)
   mutating func appendWhole(utf8 bytes: Span<UInt8>) {
     bytes.withUnsafeBufferPointer { buffer in
@@ -325,9 +307,8 @@ public struct StreamString {
     }
   }
 
-  // Nearly every whole string past the inline form lands on an empty value and fits its first block
-  // without filling it. That case skips `appendBlocked`'s uniqueness call and loop over a chunk
-  // made a moment ago, and leaves the state `appendBlocked` would.
+  // Fast-paths an empty value whose whole string fits the first block, skipping `appendBlocked`'s
+  // uniqueness check and loop.
   @inline(never)
   mutating func promoteWholeInlineStorage(_ buffer: UnsafeBufferPointer<UInt8>) {
     let count = self.inlineCount
@@ -380,9 +361,8 @@ public struct StreamString {
       let take = min(blockCapacity &- count, buffer.count &- offset)
       let needed = count &+ take
       if !unique || capacity < needed {
-        // An empty tail reserves only the fragment in hand, but only for the *first* block: after a
-        // seal, a fragment-fed value would reallocate its way up every block. Read from
-        // `storageBits`, so it adds no dependent load on the blocks.
+        // Exact-sizes only the first block's empty tail (avoids reallocating every later block);
+        // derived from `storageBits` with no extra load.
         let provenLong =
           blockCapacity != self.startBlockCapacity
           || blockCapacity == 1 &<< Self.maximumBlockShift
@@ -394,7 +374,6 @@ public struct StreamString {
       chunk.count = needed
       offset &+= take
       guard needed == blockCapacity else { continue }
-      // The cached tail shift moves with the schedule.
       if blockCapacity < 1 &<< Self.maximumBlockShift {
         self.storageBits &+= 1 &<< 16
         blockCapacity &<<= 1
@@ -403,7 +382,6 @@ public struct StreamString {
     }
   }
 
-  // A unique tail hands its sealed blocks over; a shared one keeps them for the other value.
   @usableFromInline
   @inline(never)
   mutating func reallocateTail(capacity: Int, unique: Bool) {
@@ -422,9 +400,8 @@ public struct StreamString {
   mutating func sealTail(nextCapacity: Int) {
     let sealed = self.tailChunk
     var blocks = sealed.takeBlocks()
-    // Doubling from one cost a three-block value two reallocations. Keyed on `capacity`, not
-    // `isEmpty`, because `streamReserve` already sizes this array, and reserving 4 over a hint of 2
-    // cost +163 mallocs on hinted GSoC.
+    // Keyed on `capacity == 0` (not `isEmpty`) so it doesn't override a smaller `streamReserve`
+    // hint (+163 mallocs on hinted GSoC).
     if blocks.capacity == 0 { blocks.reserveCapacity(4) }
     blocks.append(sealed)
     self.tail = StreamStringChunk.make(capacity: nextCapacity, blocks: blocks)
@@ -458,7 +435,6 @@ public struct StreamString {
     while position < min(range.upperBound, sealed) {
       let (index, start) = self.sealedPosition(of: position)
       let block = self.sealedBlock(index)
-      // Sealed blocks are full, so a block's own count is its capacity on the schedule.
       let take = min(block.count &- start, range.upperBound &- position)
       (base + written).initialize(from: block.bytes + start, count: take)
       written &+= take
@@ -471,8 +447,6 @@ public struct StreamString {
     )
   }
 
-  // Repairs rather than validates: a repairing decode cannot fail, so this is a plain `String` read
-  // rather than a throwing one.
   @usableFromInline
   func decode(in range: Range<Int>) -> String {
     guard !range.isEmpty else { return "" }
@@ -484,7 +458,6 @@ public struct StreamString {
         )
       }
     }
-    // A range in the tail or inside one sealed block is contiguous and decodes in place.
     let sealed = self.sealedCount
     if range.lowerBound >= sealed {
       let tail = self.tailChunk
@@ -569,12 +542,8 @@ extension StreamString {
 // Shares `Span<UInt8>._streamPaddedWord(at:)`'s encoding, so a generated `String`-raw enum matcher
 // gets the codegen it has for object keys and never materializes a `String`.
 extension StreamString {
-  /// The accumulated UTF-8 bytes `start..<start + 8`, little-endian, zero-padded past
-  /// ``utf8Count``.
-  ///
-  /// A matcher must still test ``utf8Count``: a value may hold a decoded NUL, which the padding is
-  /// otherwise indistinguishable from. `start` must be a multiple of eight, so the word never
-  /// crosses a 512-byte block.
+  // Precondition: `start` is 8-byte aligned (never crosses a 512 B block). Matchers must still
+  // check `utf8Count` because decoded NUL equals zero padding.
   @inlinable
   public func _streamPaddedWord(at start: Int) -> UInt64 {
     // Debug only: a `precondition` would land on the generated enum matcher path.
@@ -594,9 +563,6 @@ extension StreamString {
     }
   }
 
-  /// The first eight accumulated UTF-8 bytes as one little-endian word.
-  ///
-  /// - SeeAlso: ``_streamPaddedWord(at:)``
   @inlinable
   public func _streamPaddedLeadingWord() -> UInt64 {
     self._streamPaddedWord(at: 0)
@@ -606,9 +572,8 @@ extension StreamString {
 // MARK: - Scalar decoding
 
 extension StreamString {
-  // Repairs as the `String` decode does: a byte that cannot begin a sequence is U+FFFD of length
-  // one, and a sequence cut short, by another byte or by the end, is one U+FFFD over its maximal
-  // subpart. The narrowed second-byte ranges reject overlong forms and surrogates.
+  // Maximal-subpart UTF-8 repair matching `String`; narrowed second-byte ranges reject overlongs
+  // and surrogates.
   @usableFromInline
   func decodeScalar(at position: Int) -> (scalar: Unicode.Scalar, length: Int) {
     let lead = self.utf8Byte(at: position)
@@ -837,7 +802,6 @@ extension StreamString: ExpressibleByStringInterpolation {
     }
 
     #if !hasFeature(Embedded)
-      // `String(describing:)` is reflection, outside the Embedded subset.
       public mutating func appendInterpolation<T>(_ item: T) {
         self.value.append(String(describing: item))
       }
@@ -876,7 +840,6 @@ extension StreamString: Equatable {
     )
   }
 
-  // One `streamFirstDifference` per 512-byte window, which both values cut at the same offsets.
   @inline(__always)
   func utf8CommonPrefixCount(_ other: Self) -> Int {
     let count = min(self.utf8Count, other.utf8Count)
@@ -993,7 +956,6 @@ public func != (lhs: some StringProtocol, rhs: StreamString?) -> Bool {
 
 // MARK: - Searching
 
-// Byte-wise, unlike `==`, and named for it: the scalar-exact answer with no decode.
 extension StreamString {
   /// Whether the accumulated bytes start with `prefix`'s UTF-8, compared byte-wise.
   public func hasUTF8Prefix(_ prefix: some StringProtocol) -> Bool {
@@ -1067,7 +1029,6 @@ extension StreamString {
     if !unique || capacity < wanted {
       self.reallocateTail(capacity: max(capacity, wanted), unique: unique)
     }
-    // The block holding the last byte, plus one.
     self.tailChunk.headerPointer.pointee.blocks.reserveCapacity(
       self.sealedPosition(of: utf8ByteCount &- 1).block &+ 1
     )
@@ -1117,7 +1078,6 @@ extension StreamString {
   }
 }
 
-// `print(x, to: &value)` appends.
 extension StreamString: TextOutputStream {
   public mutating func write(_ string: String) {
     self.append(string)
@@ -1139,10 +1099,8 @@ extension StreamString: TextOutputStreamable {
   }
 }
 
-// Hashes what `==` compares, the normalized text. ASCII is its own normalization, so it hashes in
-// place. Both paths feed the bytes and then 0xFF, which no UTF-8 contains, and `Hasher` sees one
-// byte stream however it is split, so they agree on equal text: `"K"` and the Kelvin sign
-// `"\u{212A}"` are equal, and only one of them is ASCII.
+// Hashes normalized text so ASCII in-place hashing agrees with NFC (e.g. `"K"` and `"\u{212A}"`).
+// Both paths terminate with `0xFF` (invalid in UTF-8) to match across chunk splits.
 extension StreamString: Hashable {
   public func hash(into hasher: inout Hasher) {
     if self.utf8IsASCII(from: 0) {
@@ -1169,8 +1127,8 @@ extension StreamString: Comparable {
   }
 }
 
-// `@unchecked` because a `ManagedBuffer` subclass cannot be `Sendable`; the chunks are written only
-// while uniquely held, the grounds `StreamArray` asserts it on.
+// `@unchecked` because `ManagedBuffer` isn't `Sendable`; chunks are written only when uniquely
+// owned.
 extension StreamString: @unchecked Sendable {}
 
 extension StreamString: CustomStringConvertible {
@@ -1193,7 +1151,6 @@ extension StreamString: CustomDebugStringConvertible {
     }
   }
 
-  // A single value, encoding as the string it stands in for. Outside the Embedded subset.
   extension StreamString: Encodable {
     public func encode(to encoder: any Encoder) throws {
       var container = encoder.singleValueContainer()

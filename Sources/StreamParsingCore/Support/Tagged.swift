@@ -3,15 +3,13 @@
 
   // MARK: - Conversion protocols
 
-  // Everything forwards to the raw value, so a tagged identifier accepts what its raw value does.
-
   extension Tagged: StreamInitializable where RawValue: StreamInitializable {
     public static func streamInitialValue() -> Self {
       Tagged(rawValue: RawValue.streamInitialValue())
     }
   }
 
-  // One stored property, so the raw value's schema applies to a pointer to the Tagged.
+  // Single stored property, so `RawValue`'s schema applies at the `Tagged` address.
   extension Tagged: StreamPartial where RawValue: StreamPartial {
     public static var streamSchema: StreamSchema {
       _streamWrapperSchema(Self.self, wrapping: RawValue.self)
@@ -44,11 +42,9 @@
     }
   }
 
-  // Explicit: a conditional conformance to a refined protocol (`StreamParseableObject`) does not
-  // imply one to what it refines.
+  // Explicit: conditional conformance to `StreamParseableObject` does not imply its parent.
   extension Tagged: StreamContainerPartial where RawValue: StreamContainerPartial {}
 
-  // The schema comes from the root conformance above; this makes a tagged object a nested field.
   extension Tagged: StreamParseableObject where RawValue: StreamParseableObject {}
 
   // MARK: - StreamParseable

@@ -1,31 +1,26 @@
 import StreamParsingShims
 
-// 10^0 ... 10^22, the powers exact in `Double` (5^22 is the largest odd factor that fits 53 bits).
-// Must stay a C `.rodata` table, not a Swift `[Double]` global, which costs an addressor, one-time
-// init and signed bounds checks. See PROGRESSION.md, "The power-of-ten table".
+// Exact Double powers 10^0...10^22 in C `.rodata`; a Swift `[Double]` global adds an addressor,
+// once-init, and bounds checks. See PROGRESSION.md, "The power-of-ten table".
 
 @inlinable
 @inline(__always)
 var streamExactPow10Count: Int { Int(STREAM_PARSING_POW10_DOUBLE_COUNT) }
 
-// No bounds check: the caller owes `0 <= exponent < streamExactPow10Count`, proven by the same
-// compare that proves exactness. The unsafe unwrap keeps a null check out of the inlined copy; the
-// accessor returns a `.rodata` address.
+// Precondition: `0 <= exponent < streamExactPow10Count`. Unsafe unwrap omits a null check on the
+// `.rodata` pointer.
 @inlinable
 @inline(__always)
 func streamExactPow10(_ exponent: Int) -> Double {
   stream_parsing_pow10_double().unsafelyUnwrapped[exponent]
 }
 
-// The largest `k` with `10^k` exact in `T`, clamped to the table. `5^k` must fit the significand,
-// `k <= (significandBitCount + 1) * log(2)/log(5)` (28225/65536): 22 for `Double`, 10 for `Float`.
-// The second term keeps `10^k` finite, `k <= emax * log10(2)` (19728/65536); it binds for no
-// standard type but folds to a constant.
+// Largest `k` with `10^k` exact and finite in `T` (clamped to table):
+// `k <= (significandBitCount + 1) * log5(2)` (28225/65536) and `k <= emax * log10(2)` (19728/65536).
 @inlinable
 @inline(__always)
 func streamMaxExactPow10<T: BinaryFloatingPoint>(_ type: T.Type) -> Int {
-  // Extensible formats can report Int.max precision. Decline the exact path
-  // when its metadata cannot be represented safely in these machine-word bounds.
+  // Decline extensible formats whose metadata overflows machine-word bounds.
   guard T.significandBitCount >= 1, T.significandBitCount < Int.max / 28_225 - 1,
     T.exponentBitCount >= 2, T.exponentBitCount < Int.bitWidth - 16
   else { return -1 }

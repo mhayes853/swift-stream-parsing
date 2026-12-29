@@ -1,12 +1,10 @@
-// InlineArray is fixed-size storage: every slot starts as a valid element and is visible at once,
-// the sink frame carries how many the document supplied, and exact arity is checked at `]`. Gated
-// to Apple OS 26, matching the standard library's own gate.
+// Fixed-size inline storage: the sink frame tracks element count and checks exact arity at `]`.
+// Gated to OS 26 matching the standard library.
 
 @available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
 extension InlineArray: StreamInitializable where Element: StreamInitializable {
   public static func streamInitialValue() -> Self {
-    // One initializer call per element: no shared CoW storage, and distinct identity for a
-    // user-defined reference type.
+    // Per-element closure avoids shared CoW storage or reference identity.
     Self { _ in Element.streamInitialValue() }
   }
 }
@@ -14,11 +12,8 @@ extension InlineArray: StreamInitializable where Element: StreamInitializable {
 @available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
 extension InlineArray: StreamPartial, StreamContainerPartial
 where Element: StreamPartial {
-  // `streamSchema`, not `streamArrayElementSchema`: the two differ only for `Optional`, whose
-  // element form writes straight through a slot its container opened `.some`. An `InlineArray`
-  // opens nothing, so its elements take the materialising form an optional root takes. That leaves
-  // a slot the document has not reached `nil`, and gives up the typed stores for `Int?`-like
-  // elements.
+  // Uses `Element.streamSchema` (not `streamArrayElementSchema`): `InlineArray` does not open
+  // slots, so optional elements must materialize on write.
   public static var streamSchema: StreamSchema {
     StreamSchemaCache.shared.schema(for: Self.self) {
       _streamInlineArraySchema(Self.self, element: Element.streamSchema)
@@ -37,8 +32,7 @@ extension InlineArray: StreamParseable where Element: StreamParseable {
     }
   }
 
-  // The element initializer cannot decline, so the strict conversion is checked first, then built:
-  // two passes over a small arity, once per finished value.
+  // `InlineArray.init` cannot fail, so validate every element before building.
   @inlinable
   public init?(streamPartial: Partial) {
     for index in 0..<count where Element(streamPartial: streamPartial[index]) == nil {
@@ -71,11 +65,8 @@ public func _streamInlineArraySchema<let count: Int, Element: StreamPartial>(
     "InlineArray storage does not match the stride the parser addresses elements through"
   )
   let stride = MemoryLayout<Element>.stride
-  // The sink addresses element `i` as `storage + i * elementStride`, except for an optional
-  // element. Its slot starts `nil`, and the element schema's fast writes (a struct's field table, a
-  // vector's lanes) go straight into the payload on the promise that `prepareRoot` materialised it,
-  // which the sink only does for the document root. So an optional element opens through a closure
-  // that prepares the slot; `elementStride` zero is what sends the sink to it.
+  // Optional elements start `nil`, so `elementStride == 0` routes them through `appendElement` to
+  // run `prepareRoot` before fast table or SIMD writes.
   let optionalElement = Element.self is any _StreamOptionalMarker.Type
   let appendElement: @Sendable (UnsafeMutableRawPointer, Int32) -> UnsafeMutableRawPointer?
   if optionalElement {
